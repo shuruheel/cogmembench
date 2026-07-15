@@ -1,0 +1,24 @@
+deterministic-v1:
+  provider: deterministic
+  model: deterministic-v1
+  temperature: 0
+  max_output_tokens: 512
+  input_cost_per_million: 0
+  output_cost_per_million: 0
+
+open-model:
+  provider: openrouter
+  model: qwen/qwen3-32b
+  provider_only: deepinfra
+  temperature: 0
+  max_output_tokens: 1024
+  input_cost_per_million: 0.08
+  output_cost_per_million: 0.28
+
+strong-model:
+  provider: openrouter
+  model: google/gemini-3-flash-preview
+  temperature: 0
+  max_output_tokens: 1024
+  input_cost_per_million: 0.50
+  output_cost_per_million: 3.00

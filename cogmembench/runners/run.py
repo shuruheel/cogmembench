@@ -1,0 +1,217 @@
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import platform
+import subprocess
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+from ..agents import CONDITIONS, TrialExecutor
+from ..config import ROOT, load_config
+from ..evaluators import evaluate_trial
+from ..memory import MindGraphHTTPMemory, ReferenceCognitiveMemory
+from ..memory.reset import contamination_test
+from ..providers import DeterministicProvider, OpenAICompatibleProvider
+from ..scenarios.schema import Scenario, load_jsonl
+from ..telemetry import EventLog, TraceEvent
+
+
+def _sha(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _repo_sha(path: Path) -> str | None:
+    try:
+        return subprocess.check_output(["git", "-C", str(path), "rev-parse", "HEAD"], text=True, stderr=subprocess.DEVNULL).strip()
+    except (subprocess.CalledProcessError, FileNotFoundError):
+        return None
+
+
+class BenchmarkRunner:
+    def __init__(
+        self,
+        *,
+        scale: str,
+        model: str,
+        conditions: list[str],
+        backend: str,
+        base_seed: int,
+        provider_base_url: str | None = None,
+        resume: bool = False,
+        run_id: str | None = None,
+        results_root: Path | None = None,
+    ):
+        unknown = set(conditions) - set(CONDITIONS)
+        if unknown:
+            raise ValueError(f"unknown conditions: {sorted(unknown)}")
+        self.scale = scale
+        models = load_config("models.yaml")
+        self.model_label = model
+        if model in models:
+            self.model_config = models[model]
+        else:
+            self.model_config = next(
+                (config for config in models.values() if config.get("model") == model),
+                {"model": model, "temperature": 0, "max_output_tokens": 1024},
+            )
+        self.model = str(self.model_config.get("model", model))
+        self.conditions = conditions
+        self.backend = backend
+        self.base_seed = base_seed
+        self.provider_base_url = provider_base_url
+        self.resume = resume
+        self.run_id = run_id or datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + f"-{scale}"
+        self.results_root = results_root or ROOT / "results"
+        self.raw_path = self.results_root / "raw" / f"{self.run_id}.jsonl"
+        self.trace_path = self.results_root / "traces" / f"{self.run_id}.jsonl"
+        self.manifest_path = self.results_root / "raw" / f"{self.run_id}.manifest.json"
+        self.raw_path.parent.mkdir(parents=True, exist_ok=True)
+        self.trace_path.parent.mkdir(parents=True, exist_ok=True)
+
+    def _provider(self):
+        if self.model == "deterministic-v1":
+            return DeterministicProvider(), "deterministic"
+        base = self.provider_base_url or os.getenv("PROVIDER_BASE_URL")
+        key = os.getenv("OPENROUTER_API_KEY") or os.getenv("PROVIDER_API_KEY") or os.getenv("OPENAI_API_KEY")
+        if os.getenv("OPENROUTER_API_KEY") and not base:
+            base = "https://openrouter.ai/api/v1"
+        if not base or not key:
+            raise RuntimeError("real model requires OPENROUTER_API_KEY or provider base URL and API key")
+        openrouter = "openrouter.ai" in base
+        provider = {
+            "only": ["deepinfra"],
+            "allow_fallbacks": False,
+            "require_parameters": True,
+        } if openrouter and self.model == "qwen/qwen3-32b" else None
+        client = OpenAICompatibleProvider(
+            self.model,
+            base,
+            key,
+            timeout=float(os.getenv("COGMEMBENCH_PROVIDER_TIMEOUT_SECONDS", "180")),
+            provider_preferences=provider,
+            disable_reasoning=openrouter,
+        )
+        return client, "openrouter" if openrouter else "openai-compatible"
+
+    def _memory(self, condition: str, trace: EventLog):
+        if condition not in {"mindgraph-passive", "mindgraph-active"}:
+            return None
+        if self.backend == "reference":
+            return ReferenceCognitiveMemory()
+        base = os.getenv("MINDGRAPH_BASE_URL", "http://127.0.0.1:18790")
+        return MindGraphHTTPMemory(
+            base,
+            api_key=os.getenv("MINDGRAPH_API_KEY"),
+            backend_label=self.backend,
+            timeout=float(os.getenv("COGMEMBENCH_MINDGRAPH_TIMEOUT_SECONDS", "300")),
+            trace=lambda payload: trace.emit(
+                TraceEvent(
+                    "mindgraph_http",
+                    "",
+                    condition,
+                    duration_ms=payload.get("duration_ms"),
+                    payload=payload,
+                )
+            ),
+        )
+
+    def run(self, scenario_path: Path) -> dict[str, Any]:
+        scenarios = load_jsonl(scenario_path)
+        completed: set[str] = set()
+        if not self.resume:
+            self.raw_path.unlink(missing_ok=True)
+            self.trace_path.unlink(missing_ok=True)
+        if self.resume and self.raw_path.exists():
+            with self.raw_path.open() as fh:
+                completed = {
+                    row["trial_id"]
+                    for line in fh
+                    if line.strip()
+                    for row in [json.loads(line)]
+                    if row.get("valid")
+                }
+        trace = EventLog(self.trace_path)
+        provider, provider_name = self._provider()
+        isolation: dict[str, Any] = {}
+        for condition in self.conditions:
+            memory = self._memory(condition, trace)
+            if memory is not None and condition == "mindgraph-passive":
+                isolation = contamination_test(memory)
+                if not isolation["passed"]:
+                    raise RuntimeError(f"backend contamination test failed: {isolation}")
+                break
+        manifest = self._manifest(scenario_path, scenarios, provider_name, isolation)
+        self.manifest_path.write_text(json.dumps(manifest, indent=2, sort_keys=True))
+        for scenario in scenarios:
+            for condition in self.conditions:
+                trial_id = hashlib.sha256(f"{scenario.public.scenario_id}\0{condition}\0{self.model}\0{self.backend}".encode()).hexdigest()[:24]
+                if trial_id in completed:
+                    continue
+                start_index = len(trace.events)
+                memory = self._memory(condition, trace)
+                executor = TrialExecutor(
+                    provider,
+                    condition,
+                    trace,
+                    memory=memory,
+                    retrieval_k=int(load_config("scales.yaml")[self.scale]["retrieval_k"]),
+                    temperature=float(self.model_config.get("temperature", 0)),
+                    max_output_tokens=int(self.model_config.get("max_output_tokens", 1024)),
+                    input_cost_per_million=float(
+                        self.model_config.get("input_cost_per_million", 0)
+                    ),
+                    output_cost_per_million=float(
+                        self.model_config.get("output_cost_per_million", 0)
+                    ),
+                )
+                started = time.time()
+                try:
+                    row = executor.run(scenario.public)
+                    row["valid"] = True
+                    row["error"] = None
+                except Exception as exc:
+                    row = {"scenario_id": scenario.public.scenario_id, "family": scenario.public.family, "seed": scenario.public.seed, "variant": scenario.public.variant, "condition": condition, "answer": "", "metrics": executor.metrics, "memory_snapshot": {}, "valid": False, "error": f"{type(exc).__name__}: {exc}"}
+                row["trial_id"] = trial_id
+                row["model"] = self.model
+                row["provider"] = provider_name
+                row["backend"] = self.backend if condition.startswith("mindgraph") else ("flat-bm25" if condition == "flat" else "none")
+                row["scenario_public_hash"] = scenario.public_hash()
+                row["wall_seconds"] = time.time() - started
+                row_events = trace.events[start_index:]
+                row["evaluation"] = evaluate_trial(row, scenario, row_events) if row["valid"] else {"metrics": {}, "checks": {}}
+                with self.raw_path.open("a", encoding="utf-8") as fh:
+                    fh.write(json.dumps(row, sort_keys=True, default=str) + "\n")
+                if row["valid"]:
+                    completed.add(trial_id)
+        manifest["completed_trials"] = len(completed)
+        manifest["finished_at"] = datetime.now(timezone.utc).isoformat()
+        self.manifest_path.write_text(json.dumps(manifest, indent=2, sort_keys=True))
+        (self.results_root / "LATEST").write_text(self.run_id)
+        return manifest
+
+    def _manifest(self, scenario_path: Path, scenarios: list[Scenario], provider: str, isolation: dict[str, Any]) -> dict[str, Any]:
+        workspace = ROOT.parent
+        repos = ["mindgraph-rs", "mindgraph-py", "mindgraph-ts", "mindgraph-mcp", "mindgraph-hermes", "mindgraph-cloud", "mnestic", "mnestic-benchmarks", "mindgraph-benchmarks"]
+        return {
+            "run_id": self.run_id,
+            "generated_at": datetime.now(timezone.utc).isoformat(),
+            "scale": self.scale,
+            "base_seed": self.base_seed,
+            "model": self.model,
+            "model_config": self.model_config,
+            "provider": provider,
+            "backend": self.backend,
+            "conditions": self.conditions,
+            "scenario_count": len(scenarios),
+            "scenario_file": str(scenario_path),
+            "scenario_sha256": _sha(scenario_path),
+            "token_accounting": "provider" if provider != "deterministic" else "deterministic-fallback",
+            "environment": {"python": platform.python_version(), "platform": platform.platform()},
+            "repository_shas": {repo: _repo_sha(workspace / repo) for repo in repos},
+            "config_hashes": {name: _sha(ROOT / "configs" / name) for name in ("models.yaml", "conditions.yaml", "scales.yaml", "metrics.yaml")},
+            "isolation_test": isolation,
+        }
