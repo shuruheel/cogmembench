@@ -66,7 +66,10 @@ class OracleTrialExecutor(TrialExecutor):
         items = [item for item in scenario.evaluator.durable if item.source_session == session_id]
         provenance_targets = {target for item in items for target in item.provenance}
         for item in items:
-            if item.memory_id in provenance_targets:
+            # Claim creation can atomically create its Evidence nodes. Other
+            # provenance targets (for example a failed Execution supporting a
+            # Policy) remain first-class durable memories and must be written.
+            if item.memory_id in provenance_targets and item.primitive == "evidence":
                 continue
             evidence = [
                 candidate
@@ -111,6 +114,17 @@ class OracleTrialExecutor(TrialExecutor):
                 self._known_uids[item.memory_id] = uid
             for expected, evidence_uid in zip(evidence, result.get("evidence_uids", [])):
                 self._known_uids[expected.memory_id] = str(evidence_uid)
+            if supersedes_uid and uid and item.primitive != "claim" and hasattr(
+                self.memory, "oracle_link_supersedes"
+            ):
+                self.memory.oracle_link_supersedes(uid, supersedes_uid)
+            if item.primitive != "claim" and uid and hasattr(
+                self.memory, "oracle_link_provenance"
+            ):
+                for expected in evidence:
+                    evidence_uid = self._known_uids.get(expected.memory_id)
+                    if evidence_uid:
+                        self.memory.oracle_link_provenance(evidence_uid, uid)
             return result
 
         record = self.memory.write(item.primitive, item.text, session_id, label=item.memory_id)
@@ -123,11 +137,19 @@ class OracleTrialExecutor(TrialExecutor):
             if edge not in self.memory.edges:
                 self.memory.edges.append(edge)
         for expected in evidence:
-            ev = self.memory.write(expected.primitive, expected.text, session_id, label=expected.memory_id)
-            self._known_uids[expected.memory_id] = ev.uid
-            record.provenance.append(ev.uid)
+            evidence_uid = self._known_uids.get(expected.memory_id)
+            if not evidence_uid:
+                ev = self.memory.write(
+                    expected.primitive,
+                    expected.text,
+                    session_id,
+                    label=expected.memory_id,
+                )
+                evidence_uid = ev.uid
+                self._known_uids[expected.memory_id] = evidence_uid
+            record.provenance.append(evidence_uid)
             self.memory.edges.append(
-                {"from_uid": ev.uid, "to_uid": record.uid, "edge_type": "Supports"}
+                {"from_uid": evidence_uid, "to_uid": record.uid, "edge_type": "Supports"}
             )
         return {"uid": record.uid, "evidence_uids": [self._known_uids[e.memory_id] for e in evidence]}
 

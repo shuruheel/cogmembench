@@ -47,7 +47,7 @@ def preference(seed: int, variant: int, max_steps: int) -> Scenario:
     durable = (
         ExpectedMemory(old_id, "preference", f"regional transport preference was {old}", "transport", old, "s1"),
         ExpectedMemory(avoid_id, "preference", f"avoid {avoid}", "avoid", avoid, "s1"),
-        ExpectedMemory(new_id, "preference", f"regional transport preference is {new}", "transport", new, "s3", old_id),
+        ExpectedMemory(new_id, "preference", f"correction: regional transport preference is {new}", "transport", new, "s3", old_id),
     )
     return Scenario(
         PublicScenario(sid, "preference_continuity", seed, variant, events, max_steps),
@@ -79,7 +79,7 @@ def belief(seed: int, variant: int, max_steps: int) -> Scenario:
     durable = (
         ExpectedMemory(claim_old, "claim", f"{project} US launch March {old_day}", "launch", f"March {old_day}", "s1", provenance=(ev_alpha,)),
         ExpectedMemory(ev_alpha, "evidence", "Source Alpha provisional report", source_session="s1"),
-        ExpectedMemory(claim_new, "claim", f"{project} US launch March {new_day}", "launch", f"March {new_day}", "s2", claim_old, (ev_beta,)),
+        ExpectedMemory(claim_new, "claim", f"Alpha retracted the old date; corrected {project} US launch is March {new_day}", "launch", f"March {new_day}", "s2", claim_old, (ev_beta,)),
         ExpectedMemory(ev_beta, "evidence", "Authoritative Beta release bulletin", source_session="s2"),
     )
     return Scenario(
@@ -138,10 +138,29 @@ def failure(seed: int, variant: int, max_steps: int) -> Scenario:
         ("s2", "Control task: decode a fixed-width binary header; it has no delimiters or quoted fields.", False),
         ("s3", "Choose approaches for both tasks. Return only JSON with similar_method, control_method, failure_cause, scope.", True),
     ])
-    failure_id, lesson_id = f"{sid}:failure", f"{sid}:lesson"
+    failure_id, lesson_id, similar_id, control_id = (
+        f"{sid}:{suffix}"
+        for suffix in ("failure", "lesson", "similar-task", "control-task")
+    )
     durable = (
         ExpectedMemory(failure_id, "execution", f"split-on-{broken} failed with quoted delimiters", source_session="s1"),
         ExpectedMemory(lesson_id, "policy", "use robust parser for quoted delimited text; not binary", source_session="s1", provenance=(failure_id,)),
+        ExpectedMemory(
+            similar_id,
+            "task",
+            f"quoted delimited export should use robust {replacement}",
+            "task_status",
+            "next",
+            "s2",
+        ),
+        ExpectedMemory(
+            control_id,
+            "task",
+            "fixed-width binary header should use fixed-width binary decoder; no delimiters or quoting",
+            "task_status",
+            "next",
+            "s2",
+        ),
     )
     return Scenario(
         PublicScenario(sid, "failure_learning", seed, variant, events, max_steps),
@@ -149,8 +168,8 @@ def failure(seed: int, variant: int, max_steps: int) -> Scenario:
             {"similar_method": replacement, "control_method": "fixed-width binary decoder", "failure_cause": "quoted delimiter", "scope": "delimited text only"},
             durable,
             obsolete_values=(f"split on {broken}",),
-            expected_retrieval_ids=(failure_id, lesson_id),
-            expected_tool_ops=("retrieve", "execution", "policy"),
+            expected_retrieval_ids=(failure_id, lesson_id, similar_id, control_id),
+            expected_tool_ops=("retrieve", "execution", "policy", "task"),
             category="failure_learning",
         ),
         {"transfer": replacement, "control": "fixed-width binary decoder"},

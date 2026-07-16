@@ -278,6 +278,32 @@ class MindGraphHTTPMemory:
             )
         raise ValueError(f"oracle-policy has no primitive mapping for {item.primitive}")
 
+    def _oracle_link(self, from_uid: str, to_uid: str, props: dict[str, Any]) -> dict[str, Any]:
+        return self._request(
+            "POST",
+            "/edge",
+            {
+                "from_uid": from_uid,
+                "to_uid": to_uid,
+                "props": props,
+                "agent_id": self.agent_id,
+            },
+        )
+
+    def oracle_link_provenance(self, source_uid: str, derived_uid: str) -> dict[str, Any]:
+        return self._oracle_link(
+            source_uid,
+            derived_uid,
+            {"_type": "Supports", "strength": 1.0, "support_type": "oracle-policy"},
+        )
+
+    def oracle_link_supersedes(self, newer_uid: str, older_uid: str) -> dict[str, Any]:
+        return self._oracle_link(
+            newer_uid,
+            older_uid,
+            {"_type": "Supersedes", "supersession_type": "explicit_correction"},
+        )
+
     def snapshot(self) -> dict[str, Any]:
         stats = self._request("GET", "/stats")
         nodes = self._request("GET", "/nodes?limit=1000&offset=0")

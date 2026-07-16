@@ -112,3 +112,19 @@ def test_oracle_writes_only_annotated_durable_memories(tmp_path):
         edge["edge_type"] == "Supersedes"
         for edge in row["memory_snapshot"]["edges"]
     )
+
+
+def test_oracle_preserves_non_evidence_provenance_targets(tmp_path):
+    scenario = generate_suite("smoke", 42, 1, [42], 8)[-1]
+    row = OracleTrialExecutor(
+        DeterministicProvider(),
+        EventLog(tmp_path / "oracle-failure.jsonl"),
+        memory=ReferenceCognitiveMemory(),
+    ).run(scenario)
+    labels = {record["label"] for record in row["memory_snapshot"]["records"]}
+    assert f"{scenario.public.scenario_id}:failure" in labels
+    assert len(labels) == len(scenario.evaluator.durable)
+    assert any(
+        edge["edge_type"] == "Supports"
+        for edge in row["memory_snapshot"]["edges"]
+    )
