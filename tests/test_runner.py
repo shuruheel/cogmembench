@@ -135,6 +135,15 @@ def test_frozen_development_mvp_protocol_verifies():
     assert verified["verified_files"] == 7
 
 
+def test_frozen_development_v2_protocol_verifies():
+    verified = verify_protocol_lock("development-mvp-v2")
+    assert verified["protocol_id"] == "development-mvp-v2"
+    assert verified["executor_version"] == "development-v2"
+    assert verified["evaluator_version"] == "development-v2"
+    assert verified["schedule_version"] == "balanced-v2"
+    assert verified["verified_files"] == 16
+
+
 def test_backend_lock_rejects_concurrent_owner(tmp_path):
     path = tmp_path / "backend.lock"
     with ExclusiveRunLock(path):
