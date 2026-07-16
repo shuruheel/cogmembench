@@ -66,6 +66,24 @@ class MindGraphHTTPMemory:
         )
         return result.get("graph", {}).get("nodes", [])
 
+    def retrieve_explained(self, query: str, k: int = 5) -> list[dict[str, Any]]:
+        result = self._request(
+            "POST",
+            "/retrieve",
+            {
+                "action": "hybrid",
+                "query": query,
+                "k": k,
+                "explain": True,
+                "include_sources": True,
+            },
+        )
+        return result if isinstance(result, list) else []
+
+    def stats(self) -> dict[str, Any]:
+        result = self._request("GET", "/stats")
+        return result if isinstance(result, dict) else {}
+
     def ingest_session(self, session_id: str, messages: list[str]) -> list[dict[str, Any]]:
         opened = self._request("POST", "/memory/session", {"action": "open", "label": session_id, "agent_id": self.agent_id})
         uid = opened.get("uid") or opened.get("session_uid")

@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 
 from cogmembench.runners import BenchmarkRunner
+from cogmembench.runners.run import _repo_state
 from cogmembench.scenarios.generators import generate_suite
 from cogmembench.scenarios.schema import save_jsonl
 
@@ -55,3 +56,31 @@ def test_provider_failure_is_preserved_per_trial(tmp_path, monkeypatch):
     attempts = [json.loads(line) for line in raw.read_text().splitlines()]
     assert len(attempts) == 2
     assert attempts[-1]["valid"]
+
+
+def test_strong_model_pins_openrouter_provider(monkeypatch):
+    monkeypatch.setenv("OPENROUTER_API_KEY", "test-key")
+    runner = BenchmarkRunner(
+        scale="smoke",
+        model="strong-model",
+        conditions=["stateless"],
+        backend="reference",
+        base_seed=42,
+    )
+    provider, provider_name = runner._provider()
+    assert provider_name == "openrouter"
+    assert provider.model_id == "openai/gpt-5.4-mini"
+    assert provider.provider_preferences == {
+        "only": ["openai"],
+        "allow_fallbacks": False,
+        "require_parameters": True,
+    }
+
+
+def test_repo_state_handles_non_repository(tmp_path):
+    assert _repo_state(tmp_path) == {
+        "sha": None,
+        "dirty": None,
+        "status_sha256": None,
+        "diff_sha256": None,
+    }

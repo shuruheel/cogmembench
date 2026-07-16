@@ -12,6 +12,29 @@
 - Development-scale confidence intervals are diagnostic. Publication claims require held-out
   scenarios, real models, repeated sampling and human audit.
 
+## Hybrid and strong-model smoke runs
+
+- `smoke-hybrid-qwen-20260716` and `smoke-hybrid-gpt54mini-20260716` are diagnostic smoke
+  runs with four scenarios each. They verify true FTS/vector retrieval but are too small for
+  roadmap or publication claims.
+- The strong model used memory tools and explicitly retrieved in every active trial. Its
+  active-condition failures therefore cannot be attributed solely to an inability to emit
+  tool calls; retrieval quality, tool-result interpretation, graph pollution and integration
+  policy remain live explanations.
+- Trace audit found brittle wording in the initial failure-learning evaluator and a generator
+  that advertised a parser inconsistent with its delimiter. Those artifacts are retained as
+  debug evidence, but a corrected clean rerun is required before treating their task scores
+  as benchmark results.
+- Tested-agent and flat-hybrid embedding costs are measured. MindGraph extraction-model and
+  server-side embedding token usage/cost remain unavailable, so total treatment cost is a
+  lower bound even though wall time includes those operations.
+- OpenRouter's `openai/gpt-5.4-mini` alias was provider-pinned but not snapshot-pinned. Model
+  and provider identifiers are recorded; exact publication reproducibility requires a stable
+  snapshot identifier if OpenRouter exposes one.
+- The first Qwen active-pull artifact predates explicit tool-result context-token accounting;
+  its total provider input is valid, but its retrieved-context subtotal is understated. The
+  strong-model run and subsequent runs use the corrected accounting.
+
 ## First OpenRouter/local run
 
 - `smoke-openrouter-local-debug2-20260715` contains four scenarios and 20 matched valid
@@ -35,3 +58,7 @@
   `/clear` has cancelled jobs and returned. A live probe reproduced a post-reset Article write.
   The benchmark run therefore set `MINDGRAPH_WIKI_AUTOCOMPILE=off`; wiki synthesis is not part
   of Conditions D/E. The server lifecycle bug remains a documented core limitation.
+- A separate reset race was found in detached automatic embedding writes: an embedding request
+  started before `/clear` could finish afterward and recreate an orphan embedding row. The
+  local core now invalidates in-flight auto-embedding generations on clear and has a blocked-
+  provider regression test. Repeated delayed contamination probes passed after the fix.

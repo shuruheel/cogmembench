@@ -18,7 +18,11 @@ def export_trajectories(run_id: str, root: Path) -> Path:
     with trace_path.open() as src, out.open("w") as dst:
         for line in src:
             event = json.loads(line)
-            if event.get("event_type") != "tool_call" or event.get("condition") not in {"mindgraph-active", "oracle-policy"}:
+            if event.get("event_type") != "tool_call" or event.get("condition") not in {
+                "mindgraph-active-prefetch",
+                "mindgraph-active-pull",
+                "oracle-policy",
+            }:
                 continue
             payload = event.get("payload", {})
             args = payload.get("arguments", {})
@@ -49,4 +53,3 @@ def export_trajectories(run_id: str, root: Path) -> Path:
             }
             dst.write(json.dumps(row, sort_keys=True) + "\n")
     return out
-

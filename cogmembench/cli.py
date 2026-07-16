@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 from types import SimpleNamespace
 
-from .agents import CONDITIONS
+from .agents import CONDITIONS, CORE_CONDITIONS
 from .config import ROOT, load_config
 from .evaluators import evaluate_trial
 from .reports import aggregate_results, render_report
@@ -168,7 +168,7 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--scale", default="smoke")
     run.add_argument("--seed", type=int, default=42)
     run.add_argument("--model", default="deterministic-v1")
-    run.add_argument("--conditions", default=",".join(CONDITIONS))
+    run.add_argument("--conditions", default=",".join(CORE_CONDITIONS))
     run.add_argument("--backend", choices=["reference", "mindgraph-local", "mindgraph-cloud"], default="reference")
     run.add_argument("--provider-base-url")
     run.add_argument("--scenarios")

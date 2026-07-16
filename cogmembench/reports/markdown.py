@@ -39,11 +39,37 @@ def render_report(aggregate: dict[str, Any], manifest: dict[str, Any]) -> str:
     for name, data in conditions.items():
         m = data["metrics"]
         lines.append(f"| {name} | {_v(m.get('memory_precision', {}).get('mean'))} | {_v(m.get('memory_recall', {}).get('mean'))} | {_v(m.get('memory_contamination', {}).get('mean'))} | {_v(m.get('supersession_correctness', {}).get('mean'))} | {_v(m.get('provenance_completeness', {}).get('mean'))} | {_v(m.get('structural_quality', {}).get('mean'))} | {_v(m.get('retrieval_precision', {}).get('mean'))} / {_v(m.get('retrieval_recall', {}).get('mean'))} |")
-    lines += ["", "## Efficiency", "", "| Condition | Input tokens | Output tokens | History/retrieval tokens | Model calls | Memory tools | Model latency ms | Wall seconds | Agent cost USD | Storage growth |", "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
+    lines += [
+        "",
+        "## Efficiency",
+        "",
+        "| Condition | Input tokens | Output tokens | History/retrieval tokens | Model calls | Memory tools | Model latency ms | Wall seconds | Agent cost USD | Embedding calls/tokens | Embedding cost USD | Measured subtotal USD | Storage growth |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+    ]
     for name, data in conditions.items():
         e = data["efficiency"]
         history = (e.get("historical_context_tokens", {}).get("mean") or 0) + (e.get("retrieved_context_tokens", {}).get("mean") or 0)
-        lines.append(f"| {name} | {_v(e.get('input_tokens', {}).get('mean'), 1)} | {_v(e.get('output_tokens', {}).get('mean'), 1)} | {_v(history, 1)} | {_v(e.get('model_calls', {}).get('mean'), 1)} | {_v(e.get('memory_tool_calls', {}).get('mean'), 1)} | {_v(e.get('latency_ms', {}).get('mean'), 1)} | {_v(e.get('wall_seconds', {}).get('mean'), 1)} | {_v(e.get('estimated_inference_cost_usd', {}).get('mean'), 6)} | {_v(e.get('memory_storage_growth', {}).get('mean'), 1)} |")
+        agent_cost = e.get("estimated_inference_cost_usd", {}).get("mean")
+        embedding_calls = e.get("embedding_calls", {}).get("mean")
+        embedding_tokens = e.get("embedding_input_tokens", {}).get("mean")
+        embedding_cost = e.get("estimated_embedding_cost_usd", {}).get("mean")
+        measured_subtotal = (agent_cost or 0) + (embedding_cost or 0)
+        embedding_usage = (
+            f"{_v(embedding_calls, 1)} / {_v(embedding_tokens, 1)}"
+            if name == "flat-hybrid"
+            else "n/a"
+        )
+        embedding_cost_text = _v(embedding_cost, 6) if name == "flat-hybrid" else "n/a"
+        lines.append(
+            f"| {name} | {_v(e.get('input_tokens', {}).get('mean'), 1)} | "
+            f"{_v(e.get('output_tokens', {}).get('mean'), 1)} | {_v(history, 1)} | "
+            f"{_v(e.get('model_calls', {}).get('mean'), 1)} | "
+            f"{_v(e.get('memory_tool_calls', {}).get('mean'), 1)} | "
+            f"{_v(e.get('latency_ms', {}).get('mean'), 1)} | "
+            f"{_v(e.get('wall_seconds', {}).get('mean'), 1)} | {_v(agent_cost, 6)} | "
+            f"{embedding_usage} | {embedding_cost_text} | {_v(measured_subtotal, 6)} | "
+            f"{_v(e.get('memory_storage_growth', {}).get('mean'), 1)} |"
+        )
     lines += ["", "## Paired task-success changes versus stateless", "", "| Condition | Mean delta | Relative change | 95% bootstrap CI | Paired standardized effect |", "|---|---:|---:|---:|---:|"]
     for name, data in aggregate["paired"].items():
         delta = data["task_success_delta_vs_stateless"]
@@ -65,7 +91,7 @@ def render_report(aggregate: dict[str, Any], manifest: dict[str, Any]) -> str:
         lines.append("This run used the reference backend and deterministic provider. It demonstrates condition isolation, scoring, tracing and reporting only. It does **not** measure MindGraph or a language model.")
     else:
         lines.append("This run used an actual MindGraph endpoint. Causal interpretation remains limited to the pinned model, integration policy, scenarios and provider configuration recorded in the manifest.")
-    lines.append("Reasoning-token values are unavailable when the provider does not expose them. Database-only latency is unavailable over the current HTTP API. Agent-call cost excludes MindGraph's server-side extraction calls because the server does not expose their token usage or cost; wall time includes extraction. See `LIMITATIONS.md`.")
+    lines.append("Reasoning-token values are unavailable when the provider does not expose them. Database-only latency is unavailable over the current HTTP API. The measured subtotal includes tested-agent inference and harness-side flat-hybrid embeddings. It excludes MindGraph's server-side extraction and embedding calls because the server does not expose their token usage or cost; wall time includes extraction. See `LIMITATIONS.md`.")
     lines += [
         "",
         "## Artifacts",

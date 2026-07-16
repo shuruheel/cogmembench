@@ -17,8 +17,10 @@ open-model:
 
 strong-model:
   provider: openrouter
-  model: google/gemini-3-flash-preview
+  model: openai/gpt-5.4-mini
+  provider_only: openai
   temperature: 0
+  omit_temperature: true
   max_output_tokens: 1024
-  input_cost_per_million: 0.50
-  output_cost_per_million: 3.00
+  input_cost_per_million: 0.75
+  output_cost_per_million: 4.50

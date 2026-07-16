@@ -45,3 +45,36 @@ def test_openrouter_request_is_pinned_and_does_not_duplicate_v1(monkeypatch):
     assert captured["body"]["provider"]["only"] == ["deepinfra"]
     assert captured["body"]["reasoning"]["enabled"] is False
     assert response.cost_usd == 0.00001
+
+
+def test_temperature_can_be_omitted_for_models_that_reject_it(monkeypatch):
+    captured = {}
+
+    class Response:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return None
+
+        def read(self):
+            return json.dumps(
+                {
+                    "choices": [{"message": {"content": "{}"}}],
+                    "usage": {"prompt_tokens": 1, "completion_tokens": 1},
+                }
+            ).encode()
+
+    def fake_urlopen(request, timeout):
+        captured.update(json.loads(request.data))
+        return Response()
+
+    monkeypatch.setattr("urllib.request.urlopen", fake_urlopen)
+    provider = OpenAICompatibleProvider(
+        "openai/gpt-5.4-mini",
+        "https://openrouter.ai/api/v1",
+        "test-key",
+        omit_temperature=True,
+    )
+    provider.complete([{"role": "user", "content": "test"}], temperature=0)
+    assert "temperature" not in captured

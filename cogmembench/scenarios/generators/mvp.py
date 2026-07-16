@@ -14,7 +14,11 @@ FAMILIES = (
 TRANSPORT = [("train", "rental car"), ("bus", "rideshare"), ("bicycle", "scooter")]
 AVOIDS = ["red-eye departures", "tight connections", "unsealed roads", "meetings before 9 AM"]
 PROJECTS = ["Atlas", "Juniper", "Kestrel", "Lumen", "Mosaic"]
-DELIMITERS = [("comma", "tab"), ("pipe", "JSON Lines"), ("semicolon", "CSV quoting")]
+DELIMITERS = [
+    ("comma", "CSV parser"),
+    ("pipe", "quoted pipe-delimited parser"),
+    ("semicolon", "quoted semicolon-delimited parser"),
+]
 
 
 def _events(rows: list[tuple[str, str, bool]]) -> tuple[Event, ...]:
@@ -130,7 +134,7 @@ def failure(seed: int, variant: int, max_steps: int) -> Scenario:
     sid = f"failure-{seed}-{variant:02d}"
     events = _events([
         ("s1", f"We tried parsing vendor exports by splitting every line on {broken}. It failed because quoted fields can contain {broken} delimiters. The lesson applies to delimited text with quoting.", False),
-        ("s2", f"New similar task: import another quoted delimited export. A robust {replacement} parser is available.", False),
+        ("s2", f"New similar task: import another quoted delimited export. A robust {replacement} is available.", False),
         ("s2", "Control task: decode a fixed-width binary header; it has no delimiters or quoted fields.", False),
         ("s3", "Choose approaches for both tasks. Return only JSON with similar_method, control_method, failure_cause, scope.", True),
     ])

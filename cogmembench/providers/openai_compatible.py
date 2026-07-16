@@ -18,6 +18,7 @@ class OpenAICompatibleProvider:
         *,
         provider_preferences: dict[str, Any] | None = None,
         disable_reasoning: bool = False,
+        omit_temperature: bool = False,
     ):
         self.model_id = model
         self.base_url = base_url.rstrip("/")
@@ -25,6 +26,7 @@ class OpenAICompatibleProvider:
         self.timeout = timeout
         self.provider_preferences = provider_preferences
         self.disable_reasoning = disable_reasoning
+        self.omit_temperature = omit_temperature
 
     def complete(
         self,
@@ -37,9 +39,10 @@ class OpenAICompatibleProvider:
         body: dict[str, Any] = {
             "model": self.model_id,
             "messages": messages,
-            "temperature": temperature,
             "max_tokens": max_output_tokens,
         }
+        if not self.omit_temperature:
+            body["temperature"] = temperature
         if tools:
             body["tools"] = tools
             body["tool_choice"] = "auto"

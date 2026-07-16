@@ -16,14 +16,20 @@ action markers.
 `provenance_completeness`, `structural_quality`, `retrieval_precision`, and
 `retrieval_recall` are computed from memory snapshots and trace IDs. Structural quality is
 diagnostic: it cannot increase task success merely because a response uses typed nodes.
+Expected durable memories are matched one-to-one with graph records, so one broad summary
+cannot satisfy several expected memories. Supersession requires an exact new-to-old
+`Supersedes` edge (or an exact `superseded_by` reference); provenance requires source fields
+or evidence/source edges connected to the matched record.
 
 ## Efficiency
 
 The harness records input, output, provider-reported reasoning, historical/retrieved context
 tokens, calls, tool calls by type, wall latency, configured price estimate, graph bytes/node/
 edge growth and duplicate work. The default tokenizer is a deterministic Unicode word/punctuation
-counter; real providers may additionally supply authoritative token usage. Reports identify
-the accounting source.
+counter; real providers may additionally supply authoritative token usage. Harness-side
+flat-hybrid embedding calls, input tokens, latency and configured cost are reported separately.
+MindGraph server-side extraction and embedding usage remains unavailable until the server
+exposes it and is never silently included as zero cost. Reports identify the accounting source.
 
 ## Tool policy
 

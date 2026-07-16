@@ -1,6 +1,12 @@
-from .flat_store import FlatMemoryStore
+from .embeddings import OpenAIEmbeddingProvider
+from .flat_store import FlatHybridMemoryStore, FlatMemoryStore
 from .mindgraph_client import MindGraphHTTPMemory
 from .reference import ReferenceCognitiveMemory
 
-__all__ = ["FlatMemoryStore", "MindGraphHTTPMemory", "ReferenceCognitiveMemory"]
-
+__all__ = [
+    "FlatHybridMemoryStore",
+    "FlatMemoryStore",
+    "MindGraphHTTPMemory",
+    "OpenAIEmbeddingProvider",
+    "ReferenceCognitiveMemory",
+]

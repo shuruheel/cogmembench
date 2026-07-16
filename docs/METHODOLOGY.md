@@ -16,9 +16,13 @@ The required conditions are:
 - `stateless`: current session only; state is discarded at each session boundary.
 - `transcript`: prior public turns are replayed; replay tokens are counted exactly.
 - `flat`: untyped text records retrieved by auditable BM25 top-k.
+- `flat-hybrid` (ablation): the same flat corpus with BM25/vector RRF using the same OpenAI
+  embedding model configured for MindGraph.
 - `mindgraph-passive`: structured persistent memory, predetermined retrieval, no memory tools.
-- `mindgraph-active`: the same backend plus MCP-compatible cognitive tools and the Hermes
-  behavioral contract.
+- `mindgraph-active-prefetch`: the same backend plus MCP-compatible cognitive tools and the
+  Hermes behavioral contract; predetermined retrieval remains enabled.
+- `mindgraph-active-pull` (ablation): the same tools and session ingestion without predetermined
+  retrieval, isolating model cognitive-tool policy from the faithful prefetch integration.
 
 `oracle-policy` is an optional scripted upper bound. It uses the same structured backend and
 invokes expected primitives at annotated durable transitions.
@@ -65,6 +69,11 @@ absence, state/status fields, required and forbidden action markers, typed nodes
 retrieval overlap and tool traces. Open-ended judging is optional and blind to condition
 labels. Task success never rewards MindGraph vocabulary.
 
+Answer equivalence uses a small, tested canonicalization vocabulary for dates, jurisdictions
+and scenario-domain paraphrases. It does not use substring-only semantic scoring. Generator
+tests verify that an advertised failure-recovery method is compatible with the failure mode;
+ambiguous open-ended equivalence remains a human-audit item rather than an automatic pass.
+
 Memory precision is useful durable writes divided by durable writes. Memory recall is
 expected durable items captured divided by expected items. Contamination includes duplicate,
 irrelevant, malformed or speculative committed records. Supersession and provenance are
@@ -107,3 +116,8 @@ call. A delayed reset probe was run after this setting and observed zero nodes a
 seconds after clear. Provider and ingestion failures remain raw attempts; stable trial IDs let
 resume append retries without overwriting evidence, and evaluation chooses the latest valid
 attempt per trial.
+
+The hybrid validation runs use `text-embedding-3-small` for both MindGraph and the flat
+hybrid ablation. Startup refuses the run unless an explained query contains both FTS and
+vector legs and delayed post-clear probes find no nodes, text hits, vector hits or embeddings.
+Repository manifests include commit SHAs plus hashes indicating any dirty local overlay.

@@ -16,7 +16,14 @@ def _scenario():
 
 def test_task_delivery_user_events_identical_across_conditions(tmp_path):
     expected = [event.content for event in _scenario().events]
-    for condition in ("stateless", "transcript", "flat", "mindgraph-passive", "mindgraph-active"):
+    for condition in (
+        "stateless",
+        "transcript",
+        "flat",
+        "mindgraph-passive",
+        "mindgraph-active-prefetch",
+        "mindgraph-active-pull",
+    ):
         log = EventLog(tmp_path / f"{condition}.jsonl")
         memory = ReferenceCognitiveMemory() if condition.startswith("mindgraph") else None
         TrialExecutor(DeterministicProvider(), condition, log, memory=memory).run(_scenario())
@@ -34,11 +41,25 @@ def test_task_delivery_user_events_identical_across_conditions(tmp_path):
 
 def test_active_captures_tool_and_retrieval_traces(tmp_path):
     log = EventLog(tmp_path / "trace.jsonl")
-    row = TrialExecutor(DeterministicProvider(), "mindgraph-active", log, memory=ReferenceCognitiveMemory()).run(_scenario())
+    row = TrialExecutor(DeterministicProvider(), "mindgraph-active-prefetch", log, memory=ReferenceCognitiveMemory()).run(_scenario())
     tools = log.by_type("tool_call")
     assert any(event.payload["tool"] == "mindgraph_capture" for event in tools)
     assert any(event.payload["tool"] == "mindgraph_retrieve" for event in tools)
     assert row["metrics"]["memory_tool_calls"] >= 2
+
+
+def test_active_pull_counts_explicit_retrieval_context_tokens(tmp_path):
+    log = EventLog(tmp_path / "pull.jsonl")
+    row = TrialExecutor(
+        DeterministicProvider(),
+        "mindgraph-active-pull",
+        log,
+        memory=ReferenceCognitiveMemory(),
+    ).run(_scenario())
+    assert any(
+        event.payload["tool"] == "mindgraph_retrieve" for event in log.by_type("tool_call")
+    )
+    assert row["metrics"]["retrieved_context_tokens"] > 0
 
 
 def test_prompts_do_not_contain_hidden_keys(tmp_path):

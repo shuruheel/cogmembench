@@ -1,6 +1,11 @@
 from __future__ import annotations
 
-from cogmembench.memory import FlatMemoryStore, MindGraphHTTPMemory, ReferenceCognitiveMemory
+from cogmembench.memory import (
+    FlatHybridMemoryStore,
+    FlatMemoryStore,
+    MindGraphHTTPMemory,
+    ReferenceCognitiveMemory,
+)
 from cogmembench.memory.reset import contamination_test
 
 
@@ -10,6 +15,24 @@ def test_flat_bm25_prefers_matching_record():
     store.add("unrelated weather note", "s1")
     hits = store.search("train preference red eyes", 1)
     assert hits and "trains" in hits[0]["text"]
+
+
+def test_flat_hybrid_records_both_retrieval_legs():
+    class Embeddings:
+        def embed(self, texts):
+            return [
+                [1.0, 0.0] if "train" in text.lower() else [0.0, 1.0]
+                for text in texts
+            ]
+
+        def telemetry(self):
+            return {"embedding_calls": 3}
+
+    store = FlatHybridMemoryStore(Embeddings())
+    store.add_many(["prefers trains", "weather note"], "s1")
+    hits = store.search("trains travel", 1)
+    assert hits[0]["text"] == "prefers trains"
+    assert {leg["mode"] for leg in hits[0]["legs"]} == {"text", "semantic"}
 
 
 def test_reference_reset_has_no_stale_retrieval():

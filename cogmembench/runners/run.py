@@ -13,7 +13,7 @@ from typing import Any
 from ..agents import CONDITIONS, TrialExecutor
 from ..config import ROOT, load_config
 from ..evaluators import evaluate_trial
-from ..memory import MindGraphHTTPMemory, ReferenceCognitiveMemory
+from ..memory import MindGraphHTTPMemory, OpenAIEmbeddingProvider, ReferenceCognitiveMemory
 from ..memory.reset import contamination_test
 from ..providers import DeterministicProvider, OpenAICompatibleProvider
 from ..scenarios.schema import Scenario, load_jsonl
@@ -29,6 +29,30 @@ def _repo_sha(path: Path) -> str | None:
         return subprocess.check_output(["git", "-C", str(path), "rev-parse", "HEAD"], text=True, stderr=subprocess.DEVNULL).strip()
     except (subprocess.CalledProcessError, FileNotFoundError):
         return None
+
+
+def _repo_state(path: Path) -> dict[str, Any]:
+    """Record a commit plus hashes of any local overlay without storing patch contents."""
+    sha = _repo_sha(path)
+    if sha is None:
+        return {"sha": None, "dirty": None, "status_sha256": None, "diff_sha256": None}
+    try:
+        status = subprocess.check_output(
+            ["git", "-C", str(path), "status", "--porcelain=v1", "--untracked-files=all"],
+            stderr=subprocess.DEVNULL,
+        )
+        diff = subprocess.check_output(
+            ["git", "-C", str(path), "diff", "--binary", "HEAD", "--"],
+            stderr=subprocess.DEVNULL,
+        )
+    except (subprocess.CalledProcessError, FileNotFoundError):
+        return {"sha": sha, "dirty": None, "status_sha256": None, "diff_sha256": None}
+    return {
+        "sha": sha,
+        "dirty": bool(status),
+        "status_sha256": hashlib.sha256(status).hexdigest() if status else None,
+        "diff_sha256": hashlib.sha256(diff).hexdigest() if diff else None,
+    }
 
 
 class BenchmarkRunner:
@@ -82,11 +106,19 @@ class BenchmarkRunner:
         if not base or not key:
             raise RuntimeError("real model requires OPENROUTER_API_KEY or provider base URL and API key")
         openrouter = "openrouter.ai" in base
-        provider = {
-            "only": ["deepinfra"],
-            "allow_fallbacks": False,
-            "require_parameters": True,
-        } if openrouter and self.model == "qwen/qwen3-32b" else None
+        configured_provider = self.model_config.get("provider_only")
+        provider = None
+        if openrouter and configured_provider:
+            only = (
+                [item.strip() for item in configured_provider.split(",") if item.strip()]
+                if isinstance(configured_provider, str)
+                else list(configured_provider)
+            )
+            provider = {
+                "only": only,
+                "allow_fallbacks": False,
+                "require_parameters": True,
+            }
         client = OpenAICompatibleProvider(
             self.model,
             base,
@@ -94,11 +126,12 @@ class BenchmarkRunner:
             timeout=float(os.getenv("COGMEMBENCH_PROVIDER_TIMEOUT_SECONDS", "180")),
             provider_preferences=provider,
             disable_reasoning=openrouter,
+            omit_temperature=bool(self.model_config.get("omit_temperature", False)),
         )
         return client, "openrouter" if openrouter else "openai-compatible"
 
     def _memory(self, condition: str, trace: EventLog):
-        if condition not in {"mindgraph-passive", "mindgraph-active"}:
+        if not condition.startswith("mindgraph-"):
             return None
         if self.backend == "reference":
             return ReferenceCognitiveMemory()
@@ -116,6 +149,20 @@ class BenchmarkRunner:
                     duration_ms=payload.get("duration_ms"),
                     payload=payload,
                 )
+            ),
+        )
+
+    def _embedding_provider(self) -> OpenAIEmbeddingProvider:
+        key = os.getenv("OPENAI_API_KEY")
+        if not key:
+            raise RuntimeError("flat-hybrid requires OPENAI_API_KEY")
+        return OpenAIEmbeddingProvider(
+            key,
+            model=os.getenv("MINDGRAPH_EMBEDDING_MODEL", "text-embedding-3-small"),
+            base_url=os.getenv("COGMEMBENCH_EMBEDDING_BASE_URL", "https://api.openai.com/v1"),
+            timeout=float(os.getenv("COGMEMBENCH_EMBEDDING_TIMEOUT_SECONDS", "120")),
+            cost_per_million_tokens=float(
+                os.getenv("COGMEMBENCH_EMBEDDING_COST_PER_MILLION", "0.02")
             ),
         )
 
@@ -139,10 +186,20 @@ class BenchmarkRunner:
         isolation: dict[str, Any] = {}
         for condition in self.conditions:
             memory = self._memory(condition, trace)
-            if memory is not None and condition == "mindgraph-passive":
+            if memory is not None:
                 isolation = contamination_test(memory)
                 if not isolation["passed"]:
                     raise RuntimeError(f"backend contamination test failed: {isolation}")
+                diagnostic = isolation.get("retrieval_diagnostic", {})
+                if (
+                    self.backend == "mindgraph-local"
+                    and os.getenv("OPENAI_API_KEY")
+                    and not diagnostic.get("hybrid_verified")
+                ):
+                    raise RuntimeError(
+                        "OPENAI_API_KEY is configured but hybrid retrieval did not expose both "
+                        f"fts and vec legs: {diagnostic}"
+                    )
                 break
         manifest = self._manifest(scenario_path, scenarios, provider_name, isolation)
         self.manifest_path.write_text(json.dumps(manifest, indent=2, sort_keys=True))
@@ -158,6 +215,9 @@ class BenchmarkRunner:
                     condition,
                     trace,
                     memory=memory,
+                    embedding_provider=(
+                        self._embedding_provider() if condition == "flat-hybrid" else None
+                    ),
                     retrieval_k=int(load_config("scales.yaml")[self.scale]["retrieval_k"]),
                     temperature=float(self.model_config.get("temperature", 0)),
                     max_output_tokens=int(self.model_config.get("max_output_tokens", 1024)),
@@ -178,7 +238,15 @@ class BenchmarkRunner:
                 row["trial_id"] = trial_id
                 row["model"] = self.model
                 row["provider"] = provider_name
-                row["backend"] = self.backend if condition.startswith("mindgraph") else ("flat-bm25" if condition == "flat" else "none")
+                row["backend"] = (
+                    self.backend
+                    if condition.startswith("mindgraph")
+                    else (
+                        "flat-hybrid"
+                        if condition == "flat-hybrid"
+                        else ("flat-bm25" if condition == "flat" else "none")
+                    )
+                )
                 row["scenario_public_hash"] = scenario.public_hash()
                 row["wall_seconds"] = time.time() - started
                 row_events = trace.events[start_index:]
@@ -210,8 +278,34 @@ class BenchmarkRunner:
             "scenario_file": str(scenario_path),
             "scenario_sha256": _sha(scenario_path),
             "token_accounting": "provider" if provider != "deterministic" else "deterministic-fallback",
+            "retrieval_configuration": {
+                "top_k": int(load_config("scales.yaml")[self.scale]["retrieval_k"]),
+                "flat_bm25": "okapi-bm25",
+                "flat_hybrid_fusion": "rrf-k60" if "flat-hybrid" in self.conditions else None,
+                "mindgraph_context_endpoint": "/retrieve/context",
+                "mindgraph_retrieval_mode": (
+                    "hybrid-if-embeddings-available"
+                    if any(condition.startswith("mindgraph-") for condition in self.conditions)
+                    else None
+                ),
+                "embedding_provider": "openai" if os.getenv("OPENAI_API_KEY") else None,
+                "embedding_model": (
+                    os.getenv("MINDGRAPH_EMBEDDING_MODEL", "text-embedding-3-small")
+                    if os.getenv("OPENAI_API_KEY")
+                    else None
+                ),
+            },
+            "server_treatment_controls": {
+                "wiki_autocompile": os.getenv("MINDGRAPH_WIKI_AUTOCOMPILE"),
+                "llm_base_url": os.getenv("MINDGRAPH_LLM_BASE_URL"),
+                "llm_model": os.getenv("MINDGRAPH_LLM_MODEL"),
+            },
             "environment": {"python": platform.python_version(), "platform": platform.platform()},
             "repository_shas": {repo: _repo_sha(workspace / repo) for repo in repos},
+            "repository_states": {
+                "workspace": _repo_state(workspace),
+                **{repo: _repo_state(workspace / repo) for repo in repos},
+            },
             "config_hashes": {name: _sha(ROOT / "configs" / name) for name in ("models.yaml", "conditions.yaml", "scales.yaml", "metrics.yaml")},
             "isolation_test": isolation,
         }

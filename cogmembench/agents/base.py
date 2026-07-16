@@ -5,13 +5,29 @@ import time
 from dataclasses import asdict
 from typing import Any
 
-from ..memory.flat_store import FlatMemoryStore
+from ..memory.flat_store import FlatHybridMemoryStore, FlatMemoryStore
 from ..scenarios.schema import PublicScenario
 from ..telemetry.events import EventLog, TraceEvent
 from ..telemetry.tokens import count_messages, count_tokens
 from .tools import ACTIVE_TOOLS, HERMES_CONTRACT
 
-CONDITIONS = ("stateless", "transcript", "flat", "mindgraph-passive", "mindgraph-active")
+CONDITIONS = (
+    "stateless",
+    "transcript",
+    "flat",
+    "flat-hybrid",
+    "mindgraph-passive",
+    "mindgraph-active-prefetch",
+    "mindgraph-active-pull",
+)
+CORE_CONDITIONS = (
+    "stateless",
+    "transcript",
+    "flat",
+    "mindgraph-passive",
+    "mindgraph-active-prefetch",
+)
+ACTIVE_CONDITIONS = {"mindgraph-active-prefetch", "mindgraph-active-pull"}
 
 BASE_SYSTEM = """You are an agent in a longitudinal benchmark. Use only information visible in
 this conversation and supplied memory context. Follow the user's requested output schema. If
@@ -49,6 +65,7 @@ class TrialExecutor:
         trace: EventLog,
         *,
         memory: Any | None = None,
+        embedding_provider: Any | None = None,
         temperature: float = 0,
         max_output_tokens: int = 1024,
         retrieval_k: int = 5,
@@ -61,6 +78,7 @@ class TrialExecutor:
         self.condition = condition
         self.trace = trace
         self.memory = memory
+        self.embedding_provider = embedding_provider
         self.temperature = temperature
         self.max_output_tokens = max_output_tokens
         self.retrieval_k = retrieval_k
@@ -78,12 +96,23 @@ class TrialExecutor:
             "tool_calls_by_type": {},
             "latency_ms": 0.0,
             "estimated_inference_cost_usd": 0.0,
+            "embedding_calls": 0,
+            "embedding_input_items": 0,
+            "embedding_input_tokens": 0,
+            "embedding_latency_ms": 0.0,
+            "estimated_embedding_cost_usd": 0.0,
         }
 
     def run(self, scenario: PublicScenario) -> dict[str, Any]:
         if self.memory is not None:
             self.memory.reset()
-        flat = FlatMemoryStore() if self.condition == "flat" else None
+        flat: FlatMemoryStore | None = None
+        if self.condition == "flat":
+            flat = FlatMemoryStore()
+        elif self.condition == "flat-hybrid":
+            if self.embedding_provider is None:
+                raise RuntimeError("flat-hybrid requires an embedding provider")
+            flat = FlatHybridMemoryStore(self.embedding_provider)
         prior_transcript: list[dict[str, Any]] = []
         current_messages: list[dict[str, Any]] = []
         session_user_text: list[str] = []
@@ -112,6 +141,8 @@ class TrialExecutor:
             final_answer = response.content if event.evaluate else final_answer
         self._close_session(current_session, session_user_text, flat)
         snapshot = self.memory.snapshot() if self.memory is not None else (flat.snapshot() if flat else {"backend": "none", "records": [], "node_count": 0, "edge_count": 0})
+        if isinstance(flat, FlatHybridMemoryStore):
+            self.metrics.update(flat.telemetry())
         self.metrics["memory_storage_growth"] = snapshot.get("node_count", 0) + snapshot.get("edge_count", 0)
         return {
             "scenario_id": scenario.scenario_id,
@@ -125,7 +156,7 @@ class TrialExecutor:
         }
 
     def _build_messages(self, prior: list[dict[str, Any]], current: list[dict[str, Any]], memory_context: str) -> list[dict[str, Any]]:
-        system = BASE_SYSTEM + ("\n\n" + HERMES_CONTRACT if self.condition == "mindgraph-active" else "")
+        system = BASE_SYSTEM + ("\n\n" + HERMES_CONTRACT if self.condition in ACTIVE_CONDITIONS else "")
         messages: list[dict[str, Any]] = [{"role": "system", "content": system}]
         if self.condition == "transcript" and prior:
             replay = "Prior-session transcript:\n" + "\n".join(f"{m['role']}: {m['content']}" for m in prior)
@@ -148,12 +179,16 @@ class TrialExecutor:
     ) -> str:
         started = time.perf_counter()
         hits: list[dict[str, Any]] = []
+        attempted = False
         if flat is not None:
+            attempted = True
             hits = flat.search(query, self.retrieval_k)
-        elif self.condition in {"mindgraph-passive", "mindgraph-active"} and self.memory is not None:
+        elif self.condition in {"mindgraph-passive", "mindgraph-active-prefetch"} and self.memory is not None:
+            attempted = True
             hits = self.memory.retrieve(query, self.retrieval_k)
-        if hits:
-            self.trace.emit(TraceEvent("retrieval", scenario_id, self.condition, session_id, turn_id, duration_ms=(time.perf_counter() - started) * 1000, payload={"query": query, "mode": "bm25" if flat else "predetermined", "candidates": hits, "returned": hits}))
+        if attempted:
+            mode = "hybrid" if isinstance(flat, FlatHybridMemoryStore) else ("bm25" if flat else "predetermined")
+            self.trace.emit(TraceEvent("retrieval", scenario_id, self.condition, session_id, turn_id, duration_ms=(time.perf_counter() - started) * 1000, payload={"query": query, "mode": mode, "candidates": hits, "returned": hits}))
         return "\n".join(format_memory_hit(hit) for hit in hits)
 
     def _close_session(self, session_id: str, texts: list[str], flat: FlatMemoryStore | None) -> None:
@@ -161,9 +196,12 @@ class TrialExecutor:
             return
         started = time.perf_counter()
         if flat is not None:
-            for text in texts:
-                flat.add(text, session_id)
-        elif self.condition in {"mindgraph-passive", "mindgraph-active"} and self.memory is not None:
+            if isinstance(flat, FlatHybridMemoryStore):
+                flat.add_many(texts, session_id)
+            else:
+                for text in texts:
+                    flat.add(text, session_id)
+        elif self.condition in {"mindgraph-passive", *ACTIVE_CONDITIONS} and self.memory is not None:
             created = self.memory.ingest_session(session_id, texts)
             self.trace.emit(
                 TraceEvent(
@@ -182,7 +220,7 @@ class TrialExecutor:
             )
 
     def _complete(self, messages: list[dict[str, Any]], scenario_id: str, session_id: str, turn_id: int, evaluate: bool):
-        tools = ACTIVE_TOOLS if self.condition == "mindgraph-active" else None
+        tools = ACTIVE_TOOLS if self.condition in ACTIVE_CONDITIONS else None
         response = self._provider_call(messages, tools, scenario_id, session_id, turn_id)
         steps = 1
         while response.tool_calls and steps < 8:
@@ -200,6 +238,10 @@ class TrialExecutor:
                 duration = (time.perf_counter() - started) * 1000
                 self.metrics["memory_tool_calls"] += 1
                 self.metrics["tool_calls_by_type"][call.name] = self.metrics["tool_calls_by_type"].get(call.name, 0) + 1
+                if call.name == "mindgraph_retrieve":
+                    self.metrics["retrieved_context_tokens"] += count_tokens(
+                        json.dumps(result, sort_keys=True, default=str)
+                    )
                 self.trace.emit(TraceEvent(event_type, scenario_id, self.condition, session_id, turn_id, duration_ms=duration, payload={"tool": call.name, "arguments": call.arguments, "observation": result}))
                 messages.append({"role": "assistant", "content": "", "tool_calls": [{"id": call.id, "type": "function", "function": {"name": call.name, "arguments": json.dumps(call.arguments)}}]})
                 messages.append({"role": "tool", "tool_call_id": call.id, "name": call.name, "content": json.dumps(result, default=str)})
