@@ -27,6 +27,30 @@ def _summary(values: list[float]) -> dict[str, float | int | None]:
     }
 
 
+def _stratified_summary(values: list[tuple[str, float]]) -> dict[str, float | int | None]:
+    if not values:
+        return _summary([])
+    groups: dict[str, list[float]] = defaultdict(list)
+    for family, value in values:
+        groups[family].append(value)
+    raw = [value for _, value in values]
+    result = _summary(raw)
+    seed = int(hashlib.sha256(repr(values).encode()).hexdigest()[:16], 16)
+    rng = random.Random(seed)
+    boot = []
+    for _ in range(2000):
+        sample = [
+            rng.choice(group)
+            for group in groups.values()
+            for _ in range(len(group))
+        ]
+        boot.append(statistics.mean(sample))
+    boot.sort()
+    result["ci95_low"] = boot[int(0.025 * (len(boot) - 1))]
+    result["ci95_high"] = boot[int(0.975 * (len(boot) - 1))]
+    return result
+
+
 def aggregate_results(rows: list[dict[str, Any]], composite_weights: dict[str, float]) -> dict[str, Any]:
     by_condition: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for row in rows:
@@ -60,10 +84,19 @@ def aggregate_results(rows: list[dict[str, Any]], composite_weights: dict[str, f
         for row in condition_rows:
             m = row["evaluation"]["metrics"]
             score = 0.0
+            included_weight = 0.0
             for key, weight in composite_weights.items():
-                value = 1 - m.get("memory_contamination", 0) if key == "inverse_memory_contamination" else m.get(key, 0)
+                raw_value = (
+                    m.get("memory_contamination")
+                    if key == "inverse_memory_contamination"
+                    else m.get(key)
+                )
+                if raw_value is None:
+                    continue
+                value = 1 - raw_value if key == "inverse_memory_contamination" else raw_value
                 score += weight * float(value or 0)
-            composites.append(score)
+                included_weight += weight
+            composites.append(score / included_weight if included_weight else 0.0)
         conditions[condition] = {"n": len(condition_rows), "metrics": metric_summary, "efficiency": eff_summary, "composite": _summary(composites)}
 
     paired: dict[str, Any] = {}
@@ -71,27 +104,56 @@ def aggregate_results(rows: list[dict[str, Any]], composite_weights: dict[str, f
     for condition, condition_rows in by_condition.items():
         if condition == "stateless":
             continue
-        diffs = []
+        diffs: list[tuple[str, float]] = []
         for row in condition_rows:
             other = baseline.get(row["scenario_id"])
             if other:
-                diffs.append(float(row["evaluation"]["metrics"]["task_success"]) - float(other["evaluation"]["metrics"]["task_success"]))
+                diffs.append(
+                    (
+                        str(row.get("family", "unknown")),
+                        float(row["evaluation"]["metrics"]["task_success"])
+                        - float(other["evaluation"]["metrics"]["task_success"]),
+                    )
+                )
         effect = None
         relative = None
         if diffs:
-            sd = statistics.stdev(diffs) if len(diffs) > 1 else 0
-            effect = statistics.mean(diffs) / sd if sd else (math.inf if statistics.mean(diffs) else 0.0)
+            diff_values = [value for _, value in diffs]
+            sd = statistics.stdev(diff_values) if len(diff_values) > 1 else 0
+            effect = statistics.mean(diff_values) / sd if sd else (math.inf if statistics.mean(diff_values) else 0.0)
             baseline_values = [
                 float(baseline[row["scenario_id"]]["evaluation"]["metrics"]["task_success"])
                 for row in condition_rows
                 if row["scenario_id"] in baseline
             ]
             baseline_mean = statistics.mean(baseline_values) if baseline_values else 0
-            relative = statistics.mean(diffs) / baseline_mean if baseline_mean else None
+            relative = statistics.mean(diff_values) / baseline_mean if baseline_mean else None
         paired[condition] = {
-            "task_success_delta_vs_stateless": _summary(diffs),
+            "task_success_delta_vs_stateless": _stratified_summary(diffs),
             "task_success_relative_vs_stateless": relative,
             "paired_standardized_effect": effect,
         }
     failures = [{"scenario_id": row["scenario_id"], "condition": row["condition"], "score": row["evaluation"]["metrics"]["task_success"], "answer": row.get("answer", ""), "checks": row["evaluation"].get("checks", {})} for row in rows if row.get("evaluation", {}).get("metrics", {}).get("task_success", 0) < 1]
-    return {"conditions": conditions, "paired": paired, "failures": failures, "metrics": metrics, "composite_weights": composite_weights}
+    by_family: dict[str, Any] = {}
+    for family in sorted({str(row.get("family", "unknown")) for row in rows}):
+        family_rows = [row for row in rows if str(row.get("family", "unknown")) == family]
+        by_family[family] = {
+            condition: _summary(
+                [
+                    float(row["evaluation"]["metrics"]["task_success"])
+                    for row in family_rows
+                    if row["condition"] == condition
+                ]
+            )
+            for condition in sorted({row["condition"] for row in family_rows})
+        }
+    reuse: dict[str, Any] = {}
+    for condition, condition_rows in sorted(by_condition.items()):
+        by_index: dict[int, list[float]] = defaultdict(list)
+        for row in condition_rows:
+            for point in row.get("evaluation", {}).get("reuse_curve", []):
+                by_index[int(point["reuse_index"])].append(float(point["task_success"]))
+        reuse[condition] = {
+            str(index): _summary(values) for index, values in sorted(by_index.items())
+        }
+    return {"conditions": conditions, "paired": paired, "by_family": by_family, "reuse": reuse, "failures": failures, "metrics": metrics, "composite_weights": composite_weights}

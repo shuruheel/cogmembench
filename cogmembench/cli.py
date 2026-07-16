@@ -8,11 +8,18 @@ from types import SimpleNamespace
 
 from .agents import CONDITIONS, CORE_CONDITIONS
 from .config import ROOT, load_config
-from .evaluators import evaluate_trial
-from .reports import aggregate_results, render_report
+from .evaluators import evaluate_trial, evaluate_trial_v2
+from .reports import (
+    aggregate_results,
+    compare_repetitions,
+    load_evaluated_runs,
+    render_development_v2_report,
+    render_repetition_report,
+    render_report,
+)
 from .reports.plots import write_task_success_svg
 from .runners import BenchmarkRunner
-from .scenarios.generators import generate_suite
+from .scenarios.generators import generate_development_v2, generate_suite
 from .scenarios.schema import load_jsonl, save_jsonl
 from .trajectory import export_trajectories
 
@@ -42,7 +49,27 @@ def cmd_generate(args: argparse.Namespace) -> int:
     if args.scale not in scales:
         raise SystemExit(f"unknown scale {args.scale}")
     config = scales[args.scale]
-    scenarios = generate_suite(args.scale, args.seed, int(config["variants_per_family"]), list(config["seeds"]), int(config["max_agent_steps"]))
+    generator_seeds = (
+        [int(item) for item in args.generator_seeds.split(",") if item.strip()]
+        if getattr(args, "generator_seeds", None)
+        else list(config["seeds"])
+    )
+    if getattr(args, "generator_version", None) == "development-v2":
+        if args.scale != "development":
+            raise SystemExit("development-v2 generator requires --scale development")
+        scenarios = generate_development_v2(
+            args.seed,
+            int(config["max_agent_steps"]),
+            int(getattr(args, "v2_variants", None) or 10),
+        )
+    else:
+        scenarios = generate_suite(
+            args.scale,
+            args.seed,
+            int(config["variants_per_family"]),
+            generator_seeds,
+            int(config["max_agent_steps"]),
+        )
     path = Path(args.output) if args.output else _scenario_path(args.scale, args.seed)
     save_jsonl(path, scenarios)
     print(json.dumps({"path": str(path), "scenarios": len(scenarios), "families": 4, "seed": args.seed}, indent=2))
@@ -60,12 +87,14 @@ def cmd_run(args: argparse.Namespace) -> int:
     return 0
 
 
-def _load_run(run_id: str) -> tuple[list[dict], dict]:
+def _load_run(
+    run_id: str, *, prefer_evaluated: bool = True
+) -> tuple[list[dict], dict]:
     run_id = _latest(run_id)
     raw = ROOT / "results" / "raw" / f"{run_id}.jsonl"
     manifest = ROOT / "results" / "raw" / f"{run_id}.manifest.json"
     evaluated = ROOT / "results" / "evaluated" / f"{run_id}.jsonl"
-    source = evaluated if evaluated.exists() else raw
+    source = evaluated if prefer_evaluated and evaluated.exists() else raw
     loaded = [json.loads(line) for line in source.read_text().splitlines() if line.strip()]
     by_trial: dict[str, dict] = {}
     without_trial: list[dict] = []
@@ -79,7 +108,10 @@ def _load_run(run_id: str) -> tuple[list[dict], dict]:
 
 
 def cmd_evaluate(args: argparse.Namespace) -> int:
-    rows, manifest = _load_run(args.run_id)
+    # Evaluation must always rebuild from the append-only raw log. A resumed run
+    # can append successful retries after an evaluated artifact was generated;
+    # reading that stale artifact would preserve the superseded failure rows.
+    rows, manifest = _load_run(args.run_id, prefer_evaluated=False)
     scenarios = {
         scenario.public.scenario_id: scenario
         for scenario in load_jsonl(Path(manifest["scenario_file"]))
@@ -106,7 +138,13 @@ def cmd_evaluate(args: argparse.Namespace) -> int:
         if not row.get("valid") or row["scenario_id"] not in scenarios:
             continue
         segments = trace_segments.get((row["scenario_id"], row["condition"]), [[]])
-        row["evaluation"] = evaluate_trial(
+        evaluator = (
+            evaluate_trial_v2
+            if manifest.get("protocol_lock", {}).get("evaluator_version")
+            == "development-v2"
+            else evaluate_trial
+        )
+        row["evaluation"] = evaluator(
             row,
             scenarios[row["scenario_id"]],
             segments[-1],
@@ -130,9 +168,26 @@ def cmd_report(args: argparse.Namespace) -> int:
     out_json.parent.mkdir(parents=True, exist_ok=True)
     out_json.write_text(json.dumps(aggregate, indent=2, sort_keys=True, allow_nan=False))
     report_path = ROOT.parent / "docs" / "cogmembench" / "RESULTS.md"
-    report_path.write_text(render_report(aggregate, manifest))
+    report_path.write_text(
+        render_development_v2_report(aggregate, manifest)
+        if manifest.get("protocol_lock", {}).get("evaluator_version") == "development-v2"
+        else render_report(aggregate, manifest)
+    )
     plot = write_task_success_svg(aggregate, ROOT / "results" / "plots" / f"{manifest['run_id']}-task-success.svg")
     print(json.dumps({"aggregate": str(out_json), "report": str(report_path), "plot": str(plot)}, indent=2))
+    return 0
+
+
+def cmd_compare(args: argparse.Namespace) -> int:
+    run_ids = [item.strip() for item in args.run_ids.split(",") if item.strip()]
+    runs = load_evaluated_runs(ROOT, run_ids)
+    comparison = compare_repetitions(runs, load_config("metrics.yaml")["composite"])
+    out_json = ROOT / "results" / "aggregated" / f"{args.output_id}.json"
+    out_json.parent.mkdir(parents=True, exist_ok=True)
+    out_json.write_text(json.dumps(comparison, indent=2, sort_keys=True, allow_nan=False))
+    report_path = ROOT.parent / "docs" / "cogmembench" / "RESULTS.md"
+    report_path.write_text(render_repetition_report(comparison))
+    print(json.dumps({"aggregate": str(out_json), "report": str(report_path)}, indent=2))
     return 0
 
 
@@ -163,6 +218,15 @@ def build_parser() -> argparse.ArgumentParser:
     generate.add_argument("--scale", default="smoke")
     generate.add_argument("--seed", type=int, default=42)
     generate.add_argument("--output")
+    generate.add_argument(
+        "--generator-seeds",
+        help="comma-separated scenario generator seeds; defaults to the scale configuration",
+    )
+    generate.add_argument(
+        "--generator-version",
+        choices=["development-v2"],
+    )
+    generate.add_argument("--v2-variants", type=int)
     generate.set_defaults(func=cmd_generate)
     run = sub.add_parser("run")
     run.add_argument("--scale", default="smoke")
@@ -182,6 +246,10 @@ def build_parser() -> argparse.ArgumentParser:
     report = sub.add_parser("report")
     report.add_argument("--run-id", required=True)
     report.set_defaults(func=cmd_report)
+    compare = sub.add_parser("compare")
+    compare.add_argument("--run-ids", required=True)
+    compare.add_argument("--output-id", required=True)
+    compare.set_defaults(func=cmd_compare)
     replay = sub.add_parser("replay")
     replay.add_argument("--scenario", required=True)
     replay.add_argument("--condition", choices=CONDITIONS, required=True)

@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import json
+from argparse import Namespace
 
-from cogmembench.scenarios.generators import generate_suite
+from cogmembench import cli
+from cogmembench.scenarios.generators import generate_development_v2, generate_suite
 from cogmembench.scenarios.schema import model_view
 
 
@@ -29,3 +31,28 @@ def test_development_has_ten_variants_per_family_and_three_seeds():
         counts[row.public.family] = counts.get(row.public.family, 0) + 1
     assert set(counts.values()) == {30}
 
+
+def test_generate_can_freeze_a_single_development_generator_seed(tmp_path):
+    output = tmp_path / "development-mvp.jsonl"
+    args = Namespace(
+        scale="development",
+        seed=42,
+        output=str(output),
+        generator_seeds="42",
+    )
+
+    assert cli.cmd_generate(args) == 0
+    rows = [line for line in output.read_text().splitlines() if line.strip()]
+    assert len(rows) == 40
+
+
+def test_development_v2_is_structurally_varied_and_has_two_reuse_checkpoints():
+    first = generate_development_v2(42)
+    second = generate_development_v2(42)
+    assert [scenario.to_dict() for scenario in first] == [scenario.to_dict() for scenario in second]
+    assert len(first) == 40
+    for family in {scenario.public.family for scenario in first}:
+        family_rows = [scenario for scenario in first if scenario.public.family == family]
+        assert len(family_rows) == 10
+        assert len({scenario.public.events[0].content for scenario in family_rows}) == 10
+        assert {sum(event.evaluate for event in scenario.public.events) for scenario in family_rows} == {2}

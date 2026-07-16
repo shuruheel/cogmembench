@@ -2,11 +2,11 @@ from __future__ import annotations
 
 import json
 
-from cogmembench.agents import OracleTrialExecutor, TrialExecutor
+from cogmembench.agents import DevelopmentV2TrialExecutor, OracleTrialExecutor, TrialExecutor
 from cogmembench.agents.base import format_memory_hit
 from cogmembench.memory import ReferenceCognitiveMemory
 from cogmembench.providers import DeterministicProvider
-from cogmembench.scenarios.generators import generate_suite
+from cogmembench.scenarios.generators import generate_development_v2, generate_suite
 from cogmembench.telemetry import EventLog
 
 
@@ -128,3 +128,20 @@ def test_oracle_preserves_non_evidence_provenance_targets(tmp_path):
         edge["edge_type"] == "Supports"
         for edge in row["memory_snapshot"]["edges"]
     )
+
+
+def test_development_v2_snapshots_before_terminal_session_ingestion(tmp_path):
+    scenario = generate_development_v2(42)[0]
+    row = DevelopmentV2TrialExecutor(
+        DeterministicProvider(),
+        "mindgraph-passive",
+        EventLog(tmp_path / "decision-time.jsonl"),
+        memory=ReferenceCognitiveMemory(),
+    ).run(scenario.public)
+
+    terminal_text = scenario.public.events[-1].content
+    stored = " ".join(record["text"] for record in row["memory_snapshot"]["records"])
+    assert terminal_text not in stored
+    assert row["metrics"]["terminal_session_excluded_from_ingestion"]
+    assert row["metrics"]["evaluation_checkpoints"] == 2
+    assert set(row["answers"]) == set(scenario.evaluator.expected_answers)

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import time
 import urllib.error
 import urllib.request
 from typing import Any
@@ -19,6 +20,8 @@ class OpenAICompatibleProvider:
         provider_preferences: dict[str, Any] | None = None,
         disable_reasoning: bool = False,
         omit_temperature: bool = False,
+        max_retries: int = 3,
+        retry_backoff_seconds: float = 1.0,
     ):
         self.model_id = model
         self.base_url = base_url.rstrip("/")
@@ -27,6 +30,8 @@ class OpenAICompatibleProvider:
         self.provider_preferences = provider_preferences
         self.disable_reasoning = disable_reasoning
         self.omit_temperature = omit_temperature
+        self.max_retries = max_retries
+        self.retry_backoff_seconds = retry_backoff_seconds
 
     def complete(
         self,
@@ -61,12 +66,26 @@ class OpenAICompatibleProvider:
             headers={"Content-Type": "application/json", "Authorization": f"Bearer {self.api_key}"},
             method="POST",
         )
-        try:
-            with urllib.request.urlopen(request, timeout=self.timeout) as response:
-                data = json.loads(response.read())
-        except urllib.error.HTTPError as exc:
-            detail = exc.read().decode(errors="replace")
-            raise RuntimeError(f"provider HTTP {exc.code}: {detail[:500]}") from exc
+        attempts = 0
+        while True:
+            attempts += 1
+            try:
+                with urllib.request.urlopen(request, timeout=self.timeout) as response:
+                    data = json.loads(response.read())
+                break
+            except urllib.error.HTTPError as exc:
+                detail = exc.read().decode(errors="replace")
+                retryable = exc.code == 429 or 500 <= exc.code < 600
+                if not retryable or attempts > self.max_retries:
+                    raise RuntimeError(
+                        f"provider HTTP {exc.code} after {attempts} attempt(s): {detail[:500]}"
+                    ) from exc
+                retry_after = exc.headers.get("Retry-After") if exc.headers else None
+                try:
+                    delay = float(retry_after) if retry_after else 0.0
+                except ValueError:
+                    delay = 0.0
+                time.sleep(max(delay, self.retry_backoff_seconds * (2 ** (attempts - 1))))
         message = data["choices"][0]["message"]
         calls = []
         for call in message.get("tool_calls", []):
@@ -86,5 +105,5 @@ class OpenAICompatibleProvider:
             reasoning_tokens=detail.get("reasoning_tokens"),
             cost_usd=usage.get("cost"),
             model=data.get("model", self.model_id),
-            raw={"id": data.get("id"), "usage": usage},
+            raw={"id": data.get("id"), "usage": usage, "attempts": attempts},
         )

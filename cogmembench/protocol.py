@@ -22,9 +22,13 @@ def verify_protocol_lock(protocol_id: str) -> dict[str, Any]:
         raise RuntimeError(
             f"protocol lock {protocol_id} drifted: " + json.dumps(mismatches, sort_keys=True)
         )
-    return {
+    result = {
         "protocol_id": protocol_id,
         "lock_sha256": hashlib.sha256(lock_path.read_bytes()).hexdigest(),
         "frozen_at_commit": lock.get("frozen_at_commit"),
         "verified_files": len(lock.get("files", {})),
     }
+    for key in ("executor_version", "evaluator_version", "schedule_version"):
+        if lock.get(key):
+            result[key] = lock[key]
+    return result

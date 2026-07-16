@@ -14,6 +14,7 @@ class Event:
     role: str
     content: str
     evaluate: bool = False
+    checkpoint_id: str | None = None
 
 
 @dataclass(frozen=True)
@@ -39,9 +40,20 @@ class ExpectedMemory:
 
 
 @dataclass(frozen=True)
+class ExpectedAction:
+    session_id: str
+    turn_id: int
+    operation: str
+    primitive: str = ""
+    memory_ids: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
 class EvaluatorSpec:
     expected_answer: dict[str, str]
     durable: tuple[ExpectedMemory, ...]
+    expected_answers: dict[str, dict[str, str]] = field(default_factory=dict)
+    expected_actions: tuple[ExpectedAction, ...] = ()
     obsolete_values: tuple[str, ...] = ()
     non_durable_terms: tuple[str, ...] = ()
     expected_retrieval_ids: tuple[str, ...] = ()
@@ -68,8 +80,16 @@ class Scenario:
                 events=tuple(Event(**e) for e in public["events"]),
             ),
             evaluator=EvaluatorSpec(
-                **{k: v for k, v in evaluator.items() if k != "durable"},
+                **{
+                    k: v
+                    for k, v in evaluator.items()
+                    if k not in {"durable", "expected_actions"}
+                },
                 durable=tuple(ExpectedMemory(**m) for m in evaluator["durable"]),
+                expected_actions=tuple(
+                    ExpectedAction(**action)
+                    for action in evaluator.get("expected_actions", [])
+                ),
             ),
             hidden_world=data.get("hidden_world", {}),
         )
@@ -95,4 +115,3 @@ def load_jsonl(path: Path) -> list[Scenario]:
 def model_view(public: PublicScenario) -> dict[str, Any]:
     """The only scenario representation runner/provider code may receive."""
     return asdict(public)
-

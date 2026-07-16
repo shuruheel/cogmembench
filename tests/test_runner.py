@@ -2,8 +2,12 @@ from __future__ import annotations
 
 import json
 
+import pytest
+
+from cogmembench.providers import DeterministicProvider
 from cogmembench.runners import BenchmarkRunner
 from cogmembench.runners.run import _repo_state
+from cogmembench.runners.locks import ExclusiveRunLock
 from cogmembench.protocol import verify_protocol_lock
 from cogmembench.scenarios.generators import generate_suite
 from cogmembench.scenarios.schema import save_jsonl
@@ -53,10 +57,42 @@ def test_provider_failure_is_preserved_per_trial(tmp_path, monkeypatch):
         resume=True,
         results_root=results,
     )
+    monkeypatch.setattr(
+        recovered, "_provider", lambda: (DeterministicProvider(), "test-failure")
+    )
     recovered.run(path)
     attempts = [json.loads(line) for line in raw.read_text().splitlines()]
     assert len(attempts) == 2
     assert attempts[-1]["valid"]
+
+
+def test_resume_rejects_changed_treatment(tmp_path):
+    scenarios = generate_suite("smoke", 9, 1, [42], 8)[:1]
+    path = tmp_path / "resume.jsonl"
+    save_jsonl(path, scenarios)
+    results = tmp_path / "results"
+    BenchmarkRunner(
+        scale="smoke",
+        model="deterministic-v1",
+        conditions=["stateless"],
+        backend="reference",
+        base_seed=9,
+        run_id="resume-mismatch",
+        results_root=results,
+    ).run(path)
+
+    changed = BenchmarkRunner(
+        scale="smoke",
+        model="deterministic-v1",
+        conditions=["stateless", "flat"],
+        backend="reference",
+        base_seed=9,
+        run_id="resume-mismatch",
+        resume=True,
+        results_root=results,
+    )
+    with pytest.raises(RuntimeError, match="resume treatment mismatch"):
+        changed.run(path)
 
 
 def test_strong_model_pins_openrouter_provider(monkeypatch):
@@ -91,3 +127,17 @@ def test_frozen_smoke_protocol_verifies():
     verified = verify_protocol_lock("smoke-v1")
     assert verified["protocol_id"] == "smoke-v1"
     assert verified["verified_files"] == 7
+
+
+def test_frozen_development_mvp_protocol_verifies():
+    verified = verify_protocol_lock("development-mvp-v1")
+    assert verified["protocol_id"] == "development-mvp-v1"
+    assert verified["verified_files"] == 7
+
+
+def test_backend_lock_rejects_concurrent_owner(tmp_path):
+    path = tmp_path / "backend.lock"
+    with ExclusiveRunLock(path):
+        with pytest.raises(RuntimeError, match="is held"):
+            with ExclusiveRunLock(path):
+                pass

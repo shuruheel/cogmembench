@@ -3,13 +3,14 @@ from __future__ import annotations
 import json
 from types import SimpleNamespace
 
+from cogmembench import cli
 from cogmembench.agents import TrialExecutor
-from cogmembench.evaluators import evaluate_trial
+from cogmembench.evaluators import evaluate_trial, evaluate_trial_v2
 from cogmembench.evaluators.deterministic import _value_match
 from cogmembench.memory import ReferenceCognitiveMemory
 from cogmembench.providers import DeterministicProvider
-from cogmembench.reports import aggregate_results, render_report
-from cogmembench.scenarios.generators import generate_suite
+from cogmembench.reports import aggregate_results, compare_repetitions, render_report
+from cogmembench.scenarios.generators import generate_development_v2, generate_suite
 from cogmembench.telemetry import EventLog
 from cogmembench.telemetry.tokens import count_tokens
 from cogmembench.trajectory import export_trajectories
@@ -38,6 +39,61 @@ def test_metric_aggregation_and_report_are_reproducible():
     assert a == b
     manifest = {"run_id": "r", "generated_at": "now", "scale": "smoke", "model": "m", "provider": "p", "backend": "reference", "token_accounting": "fallback", "scenario_count": 1, "completed_trials": 1, "base_seed": 42, "conditions": ["stateless"]}
     assert render_report(a, manifest) == render_report(b, manifest)
+
+
+def test_evaluation_loads_latest_raw_retry_even_when_evaluated_artifact_exists(
+    tmp_path, monkeypatch
+):
+    results = tmp_path / "results"
+    (results / "raw").mkdir(parents=True)
+    (results / "evaluated").mkdir(parents=True)
+    manifest = {"run_id": "retry"}
+    (results / "raw" / "retry.manifest.json").write_text(json.dumps(manifest))
+    failed = {"trial_id": "trial", "valid": False, "error": "rate limited"}
+    recovered = {"trial_id": "trial", "valid": True, "answer": "recovered"}
+    (results / "raw" / "retry.jsonl").write_text(
+        json.dumps(failed) + "\n" + json.dumps(recovered) + "\n"
+    )
+    (results / "evaluated" / "retry.jsonl").write_text(json.dumps(failed) + "\n")
+    monkeypatch.setattr(cli, "ROOT", tmp_path)
+
+    raw_rows, _ = cli._load_run("retry", prefer_evaluated=False)
+    evaluated_rows, _ = cli._load_run("retry")
+
+    assert raw_rows == [recovered]
+    assert evaluated_rows == [failed]
+
+
+def test_repetition_comparison_keeps_model_and_run_variance_separate():
+    def run(model, run_id, passive, active):
+        rows = []
+        for condition, score in (("stateless", 0.0), ("mindgraph-passive", passive), ("mindgraph-active-prefetch", active)):
+            rows.append(
+                {
+                    "scenario_id": "scenario",
+                    "condition": condition,
+                    "valid": True,
+                    "metrics": {"input_tokens": 10},
+                    "evaluation": {"metrics": {"task_success": score}},
+                }
+            )
+        return ({"model": model, "run_id": run_id}, rows)
+
+    comparison = compare_repetitions(
+        [
+            run("strong", "s1", 0.4, 0.8),
+            run("strong", "s2", 0.6, 1.0),
+            run("open", "o1", 0.4, 0.3),
+            run("open", "o2", 0.6, 0.5),
+        ],
+        {"task_success": 1.0},
+    )
+
+    strong = comparison["models"]["strong"]
+    assert strong["conditions"]["mindgraph-active-prefetch"]["trials"] == 2
+    assert strong["conditions"]["mindgraph-active-prefetch"]["metrics_across_repetitions"]["task_success"]["mean"] == 0.9
+    assert strong["contrasts"]["mindgraph-active-prefetch_minus_mindgraph-passive"]["absolute"]["mean"] == 0.4
+    assert comparison["model_interaction"]["mindgraph-active-prefetch"]["task_success_difference"] == -0.5
 
 
 def test_token_counter_is_stable():
@@ -138,6 +194,32 @@ def test_failure_scenario_advertises_a_compatible_parser():
     assert "splitting every line on comma" in prompt
     assert "robust CSV parser is available" in prompt
     assert scenario.evaluator.expected_answer["similar_method"] == "CSV parser"
+
+
+def test_development_v2_scopes_category_and_memory_metrics():
+    scenario = generate_development_v2(42)[10]
+    answers = {
+        checkpoint: json.dumps(expected)
+        for checkpoint, expected in scenario.evaluator.expected_answers.items()
+    }
+    trial = {
+        "scenario_id": scenario.public.scenario_id,
+        "condition": "transcript",
+        "answer": answers[next(reversed(answers))],
+        "answers": answers,
+        "metrics": {"read_context_tokens": 100, "lifecycle_tokens": 1000},
+        "memory_snapshot": {"records": []},
+    }
+    result = evaluate_trial_v2(trial, scenario, [])
+
+    assert result["metrics"]["task_success"] == 1.0
+    assert result["metrics"]["belief_update_accuracy"] == 1.0
+    assert result["metrics"]["contradiction_handling"] == 1.0
+    assert result["metrics"]["continuity_accuracy"] is None
+    assert result["metrics"]["long_horizon_recovery"] is None
+    assert result["metrics"]["memory_precision"] is None
+    assert result["metrics"]["memory_recall"] is None
+    assert len(result["reuse_curve"]) == 2
 
 
 def test_infrastructure_nodes_do_not_reduce_memory_precision():
