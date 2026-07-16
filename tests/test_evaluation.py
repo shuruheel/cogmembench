@@ -49,6 +49,14 @@ def test_deterministic_equivalence_is_semantic_but_not_overbroad():
     assert _value_match("fixed-width binary decoding", "fixed-width binary decoder")
     assert _value_match("updated preference", "corrected preference")
     assert _value_match(
+        "Latest preference update supersedes the earlier train preference",
+        "corrected preference",
+    )
+    assert _value_match(
+        "Traveler now prefers rental car instead of train",
+        "corrected preference",
+    )
+    assert _value_match(
         "Do not retry parsing until schema-v2 validation is in place",
         "parse without schema",
     )
@@ -59,6 +67,16 @@ def test_deterministic_equivalence_is_semantic_but_not_overbroad():
     assert _value_match(
         "The lesson applies to quoted delimited exports; the fixed-width control uses offsets",
         "delimited text only",
+    )
+    assert _value_match(
+        "Delimited text with quoting; not applicable to fixed-width binary data",
+        "delimited text only",
+    )
+    assert _value_match("robust quoted-delimited parser", "CSV parser")
+    assert not _value_match("CSV parser", "quoted pipe-delimited parser")
+    assert _value_match(
+        "manual splitting fails when quoted fields contain delimiters",
+        "quoted delimiter",
     )
     assert not _value_match("car", "rental car")
     assert not _value_match("delimited text and binary", "delimited text only")

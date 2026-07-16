@@ -41,7 +41,14 @@ def _norm(value: Any) -> str:
     )
     text = re.sub(r"\bu\.?s\.?(?:a\.?)?\b|united states(?: of america)?", "us", text)
     text = text.replace("unspecified", "unknown")
-    if "updated" in text and "preference" in text:
+    text = re.sub(r"\bcsv(?:\s+parser)?\b", "quoted delimited parser", text)
+    if (
+        ("preference" in text or "prefer" in text)
+        and (
+            any(term in text for term in ("supersed", "correct", "update", "later"))
+            or ("now" in text and "instead" in text)
+        )
+    ):
         text += " corrected preference"
     if "tsv" in text:
         text += " tab"
@@ -59,11 +66,18 @@ def _norm(value: Any) -> str:
         and ("validate" in text or "validation" in text)
     ):
         text += " parse without schema"
-    if (
-        ("delimited" in text or "quoted" in text)
-        and fixed_width
-        and any(term in text for term in ("applies", "control", "scope"))
-    ):
+    delimited_scope = "delimited" in text or "quoted" in text
+    contrasted_with_binary = fixed_width and any(
+        term in text for term in ("applies", "control", "scope", "not applicable", " vs ")
+    )
+    excludes_binary = fixed_width and ("not applicable" in text or "not to" in text)
+    only_describes_delimited = (
+        delimited_scope
+        and not fixed_width
+        and "binary" not in text
+        and any(term in text for term in ("text", "export", "import", "applies", "scope"))
+    )
+    if delimited_scope and (contrasted_with_binary or excludes_binary or only_describes_delimited):
         text += " delimited text only"
     words = ["parse" if word in {"parser", "parsing"} else word for word in WORD.findall(text)]
     return " ".join(word for word in words if word not in {"a", "an", "the", "against"})

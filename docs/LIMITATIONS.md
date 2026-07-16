@@ -25,6 +25,12 @@
   that advertised a parser inconsistent with its delimiter. Those artifacts are retained as
   debug evidence, but a corrected clean rerun is required before treating their task scores
   as benchmark results.
+- The clean smoke trace audit added deterministic equivalences for an explicit superseding
+  preference update, CSV/quoted-delimited parser terminology, and explicit exclusion of
+  fixed-width binary data. The raw rows preserve their run-time pre-audit evaluations; the
+  generated report is a deterministic post-audit rescore of the unchanged model outputs.
+  These rules are locked by tests before any development run, but the adjustment was informed
+  by smoke outputs and must be disclosed as benchmark-development iteration.
 - Tested-agent and flat-hybrid embedding costs are measured. MindGraph extraction-model and
   server-side embedding token usage/cost remain unavailable, so total treatment cost is a
   lower bound even though wall time includes those operations.
