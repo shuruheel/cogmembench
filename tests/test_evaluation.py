@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from types import SimpleNamespace
 
 from cogmembench.agents import TrialExecutor
@@ -11,6 +12,7 @@ from cogmembench.reports import aggregate_results, render_report
 from cogmembench.scenarios.generators import generate_suite
 from cogmembench.telemetry import EventLog
 from cogmembench.telemetry.tokens import count_tokens
+from cogmembench.trajectory import export_trajectories
 
 
 def test_deterministic_evaluator_scores_correct_answer(tmp_path):
@@ -41,6 +43,50 @@ def test_metric_aggregation_and_report_are_reproducible():
 def test_token_counter_is_stable():
     assert count_tokens("alpha, beta!") == 4
     assert count_tokens("alpha, beta!") == count_tokens("alpha, beta!")
+
+
+def test_trajectory_export_does_not_invent_step_labels(tmp_path):
+    results = tmp_path / "results"
+    (results / "raw").mkdir(parents=True)
+    (results / "traces").mkdir(parents=True)
+    (results / "raw" / "r.jsonl").write_text(
+        json.dumps(
+            {
+                "scenario_id": "s",
+                "condition": "mindgraph-active-pull",
+                "evaluation": {
+                    "metrics": {
+                        "task_success": 1.0,
+                        "memory_precision": 0.5,
+                        "correct_primitive_selection": 1.0,
+                    }
+                },
+            }
+        )
+        + "\n"
+    )
+    (results / "traces" / "r.jsonl").write_text(
+        json.dumps(
+            {
+                "event_type": "tool_call",
+                "condition": "mindgraph-active-pull",
+                "scenario_id": "s",
+                "payload": {
+                    "tool": "mindgraph_retrieve",
+                    "arguments": {},
+                    "observation": {"hits": []},
+                },
+            }
+        )
+        + "\n"
+    )
+    exported = export_trajectories("r", tmp_path)
+    row = json.loads(exported.read_text())
+    assert row["evaluation"]["useful"] is None
+    assert row["evaluation"]["primitive_correct"] is None
+    assert row["evaluation"]["annotation_status"] == "pending_step_review"
+    assert row["evaluation"]["trial_metrics"]["task_success"] == 1.0
+    assert row["graph_delta"] == {}
 
 
 def test_deterministic_equivalence_is_semantic_but_not_overbroad():

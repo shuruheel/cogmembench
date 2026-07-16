@@ -43,12 +43,28 @@ def export_trajectories(run_id: str, root: Path) -> Path:
                 "available_tools": ["mindgraph_capture", "mindgraph_reason", "mindgraph_commit", "mindgraph_plan", "mindgraph_retrieve"],
                 "chosen_action": {"type": "tool_call", "tool": payload.get("tool"), "arguments": args},
                 "observation": payload.get("observation", {}),
-                "graph_delta": payload.get("observation", {}),
+                "graph_delta": (
+                    {}
+                    if payload.get("tool") == "mindgraph_retrieve"
+                    else payload.get("observation", {})
+                ),
                 "evaluation": {
-                    "useful": (metrics.get("harmful_write_rate") or 0) < 0.5,
-                    "primitive_correct": metrics.get("correct_primitive_selection"),
-                    "write_quality": metrics.get("memory_precision"),
-                    "notes": "Derived from observable tool/result trace; no hidden chain-of-thought.",
+                    "useful": None,
+                    "primitive_correct": None,
+                    "write_quality": None,
+                    "annotation_status": "pending_step_review",
+                    "trial_metrics": {
+                        "task_success": metrics.get("task_success"),
+                        "memory_precision": metrics.get("memory_precision"),
+                        "correct_primitive_selection": metrics.get(
+                            "correct_primitive_selection"
+                        ),
+                        "harmful_write_rate": metrics.get("harmful_write_rate"),
+                    },
+                    "notes": (
+                        "Observable tool/result trace only; trial-level metrics are context, "
+                        "not step labels. No hidden chain-of-thought."
+                    ),
                 },
             }
             dst.write(json.dumps(row, sort_keys=True) + "\n")
