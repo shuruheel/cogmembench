@@ -54,7 +54,7 @@ def cmd_run(args: argparse.Namespace) -> int:
     if not path.exists():
         cmd_generate(argparse.Namespace(scale=args.scale, seed=args.seed, output=str(path)))
     conditions = [item.strip() for item in args.conditions.split(",") if item.strip()]
-    runner = BenchmarkRunner(scale=args.scale, model=args.model, conditions=conditions, backend=args.backend, base_seed=args.seed, provider_base_url=args.provider_base_url, resume=args.resume, run_id=args.run_id)
+    runner = BenchmarkRunner(scale=args.scale, model=args.model, conditions=conditions, backend=args.backend, base_seed=args.seed, provider_base_url=args.provider_base_url, resume=args.resume, run_id=args.run_id, protocol_lock=args.protocol_lock)
     manifest = runner.run(path)
     print(json.dumps(manifest, indent=2, sort_keys=True))
     return 0
@@ -174,6 +174,7 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--scenarios")
     run.add_argument("--resume", action="store_true")
     run.add_argument("--run-id")
+    run.add_argument("--protocol-lock")
     run.set_defaults(func=cmd_run)
     evaluate = sub.add_parser("evaluate")
     evaluate.add_argument("--run-id", required=True)

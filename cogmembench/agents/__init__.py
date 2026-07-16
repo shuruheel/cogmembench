@@ -1,3 +1,7 @@
-from .base import CONDITIONS, CORE_CONDITIONS, TrialExecutor
+from .base import CONDITIONS as BASE_CONDITIONS
+from .base import CORE_CONDITIONS, TrialExecutor
+from .oracle import OracleTrialExecutor
 
-__all__ = ["CONDITIONS", "CORE_CONDITIONS", "TrialExecutor"]
+CONDITIONS = (*BASE_CONDITIONS, "oracle-policy")
+
+__all__ = ["CONDITIONS", "CORE_CONDITIONS", "OracleTrialExecutor", "TrialExecutor"]

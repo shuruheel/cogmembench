@@ -66,3 +66,34 @@ def test_http_snapshot_captures_edges():
     snapshot = memory.snapshot()
     assert snapshot["edges"][0]["edge_type"] == "Supports"
     assert ("POST", "/edges/batch", {"uids": ["a", "b"]}) in calls
+
+
+def test_http_provider_telemetry_aggregates_without_inventing_embedding_tokens():
+    memory = MindGraphHTTPMemory("http://example.test", backend_label="mindgraph-local")
+    memory._ingestion_telemetry = [
+        {
+            "extraction": {
+                "requests": 3,
+                "responses": 2,
+                "failed_requests": 1,
+                "usage_reported_responses": 2,
+                "prompt_tokens": 100,
+                "completion_tokens": 20,
+                "total_tokens": 120,
+            },
+            "embedding": {
+                "requests": 1,
+                "responses": 1,
+                "failed_requests": 0,
+                "submitted_input_items": 4,
+                "submitted_input_chars": 800,
+                "output_vectors": 4,
+            },
+        }
+    ]
+    telemetry = memory.provider_telemetry()
+    assert telemetry["metrics"]["mindgraph_extraction_total_tokens"] == 120
+    assert telemetry["metrics"]["mindgraph_embedding_input_items"] == 4
+    assert telemetry["extraction_token_usage_complete"]
+    assert not telemetry["embedding_token_usage_available"]
+    assert "mindgraph_embedding_input_tokens" not in telemetry["metrics"]

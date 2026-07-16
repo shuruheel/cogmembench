@@ -70,6 +70,36 @@ def render_report(aggregate: dict[str, Any], manifest: dict[str, Any]) -> str:
             f"{embedding_usage} | {embedding_cost_text} | {_v(measured_subtotal, 6)} | "
             f"{_v(e.get('memory_storage_growth', {}).get('mean'), 1)} |"
         )
+    lines += [
+        "",
+        "## MindGraph server provider usage",
+        "",
+        "| Condition | Extraction requests | Extraction input/output tokens | Usage-covered responses | Embedding requests | Embedding items/chars | Output vectors |",
+        "|---|---:|---:|---:|---:|---:|---:|",
+    ]
+    for name, data in conditions.items():
+        e = data["efficiency"]
+        extraction_requests = e.get("mindgraph_extraction_requests", {}).get("mean")
+        if extraction_requests is None:
+            continue
+        extraction_responses = e.get("mindgraph_extraction_responses", {}).get("mean")
+        usage_responses = e.get(
+            "mindgraph_extraction_usage_reported_responses", {}
+        ).get("mean")
+        extraction_tokens = (
+            f"{_v(e.get('mindgraph_extraction_input_tokens', {}).get('mean'), 1)} / "
+            f"{_v(e.get('mindgraph_extraction_output_tokens', {}).get('mean'), 1)}"
+        )
+        usage_coverage = f"{_v(usage_responses, 1)} / {_v(extraction_responses, 1)}"
+        embedding_inputs = (
+            f"{_v(e.get('mindgraph_embedding_input_items', {}).get('mean'), 1)} / "
+            f"{_v(e.get('mindgraph_embedding_input_chars', {}).get('mean'), 1)}"
+        )
+        lines.append(
+            f"| {name} | {_v(extraction_requests, 1)} | {extraction_tokens} | "
+            f"{usage_coverage} | {_v(e.get('mindgraph_embedding_requests', {}).get('mean'), 1)} | "
+            f"{embedding_inputs} | {_v(e.get('mindgraph_embedding_output_vectors', {}).get('mean'), 1)} |"
+        )
     lines += ["", "## Paired task-success changes versus stateless", "", "| Condition | Mean delta | Relative change | 95% bootstrap CI | Paired standardized effect |", "|---|---:|---:|---:|---:|"]
     for name, data in aggregate["paired"].items():
         delta = data["task_success_delta_vs_stateless"]
@@ -91,7 +121,7 @@ def render_report(aggregate: dict[str, Any], manifest: dict[str, Any]) -> str:
         lines.append("This run used the reference backend and deterministic provider. It demonstrates condition isolation, scoring, tracing and reporting only. It does **not** measure MindGraph or a language model.")
     else:
         lines.append("This run used an actual MindGraph endpoint. Causal interpretation remains limited to the pinned model, integration policy, scenarios and provider configuration recorded in the manifest.")
-    lines.append("Reasoning-token values are unavailable when the provider does not expose them. Database-only latency is unavailable over the current HTTP API. The measured subtotal includes tested-agent inference and harness-side flat-hybrid embeddings. It excludes MindGraph's server-side extraction and embedding calls because the server does not expose their token usage or cost; wall time includes extraction. See `LIMITATIONS.md`.")
+    lines.append("Reasoning-token values are unavailable when the provider does not expose them. Database-only latency is unavailable over the current HTTP API. The measured subtotal includes tested-agent inference and harness-side flat-hybrid embeddings. MindGraph extraction request and provider-reported token counts are shown separately, but their cost is unavailable without a pinned server-side price table. Server-side embedding requests, input items/characters, and output vectors are reported; embedding tokens and cost remain unavailable because the current provider trait discards usage metadata. Wall time includes extraction. See `LIMITATIONS.md`.")
     lines += [
         "",
         "## Artifacts",

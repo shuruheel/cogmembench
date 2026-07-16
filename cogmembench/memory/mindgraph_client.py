@@ -6,6 +6,8 @@ import urllib.parse
 import urllib.request
 from typing import Any, Callable
 
+from ..scenarios.schema import ExpectedMemory
+
 
 class MindGraphHTTPMemory:
     """Instrumented adapter over the actual public HTTP API."""
@@ -28,6 +30,7 @@ class MindGraphHTTPMemory:
         self.agent_id = agent_id
         self.timeout = timeout
         self.trace = trace
+        self._ingestion_telemetry: list[dict[str, Any]] = []
 
     def _request(self, method: str, path: str, body: Any = None) -> Any:
         headers = {"Content-Type": "application/json"}
@@ -51,6 +54,7 @@ class MindGraphHTTPMemory:
 
     def reset(self) -> None:
         self._request("POST", "/clear", {"acknowledge_irreversible": True})
+        self._ingestion_telemetry.clear()
 
     def retrieve(self, query: str, k: int = 5) -> list[dict[str, Any]]:
         result = self._request(
@@ -97,11 +101,56 @@ class MindGraphHTTPMemory:
             state = self._request("GET", f"/jobs/{urllib.parse.quote(job_id)}")
             status = str(state.get("status", "")).lower()
             if status in {"completed", "complete", "succeeded"}:
-                return state.get("created_nodes", [])
+                result = state.get("result") if isinstance(state.get("result"), dict) else {}
+                provider_telemetry = result.get("provider_telemetry")
+                if isinstance(provider_telemetry, dict):
+                    self._ingestion_telemetry.append(
+                        {
+                            "session_id": session_id,
+                            "job_id": job_id,
+                            **provider_telemetry,
+                        }
+                    )
+                return []
             if status in {"failed", "cancelled"}:
                 raise RuntimeError(f"MindGraph ingestion failed: {state}")
             time.sleep(0.25)
         raise TimeoutError(f"MindGraph ingestion job {job_id} did not finish")
+
+    def provider_telemetry(self) -> dict[str, Any]:
+        """Aggregate server-reported provider usage without estimating missing tokens."""
+        numeric_paths = {
+            "mindgraph_extraction_requests": ("extraction", "requests"),
+            "mindgraph_extraction_responses": ("extraction", "responses"),
+            "mindgraph_extraction_failed_requests": ("extraction", "failed_requests"),
+            "mindgraph_extraction_usage_reported_responses": (
+                "extraction",
+                "usage_reported_responses",
+            ),
+            "mindgraph_extraction_input_tokens": ("extraction", "prompt_tokens"),
+            "mindgraph_extraction_output_tokens": ("extraction", "completion_tokens"),
+            "mindgraph_extraction_total_tokens": ("extraction", "total_tokens"),
+            "mindgraph_embedding_requests": ("embedding", "requests"),
+            "mindgraph_embedding_responses": ("embedding", "responses"),
+            "mindgraph_embedding_failed_requests": ("embedding", "failed_requests"),
+            "mindgraph_embedding_input_items": ("embedding", "submitted_input_items"),
+            "mindgraph_embedding_input_chars": ("embedding", "submitted_input_chars"),
+            "mindgraph_embedding_output_vectors": ("embedding", "output_vectors"),
+        }
+        metrics: dict[str, int] = {name: 0 for name in numeric_paths}
+        for job in self._ingestion_telemetry:
+            for name, (section, field) in numeric_paths.items():
+                value = job.get(section, {}).get(field, 0)
+                if isinstance(value, (int, float)) and not isinstance(value, bool):
+                    metrics[name] += int(value)
+        extraction_responses = metrics["mindgraph_extraction_responses"]
+        reported_responses = metrics["mindgraph_extraction_usage_reported_responses"]
+        return {
+            "metrics": metrics,
+            "extraction_token_usage_complete": extraction_responses == reported_responses,
+            "embedding_token_usage_available": False,
+            "jobs": list(self._ingestion_telemetry),
+        }
 
     def execute_tool(self, name: str, args: dict[str, Any], session_id: str) -> Any:
         payload = {**args, "agent_id": self.agent_id}
@@ -149,6 +198,85 @@ class MindGraphHTTPMemory:
                 return self._request("POST", "/agent/governance", {**payload, "action": "create_policy"})
             return self._request("POST", "/agent/plan", {**payload, "action": "create_task"})
         raise ValueError(f"unsupported tool {name}")
+
+    def oracle_write(
+        self,
+        item: ExpectedMemory,
+        *,
+        evidence: list[ExpectedMemory],
+        supersedes_uid: str | None,
+        session_id: str,
+    ) -> dict[str, Any]:
+        common = {
+            "label": item.memory_id,
+            "summary": item.text,
+            "agent_id": self.agent_id,
+        }
+        if item.primitive == "preference":
+            return self._request(
+                "POST", "/memory/config", {**common, "action": "set_preference"}
+            )
+        if item.primitive == "claim":
+            result = self._request(
+                "POST",
+                "/epistemic/argument",
+                {
+                    "claim": {
+                        "label": item.memory_id,
+                        "props": {"content": item.text, "source": "oracle-policy"},
+                    },
+                    "evidence": [
+                        {
+                            "label": expected.memory_id,
+                            "props": {
+                                "description": expected.text,
+                            },
+                        }
+                        for expected in evidence
+                    ],
+                    "supersedes_uid": supersedes_uid,
+                    "agent_id": self.agent_id,
+                },
+            )
+            return {"uid": result.get("claim_uid"), **result}
+        if item.primitive == "goal":
+            return self._request(
+                "POST", "/intent/commitment", {**common, "action": "goal"}
+            )
+        if item.primitive == "decision":
+            return self._request(
+                "POST", "/intent/deliberation", {**common, "action": "open_decision"}
+            )
+        if item.primitive == "task":
+            return self._request(
+                "POST",
+                "/agent/plan",
+                {
+                    **common,
+                    "action": "create_task",
+                    "props": {"description": item.text, "status": item.value or None},
+                },
+            )
+        if item.primitive == "execution":
+            started = self._request(
+                "POST", "/agent/execution", {**common, "action": "start"}
+            )
+            uid = started.get("uid") or started.get("execution_uid")
+            return self._request(
+                "POST",
+                "/agent/execution",
+                {
+                    "action": "fail",
+                    "execution_uid": uid,
+                    "props": {"error": item.text},
+                    "agent_id": self.agent_id,
+                },
+            )
+        if item.primitive == "policy":
+            return self._request(
+                "POST", "/agent/governance", {**common, "action": "create_policy"}
+            )
+        raise ValueError(f"oracle-policy has no primitive mapping for {item.primitive}")
 
     def snapshot(self) -> dict[str, Any]:
         stats = self._request("GET", "/stats")

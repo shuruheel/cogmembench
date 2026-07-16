@@ -4,6 +4,7 @@ import json
 
 from cogmembench.runners import BenchmarkRunner
 from cogmembench.runners.run import _repo_state
+from cogmembench.protocol import verify_protocol_lock
 from cogmembench.scenarios.generators import generate_suite
 from cogmembench.scenarios.schema import save_jsonl
 
@@ -84,3 +85,9 @@ def test_repo_state_handles_non_repository(tmp_path):
         "status_sha256": None,
         "diff_sha256": None,
     }
+
+
+def test_frozen_smoke_protocol_verifies():
+    verified = verify_protocol_lock("smoke-v1")
+    assert verified["protocol_id"] == "smoke-v1"
+    assert verified["verified_files"] == 7

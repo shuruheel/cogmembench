@@ -10,12 +10,13 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from ..agents import CONDITIONS, TrialExecutor
+from ..agents import CONDITIONS, OracleTrialExecutor, TrialExecutor
 from ..config import ROOT, load_config
 from ..evaluators import evaluate_trial
 from ..memory import MindGraphHTTPMemory, OpenAIEmbeddingProvider, ReferenceCognitiveMemory
 from ..memory.reset import contamination_test
 from ..providers import DeterministicProvider, OpenAICompatibleProvider
+from ..protocol import verify_protocol_lock
 from ..scenarios.schema import Scenario, load_jsonl
 from ..telemetry import EventLog, TraceEvent
 
@@ -68,6 +69,7 @@ class BenchmarkRunner:
         resume: bool = False,
         run_id: str | None = None,
         results_root: Path | None = None,
+        protocol_lock: str | None = None,
     ):
         unknown = set(conditions) - set(CONDITIONS)
         if unknown:
@@ -90,6 +92,7 @@ class BenchmarkRunner:
         self.resume = resume
         self.run_id = run_id or datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + f"-{scale}"
         self.results_root = results_root or ROOT / "results"
+        self.protocol_lock = protocol_lock
         self.raw_path = self.results_root / "raw" / f"{self.run_id}.jsonl"
         self.trace_path = self.results_root / "traces" / f"{self.run_id}.jsonl"
         self.manifest_path = self.results_root / "raw" / f"{self.run_id}.manifest.json"
@@ -131,7 +134,7 @@ class BenchmarkRunner:
         return client, "openrouter" if openrouter else "openai-compatible"
 
     def _memory(self, condition: str, trace: EventLog):
-        if not condition.startswith("mindgraph-"):
+        if not condition.startswith("mindgraph-") and condition != "oracle-policy":
             return None
         if self.backend == "reference":
             return ReferenceCognitiveMemory()
@@ -167,6 +170,7 @@ class BenchmarkRunner:
         )
 
     def run(self, scenario_path: Path) -> dict[str, Any]:
+        protocol = verify_protocol_lock(self.protocol_lock) if self.protocol_lock else None
         scenarios = load_jsonl(scenario_path)
         completed: set[str] = set()
         if not self.resume:
@@ -202,6 +206,7 @@ class BenchmarkRunner:
                     )
                 break
         manifest = self._manifest(scenario_path, scenarios, provider_name, isolation)
+        manifest["protocol_lock"] = protocol
         self.manifest_path.write_text(json.dumps(manifest, indent=2, sort_keys=True))
         for scenario in scenarios:
             for condition in self.conditions:
@@ -210,37 +215,44 @@ class BenchmarkRunner:
                     continue
                 start_index = len(trace.events)
                 memory = self._memory(condition, trace)
-                executor = TrialExecutor(
-                    provider,
-                    condition,
-                    trace,
-                    memory=memory,
-                    embedding_provider=(
+                executor_type = OracleTrialExecutor if condition == "oracle-policy" else TrialExecutor
+                executor_kwargs = {
+                    "memory": memory,
+                    "embedding_provider": (
                         self._embedding_provider() if condition == "flat-hybrid" else None
                     ),
-                    retrieval_k=int(load_config("scales.yaml")[self.scale]["retrieval_k"]),
-                    temperature=float(self.model_config.get("temperature", 0)),
-                    max_output_tokens=int(self.model_config.get("max_output_tokens", 1024)),
-                    input_cost_per_million=float(
+                    "retrieval_k": int(load_config("scales.yaml")[self.scale]["retrieval_k"]),
+                    "temperature": float(self.model_config.get("temperature", 0)),
+                    "max_output_tokens": int(self.model_config.get("max_output_tokens", 1024)),
+                    "input_cost_per_million": float(
                         self.model_config.get("input_cost_per_million", 0)
                     ),
-                    output_cost_per_million=float(
+                    "output_cost_per_million": float(
                         self.model_config.get("output_cost_per_million", 0)
                     ),
+                }
+                executor = (
+                    executor_type(provider, trace, **executor_kwargs)
+                    if condition == "oracle-policy"
+                    else executor_type(provider, condition, trace, **executor_kwargs)
                 )
                 started = time.time()
                 try:
-                    row = executor.run(scenario.public)
+                    row = executor.run(scenario) if condition == "oracle-policy" else executor.run(scenario.public)
                     row["valid"] = True
                     row["error"] = None
                 except Exception as exc:
                     row = {"scenario_id": scenario.public.scenario_id, "family": scenario.public.family, "seed": scenario.public.seed, "variant": scenario.public.variant, "condition": condition, "answer": "", "metrics": executor.metrics, "memory_snapshot": {}, "valid": False, "error": f"{type(exc).__name__}: {exc}"}
+                if memory is not None and hasattr(memory, "provider_telemetry"):
+                    provider_telemetry = memory.provider_telemetry()
+                    row.setdefault("metrics", {}).update(provider_telemetry["metrics"])
+                    row["mindgraph_provider_telemetry"] = provider_telemetry
                 row["trial_id"] = trial_id
                 row["model"] = self.model
                 row["provider"] = provider_name
                 row["backend"] = (
                     self.backend
-                    if condition.startswith("mindgraph")
+                    if condition.startswith("mindgraph") or condition == "oracle-policy"
                     else (
                         "flat-hybrid"
                         if condition == "flat-hybrid"
@@ -285,7 +297,10 @@ class BenchmarkRunner:
                 "mindgraph_context_endpoint": "/retrieve/context",
                 "mindgraph_retrieval_mode": (
                     "hybrid-if-embeddings-available"
-                    if any(condition.startswith("mindgraph-") for condition in self.conditions)
+                    if any(
+                        condition.startswith("mindgraph-") or condition == "oracle-policy"
+                        for condition in self.conditions
+                    )
                     else None
                 ),
                 "embedding_provider": "openai" if os.getenv("OPENAI_API_KEY") else None,

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 
-from cogmembench.agents import TrialExecutor
+from cogmembench.agents import OracleTrialExecutor, TrialExecutor
 from cogmembench.agents.base import format_memory_hit
 from cogmembench.memory import ReferenceCognitiveMemory
 from cogmembench.providers import DeterministicProvider
@@ -91,3 +91,24 @@ def test_memory_context_formatter_is_concise_and_preserves_status():
     text = format_memory_hit(hit)
     assert text == "[Preference superseded confidence=0.90] Regional transport: Use rental car"
     assert "payload" not in text
+
+
+def test_oracle_writes_only_annotated_durable_memories(tmp_path):
+    scenario = generate_suite("smoke", 42, 1, [42], 8)[0]
+    log = EventLog(tmp_path / "oracle.jsonl")
+    row = OracleTrialExecutor(
+        DeterministicProvider(),
+        log,
+        memory=ReferenceCognitiveMemory(),
+    ).run(scenario)
+    assert row["condition"] == "oracle-policy"
+    assert row["metrics"]["tool_calls_by_type"]["oracle_retrieve"] == 2
+    assert len(row["memory_snapshot"]["records"]) == len(scenario.evaluator.durable)
+    assert not any(
+        "lobby code" in record["text"].lower()
+        for record in row["memory_snapshot"]["records"]
+    )
+    assert any(
+        edge["edge_type"] == "Supersedes"
+        for edge in row["memory_snapshot"]["edges"]
+    )
