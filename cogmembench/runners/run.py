@@ -40,8 +40,13 @@ def _sha(path: Path) -> str:
 
 def _repo_sha(path: Path) -> str | None:
     try:
-        return subprocess.check_output(["git", "-C", str(path), "rev-parse", "HEAD"], text=True, stderr=subprocess.DEVNULL).strip()
-    except (subprocess.CalledProcessError, FileNotFoundError):
+        return subprocess.check_output(
+            ["git", "-C", str(path), "rev-parse", "HEAD"],
+            text=True,
+            stderr=subprocess.DEVNULL,
+            timeout=5,
+        ).strip()
+    except (subprocess.CalledProcessError, FileNotFoundError, subprocess.TimeoutExpired):
         return None
 
 
@@ -52,14 +57,16 @@ def _repo_state(path: Path) -> dict[str, Any]:
         return {"sha": None, "dirty": None, "status_sha256": None, "diff_sha256": None}
     try:
         status = subprocess.check_output(
-            ["git", "-C", str(path), "status", "--porcelain=v1", "--untracked-files=all"],
+            ["git", "-C", str(path), "status", "--porcelain=v1", "--untracked-files=normal"],
             stderr=subprocess.DEVNULL,
+            timeout=30,
         )
         diff = subprocess.check_output(
             ["git", "-C", str(path), "diff", "--binary", "HEAD", "--"],
             stderr=subprocess.DEVNULL,
+            timeout=30,
         )
-    except (subprocess.CalledProcessError, FileNotFoundError):
+    except (subprocess.CalledProcessError, FileNotFoundError, subprocess.TimeoutExpired):
         return {"sha": sha, "dirty": None, "status_sha256": None, "diff_sha256": None}
     return {
         "sha": sha,
@@ -83,6 +90,7 @@ class BenchmarkRunner:
         run_id: str | None = None,
         results_root: Path | None = None,
         protocol_lock: str | None = None,
+        capture_repository_state: bool | None = None,
     ):
         unknown = set(conditions) - set(CONDITIONS)
         if unknown:
@@ -106,6 +114,11 @@ class BenchmarkRunner:
         self.run_id = run_id or datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + f"-{scale}"
         self.results_root = results_root or ROOT / "results"
         self.protocol_lock = protocol_lock
+        self.capture_repository_state = (
+            results_root is None
+            if capture_repository_state is None
+            else capture_repository_state
+        )
         self.raw_path = self.results_root / "raw" / f"{self.run_id}.jsonl"
         self.trace_path = self.results_root / "traces" / f"{self.run_id}.jsonl"
         self.manifest_path = self.results_root / "raw" / f"{self.run_id}.manifest.json"
@@ -470,11 +483,19 @@ class BenchmarkRunner:
                 "source_sha": os.getenv("MINDGRAPH_SERVER_SOURCE_SHA"),
             },
             "environment": {"python": platform.python_version(), "platform": platform.platform()},
-            "repository_shas": {repo: _repo_sha(workspace / repo) for repo in repos},
-            "repository_states": {
-                "workspace": _repo_state(workspace),
-                **{repo: _repo_state(workspace / repo) for repo in repos},
-            },
+            "repository_shas": (
+                {repo: _repo_sha(workspace / repo) for repo in repos}
+                if self.capture_repository_state
+                else {}
+            ),
+            "repository_states": (
+                {
+                    "workspace": _repo_state(workspace),
+                    **{repo: _repo_state(workspace / repo) for repo in repos},
+                }
+                if self.capture_repository_state
+                else {}
+            ),
             "config_hashes": {name: _sha(ROOT / "configs" / name) for name in ("models.yaml", "conditions.yaml", "scales.yaml", "metrics.yaml")},
             "isolation_test": isolation,
         }
