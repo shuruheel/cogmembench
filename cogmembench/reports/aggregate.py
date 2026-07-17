@@ -15,11 +15,11 @@ def _summary(values: list[float]) -> dict[str, float | int | None]:
     rng = random.Random(seed)
     boot = []
     for _ in range(2000):
-        boot.append(statistics.mean(rng.choice(values) for _ in values))
+        boot.append(sum(rng.choices(values, k=len(values))) / len(values))
     boot.sort()
     return {
         "n": len(values),
-        "mean": statistics.mean(values),
+        "mean": sum(values) / len(values),
         "median": statistics.median(values),
         "stddev": statistics.stdev(values) if len(values) > 1 else 0.0,
         "ci95_low": boot[int(0.025 * (len(boot) - 1))],
@@ -40,11 +40,11 @@ def _stratified_summary(values: list[tuple[str, float]]) -> dict[str, float | in
     boot = []
     for _ in range(2000):
         sample = [
-            rng.choice(group)
+            value
             for group in groups.values()
-            for _ in range(len(group))
+            for value in rng.choices(group, k=len(group))
         ]
-        boot.append(statistics.mean(sample))
+        boot.append(sum(sample) / len(sample))
     boot.sort()
     result["ci95_low"] = boot[int(0.025 * (len(boot) - 1))]
     result["ci95_high"] = boot[int(0.975 * (len(boot) - 1))]

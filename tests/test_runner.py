@@ -9,7 +9,7 @@ from cogmembench.runners import BenchmarkRunner
 from cogmembench.runners.run import _repo_state
 from cogmembench.runners.locks import ExclusiveRunLock
 from cogmembench.protocol import verify_protocol_lock
-from cogmembench.scenarios.generators import generate_suite
+from cogmembench.scenarios.generators import generate_development_v2, generate_suite
 from cogmembench.scenarios.schema import save_jsonl
 
 
@@ -150,3 +150,23 @@ def test_backend_lock_rejects_concurrent_owner(tmp_path):
         with pytest.raises(RuntimeError, match="is held"):
             with ExclusiveRunLock(path):
                 pass
+
+
+def test_balanced_v2_schedule_rotates_every_condition_through_every_position():
+    runner = BenchmarkRunner(
+        scale="development",
+        model="deterministic-v1",
+        conditions=["stateless", "transcript", "flat", "mindgraph-passive", "mindgraph-active-prefetch"],
+        backend="reference",
+        base_seed=42,
+    )
+    runner._verified_protocol = {"schedule_version": "balanced-v2"}
+    scenarios = generate_development_v2(42, variants_per_family=5)
+    schedule = runner._schedule(scenarios)
+
+    positions = {condition: [] for condition in runner.conditions}
+    for index in range(0, len(schedule), len(runner.conditions)):
+        block = schedule[index : index + len(runner.conditions)]
+        for position, (_, condition) in enumerate(block):
+            positions[condition].append(position)
+    assert all(set(values) == set(range(len(runner.conditions))) for values in positions.values())
