@@ -1,6 +1,11 @@
 # CogMemBench Cognitive Substrate Upgrade Plan
 
-Status: **Draft v2 for review (2026-07-16); execution is not authorized by this document.**
+Status: **Credential-free implementation complete (2026-07-17); scientific gates and
+publication execution remain governed by Sections 20–22.**
+
+Implementation evidence is indexed in `configs/cognitive_v2_completion.json` and
+`docs/COGNITIVE_SUBSTRATE_COMPLETION_LEDGER.md`. This plan still does not authorize skipping a
+validation gate or treating a mechanical rehearsal as scientific evidence.
 
 Working designation: **CogMemBench 2.0 — Cognitive Substrate Evaluation**
 
@@ -1272,7 +1277,9 @@ architecture-specific failure modes are first-class evidence.
 
 ## 26. Authorization boundary
 
-This document authorizes no implementation, generation, external-system integration, paid model
-run, or publication submission. All Section 25 open decisions were resolved on 2026-07-16; the
-carried v1 defaults (items 11–19) are formally approved with Gate 0. Execution should begin only
-after Gate 0 approval and a separately scoped implementation tranche is recorded.
+The original plan document did not itself authorize implementation, paid model runs, or
+publication. Credential-free implementation was subsequently authorized through separately scoped
+implementation tranches and is now complete. Paid/live execution, formal gate declarations,
+preregistration, and publication submission still require their explicit gate evidence and owner
+authorization. All Section 25 open decisions were resolved on 2026-07-16; the carried v1 defaults
+(items 11–19) are approved only when Gate 0 is formally signed off.

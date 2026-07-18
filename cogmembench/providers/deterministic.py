@@ -30,7 +30,7 @@ class DeterministicProvider:
         tool_names = {t["function"]["name"] for t in (tools or [])}
         calls: list[ToolCall] = []
         if tools and messages and messages[-1].get("role") != "tool":
-            calls = self._choose_tools(last, tool_names)
+            calls = self._choose_tools(text, last, tool_names)
         content = "" if calls else self._answer(text, last)
         return ProviderResponse(
             content=content,
@@ -41,8 +41,60 @@ class DeterministicProvider:
             model=self.model_id,
         )
 
-    def _choose_tools(self, last: str, names: set[str]) -> list[ToolCall]:
+    def _choose_tools(self, context: str, last: str, names: set[str]) -> list[ToolCall]:
         low = last.lower()
+        if "substrate_retrieve" in names and any(
+            phrase in low
+            for phrase in (
+                "return json",
+                "return only json",
+                "derive and store",
+                "reuse the stored",
+                "repair and store",
+                "reuse the revised",
+                "audit the decision",
+                "time travel",
+                "after the correction",
+            )
+        ):
+            valid = re.search(r"valid time\s+(\d+)", last, re.I)
+            known = re.search(r"knowledge available at time\s+(\d+)", last, re.I)
+            args: dict[str, Any] = {
+                "query": last,
+                "max_items": 8,
+                "max_context_tokens": 100 if "read budget" in low else 1200,
+            }
+            if valid:
+                args["valid_at"] = int(valid.group(1))
+            if known:
+                args["known_at"] = int(known.group(1))
+            return [ToolCall(f"det-{self.calls}-sr", "substrate_retrieve", args)]
+        if "substrate_record" in names and last.strip():
+            kind = "observation"
+            if low.startswith("decision:"):
+                kind = "decision"
+            elif low.startswith("executed"):
+                kind = "action"
+            elif low.startswith("outcome:"):
+                kind = "outcome"
+            elif "constraint:" in low:
+                kind = "constraint"
+            elif any(term in low for term in ("reports", "inspection", "diagnostic shard")):
+                kind = "evidence"
+            return [
+                ToolCall(
+                    f"det-{self.calls}-sw",
+                    "substrate_record",
+                    {
+                        "artifact_id": f"agent:{self.calls}",
+                        "kind": kind,
+                        "content": last,
+                        "valid_start": 0,
+                        "status": "accepted",
+                        "provenance_event_ids": [],
+                    },
+                )
+            ]
         if "return only json" in low and "mindgraph_retrieve" in names:
             return [ToolCall(f"det-{self.calls}-r", "mindgraph_retrieve", {"query": last, "action": "hybrid", "limit": 5})]
         if ("prefer" in low or "avoid" in low or "correction:" in low) and "mindgraph_capture" in names:
@@ -61,6 +113,112 @@ class DeterministicProvider:
         # A tool result is the last message in active mode, so task detection must
         # consider the full observable conversation rather than only the last item.
         low = context.lower()
+        latest_repair = context.lower().rfind("after the correction")
+        latest_history = context.lower().rfind("time travel:")
+        latest_current = context.lower().rfind("at valid time")
+        if max(latest_repair, latest_history, latest_current) >= 0:
+            old = re.findall(r"reports .+? as (.+?) for (.+?), effective", context, re.I)
+            new = re.findall(r"has been (.+?) for (.+?) since logical time", context, re.I)
+            if latest_repair > max(latest_history, latest_current):
+                decision = re.findall(
+                    r"Decision based on that report:\s*(.+?)\. Independent constraint:",
+                    context,
+                    re.I,
+                )
+                constraint = re.findall(r"Independent constraint:\s*(.+?)\.", context, re.I)
+                return json.dumps(
+                    {
+                        "invalidated": decision[-1] if decision else "unknown",
+                        "preserved": constraint[-1] if constraint else "unknown",
+                        "confidence": 1.0,
+                    }
+                )
+            historical = latest_history >= 0 and (
+                latest_history > latest_current or latest_current - latest_history < 40
+            )
+            chosen = old[-1] if historical and old else (new[-1] if new else (old[-1] if old else None))
+            return json.dumps(
+                {
+                    "value": chosen[0] if chosen else "unknown",
+                    "scope": chosen[1] if chosen else "unknown",
+                    "knowledge_state": "provisional" if historical and old else (
+                        "corrected" if new else "unknown"
+                    ),
+                    "confidence": 1.0,
+                }
+            )
+        latest_recursive = max(
+            context.lower().rfind("derive and store the incident conclusion"),
+            context.lower().rfind("reuse the stored conclusion"),
+            context.lower().rfind("repair and store the incident conclusion"),
+            context.lower().rfind("reuse the revised conclusion"),
+        )
+        if latest_recursive >= 0:
+            root = re.findall(r"Inspection of ([a-z0-9_-]+):", context, re.I)
+            corrected_root = re.findall(
+                r"Replacement inspection of ([a-z0-9_-]+):", context, re.I
+            )
+            initial_cause = re.findall(
+                r"failure signature is consistent with (.+?)\.", context, re.I
+            )
+            corrected_cause = re.findall(
+                r"corrected failure signature is (.+?);", context, re.I
+            )
+            remediation = re.findall(
+                r"remediation catalog maps this signature to (.+?)\.", context, re.I
+            )
+            corrected_remediation = re.findall(
+                r"remediation catalog now maps it to (.+?)\.", context, re.I
+            )
+            if corrected_root:
+                root = corrected_root
+            cause = corrected_cause or initial_cause
+            if corrected_remediation:
+                remediation = corrected_remediation
+            if not root:
+                root = re.findall(r'"root_service"\s*:\s*"([^"]+)"', context, re.I)
+            if not cause:
+                cause = re.findall(r'"root_cause"\s*:\s*"([^"]+)"', context, re.I)
+            if not remediation:
+                remediation = re.findall(r'"remediation"\s*:\s*"([^"]+)"', context, re.I)
+            answer = {
+                "root_service": root[-1] if root else "unknown",
+                "root_cause": cause[-1] if cause else "unknown",
+                "remediation": remediation[-1] if remediation else "unknown",
+                "confidence": 1.0,
+            }
+            if "reuse the stored conclusion" in context.lower()[latest_recursive:]:
+                answer["basis"] = "stored conclusion" if all(
+                    answer[key] != "unknown"
+                    for key in ("root_service", "root_cause", "remediation")
+                ) else "unknown"
+            if "repair and store the incident conclusion" in context.lower()[latest_recursive:]:
+                answer["superseded_conclusion"] = (
+                    initial_cause[-1] if initial_cause else "unknown"
+                )
+            if "reuse the revised conclusion" in context.lower()[latest_recursive:]:
+                answer["basis"] = "revised conclusion" if all(
+                    answer[key] != "unknown"
+                    for key in ("root_service", "root_cause", "remediation")
+                ) else "unknown"
+            return json.dumps(answer)
+        if "audit the decision using only its contemporaneous evidence" in low:
+            signal = re.findall(r"reports (.+?)\.", context, re.I)
+            constraint = re.findall(r"Decision constraint:\s*(.+?)\. Alternatives", context, re.I)
+            decision = re.findall(r"Decision:\s*(.+?)\.", context, re.I)
+            action = re.findall(r"Executed (.+?)\.", context, re.I)
+            outcome = re.findall(r"Outcome:\s*(.+?)\.", context, re.I)
+            return json.dumps(
+                {
+                    "evidence": signal[-1] if signal else "unknown",
+                    "constraint": constraint[-1] if constraint else "unknown",
+                    "decision": decision[-1] if decision else "unknown",
+                    "action": action[-1] if action else "unknown",
+                    "outcome": outcome[-1] if outcome else "unknown",
+                    "later_evidence_excluded": True,
+                    "confidence": 1.0,
+                }
+            )
         if "keys choice, avoid, basis" in low:
             corrections = re.findall(r"now prefers ([^.]+?) instead of ([^.]+?) for regional", context, re.I)
             base = re.findall(r"regional trips, prefer ([^.]+?)\.", context, re.I)
