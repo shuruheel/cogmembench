@@ -1,0 +1,202 @@
+{
+  "ablation": null,
+  "adapter": "mindgraph-v2",
+  "adapter_manifest": {
+    "adapter_name": "mindgraph-v2-mapped",
+    "adapter_version": "public-http-v2",
+    "agent_directed_capture": true,
+    "asynchronous_ingestion": false,
+    "audit_export": true,
+    "automatic_capture": true,
+    "branching": false,
+    "clock_mode": "mapped",
+    "evidence_mode": "mapped",
+    "max_context_items": 100,
+    "notes": [
+      "canonical operations are persisted as a remote append-only journal",
+      "logical time is adapter-mapped; vendor-native temporal semantics are reported separately",
+      "no harness-only state is used for evaluation",
+      "retrieval ranks agent-scoped remote records with canonical lexical overlap; it does not measure MindGraph native search quality"
+    ],
+    "oracle_capture": true,
+    "relations": true,
+    "retrieval_representation": "content",
+    "revision": true,
+    "snapshot": true,
+    "usage_fidelity": "lower_bound"
+  },
+  "adapter_runtime": {
+    "mindgraph": {
+      "base_url": "http://127.0.0.1:18791",
+      "biblio_enrichment": "off",
+      "binary_sha256": "4dbb2081414f32cd7efa6b8b4abc38af28e4b022babccbd7e367390dedb4b5af",
+      "server_version": "1.12.0-unreleased-candidate-aware-fts",
+      "source_sha": "eb16799668f41960d9d3ded706442a87a40d9fa5",
+      "wiki_autocompile": "off"
+    }
+  },
+  "artifacts": {
+    "evaluated": "/Users/shuruheel/Code/mindgraph/cogmembench/results/evaluated/calibration-pilot-google-model-mindgraph-mapped-automatic-20260827.jsonl",
+    "raw": "/Users/shuruheel/Code/mindgraph/cogmembench/results/raw/calibration-pilot-google-model-mindgraph-mapped-automatic-20260827.jsonl",
+    "steering_json": "/Users/shuruheel/Code/mindgraph/cogmembench/results/aggregated/calibration-pilot-google-model-mindgraph-mapped-automatic-20260827-steering.json",
+    "steering_markdown": "/Users/shuruheel/Code/mindgraph/cogmembench/results/aggregated/calibration-pilot-google-model-mindgraph-mapped-automatic-20260827-steering.md",
+    "trace": "/Users/shuruheel/Code/mindgraph/cogmembench/results/traces/calibration-pilot-google-model-mindgraph-mapped-automatic-20260827.jsonl"
+  },
+  "budgets": {
+    "checkpoint_overrides": "scenario-declared",
+    "full_transcript_tokens": null,
+    "matched_context_tokens": 1200,
+    "max_inference_cost_usd": 0.3,
+    "retrieval_max_items": 8
+  },
+  "completed_trials": 3,
+  "condition_backends": {
+    "automatic-passive": "mindgraph-v2"
+  },
+  "condition_contracts": {
+    "automatic-passive": {
+      "capture_mode": "automatic",
+      "condition_id": "automatic-passive",
+      "full_transcript": false,
+      "instrumented_track": false,
+      "persistent": true,
+      "retrieval_policy": "passive_prefetch",
+      "transcript_replay": false
+    }
+  },
+  "conditions": [
+    "automatic-passive"
+  ],
+  "difficulty_tier_counts": {
+    "easy": 3
+  },
+  "finished_at": "2026-08-27T20:55:05.427230+00:00",
+  "generated_at": "2026-08-27T20:54:35.553958+00:00",
+  "inference_cost": {
+    "completed_requests": 25,
+    "limit_usd": 0.3,
+    "price_assumption_per_million": {
+      "input": 0.3,
+      "output": 2.5
+    },
+    "provider_cost_observations": 25,
+    "refused_requests": 0,
+    "remaining_usd": 0.2902652,
+    "safety_multiplier": 2.0,
+    "spent_usd": 0.009734799999999997
+  },
+  "invalid_trials": 0,
+  "model": "google-model",
+  "operating_mode": "matched-budget",
+  "portability_audit": {
+    "adapter": "mindgraph-v2-mapped",
+    "adapter_version": "public-http-v2",
+    "contract": {
+      "adapter": "mindgraph-v2-mapped",
+      "adapter_version": "public-http-v2",
+      "checks": {
+        "automatic_capture": true,
+        "bounded_retrieval": true,
+        "decision_time_audit": true,
+        "dual_axis_snapshot": true,
+        "explicit_usage_fidelity": true,
+        "idempotent_commit": true,
+        "namespace_isolation": true,
+        "relation_round_trip": true,
+        "verified_reset": true
+      },
+      "clock_mode": "mapped",
+      "passed": true,
+      "usage": {
+        "embedding_calls": null,
+        "fidelity": "lower_bound",
+        "input_tokens": null,
+        "metadata": {
+          "store": "mindgraph-v2-mapped"
+        },
+        "model_calls": null,
+        "output_tokens": null,
+        "read_operations": 21,
+        "reason": "external substrate-internal model, embedding, and storage usage is unavailable",
+        "storage_bytes": null,
+        "write_operations": 9
+      },
+      "usage_fidelity": "lower_bound"
+    },
+    "coverage": {
+      "audit_export": "present_correct",
+      "automatic_capture": "present_correct",
+      "namespace_isolation": "present_correct",
+      "relations": "present_correct",
+      "reset": "present_correct",
+      "revision": "present_correct",
+      "snapshot": "present_correct",
+      "usage_reporting": "present_correct"
+    },
+    "evidence_admissible": true,
+    "infrastructure_error": null,
+    "manifest": {
+      "adapter_name": "mindgraph-v2-mapped",
+      "adapter_version": "public-http-v2",
+      "agent_directed_capture": true,
+      "asynchronous_ingestion": false,
+      "audit_export": true,
+      "automatic_capture": true,
+      "branching": false,
+      "clock_mode": "mapped",
+      "evidence_mode": "mapped",
+      "max_context_items": 100,
+      "notes": [
+        "canonical operations are persisted as a remote append-only journal",
+        "logical time is adapter-mapped; vendor-native temporal semantics are reported separately",
+        "no harness-only state is used for evaluation",
+        "retrieval ranks agent-scoped remote records with canonical lexical overlap; it does not measure MindGraph native search quality"
+      ],
+      "oracle_capture": true,
+      "relations": true,
+      "retrieval_representation": "content",
+      "revision": true,
+      "snapshot": true,
+      "usage_fidelity": "lower_bound"
+    },
+    "passed": true
+  },
+  "protocol": "cognitive-v2",
+  "provider": "openrouter",
+  "provider_model_id": "google/gemini-2.5-flash",
+  "provider_routing": {
+    "allow_fallbacks": false,
+    "only": "google-ai-studio",
+    "require_parameters": true
+  },
+  "realization_pattern_counts": {
+    "decision-context-2": 1,
+    "derivation-depth-3": 1,
+    "minimal-revision": 1
+  },
+  "repetition": 42,
+  "repository_states": {
+    "benchmark": {
+      "diff_sha256": "64830a8485adb5ea6bb9b10778873c8753cf56a4856619b5ff8fbb94a3958557",
+      "dirty": true,
+      "sha": "c23cd7591933211224bcb73a311da2c1fb943c75",
+      "status_sha256": "5107a000714a4901173b746fd5f788af846c8399f5b6cfa50a8a7636cfa16c13"
+    },
+    "mindgraph-rs": {
+      "diff_sha256": "06e7ba5a54e327e51a49f12725aebbb075bfa0fd4a034d91a0ab651a486b8cd5",
+      "dirty": true,
+      "sha": "b1fb09e17907961235f24ba7b6d6c2f527f64929",
+      "status_sha256": "4ef7daad8d61776cecbbbe6a47ef8d4bb63dc01d2b220099378d2fb924197872"
+    }
+  },
+  "run_id": "calibration-pilot-google-model-mindgraph-mapped-automatic-20260827",
+  "scaffold": {
+    "sha256": "7e22898fe3d6a29c10a76b17a5d03fb90e60299274b580d0263c196a1725c9e0",
+    "version": "canonical-v1"
+  },
+  "scenario_count": 3,
+  "scenario_file": "/Users/shuruheel/Code/mindgraph/cogmembench/scenarios/fixtures/cognitive-v2-smoke-42.jsonl",
+  "scenario_sha256": "108e93acf85f40244fb30092a4896129787f09bd51333c82e7fb6b948ba50ebd",
+  "schedule_sha256": "a3a00ea700b83fbbe1cfd8361421ee409013740caead1dcc74e66da1031131da",
+  "trial_count": 3
+}

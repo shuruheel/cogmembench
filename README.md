@@ -17,11 +17,16 @@ tables, graphs, event logs, neural state, or a hybrid. CogMemBench scores what t
 the substrate and, where instrumentation is available, how faithfully the substrate preserved and
 exposed the relevant cognition.
 
-> **Current status:** the credential-free Cognitive Substrate 2.0 implementation is complete.
-> Deterministic and reference runs validate benchmark machinery; they are not evidence that a
-> model or memory system is effective. Live external-system runs, representative multi-model
-> calibration, independent annotation, vendor review, and publication execution remain explicit
-> scientific gates. See the [implementation status](docs/COGNITIVE_SUBSTRATE_IMPLEMENTATION_STATUS.md).
+> **Current status:** the credential-free Cognitive Substrate 2.0 implementation is complete, and
+> a three-model cost-bounded development smoke has run. Deterministic/reference results and that
+> three-easy-world pilot do not establish model or substrate efficacy. Its retrieval-token defect is
+> now repaired: a fresh reference/mapped/native correction smoke completed 9/9 valid trials and
+> 24/24 retrieval checkpoints with zero overruns. Earlier affected rows remain invalid. Live
+> independent-system runs, representative repeated calibration, independent annotation, vendor
+> review, and publication execution remain explicit scientific gates. See the
+> [implementation status](docs/COGNITIVE_SUBSTRATE_IMPLEMENTATION_STATUS.md).
+> The current execution priorities and their evidence gates are tracked in the
+> [backlog](docs/BACKLOG.md).
 
 ## Why this benchmark exists
 
@@ -159,6 +164,7 @@ bounded retrieval, audit export, capability reporting, and explicit usage fideli
 | `vector` | Dense-retrieval baseline | Local canonical rendering |
 | `hybrid` | BM25/vector reciprocal-rank fusion baseline | Local canonical rendering |
 | `mindgraph-v2` | MindGraph public HTTP adapter | Mapped |
+| `mindgraph-native-v2` | MindGraph agent-scoped native BM25 over mapped records | Mapped |
 | `mem0-oss` | Self-hosted Mem0 REST adapter | Mapped |
 | `zep-cloud` | Zep Cloud Graph API adapter | Mapped |
 | `cognee` | Cognee REST API adapter | Mapped |
@@ -167,6 +173,12 @@ bounded retrieval, audit export, capability reporting, and explicit usage fideli
 service and reconstructs scored state from records read back from that service. A harness-only
 sidecar is inadmissible for substrate credit. Adapter presence is not evidence that its live
 scientific validation gate has passed; the status document records that boundary.
+
+For `mindgraph-v2`, retrieval is currently canonical lexical ranking over an agent-scoped remote
+journal. It is a mapped persistence/integration cell, not a native MindGraph search-quality cell.
+`mindgraph-native-v2` persists the same mapped journal but retrieves through the distinct
+server-side `/search/agent` native-BM25 contract. Keeping both cells separates representation and
+clock mapping from retrieval-engine behavior.
 
 See the [external adapter kit](docs/EXTERNAL_ADAPTER_KIT.md) to add or audit a substrate.
 
@@ -179,12 +191,12 @@ See the [external adapter kit](docs/EXTERNAL_ADAPTER_KIT.md) to add or audit a s
 | `cogmembench/environments/` | Deterministic executable environments |
 | `cogmembench/evaluators/` | Outcome and instrumented-track scoring |
 | `cogmembench/runners/` | Balanced execution, manifests, traces, and protocol locks |
-| `cogmembench/analysis/` | Hierarchical, ablation, calibration, cost, power, and failure analysis |
+| `cogmembench/reports/` | Hierarchical, ablation, calibration, cost, power, failure, and steering analysis |
 | `configs/` | Profiles, model settings, completion evidence, and freeze specifications |
 | `docs/` | Protocol, methodology, governance, limitations, and implementation evidence |
 | `tests/` | Contract, generator, evaluator, runner, release, and analysis tests |
 
-Start with the [protocol specification](docs/COGNITIVE_V2_PROTOCOL.md), then read the
+Start with the [document map](docs/README.md) and [protocol specification](docs/COGNITIVE_V2_PROTOCOL.md), then read the
 [methodology](docs/METHODOLOGY.md) and [metrics](docs/METRICS.md). The original
 [cognitive-substrate upgrade plan](docs/COGNITIVE_SUBSTRATE_UPGRADE_PLAN.md) explains the design
 rationale and phased research program; the [completion ledger](docs/COGNITIVE_SUBSTRATE_COMPLETION_LEDGER.md)

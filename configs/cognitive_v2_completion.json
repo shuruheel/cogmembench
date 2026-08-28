@@ -1,11 +1,12 @@
 {
   "schema_version": 1,
-  "as_of": "2026-07-17",
-  "scope": "Credential-free implementation of docs/COGNITIVE_SUBSTRATE_UPGRADE_PLAN.md",
+  "as_of": "2026-08-31",
+  "scope": "Implementation and current gate evidence for docs/COGNITIVE_SUBSTRATE_UPGRADE_PLAN.md",
   "status_definitions": {
     "implemented_and_validated": "Code or documentation exists and passed credential-free mechanical validation.",
     "implemented_awaiting_live_execution": "The implementation and test doubles exist; a real provider or service run needs credentials or a live endpoint.",
     "implemented_awaiting_external_human_work": "Packets, registries, thresholds, or procedures exist; the remaining act must be performed by independent people or vendors.",
+    "development_pilot_complete": "A non-publication development pilot exists, but it does not satisfy repeated calibration, frozen-pilot, or publication gates.",
     "publication_execution_deferred": "The protocol is executable, but running or publishing it before upstream gates pass would violate the plan.",
     "owner_signoff_required": "The artifact is ready, but a governance decision cannot be declared by the implementation itself."
   },
@@ -50,6 +51,7 @@
         "event_sourced_schema": "implemented_and_validated",
         "cognitive_artifact_and_audit_receipt_schema": "implemented_and_validated",
         "condition_contracts": "implemented_and_validated",
+        "retrieval_budget_invariant": "implemented_and_validated",
         "reference_flat_summary_vector_hybrid_and_mindgraph_execution": "implemented_and_validated",
         "mem0_zep_and_cognee_walking_skeletons": "implemented_awaiting_live_execution",
         "schema_v1_compatibility": "implemented_and_validated"
@@ -63,7 +65,7 @@
         "generator_and_revision_oracle": "implemented_and_validated",
         "rq3_rq4_evaluators": "implemented_and_validated",
         "development_steering_pipeline": "implemented_and_validated",
-        "external_system_development_run": "implemented_awaiting_live_execution"
+        "external_system_development_run": "development_pilot_complete"
       },
       "exit_status": "implemented_awaiting_live_execution"
     },
@@ -110,7 +112,8 @@
       "title": "Pilot and protocol freeze",
       "implementation_status": "publication_execution_deferred",
       "deliverables": {
-        "multi_model_pilot": "implemented_awaiting_live_execution",
+        "cost_bounded_three_model_smoke_pilot": "development_pilot_complete",
+        "multi_model_repeated_pilot": "implemented_awaiting_live_execution",
         "human_spot_audit_and_agreement_report": "implemented_awaiting_external_human_work",
         "failure_taxonomy": "implemented_and_validated",
         "power_analysis_and_matrix_cost_tools": "implemented_and_validated",
@@ -153,7 +156,7 @@
     },
     "4": {
       "status": "implemented_awaiting_live_execution",
-      "reason": "Calibration, ceiling/floor, cost, and power tooling exists; representative pinned-model observations are required."
+      "reason": "A three-model, three-easy-world development smoke exists; the retrieval-token defect passes fresh correction smoke; and the recursive P0 mechanism chain is closed after replacement C1b passed and replacement C2c reached its registered terminal no-difference stop across reference, mapped, and native adapters. Repeated provider-native snapshot observations are still required."
     },
     "5": {
       "status": "implemented_awaiting_live_execution",
@@ -161,7 +164,7 @@
     },
     "6": {
       "status": "publication_execution_deferred",
-      "reason": "A frozen multi-model pilot, complete costs, failure review, power lock, and human/vendor inputs are still required."
+      "reason": "The recursive mechanism chain now has an evidence-backed terminal decision: C1b passed, C2c passed its lifecycle audits but stopped for no downstream difference, and R1 was correctly not run because candidate absence did not occur. The development smoke is still not a frozen repeated pilot; complete costs, power lock, and human/vendor inputs are also required."
     },
     "7": {
       "status": "publication_execution_deferred",

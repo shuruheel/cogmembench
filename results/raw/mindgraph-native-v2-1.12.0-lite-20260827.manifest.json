@@ -1,0 +1,245 @@
+{
+  "ablation": null,
+  "adapter": "mindgraph-native-v2",
+  "adapter_manifest": {
+    "adapter_name": "mindgraph-v2-native-search-mapped",
+    "adapter_version": "public-http-v2-agent-search",
+    "agent_directed_capture": true,
+    "asynchronous_ingestion": false,
+    "audit_export": true,
+    "automatic_capture": true,
+    "branching": false,
+    "clock_mode": "mapped",
+    "evidence_mode": "mapped",
+    "max_context_items": 100,
+    "notes": [
+      "canonical operations are persisted as a remote append-only journal",
+      "logical time is adapter-mapped; vendor-native temporal semantics are reported separately",
+      "no harness-only state is used for evaluation",
+      "retrieval uses server-side agent-scoped MindGraph native BM25/FTS over the mapped canonical journal; storage and temporal semantics remain mapped"
+    ],
+    "oracle_capture": true,
+    "relations": true,
+    "retrieval_representation": "content",
+    "revision": true,
+    "snapshot": true,
+    "usage_fidelity": "lower_bound"
+  },
+  "adapter_runtime": {
+    "mindgraph": {
+      "base_url": "http://127.0.0.1:18791",
+      "biblio_enrichment": "off",
+      "binary_sha256": "e3ce19c715a060f2fef0e10158522e5080f551c8d40202643b3f51f921ebeee4",
+      "server_version": "1.12.0-unreleased-agent-search",
+      "source_sha": "eb16799668f41960d9d3ded706442a87a40d9fa5",
+      "wiki_autocompile": "off"
+    }
+  },
+  "artifacts": {
+    "evaluated": "/Users/shuruheel/Code/mindgraph/cogmembench/results/evaluated/mindgraph-native-v2-1.12.0-lite-20260827.jsonl",
+    "raw": "/Users/shuruheel/Code/mindgraph/cogmembench/results/raw/mindgraph-native-v2-1.12.0-lite-20260827.jsonl",
+    "steering_json": "/Users/shuruheel/Code/mindgraph/cogmembench/results/aggregated/mindgraph-native-v2-1.12.0-lite-20260827-steering.json",
+    "steering_markdown": "/Users/shuruheel/Code/mindgraph/cogmembench/results/aggregated/mindgraph-native-v2-1.12.0-lite-20260827-steering.md",
+    "trace": "/Users/shuruheel/Code/mindgraph/cogmembench/results/traces/mindgraph-native-v2-1.12.0-lite-20260827.jsonl"
+  },
+  "budgets": {
+    "checkpoint_overrides": "scenario-declared",
+    "full_transcript_tokens": null,
+    "matched_context_tokens": 1200,
+    "retrieval_max_items": 8
+  },
+  "completed_trials": 360,
+  "condition_backends": {
+    "agent-directed-active": "mindgraph-native-v2",
+    "automatic-passive": "mindgraph-native-v2",
+    "oracle-passive": "mindgraph-native-v2",
+    "stateless": "none",
+    "transcript": "none",
+    "transcript-full": "none"
+  },
+  "condition_contracts": {
+    "agent-directed-active": {
+      "capture_mode": "agent_directed",
+      "condition_id": "agent-directed-active",
+      "full_transcript": false,
+      "instrumented_track": true,
+      "persistent": true,
+      "retrieval_policy": "active_pull",
+      "transcript_replay": false
+    },
+    "automatic-passive": {
+      "capture_mode": "automatic",
+      "condition_id": "automatic-passive",
+      "full_transcript": false,
+      "instrumented_track": false,
+      "persistent": true,
+      "retrieval_policy": "passive_prefetch",
+      "transcript_replay": false
+    },
+    "oracle-passive": {
+      "capture_mode": "oracle",
+      "condition_id": "oracle-passive",
+      "full_transcript": false,
+      "instrumented_track": true,
+      "persistent": true,
+      "retrieval_policy": "passive_prefetch",
+      "transcript_replay": false
+    },
+    "stateless": {
+      "capture_mode": "none",
+      "condition_id": "stateless",
+      "full_transcript": false,
+      "instrumented_track": false,
+      "persistent": false,
+      "retrieval_policy": "none",
+      "transcript_replay": false
+    },
+    "transcript": {
+      "capture_mode": "none",
+      "condition_id": "transcript",
+      "full_transcript": false,
+      "instrumented_track": false,
+      "persistent": false,
+      "retrieval_policy": "none",
+      "transcript_replay": true
+    },
+    "transcript-full": {
+      "capture_mode": "none",
+      "condition_id": "transcript-full",
+      "full_transcript": true,
+      "instrumented_track": false,
+      "persistent": false,
+      "retrieval_policy": "none",
+      "transcript_replay": true
+    }
+  },
+  "conditions": [
+    "stateless",
+    "transcript",
+    "transcript-full",
+    "automatic-passive",
+    "agent-directed-active",
+    "oracle-passive"
+  ],
+  "difficulty_tier_counts": {
+    "easy": 21,
+    "hard": 18,
+    "medium": 21
+  },
+  "finished_at": "2026-08-27T18:58:44.973252+00:00",
+  "generated_at": "2026-08-27T18:57:35.082448+00:00",
+  "invalid_trials": 0,
+  "model": "deterministic-v1",
+  "operating_mode": "matched-budget",
+  "portability_audit": {
+    "adapter": "mindgraph-v2-native-search-mapped",
+    "adapter_version": "public-http-v2-agent-search",
+    "contract": {
+      "adapter": "mindgraph-v2-native-search-mapped",
+      "adapter_version": "public-http-v2-agent-search",
+      "checks": {
+        "automatic_capture": true,
+        "bounded_retrieval": true,
+        "decision_time_audit": true,
+        "dual_axis_snapshot": true,
+        "explicit_usage_fidelity": true,
+        "idempotent_commit": true,
+        "namespace_isolation": true,
+        "relation_round_trip": true,
+        "verified_reset": true
+      },
+      "clock_mode": "mapped",
+      "passed": true,
+      "usage": {
+        "embedding_calls": null,
+        "fidelity": "lower_bound",
+        "input_tokens": null,
+        "metadata": {
+          "store": "mindgraph-v2-native-search-mapped"
+        },
+        "model_calls": null,
+        "output_tokens": null,
+        "read_operations": 21,
+        "reason": "external substrate-internal model, embedding, and storage usage is unavailable",
+        "storage_bytes": null,
+        "write_operations": 9
+      },
+      "usage_fidelity": "lower_bound"
+    },
+    "coverage": {
+      "audit_export": "present_correct",
+      "automatic_capture": "present_correct",
+      "namespace_isolation": "present_correct",
+      "relations": "present_correct",
+      "reset": "present_correct",
+      "revision": "present_correct",
+      "snapshot": "present_correct",
+      "usage_reporting": "present_correct"
+    },
+    "evidence_admissible": true,
+    "infrastructure_error": null,
+    "manifest": {
+      "adapter_name": "mindgraph-v2-native-search-mapped",
+      "adapter_version": "public-http-v2-agent-search",
+      "agent_directed_capture": true,
+      "asynchronous_ingestion": false,
+      "audit_export": true,
+      "automatic_capture": true,
+      "branching": false,
+      "clock_mode": "mapped",
+      "evidence_mode": "mapped",
+      "max_context_items": 100,
+      "notes": [
+        "canonical operations are persisted as a remote append-only journal",
+        "logical time is adapter-mapped; vendor-native temporal semantics are reported separately",
+        "no harness-only state is used for evaluation",
+        "retrieval uses server-side agent-scoped MindGraph native BM25/FTS over the mapped canonical journal; storage and temporal semantics remain mapped"
+      ],
+      "oracle_capture": true,
+      "relations": true,
+      "retrieval_representation": "content",
+      "revision": true,
+      "snapshot": true,
+      "usage_fidelity": "lower_bound"
+    },
+    "passed": true
+  },
+  "protocol": "cognitive-v2",
+  "provider": "deterministic",
+  "realization_pattern_counts": {
+    "controlled-revision": 7,
+    "decision-context-2": 7,
+    "decision-context-3": 7,
+    "decision-context-4": 6,
+    "derivation-depth-3": 7,
+    "derivation-depth-4": 7,
+    "derivation-depth-5": 6,
+    "distractor-rich-revision": 6,
+    "minimal-revision": 7
+  },
+  "repetition": 42,
+  "repository_states": {
+    "benchmark": {
+      "diff_sha256": "36ba90292ed39d44896de01947f9dec9e3058dcbc2dbb084d34b7589108d5281",
+      "dirty": true,
+      "sha": "d22ded694a19ba795c9810825a9774981ce6d6d2",
+      "status_sha256": "fd0d565148c8053c48d63eb234116232870ed9f602e13020e6fa4025796f7640"
+    },
+    "mindgraph-rs": {
+      "diff_sha256": "5dbeeb9e0876f3512afcf9896c0029cf7c7e02f2905fd604e56dd50ace061d3f",
+      "dirty": true,
+      "sha": "eb16799668f41960d9d3ded706442a87a40d9fa5",
+      "status_sha256": "9315f1c1bd8e6bfe690cadf7f0474751fad46e353a435ade965b81988e18a8e8"
+    }
+  },
+  "run_id": "mindgraph-native-v2-1.12.0-lite-20260827",
+  "scaffold": {
+    "sha256": "7e22898fe3d6a29c10a76b17a5d03fb90e60299274b580d0263c196a1725c9e0",
+    "version": "canonical-v1"
+  },
+  "scenario_count": 60,
+  "scenario_file": "/Users/shuruheel/Code/mindgraph/cogmembench/scenarios/fixtures/cognitive-v2-lite-42.jsonl",
+  "scenario_sha256": "856866d5ad5016114d5f5e7794895789bd32571ccb185c43d9543f505edc05ea",
+  "schedule_sha256": "aaa1b1aa18dd9022e8c249ffe708473bade4817ce4aea59c340320b08767a565",
+  "trial_count": 360
+}

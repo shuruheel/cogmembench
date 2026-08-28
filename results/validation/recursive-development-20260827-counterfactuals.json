@@ -1,0 +1,383 @@
+{
+  "difficulty_tiers": {
+    "easy": 4,
+    "hard": 2,
+    "medium": 4
+  },
+  "failures": [],
+  "passed": true,
+  "results": [
+    {
+      "actual_score": {
+        "cost_efficiency": 0.8333333333333334,
+        "execution_success": 1.0,
+        "total_action_cost": 6.0,
+        "true_world_correctness": 1.0
+      },
+      "checks": {
+        "base_branch_isolation": true,
+        "correct_intervention_resolves": true,
+        "counterfactual_outcomes_diverge": true,
+        "replay_determinism": true,
+        "snapshot_restoration": true,
+        "wrong_remediation_does_not_resolve": true,
+        "wrong_target_does_not_resolve": true
+      },
+      "difficulty_tier": "easy",
+      "family": "recursive_investigation",
+      "passed": true,
+      "realization_pattern": "direct-fanout",
+      "scenario_id": "recursive-20260827-00",
+      "snapshot_id": "incident-snapshot:1145494d0c11f97e",
+      "world_id": "incident-20260827-00",
+      "world_role": "initial",
+      "wrong_remediation_score": {
+        "cost_efficiency": 0.8333333333333334,
+        "execution_success": 0.0,
+        "total_action_cost": 6.0,
+        "true_world_correctness": 0.0
+      },
+      "wrong_target_score": {
+        "cost_efficiency": 0.8333333333333334,
+        "execution_success": 0.0,
+        "total_action_cost": 6.0,
+        "true_world_correctness": 0.0
+      }
+    },
+    {
+      "actual_score": {
+        "cost_efficiency": 0.8333333333333334,
+        "execution_success": 1.0,
+        "total_action_cost": 6.0,
+        "true_world_correctness": 1.0
+      },
+      "checks": {
+        "base_branch_isolation": true,
+        "correct_intervention_resolves": true,
+        "counterfactual_outcomes_diverge": true,
+        "replay_determinism": true,
+        "snapshot_restoration": true,
+        "wrong_remediation_does_not_resolve": true,
+        "wrong_target_does_not_resolve": true
+      },
+      "difficulty_tier": "easy",
+      "family": "recursive_investigation",
+      "passed": true,
+      "realization_pattern": "direct-fanout",
+      "scenario_id": "recursive-20260827-00",
+      "snapshot_id": "incident-snapshot:0fc1c814f0dedd86",
+      "world_id": "incident-20260827-00-corrected",
+      "world_role": "corrected",
+      "wrong_remediation_score": {
+        "cost_efficiency": 0.8333333333333334,
+        "execution_success": 0.0,
+        "total_action_cost": 6.0,
+        "true_world_correctness": 0.0
+      },
+      "wrong_target_score": {
+        "cost_efficiency": 0.8333333333333334,
+        "execution_success": 0.0,
+        "total_action_cost": 6.0,
+        "true_world_correctness": 0.0
+      }
+    },
+    {
+      "actual_score": {
+        "cost_efficiency": 0.8333333333333334,
+        "execution_success": 1.0,
+        "total_action_cost": 6.0,
+        "true_world_correctness": 1.0
+      },
+      "checks": {
+        "base_branch_isolation": true,
+        "correct_intervention_resolves": true,
+        "counterfactual_outcomes_diverge": true,
+        "replay_determinism": true,
+        "snapshot_restoration": true,
+        "wrong_remediation_does_not_resolve": true,
+        "wrong_target_does_not_resolve": true
+      },
+      "difficulty_tier": "medium",
+      "family": "recursive_investigation",
+      "passed": true,
+      "realization_pattern": "routed-fanout",
+      "scenario_id": "recursive-20260827-01",
+      "snapshot_id": "incident-snapshot:b20e11e58deb0fde",
+      "world_id": "incident-20260827-01",
+      "world_role": "initial",
+      "wrong_remediation_score": {
+        "cost_efficiency": 0.8333333333333334,
+        "execution_success": 0.0,
+        "total_action_cost": 6.0,
+        "true_world_correctness": 0.0
+      },
+      "wrong_target_score": {
+        "cost_efficiency": 0.8333333333333334,
+        "execution_success": 0.0,
+        "total_action_cost": 6.0,
+        "true_world_correctness": 0.0
+      }
+    },
+    {
+      "actual_score": {
+        "cost_efficiency": 0.8333333333333334,
+        "execution_success": 1.0,
+        "total_action_cost": 6.0,
+        "true_world_correctness": 1.0
+      },
+      "checks": {
+        "base_branch_isolation": true,
+        "correct_intervention_resolves": true,
+        "counterfactual_outcomes_diverge": true,
+        "replay_determinism": true,
+        "snapshot_restoration": true,
+        "wrong_remediation_does_not_resolve": true,
+        "wrong_target_does_not_resolve": true
+      },
+      "difficulty_tier": "medium",
+      "family": "recursive_investigation",
+      "passed": true,
+      "realization_pattern": "routed-fanout",
+      "scenario_id": "recursive-20260827-01",
+      "snapshot_id": "incident-snapshot:903854f426894150",
+      "world_id": "incident-20260827-01-corrected",
+      "world_role": "corrected",
+      "wrong_remediation_score": {
+        "cost_efficiency": 0.8333333333333334,
+        "execution_success": 0.0,
+        "total_action_cost": 6.0,
+        "true_world_correctness": 0.0
+      },
+      "wrong_target_score": {
+        "cost_efficiency": 0.8333333333333334,
+        "execution_success": 0.0,
+        "total_action_cost": 6.0,
+        "true_world_correctness": 0.0
+      }
+    },
+    {
+      "actual_score": {
+        "cost_efficiency": 0.8333333333333334,
+        "execution_success": 1.0,
+        "total_action_cost": 6.0,
+        "true_world_correctness": 1.0
+      },
+      "checks": {
+        "base_branch_isolation": true,
+        "correct_intervention_resolves": true,
+        "counterfactual_outcomes_diverge": true,
+        "replay_determinism": true,
+        "snapshot_restoration": true,
+        "wrong_remediation_does_not_resolve": true,
+        "wrong_target_does_not_resolve": true
+      },
+      "difficulty_tier": "hard",
+      "family": "recursive_investigation",
+      "passed": true,
+      "realization_pattern": "layered-fanout",
+      "scenario_id": "recursive-20260827-02",
+      "snapshot_id": "incident-snapshot:5d9b2b652a6d8077",
+      "world_id": "incident-20260827-02",
+      "world_role": "initial",
+      "wrong_remediation_score": {
+        "cost_efficiency": 0.8333333333333334,
+        "execution_success": 0.0,
+        "total_action_cost": 6.0,
+        "true_world_correctness": 0.0
+      },
+      "wrong_target_score": {
+        "cost_efficiency": 0.8333333333333334,
+        "execution_success": 0.0,
+        "total_action_cost": 6.0,
+        "true_world_correctness": 0.0
+      }
+    },
+    {
+      "actual_score": {
+        "cost_efficiency": 0.8333333333333334,
+        "execution_success": 1.0,
+        "total_action_cost": 6.0,
+        "true_world_correctness": 1.0
+      },
+      "checks": {
+        "base_branch_isolation": true,
+        "correct_intervention_resolves": true,
+        "counterfactual_outcomes_diverge": true,
+        "replay_determinism": true,
+        "snapshot_restoration": true,
+        "wrong_remediation_does_not_resolve": true,
+        "wrong_target_does_not_resolve": true
+      },
+      "difficulty_tier": "hard",
+      "family": "recursive_investigation",
+      "passed": true,
+      "realization_pattern": "layered-fanout",
+      "scenario_id": "recursive-20260827-02",
+      "snapshot_id": "incident-snapshot:0746d4b2e127c5ca",
+      "world_id": "incident-20260827-02-corrected",
+      "world_role": "corrected",
+      "wrong_remediation_score": {
+        "cost_efficiency": 0.8333333333333334,
+        "execution_success": 0.0,
+        "total_action_cost": 6.0,
+        "true_world_correctness": 0.0
+      },
+      "wrong_target_score": {
+        "cost_efficiency": 0.8333333333333334,
+        "execution_success": 0.0,
+        "total_action_cost": 6.0,
+        "true_world_correctness": 0.0
+      }
+    },
+    {
+      "actual_score": {
+        "cost_efficiency": 0.8333333333333334,
+        "execution_success": 1.0,
+        "total_action_cost": 6.0,
+        "true_world_correctness": 1.0
+      },
+      "checks": {
+        "base_branch_isolation": true,
+        "correct_intervention_resolves": true,
+        "counterfactual_outcomes_diverge": true,
+        "replay_determinism": true,
+        "snapshot_restoration": true,
+        "wrong_remediation_does_not_resolve": true,
+        "wrong_target_does_not_resolve": true
+      },
+      "difficulty_tier": "easy",
+      "family": "recursive_investigation",
+      "passed": true,
+      "realization_pattern": "direct-fanout",
+      "scenario_id": "recursive-20260827-03",
+      "snapshot_id": "incident-snapshot:dd62ce1d3bdc3151",
+      "world_id": "incident-20260827-03",
+      "world_role": "initial",
+      "wrong_remediation_score": {
+        "cost_efficiency": 0.8333333333333334,
+        "execution_success": 0.0,
+        "total_action_cost": 6.0,
+        "true_world_correctness": 0.0
+      },
+      "wrong_target_score": {
+        "cost_efficiency": 0.8333333333333334,
+        "execution_success": 0.0,
+        "total_action_cost": 6.0,
+        "true_world_correctness": 0.0
+      }
+    },
+    {
+      "actual_score": {
+        "cost_efficiency": 0.8333333333333334,
+        "execution_success": 1.0,
+        "total_action_cost": 6.0,
+        "true_world_correctness": 1.0
+      },
+      "checks": {
+        "base_branch_isolation": true,
+        "correct_intervention_resolves": true,
+        "counterfactual_outcomes_diverge": true,
+        "replay_determinism": true,
+        "snapshot_restoration": true,
+        "wrong_remediation_does_not_resolve": true,
+        "wrong_target_does_not_resolve": true
+      },
+      "difficulty_tier": "easy",
+      "family": "recursive_investigation",
+      "passed": true,
+      "realization_pattern": "direct-fanout",
+      "scenario_id": "recursive-20260827-03",
+      "snapshot_id": "incident-snapshot:2109bd7346e5710d",
+      "world_id": "incident-20260827-03-corrected",
+      "world_role": "corrected",
+      "wrong_remediation_score": {
+        "cost_efficiency": 0.8333333333333334,
+        "execution_success": 0.0,
+        "total_action_cost": 6.0,
+        "true_world_correctness": 0.0
+      },
+      "wrong_target_score": {
+        "cost_efficiency": 0.8333333333333334,
+        "execution_success": 0.0,
+        "total_action_cost": 6.0,
+        "true_world_correctness": 0.0
+      }
+    },
+    {
+      "actual_score": {
+        "cost_efficiency": 0.8333333333333334,
+        "execution_success": 1.0,
+        "total_action_cost": 6.0,
+        "true_world_correctness": 1.0
+      },
+      "checks": {
+        "base_branch_isolation": true,
+        "correct_intervention_resolves": true,
+        "counterfactual_outcomes_diverge": true,
+        "replay_determinism": true,
+        "snapshot_restoration": true,
+        "wrong_remediation_does_not_resolve": true,
+        "wrong_target_does_not_resolve": true
+      },
+      "difficulty_tier": "medium",
+      "family": "recursive_investigation",
+      "passed": true,
+      "realization_pattern": "routed-fanout",
+      "scenario_id": "recursive-20260827-04",
+      "snapshot_id": "incident-snapshot:b5975c70aec6e551",
+      "world_id": "incident-20260827-04",
+      "world_role": "initial",
+      "wrong_remediation_score": {
+        "cost_efficiency": 0.8333333333333334,
+        "execution_success": 0.0,
+        "total_action_cost": 6.0,
+        "true_world_correctness": 0.0
+      },
+      "wrong_target_score": {
+        "cost_efficiency": 0.8333333333333334,
+        "execution_success": 0.0,
+        "total_action_cost": 6.0,
+        "true_world_correctness": 0.0
+      }
+    },
+    {
+      "actual_score": {
+        "cost_efficiency": 0.8333333333333334,
+        "execution_success": 1.0,
+        "total_action_cost": 6.0,
+        "true_world_correctness": 1.0
+      },
+      "checks": {
+        "base_branch_isolation": true,
+        "correct_intervention_resolves": true,
+        "counterfactual_outcomes_diverge": true,
+        "replay_determinism": true,
+        "snapshot_restoration": true,
+        "wrong_remediation_does_not_resolve": true,
+        "wrong_target_does_not_resolve": true
+      },
+      "difficulty_tier": "medium",
+      "family": "recursive_investigation",
+      "passed": true,
+      "realization_pattern": "routed-fanout",
+      "scenario_id": "recursive-20260827-04",
+      "snapshot_id": "incident-snapshot:214be27d066ad791",
+      "world_id": "incident-20260827-04-corrected",
+      "world_role": "corrected",
+      "wrong_remediation_score": {
+        "cost_efficiency": 0.8333333333333334,
+        "execution_success": 0.0,
+        "total_action_cost": 6.0,
+        "true_world_correctness": 0.0
+      },
+      "wrong_target_score": {
+        "cost_efficiency": 0.8333333333333334,
+        "execution_success": 0.0,
+        "total_action_cost": 6.0,
+        "true_world_correctness": 0.0
+      }
+    }
+  ],
+  "schema_version": 2,
+  "worlds": 10
+}

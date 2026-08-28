@@ -1,0 +1,104 @@
+{
+  "ablation": null,
+  "adapter": "reference",
+  "adapter_manifest": {
+    "adapter_name": "reference",
+    "adapter_version": "2.0.0",
+    "agent_directed_capture": true,
+    "asynchronous_ingestion": false,
+    "audit_export": true,
+    "automatic_capture": true,
+    "branching": false,
+    "clock_mode": "native",
+    "evidence_mode": "native",
+    "max_context_items": null,
+    "notes": [],
+    "oracle_capture": true,
+    "relations": true,
+    "retrieval_representation": "content",
+    "revision": true,
+    "snapshot": true,
+    "usage_fidelity": "complete"
+  },
+  "adapter_runtime": {
+    "mindgraph": null
+  },
+  "artifacts": {
+    "evaluated": "/Users/shuruheel/Code/mindgraph/cogmembench/results/evaluated/budget-invariant-reference-smoke-20260827.jsonl",
+    "raw": "/Users/shuruheel/Code/mindgraph/cogmembench/results/raw/budget-invariant-reference-smoke-20260827.jsonl",
+    "steering_json": "/Users/shuruheel/Code/mindgraph/cogmembench/results/aggregated/budget-invariant-reference-smoke-20260827-steering.json",
+    "steering_markdown": "/Users/shuruheel/Code/mindgraph/cogmembench/results/aggregated/budget-invariant-reference-smoke-20260827-steering.md",
+    "trace": "/Users/shuruheel/Code/mindgraph/cogmembench/results/traces/budget-invariant-reference-smoke-20260827.jsonl"
+  },
+  "budgets": {
+    "checkpoint_overrides": "scenario-declared",
+    "full_transcript_tokens": null,
+    "matched_context_tokens": 1200,
+    "max_inference_cost_usd": null,
+    "retrieval_max_items": 8
+  },
+  "completed_trials": 3,
+  "condition_backends": {
+    "automatic-passive": "reference"
+  },
+  "condition_contracts": {
+    "automatic-passive": {
+      "capture_mode": "automatic",
+      "condition_id": "automatic-passive",
+      "full_transcript": false,
+      "instrumented_track": false,
+      "persistent": true,
+      "retrieval_policy": "passive_prefetch",
+      "transcript_replay": false
+    }
+  },
+  "conditions": [
+    "automatic-passive"
+  ],
+  "difficulty_tier_counts": {
+    "easy": 3
+  },
+  "finished_at": "2026-08-27T21:45:05.138953+00:00",
+  "generated_at": "2026-08-27T21:45:05.000048+00:00",
+  "inference_cost": null,
+  "invalid_trials": 0,
+  "model": "deterministic-v1",
+  "model_config": {
+    "path": "configs/models.yaml",
+    "sha256": "bcf70aeb8e4faab33816dcad2a2cd872029004009b9e9abcd8aba9e776137d6c"
+  },
+  "operating_mode": "matched-budget",
+  "portability_audit": null,
+  "protocol": "cognitive-v2",
+  "provider": "deterministic",
+  "provider_model_id": "deterministic-v1",
+  "provider_routing": {
+    "allow_fallbacks": null,
+    "only": null,
+    "require_parameters": null
+  },
+  "realization_pattern_counts": {
+    "decision-context-2": 1,
+    "derivation-depth-3": 1,
+    "minimal-revision": 1
+  },
+  "repetition": 42,
+  "repository_states": {
+    "benchmark": {
+      "diff_sha256": "7408672ba205f7b91630610cace4e50921e953fda0b9c98d97fdcba80f45c701",
+      "dirty": true,
+      "sha": "c23cd7591933211224bcb73a311da2c1fb943c75",
+      "status_sha256": "03f8d03733bb9a121456222058328a8f0d2f5e0ae534e006d003c2d24accbbe1"
+    }
+  },
+  "run_id": "budget-invariant-reference-smoke-20260827",
+  "scaffold": {
+    "sha256": "7e22898fe3d6a29c10a76b17a5d03fb90e60299274b580d0263c196a1725c9e0",
+    "version": "canonical-v1"
+  },
+  "scenario_count": 3,
+  "scenario_file": "/Users/shuruheel/Code/mindgraph/cogmembench/scenarios/fixtures/cognitive-v2-smoke-42.jsonl",
+  "scenario_sha256": "108e93acf85f40244fb30092a4896129787f09bd51333c82e7fb6b948ba50ebd",
+  "schedule_sha256": "a3a00ea700b83fbbe1cfd8361421ee409013740caead1dcc74e66da1031131da",
+  "trial_count": 3
+}

@@ -1,0 +1,61 @@
+# CogMemBench execution backlog
+
+Updated: 2026-08-31
+
+This backlog starts from the implemented cognitive-v2 protocol and the current deterministic
+MindGraph 1.12.0 lite baseline. Roadmap position is intent; an item changes status only when its
+named artifact and gate evidence exist.
+
+## P0 — next scientific evidence
+
+| Item | State | Required evidence | Boundary |
+| --- | --- | --- | --- |
+| Retrieval-token budget invariant | Implemented and validated | Shared exact-render counter; post-render invalidation; adapter/active-tool regressions; fresh reference/mapped/native correction smoke | 9/9 trials and 24/24 retrieval checkpoints valid with zero overruns; earlier affected rows remain invalid |
+| Representative-model calibration | Pilot complete; clean canary pending | Provider-native snapshot pins; fresh easy/medium/hard worlds; repeated samples; aggregate campaign budget guard; calibration, failure, and cost reports | The 2026-08-27 pilot has three easy worlds and one repetition; router aliases are provider-pinned but not snapshot-pinned; its recursive cells remain invalid historical evidence |
+| Native MindGraph retrieval cell | Implemented, iteration evidence | `/search/agent`; isolated `mindgraph-native-v2` manifest; 1,100-distractor regression; passing portability audit; repeated 60-world mapped/native run | Retrieval is native; journal, clocks, and overall evidence mode remain mapped |
+| Candidate-aware scoped FTS | Implemented, unreleased iteration evidence | Mnestic candidate coercion/operator tests; pre-top-k filtering; exact-scope pure/hybrid 1,050-distractor regressions; 51-to-1 base-row-fetch work bound; passing native portability audit and 60-world run | Exact scopes up to 20,000 nodes use candidates; global BM25 statistics and posting scans remain global, so unrelated writes can still shift raw scores; broad scopes retain the prior path |
+| Recursive-investigation diagnosis | P0 mechanism chain closed with terminal C2c stop | Preserve the frozen C1b pass and C2c null downstream result; do not run R1 unless a new observation establishes candidate absence and justifies a new preregistration | C2c passed 18/18 validity and all lifecycle/accuracy gates, but had zero paired downstream gains or stale-context reductions; all 9/9 intervention targets were already top-eight candidates, so R1 had no decision value |
+| Complete usage accounting | Interface/vendor input required | Tested-agent tokens and prices plus MindGraph inference, embedding, storage, and hosting usage | Current cost report is a lower bound and cannot establish budget compliance |
+
+## P1 — external validity and protocol gates
+
+| Item | State | Required evidence | Boundary |
+| --- | --- | --- | --- |
+| Mem0, Zep, and Cognee live cells | Endpoint/credential-gated | Passing live portability audit and matched cognitive-v2 runs with exact versions and manifests | Fake-service contract tests are not live-system evidence |
+| Independent annotation | Human-gated | Blinded packets, preregistered agreement threshold, completed agreement report | Mechanical evaluator checks cannot replace semantic review |
+| Independent realizations and protocol review | Human-gated | Independently authored holdouts, named reviewer registry entries, response record | Team-authored holdouts do not establish independence |
+| Pilot power and ablations | Blocked on calibrated observations | Empirical variance estimates, paired-world power report, all applicable single-feature ablations | Development intervals are diagnostic only |
+
+## P2 — publication execution
+
+| Item | State | Required evidence | Boundary |
+| --- | --- | --- | --- |
+| Owner freeze and release candidate | Blocked on P0/P1 | Signed gate review, passing canary/separation audit, immutable protocol lock with complete external-file verification | A lock created while dependencies are unavailable is incomplete |
+| Held-out multi-model study | Blocked on freeze | Fresh post-freeze worlds, pinned endpoints, repetitions, complete missingness and cost disclosure | No post-hoc protocol changes enter the frozen analysis |
+| Vendor review and release | External coordination required | Review window, response log, approved paper/repository artifacts | No approval, review, submission, or launch is claimed before it occurs |
+
+## Recommended sequence
+
+1. Secure provider-native model snapshots where available, add an aggregate campaign guard, and run
+   fresh repeated easy/medium/hard calibration across reference, mapped MindGraph, and native
+   MindGraph cells.
+2. In parallel with calibration, obtain independent annotations, realizations, and protocol review.
+3. Freeze only after those gates pass; then generate and execute the publication holdout once.
+
+Evidence details remain in the
+[implementation status](COGNITIVE_SUBSTRATE_IMPLEMENTATION_STATUS.md),
+[completion ledger](COGNITIVE_SUBSTRATE_COMPLETION_LEDGER.md), and
+[cognitive-v2 protocol](COGNITIVE_V2_PROTOCOL.md).
+
+The current representative-model pilot evidence is summarized in the
+[2026-08-27 calibration report](../results/aggregated/representative-model-calibration-pilot-20260827.md).
+The completed budget repair is documented in the
+[2026-08-27 invariant validation](../results/aggregated/retrieval-budget-invariant-validation-20260827.md).
+The frozen recursive diagnosis and exact stop/go rules are in the
+[2026-08-27 residual-failure report](../results/aggregated/recursive-failure-taxonomy-preregistration-20260827.md).
+The completed sequence and exact stopped branches are in the
+[2026-08-28 frozen-sequence report](../results/aggregated/recursive-frozen-sequence-20260828.md).
+The passing replacement selection mechanism is in the
+[2026-08-29 C1b report](../results/aggregated/recursive-selection-v2-20260829.md).
+The terminal supersession result and R1 decision are in the
+[2026-08-31 C2c report](../results/aggregated/recursive-revision-v4-20260831.md).

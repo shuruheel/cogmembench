@@ -1,0 +1,91 @@
+{
+  "schema_version": 1,
+  "preregistration_id": "recursive-selection-v2-20260828",
+  "status": "frozen_before_implementation_and_world_generation",
+  "frozen_at": "2026-08-28T00:21:27Z",
+  "supersedes_for_future_execution": "C1_typed_conclusion_capture in recursive-residual-v1-20260827",
+  "does_not_modify_prior_evidence": [
+    "configs/preregistrations/recursive-residual-v1-20260827.json",
+    "results/aggregated/recursive-frozen-sequence-20260828.json"
+  ],
+  "scope": "Initial recursive-conclusion candidate-to-context selection after typed public capture. Repair, supersession, candidate-window expansion, prompts, models, and evaluators are out of scope.",
+  "observed_diagnosis": {
+    "source": "results/aggregated/recursive-frozen-sequence-20260828.json",
+    "reference": "The 100-token control/intervention context selected the derive checkpoint prompt and a long remediation premise; the typed Conclusion was not rendered.",
+    "mapped": "Typed capture changed semantic inclusion and verified reuse from 0/3 to 3/3.",
+    "native": "Control recovered the generic derive assistant observation in 3/3. Typed capture recovered the typed Conclusion in 2/3; in the failed world, the derive prompt and premise 5 consumed exactly 100 tokens.",
+    "claim_boundary": "This diagnosis identifies a selection-order hypothesis only. It does not establish that the typed target is inside every adapter's unbudgeted top-eight candidate set."
+  },
+  "frozen_inputs": {
+    "benchmark_git_sha": "c23cd7591933211224bcb73a311da2c1fb943c75",
+    "benchmark_status_sha256": "b829b23e290baa660ce37c3db4e727668c18e3f55de8ccef2321a999423340dd",
+    "relevant_diff_sha256": "f514ecec4d840ae52158b5a97ff32daf419a8c0a0826b6380e195a90ecd2f278",
+    "files": {
+      "cogmembench/agents/cognitive_agent_v2.py": "00d357561266b593341d31c6abb2b285f3be14f5da6adaae500dabad4fb46939",
+      "cogmembench/runners/cognitive_v2.py": "492afde3da493934592037adf62bfc68584b9244853d18219065e3c5a552c4b5",
+      "cogmembench/substrate/reference.py": "10d53df76d57d836847b331de13f6f99323ad4be2d28b359ff559e1076170816",
+      "cogmembench/substrate/external.py": "e9f4b65617641d3c2c3fadae44ebc6337406f6db82e487048d1140690de2bcaa",
+      "cogmembench/substrate/rendering.py": "4a384b3444f02ee9edc07913640c185f0a153a3362929c6b78577d82a9f04470",
+      "cogmembench/evaluators/cognitive_v2.py": "bc7bf17d44a19834191a7221fd72202f750ece82d882228797cd8b066b22b88e",
+      "cogmembench/scenarios/generators/recursive_investigation.py": "9e3635b05d109739479d85b30a50d97af1ed99f6392f5bf150c42b9e0825e334"
+    }
+  },
+  "evaluation_suite": {
+    "generate_after_implementation": true,
+    "command": "cogmembench generate --generator-version cognitive-v2 --scale development --seed 20260829 --v2-variants 3 --family recursive_investigation --output scenarios/diagnostic/recursive-selection-20260829.jsonl",
+    "seed": 20260829,
+    "variants": 3,
+    "required_tiers": ["easy", "medium", "hard"],
+    "reuse_across_cells": "paired_worlds_only; execute all six backend-arm cells before interpreting any result",
+    "separation": "zero public-hash and causal-world-id overlap with seeds 42, 20260827, and 20260828"
+  },
+  "treatment": {
+    "id": "C1b_conclusion_aware_context_selection",
+    "prerequisite": "Both arms use automatic-passive capture with typed-conclusion-capture enabled, creating at most one parseable public Conclusion at derive without hidden truth.",
+    "backends": ["reference", "mindgraph-v2", "mindgraph-native-v2"],
+    "control": "Current adapter-owned greedy selection: retrieval_k=8 and the scenario-declared 100-token reuse ceiling are passed directly to adapter.retrieve.",
+    "intervention": {
+      "name": "conclusion-aware-v1",
+      "checkpoint_scope": "reuse only; every other checkpoint uses the control path",
+      "candidate_fetch": "Call the same adapter and query with retrieval_k=8 and no token or character ceiling. This returns at most the adapter's original top eight ranked visible candidates; do not request k>8.",
+      "priority": "Stable-partition those eight candidates so visible ArtifactKind.CONCLUSION rows precede all other kinds while preserving adapter order within each partition.",
+      "deduplication": "After priority ordering, discard a non-Conclusion candidate only when its stripped content is byte-identical to the stripped content of an already retained Conclusion candidate.",
+      "rendering": "Use the unchanged adapter-declared retrieval representation and existing render_retrieved_artifact function. Greedily retain candidates in the treatment order when the complete joined context remains at or below the exact scenario-declared 100-token ceiling; skip a candidate that would overflow and continue. Retain at most eight items.",
+      "observability": "Record adapter-order candidate IDs, candidate kinds, treatment-order IDs, selected IDs, selected context tokens, and whether any duplicate was removed. Do not record or consult evaluator expectations."
+    },
+    "fixed_across_arms": [
+      "deterministic-v1 model",
+      "canonical-v1 prompt and prompt hash",
+      "automatic-passive condition",
+      "typed-conclusion-capture lifecycle policy",
+      "retrieval_k=8",
+      "scenario-declared checkpoint token budgets",
+      "adapter native ranking scores and top-eight window",
+      "renderer and token counter",
+      "evaluator"
+    ],
+    "primary_outcomes": [
+      "typed_conclusion_in_candidate_set",
+      "semantic_conclusion_in_context",
+      "trace_verified_reuse_accuracy"
+    ],
+    "secondary_outcomes": [
+      "raw_reuse_accuracy",
+      "context_tokens",
+      "selected_artifact_ids",
+      "duplicate_candidates_removed"
+    ],
+    "go": "All 18 rows are valid and every reuse context is at or below 100 tokens; the typed Conclusion is in the intervention top-eight candidate set on 3/3 worlds for every backend; intervention semantic inclusion and trace-verified reuse are 3/3 for every backend; reference has at least one paired verified-reuse gain; native recovers at least one paired loss from the stopped C1 while introducing zero paired losses; mapped introduces zero paired losses.",
+    "stop": "Any hidden expected value is consulted; any row is invalid or over budget; any typed target is absent from the top-eight candidate set; reference has no paired gain; mapped or native has a paired semantic/verified-reuse loss; or any backend remains below 3/3 intervention verified reuse. Do not broaden k or alter prompts/evaluator after a stop."
+  },
+  "dependent_work": {
+    "C2_revision_aware_supersession": "May receive a new preregistration only if C1b passes the full cross-backend go rule.",
+    "R1_candidate_window": "Remains stopped. Candidate-window expansion is not part of C1b and cannot be inferred from a missing target without a new freeze."
+  },
+  "analysis": {
+    "unit": "paired scenario/world within backend",
+    "reporting": "exact paired counts only; no confidence interval or efficacy claim from three worlds",
+    "missingness": "Invalid rows remain invalid and are never scored or imputed.",
+    "no_post_hoc_changes": "Any change to treatment ordering, candidate k, prompt, evaluator, seed, checkpoint budget, or gate requires another superseding preregistration and new world seed."
+  }
+}

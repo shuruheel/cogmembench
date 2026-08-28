@@ -7,17 +7,24 @@ import sys
 from pathlib import Path
 from types import SimpleNamespace
 
-from .agents import CONDITIONS, CORE_CONDITIONS
+from .agents import (
+    CONDITIONS,
+    CORE_CONDITIONS,
+    RECURSIVE_LIFECYCLE_POLICIES,
+    RECURSIVE_SELECTION_POLICIES,
+    SYSTEM_PROMPTS,
+)
 from .config import ROOT, load_config
 from .evaluators import evaluate_trial, evaluate_trial_v2
 from .memory import OpenAIEmbeddingProvider
+from .protocol_v2 import freeze_protocol, verify_protocol_freeze
 from .reports import (
     aggregate_results,
     build_calibration_analysis,
+    build_failure_analysis,
     build_hierarchical_analysis,
     build_power_analysis,
     build_run_cost_model,
-    build_failure_analysis,
     build_steering_report,
     compare_repetitions,
     load_evaluated_runs,
@@ -27,7 +34,6 @@ from .reports import (
     render_steering_markdown,
 )
 from .reports.plots import write_task_success_svg
-from .protocol_v2 import freeze_protocol, verify_protocol_freeze
 from .runners import BenchmarkRunner, CognitiveV2Runner
 from .scenarios.generators import (
     generate_bitemporal_belief_revision,
@@ -36,17 +42,18 @@ from .scenarios.generators import (
     generate_recursive_investigation,
     generate_suite,
 )
-from .scenarios.schema import load_jsonl, save_jsonl
-from .scenarios.release import prepare_release
 from .scenarios.realization import apply_publication_holdout_v1
+from .scenarios.release import prepare_release
+from .scenarios.schema import load_jsonl, save_jsonl
 from .substrate import (
-    DeterministicHashEmbeddingProvider,
     AblationFeature,
     CogneeRecordStore,
+    DeterministicHashEmbeddingProvider,
     FlatSubstrateAdapter,
     HybridSubstrateAdapter,
     MappedJournalSubstrateAdapter,
     Mem0OSSRecordStore,
+    MindGraphNativeSearchRecordStore,
     MindGraphRecordStore,
     ReferenceSubstrateAdapter,
     SummarySubstrateAdapter,
@@ -134,9 +141,7 @@ def cmd_generate(args: argparse.Namespace) -> int:
             int(getattr(args, "v2_variants", None) or 10),
         )
     elif generator_version == "cognitive-v2":
-        variants = int(
-            getattr(args, "v2_variants", None) or config["variants_per_family"]
-        )
+        variants = int(getattr(args, "v2_variants", None) or config["variants_per_family"])
         family = getattr(args, "family", "all") or "all"
         scenarios = []
         if family in {"all", "bitemporal_belief_revision"}:
@@ -365,9 +370,7 @@ def cmd_validate_generators_v2(args: argparse.Namespace) -> int:
         min_scenarios_per_family=args.min_scenarios_per_family,
         min_templates_per_family=args.min_templates_per_family,
         min_worlds_per_family=args.min_worlds_per_family,
-        min_difficulty_tiers_per_family=getattr(
-            args, "min_difficulty_tiers_per_family", 3
-        ),
+        min_difficulty_tiers_per_family=getattr(args, "min_difficulty_tiers_per_family", 3),
         min_unique_world_ratio=args.min_unique_world_ratio,
         max_template_share=args.max_template_share,
     )
@@ -431,9 +434,14 @@ def cmd_validate_adapter_v2(args: argparse.Namespace) -> int:
             if args.adapter == "vector"
             else HybridSubstrateAdapter(embedding_provider)
         )
-    elif args.adapter == "mindgraph-v2":
+    elif args.adapter in {"mindgraph-v2", "mindgraph-native-v2"}:
+        store_type = (
+            MindGraphNativeSearchRecordStore
+            if args.adapter == "mindgraph-native-v2"
+            else MindGraphRecordStore
+        )
         adapter = MappedJournalSubstrateAdapter(
-            MindGraphRecordStore(
+            store_type(
                 base_url or os.getenv("MINDGRAPH_BASE_URL", "http://127.0.0.1:18790"),
                 api_key=os.getenv("MINDGRAPH_API_KEY"),
             )
@@ -485,7 +493,11 @@ def cmd_run_cognitive_v2(args: argparse.Namespace) -> int:
         retrieval_tokens=args.retrieval_tokens,
         operating_mode=args.operating_mode,
         scaffold_version=args.scaffold,
+        recursive_lifecycle_policy=getattr(args, "recursive_lifecycle_policy", "baseline"),
+        recursive_selection_policy=getattr(args, "recursive_selection_policy", "adapter-default"),
         ablation=getattr(args, "ablation", None),
+        max_inference_cost_usd=getattr(args, "max_inference_cost_usd", None),
+        model_config=getattr(args, "model_config", "models.yaml"),
     )
     manifest = runner.run(Path(args.scenarios))
     print(json.dumps(manifest, indent=2, sort_keys=True))
@@ -531,10 +543,7 @@ def cmd_report_cognitive_v2(args: argparse.Namespace) -> int:
 def cmd_analyze_cognitive_v2(args: argparse.Namespace) -> int:
     paths = [Path(value.strip()) for value in args.evaluated.split(",") if value.strip()]
     rows = [
-        json.loads(line)
-        for path in paths
-        for line in path.read_text().splitlines()
-        if line.strip()
+        json.loads(line) for path in paths for line in path.read_text().splitlines() if line.strip()
     ]
     result = build_hierarchical_analysis(
         rows,
@@ -673,9 +682,7 @@ def cmd_export_annotations_v2(args: argparse.Namespace) -> int:
 
 def cmd_agreement_v2(args: argparse.Namespace) -> int:
     annotations = [
-        json.loads(line)
-        for line in Path(args.annotations).read_text().splitlines()
-        if line.strip()
+        json.loads(line) for line in Path(args.annotations).read_text().splitlines() if line.strip()
     ]
     answer_key = (
         json.loads(Path(args.answer_key).read_text())["answers"] if args.answer_key else None
@@ -793,6 +800,7 @@ def build_parser() -> argparse.ArgumentParser:
             "vector",
             "hybrid",
             "mindgraph-v2",
+            "mindgraph-native-v2",
             "mem0-oss",
             "zep-cloud",
             "cognee",
@@ -816,7 +824,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     run_cognitive.add_argument(
         "--scaffold",
-        choices=["canonical-v1", "minimal-v1"],
+        choices=sorted(SYSTEM_PROMPTS),
         default="canonical-v1",
         help="versioned reasoning scaffold for the preregistered robustness subsample",
     )
@@ -829,6 +837,7 @@ def build_parser() -> argparse.ArgumentParser:
             "vector",
             "hybrid",
             "mindgraph-v2",
+            "mindgraph-native-v2",
             "mem0-oss",
             "zep-cloud",
             "cognee",
@@ -839,6 +848,16 @@ def build_parser() -> argparse.ArgumentParser:
     run_cognitive.add_argument("--run-id")
     run_cognitive.add_argument("--results-root")
     run_cognitive.add_argument("--provider-base-url")
+    run_cognitive.add_argument(
+        "--model-config",
+        default="models.yaml",
+        help="model catalog path relative to configs/; its hash is recorded in the manifest",
+    )
+    run_cognitive.add_argument(
+        "--max-inference-cost-usd",
+        type=float,
+        help="refuse a real-model request before its conservative cost bound crosses this run cap",
+    )
     run_cognitive.add_argument("--retrieval-k", type=int, default=8)
     run_cognitive.add_argument("--retrieval-tokens", type=int, default=1200)
     run_cognitive.add_argument(
@@ -849,6 +868,18 @@ def build_parser() -> argparse.ArgumentParser:
             "labels the frozen comparison regime; natural mode uses the explicitly supplied "
             "adapter settings and still records complete observable accounting"
         ),
+    )
+    run_cognitive.add_argument(
+        "--recursive-lifecycle-policy",
+        choices=RECURSIVE_LIFECYCLE_POLICIES,
+        default="baseline",
+        help="frozen recursive capture/repair policy for residual micro-ablations",
+    )
+    run_cognitive.add_argument(
+        "--recursive-selection-policy",
+        choices=RECURSIVE_SELECTION_POLICIES,
+        default="adapter-default",
+        help="frozen recursive candidate-to-context selection treatment",
     )
     run_cognitive.add_argument(
         "--ablation",

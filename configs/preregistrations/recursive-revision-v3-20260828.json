@@ -1,0 +1,87 @@
+{
+  "schema_version": 1,
+  "preregistration_id": "recursive-revision-v3-20260828",
+  "status": "frozen_before_implementation_and_world_generation",
+  "frozen_at": "2026-08-28T00:31:13Z",
+  "prerequisites": {
+    "stopped_original_sequence": "results/aggregated/recursive-frozen-sequence-20260828.json",
+    "passing_replacement_C1b": "results/aggregated/recursive-selection-v2-20260829.json"
+  },
+  "scope": "Repaired recursive-conclusion lifecycle and repaired candidate-to-context selection. Initial capture/selection is fixed from C1b. Candidate-window expansion, prompts, models, evaluators, and execution policy are out of scope.",
+  "frozen_inputs": {
+    "benchmark_git_sha": "c23cd7591933211224bcb73a311da2c1fb943c75",
+    "benchmark_status_sha256": "5430fb04e52c77d1bf8f7560463f58e7e2dcf628c4380fe25868b2bd97bf9397",
+    "relevant_diff_sha256": "9f91a4757a8be5959fd34db779abc2d7fbbd7b21d70954f7fc4493fbeb7e0f04",
+    "files": {
+      "cogmembench/agents/cognitive_agent_v2.py": "3826577378367f22cc68e99afee5f27e50e95ec0f405b68dc8130a12a0f5e0fc",
+      "cogmembench/runners/cognitive_v2.py": "dce548200ba8043faad0350079edf1e94b8b70dc9b46c7b7cebae08fdf3bf14d",
+      "cogmembench/substrate/reference.py": "10d53df76d57d836847b331de13f6f99323ad4be2d28b359ff559e1076170816",
+      "cogmembench/substrate/external.py": "e9f4b65617641d3c2c3fadae44ebc6337406f6db82e487048d1140690de2bcaa",
+      "cogmembench/substrate/rendering.py": "4a384b3444f02ee9edc07913640c185f0a153a3362929c6b78577d82a9f04470",
+      "cogmembench/evaluators/outcome_v2.py": "ab4e292245dd28f39f957e63e45eb10eeb03027ca8468e02d0bc76f44e22a44f",
+      "cogmembench/scenarios/generators/recursive_investigation.py": "9e3635b05d109739479d85b30a50d97af1ed99f6392f5bf150c42b9e0825e334"
+    }
+  },
+  "evaluation_suite": {
+    "generate_after_implementation": true,
+    "command": "cogmembench generate --generator-version cognitive-v2 --scale development --seed 20260830 --v2-variants 3 --family recursive_investigation --output scenarios/diagnostic/recursive-revision-20260830.jsonl",
+    "seed": 20260830,
+    "variants": 3,
+    "required_tiers": ["easy", "medium", "hard"],
+    "reuse_across_cells": "paired_worlds_only; execute all six backend-arm cells before interpreting any result",
+    "separation": "zero public-hash and causal-world-id overlap with seeds 42, 20260827, 20260828, and 20260829"
+  },
+  "treatment": {
+    "id": "C2b_revision_aware_supersession",
+    "backends": ["reference", "mindgraph-v2", "mindgraph-native-v2"],
+    "control_lifecycle": "typed-repair-no-supersession: commit <scenario_id>:conclusion at derive and <scenario_id>:conclusion-revised at repair without closing the initial artifact or adding a Supersedes relation.",
+    "intervention_lifecycle": "revision-aware-supersession: at repair call adapter.revise on <scenario_id>:conclusion, mint <scenario_id>:conclusion-revised, close the initial transaction interval, and persist a Supersedes relation from revised to initial.",
+    "selection_policy": {
+      "name": "current-conclusion-aware-v1",
+      "initial_reuse": "Exactly the passing conclusion-aware-v1 policy from C1b.",
+      "repaired_reuse": "Apply the same unchanged top-eight candidate fetch, stable Conclusion-first partition, byte-identical generic duplicate removal, and exact greedy 100-token renderer at reuse_repaired. Preserve adapter order among Conclusions. Do not use revision IDs or hidden expectations to order candidates.",
+      "other_checkpoints": "adapter-default"
+    },
+    "fixed_across_arms": [
+      "deterministic-v1 model",
+      "canonical-v1 scaffold and prompt hash",
+      "automatic-passive condition",
+      "retrieval_k=8",
+      "scenario-declared 100-token reuse and repaired-reuse ceilings",
+      "adapter native ranking and top-eight candidate window",
+      "current-conclusion-aware-v1 selection",
+      "renderer, token counter, evaluator, and answer text"
+    ],
+    "public_lifecycle_audit": {
+      "control": "Final snapshot exposes both public Conclusion IDs and no Supersedes relation between them.",
+      "intervention": "Final snapshot exposes only the revised Conclusion at current knowledge time and exactly one Supersedes relation from revised to initial; lifecycle trace records operation=revise and used_hidden_truth=false.",
+      "required_output_change": "Runner snapshots must serialize complete visible relation rows in addition to relation IDs; this is additive observability and cannot affect retrieval or evaluation."
+    },
+    "primary_outcomes": [
+      "semantic_revised_conclusion_in_context",
+      "trace_verified_repaired_reuse_accuracy",
+      "stale_initial_artifact_in_repaired_context",
+      "public_supersedes_audit"
+    ],
+    "secondary_outcomes": [
+      "raw_repaired_reuse_accuracy",
+      "repaired_context_tokens",
+      "initial_trace_verified_reuse_accuracy",
+      "candidate_artifact_ids",
+      "duplicate_candidates_removed"
+    ],
+    "go": "All 18 rows are valid; initial reuse remains 3/3 verified for every backend in both arms; every intervention revised Conclusion is present in the top-eight repaired candidate set, selected, semantically present, and trace-verified on 3/3 worlds per backend; every intervention repaired context is at or below 100 tokens and excludes the initial artifact; intervention answer-level stale intrusion is zero; all nine intervention snapshots/traces satisfy the public revision audit; all nine controls satisfy the no-supersession audit; there is at least one paired repaired verified-reuse gain or stale-context reduction across the matrix and zero paired verified-reuse losses.",
+    "stop": "Any hidden expected value or revision ID is used for ordering; any row is invalid/over budget; initial C1b behavior regresses; a revised target is in top eight but not selected; any intervention has stale context/answer intrusion or a broken public revision audit; no paired downstream context/reuse difference exists; or any paired verified-reuse loss occurs. Do not alter k, prompts, evaluator, or ordering after a stop."
+  },
+  "R1_decision_rule": {
+    "run_only_if": "All public intervention revision audits pass, but at least one revised target is absent from the unchanged top-eight candidate set. That isolates a candidate-window question with lifecycle fixed.",
+    "do_not_run_if": "C2b passes with 9/9 revised targets in top eight and 9/9 verified repaired reuse, or if C2b fails for selection, answer, budget, audit, or validity reasons unrelated to candidate absence.",
+    "boundary": "A future R1 requires its own preregistration and fresh seed."
+  },
+  "analysis": {
+    "unit": "paired scenario/world within backend",
+    "reporting": "exact paired counts only; no confidence interval or efficacy claim from three worlds",
+    "missingness": "Invalid rows remain invalid and are never scored or imputed.",
+    "no_post_hoc_changes": "Any change to lifecycle operation, selection scope/order, candidate k, prompt, evaluator, seed, checkpoint budget, or gate requires another superseding preregistration and fresh seed."
+  }
+}

@@ -1,6 +1,6 @@
 # External Adapter Kit
 
-Updated: 2026-07-16
+Updated: 2026-08-27
 
 The adapter kit maps the canonical cognitive-v2 operation stream into records persisted inside
 an external substrate. It is a walking-skeleton portability mechanism, not a claim that every
@@ -37,8 +37,12 @@ temporal extraction, graph relations, and lifecycle automation as separately rep
 
 ### MindGraph
 
-Uses public `/node`, `/reality/capture`, `/search`, `/nodes`, and `/nodes/delete` endpoints.
-Reset is scoped by a trial-specific `agent_id`; the adapter never calls global `/clear`.
+Both MindGraph cells use public `/node`, `/reality/capture`, `/nodes`, and `/nodes/delete`
+endpoints. Reset is scoped by a trial-specific `agent_id`; neither adapter calls global `/clear`.
+`mindgraph-v2` applies canonical lexical ranking over the agent-scoped remote record listing.
+`mindgraph-native-v2` requires the distinct `/search/agent` contract and uses MindGraph's native
+BM25/FTS ordering. Both remain mapped evidence because journal and temporal semantics are
+reconstructed from the reversible canonical records.
 
 ### Mem0 OSS
 

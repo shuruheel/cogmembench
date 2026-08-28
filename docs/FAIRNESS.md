@@ -17,3 +17,5 @@ inspects serialized model requests for hidden keys and expected-answer strings.
 Real comparisons must use a single backend label and embedding configuration. Cloud and local
 results are never pooled without stratification. Failed ingestion, reset or trace capture
 marks a trial invalid rather than silently degrading to another condition.
+The same rule applies when the exact injected transcript or retrieval context exceeds its declared
+checkpoint token ceiling; adapter-side proxy counts cannot override post-render accounting.

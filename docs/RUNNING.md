@@ -76,6 +76,30 @@ recorded in the manifest.
 The default reasoning scaffold is `canonical-v1`. The protocol's sensitivity subsample uses
 `--scaffold minimal-v1` and is analyzed separately rather than pooled.
 
+Registered recursive residual experiments use `--recursive-lifecycle-policy` with one of
+`baseline`, `typed-conclusion-capture`, `typed-repair-no-supersession`, or
+`revision-aware-supersession`. These policies are experimental capture/lifecycle treatments, not
+ordinary benchmark defaults; the default remains `baseline`. `--scaffold schema-explicit-v1`
+contains the exact frozen S1 sentence and likewise must not be pooled with canonical runs. The
+seed-20260828 sequence has already executed and stopped, so use its
+[result report](../results/aggregated/recursive-frozen-sequence-20260828.md) rather than rerunning it
+unchanged.
+
+The passing replacement C1b additionally uses
+`--recursive-selection-policy conclusion-aware-v1`. The default is `adapter-default`; the
+experimental policy is scoped to the initial recursive `reuse` checkpoint and must not be pooled
+with default runs. Its exact candidate ordering, deduplication, and stop/go boundary are frozen in
+[`recursive-selection-v2-20260828.json`](../configs/preregistrations/recursive-selection-v2-20260828.json).
+
+Replacement C2c uses `--recursive-selection-policy revision-evidence-aware-v1`. It applies the same
+Conclusion-first/deduplication/exact-100-token rule at initial and repaired reuse, and permits up to
+32 public candidates only at the symmetric 1,200-token repair checkpoint. Its frozen V4 contract
+and terminal result are in
+[`recursive-revision-v4-20260828.json`](../configs/preregistrations/recursive-revision-v4-20260828.json)
+and the [C2c report](../results/aggregated/recursive-revision-v4-20260831.md). The six registered
+cells are complete; do not rerun them unchanged. R1 was deliberately not run because candidate
+absence did not occur.
+
 To compare an iteration against an earlier steering report:
 
 ```bash
@@ -163,6 +187,9 @@ trials. Run it directly when diagnosing an integration:
 MINDGRAPH_BASE_URL=http://127.0.0.1:18790 \
   cogmembench validate-adapter-v2 --adapter mindgraph-v2 --portability-audit
 
+MINDGRAPH_BASE_URL=http://127.0.0.1:18790 \
+  cogmembench validate-adapter-v2 --adapter mindgraph-native-v2 --portability-audit
+
 # Self-hosted Mem0 OSS REST server
 MEM0_BASE_URL=http://127.0.0.1:8000 MEM0_API_KEY=... \
   cogmembench validate-adapter-v2 --adapter mem0-oss --portability-audit
@@ -192,12 +219,18 @@ exact configured model identifier:
 export OPENROUTER_API_KEY=...
 cogmembench run-cognitive-v2 \
   --scenarios scenarios/fixtures/cognitive-v2-42.jsonl \
-  --model qwen/qwen3-32b --adapter reference --run-id provider-smoke
+  --model open-model --adapter reference --run-id provider-smoke \
+  --max-inference-cost-usd 0.25
 ```
 
 Model aliases and provider routing are configured in `configs/models.yaml`. Publication runs
 require provider-native snapshot pinning wherever available; unpinned router aliases are
-iteration evidence only.
+iteration evidence only. A real-model run should set `--max-inference-cost-usd`; the runner pins
+the configured provider with fallbacks disabled, records provider-reported request costs, and
+refuses the next request when its conservative catalog-price bound would cross the run cap.
+Development catalogs can be versioned separately and selected with, for example,
+`--model-config models-calibration-20260827.yaml`; the manifest records the selected path and hash
+without changing historical protocol-locked `configs/models.yaml`.
 
 ## Run a local MindGraph integration
 
@@ -210,6 +243,11 @@ MINDGRAPH_BASE_URL=http://127.0.0.1:18790 \
   cogmembench validate-adapter-v2 --adapter mindgraph-v2 --portability-audit
 
 MINDGRAPH_BASE_URL=http://127.0.0.1:18790 \
+MINDGRAPH_SERVER_VERSION=1.12.0 \
+MINDGRAPH_SERVER_SOURCE_SHA=<40-character-git-sha> \
+MINDGRAPH_SERVER_BINARY_SHA256=<sha256-of-server-binary> \
+MINDGRAPH_WIKI_AUTOCOMPILE=off \
+MINDGRAPH_BIBLIO_ENRICHMENT=off \
   cogmembench run-cognitive-v2 \
   --scenarios scenarios/fixtures/cognitive-v2-42.jsonl \
   --model deterministic-v1 --adapter mindgraph-v2 --run-id mindgraph-smoke
@@ -219,6 +257,13 @@ The adapter resets only nodes owned by the trial's derived namespace. Automatic 
 must be disabled for matched runs because it is outside the treatment, adds unmetered model calls,
 and may outlive graph reset. External internal-model and embedding usage remains an explicit lower
 bound unless the service exposes complete accounting.
+
+The current `mindgraph-v2` mapped adapter uses the agent-scoped `/nodes` listing and canonical
+lexical ranking because the public `/search` API cannot filter by agent. It validates remote
+mapped persistence and isolation, not native MindGraph search quality. A native-search experiment
+uses `mindgraph-native-v2`, requires the distinct `/search/agent` server contract, and remains a
+mapped evidence cell because only retrieval is native. Older servers fail with 404 rather than
+silently executing an unscoped search.
 
 ## Prepare a publication candidate
 

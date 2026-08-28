@@ -1,0 +1,108 @@
+{
+  "ablation": null,
+  "adapter": "reference",
+  "adapter_manifest": {
+    "adapter_name": "reference",
+    "adapter_version": "2.0.0",
+    "agent_directed_capture": true,
+    "asynchronous_ingestion": false,
+    "audit_export": true,
+    "automatic_capture": true,
+    "branching": false,
+    "clock_mode": "native",
+    "evidence_mode": "native",
+    "max_context_items": null,
+    "notes": [],
+    "oracle_capture": true,
+    "relations": true,
+    "retrieval_representation": "content",
+    "revision": true,
+    "snapshot": true,
+    "usage_fidelity": "complete"
+  },
+  "adapter_runtime": {
+    "mindgraph": null
+  },
+  "artifacts": {
+    "evaluated": "/Users/shuruheel/Code/mindgraph/cogmembench/results/evaluated/recursive-c1b-reference-control-20260829.jsonl",
+    "raw": "/Users/shuruheel/Code/mindgraph/cogmembench/results/raw/recursive-c1b-reference-control-20260829.jsonl",
+    "steering_json": "/Users/shuruheel/Code/mindgraph/cogmembench/results/aggregated/recursive-c1b-reference-control-20260829-steering.json",
+    "steering_markdown": "/Users/shuruheel/Code/mindgraph/cogmembench/results/aggregated/recursive-c1b-reference-control-20260829-steering.md",
+    "trace": "/Users/shuruheel/Code/mindgraph/cogmembench/results/traces/recursive-c1b-reference-control-20260829.jsonl"
+  },
+  "budgets": {
+    "checkpoint_overrides": "scenario-declared",
+    "full_transcript_tokens": null,
+    "matched_context_tokens": 1200,
+    "max_inference_cost_usd": null,
+    "retrieval_max_items": 8
+  },
+  "completed_trials": 3,
+  "condition_backends": {
+    "automatic-passive": "reference"
+  },
+  "condition_contracts": {
+    "automatic-passive": {
+      "capture_mode": "automatic",
+      "condition_id": "automatic-passive",
+      "full_transcript": false,
+      "instrumented_track": false,
+      "persistent": true,
+      "retrieval_policy": "passive_prefetch",
+      "transcript_replay": false
+    }
+  },
+  "conditions": [
+    "automatic-passive"
+  ],
+  "difficulty_tier_counts": {
+    "easy": 1,
+    "hard": 1,
+    "medium": 1
+  },
+  "finished_at": "2026-08-28T00:25:08.530888+00:00",
+  "generated_at": "2026-08-28T00:25:08.364196+00:00",
+  "inference_cost": null,
+  "invalid_trials": 0,
+  "model": "deterministic-v1",
+  "model_config": {
+    "path": "configs/models.yaml",
+    "sha256": "bcf70aeb8e4faab33816dcad2a2cd872029004009b9e9abcd8aba9e776137d6c"
+  },
+  "operating_mode": "matched-budget",
+  "portability_audit": null,
+  "protocol": "cognitive-v2",
+  "provider": "deterministic",
+  "provider_model_id": "deterministic-v1",
+  "provider_routing": {
+    "allow_fallbacks": null,
+    "only": null,
+    "require_parameters": null
+  },
+  "realization_pattern_counts": {
+    "derivation-depth-3": 1,
+    "derivation-depth-4": 1,
+    "derivation-depth-5": 1
+  },
+  "recursive_lifecycle_policy": "typed-conclusion-capture",
+  "recursive_selection_policy": "adapter-default",
+  "repetition": 20260829,
+  "repository_states": {
+    "benchmark": {
+      "diff_sha256": "fb34bb0ba1f5d0896c19d6e4db72bc149a001ec97ea2076063a1ad0dc824bef2",
+      "dirty": true,
+      "sha": "c23cd7591933211224bcb73a311da2c1fb943c75",
+      "status_sha256": "b829b23e290baa660ce37c3db4e727668c18e3f55de8ccef2321a999423340dd"
+    }
+  },
+  "run_id": "recursive-c1b-reference-control-20260829",
+  "scaffold": {
+    "sha256": "7e22898fe3d6a29c10a76b17a5d03fb90e60299274b580d0263c196a1725c9e0",
+    "version": "canonical-v1"
+  },
+  "scenario_count": 3,
+  "scenario_file": "/Users/shuruheel/Code/mindgraph/cogmembench/scenarios/diagnostic/recursive-selection-20260829.jsonl",
+  "scenario_sha256": "f8a9c190ae9df03f0b0f93c3220a4f88b7e669815ea36125de5d5ac48648d9ed",
+  "schedule_sha256": "d2ee9f791199ccf02611fb92c9d77063c394d7f6e2427d2ae63009c04c9006d9",
+  "trial_count": 3
+}

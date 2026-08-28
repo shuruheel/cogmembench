@@ -7,7 +7,7 @@ from typing import Any
 from .config import ROOT
 
 
-def verify_protocol_lock(protocol_id: str) -> dict[str, Any]:
+def verify_protocol_lock(protocol_id: str, *, verify_external_files: bool = True) -> dict[str, Any]:
     lock_path = ROOT / "configs" / "protocols" / f"{protocol_id}.json"
     if not lock_path.exists():
         raise ValueError(f"unknown protocol lock: {protocol_id}")
@@ -20,7 +20,11 @@ def verify_protocol_lock(protocol_id: str) -> dict[str, Any]:
             mismatches.append({"path": relative, "expected": expected, "actual": actual})
     verified_external = []
     unavailable_external = []
+    skipped_external = []
     for relative, expected in lock.get("external_files", {}).items():
+        if not verify_external_files:
+            skipped_external.append(relative)
+            continue
         path = ROOT / relative
         if not path.exists():
             unavailable_external.append(relative)
@@ -45,7 +49,8 @@ def verify_protocol_lock(protocol_id: str) -> dict[str, Any]:
         "verified_local_files": local_files,
         "verified_external_files": len(verified_external),
         "unavailable_external_files": unavailable_external,
-        "complete": not unavailable_external,
+        "skipped_external_files": skipped_external,
+        "complete": not unavailable_external and not skipped_external,
     }
     for key in ("executor_version", "evaluator_version", "schedule_version"):
         if lock.get(key):

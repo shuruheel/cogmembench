@@ -1,0 +1,197 @@
+{
+  "ablation": null,
+  "adapter": "mindgraph-v2",
+  "adapter_manifest": {
+    "adapter_name": "mindgraph-v2-mapped",
+    "adapter_version": "public-http-v2",
+    "agent_directed_capture": true,
+    "asynchronous_ingestion": false,
+    "audit_export": true,
+    "automatic_capture": true,
+    "branching": false,
+    "clock_mode": "mapped",
+    "evidence_mode": "mapped",
+    "max_context_items": 100,
+    "notes": [
+      "canonical operations are persisted as a remote append-only journal",
+      "logical time is adapter-mapped; vendor-native temporal semantics are reported separately",
+      "no harness-only state is used for evaluation",
+      "retrieval ranks agent-scoped remote records with canonical lexical overlap; it does not measure MindGraph native search quality"
+    ],
+    "oracle_capture": true,
+    "relations": true,
+    "retrieval_representation": "content",
+    "revision": true,
+    "snapshot": true,
+    "usage_fidelity": "lower_bound"
+  },
+  "adapter_runtime": {
+    "mindgraph": {
+      "base_url": "http://127.0.0.1:18791",
+      "biblio_enrichment": null,
+      "binary_sha256": null,
+      "server_version": null,
+      "source_sha": null,
+      "wiki_autocompile": null
+    }
+  },
+  "artifacts": {
+    "evaluated": "/Users/shuruheel/Code/mindgraph/cogmembench/results/evaluated/recursive-c1-mapped-typed-20260828-r1.jsonl",
+    "raw": "/Users/shuruheel/Code/mindgraph/cogmembench/results/raw/recursive-c1-mapped-typed-20260828-r1.jsonl",
+    "steering_json": "/Users/shuruheel/Code/mindgraph/cogmembench/results/aggregated/recursive-c1-mapped-typed-20260828-r1-steering.json",
+    "steering_markdown": "/Users/shuruheel/Code/mindgraph/cogmembench/results/aggregated/recursive-c1-mapped-typed-20260828-r1-steering.md",
+    "trace": "/Users/shuruheel/Code/mindgraph/cogmembench/results/traces/recursive-c1-mapped-typed-20260828-r1.jsonl"
+  },
+  "budgets": {
+    "checkpoint_overrides": "scenario-declared",
+    "full_transcript_tokens": null,
+    "matched_context_tokens": 1200,
+    "max_inference_cost_usd": null,
+    "retrieval_max_items": 8
+  },
+  "completed_trials": 3,
+  "condition_backends": {
+    "automatic-passive": "mindgraph-v2"
+  },
+  "condition_contracts": {
+    "automatic-passive": {
+      "capture_mode": "automatic",
+      "condition_id": "automatic-passive",
+      "full_transcript": false,
+      "instrumented_track": false,
+      "persistent": true,
+      "retrieval_policy": "passive_prefetch",
+      "transcript_replay": false
+    }
+  },
+  "conditions": [
+    "automatic-passive"
+  ],
+  "difficulty_tier_counts": {
+    "easy": 1,
+    "hard": 1,
+    "medium": 1
+  },
+  "finished_at": "2026-08-28T00:02:12.171133+00:00",
+  "generated_at": "2026-08-28T00:02:11.442578+00:00",
+  "inference_cost": null,
+  "invalid_trials": 0,
+  "model": "deterministic-v1",
+  "model_config": {
+    "path": "configs/models.yaml",
+    "sha256": "bcf70aeb8e4faab33816dcad2a2cd872029004009b9e9abcd8aba9e776137d6c"
+  },
+  "operating_mode": "matched-budget",
+  "portability_audit": {
+    "adapter": "mindgraph-v2-mapped",
+    "adapter_version": "public-http-v2",
+    "contract": {
+      "adapter": "mindgraph-v2-mapped",
+      "adapter_version": "public-http-v2",
+      "checks": {
+        "automatic_capture": true,
+        "bounded_retrieval": true,
+        "decision_time_audit": true,
+        "dual_axis_snapshot": true,
+        "explicit_usage_fidelity": true,
+        "idempotent_commit": true,
+        "namespace_isolation": true,
+        "relation_round_trip": true,
+        "verified_reset": true
+      },
+      "clock_mode": "mapped",
+      "passed": true,
+      "usage": {
+        "embedding_calls": null,
+        "fidelity": "lower_bound",
+        "input_tokens": null,
+        "metadata": {
+          "store": "mindgraph-v2-mapped"
+        },
+        "model_calls": null,
+        "output_tokens": null,
+        "read_operations": 21,
+        "reason": "external substrate-internal model, embedding, and storage usage is unavailable",
+        "storage_bytes": null,
+        "write_operations": 9
+      },
+      "usage_fidelity": "lower_bound"
+    },
+    "coverage": {
+      "audit_export": "present_correct",
+      "automatic_capture": "present_correct",
+      "namespace_isolation": "present_correct",
+      "relations": "present_correct",
+      "reset": "present_correct",
+      "revision": "present_correct",
+      "snapshot": "present_correct",
+      "usage_reporting": "present_correct"
+    },
+    "evidence_admissible": true,
+    "infrastructure_error": null,
+    "manifest": {
+      "adapter_name": "mindgraph-v2-mapped",
+      "adapter_version": "public-http-v2",
+      "agent_directed_capture": true,
+      "asynchronous_ingestion": false,
+      "audit_export": true,
+      "automatic_capture": true,
+      "branching": false,
+      "clock_mode": "mapped",
+      "evidence_mode": "mapped",
+      "max_context_items": 100,
+      "notes": [
+        "canonical operations are persisted as a remote append-only journal",
+        "logical time is adapter-mapped; vendor-native temporal semantics are reported separately",
+        "no harness-only state is used for evaluation",
+        "retrieval ranks agent-scoped remote records with canonical lexical overlap; it does not measure MindGraph native search quality"
+      ],
+      "oracle_capture": true,
+      "relations": true,
+      "retrieval_representation": "content",
+      "revision": true,
+      "snapshot": true,
+      "usage_fidelity": "lower_bound"
+    },
+    "passed": true
+  },
+  "protocol": "cognitive-v2",
+  "provider": "deterministic",
+  "provider_model_id": "deterministic-v1",
+  "provider_routing": {
+    "allow_fallbacks": null,
+    "only": null,
+    "require_parameters": null
+  },
+  "realization_pattern_counts": {
+    "derivation-depth-3": 1,
+    "derivation-depth-4": 1,
+    "derivation-depth-5": 1
+  },
+  "recursive_lifecycle_policy": "typed-conclusion-capture",
+  "repetition": 20260828,
+  "repository_states": {
+    "benchmark": {
+      "diff_sha256": "8bdaff41bd11409de03781405ce5d1efbf024ffb7a875dfeeec91596c20739e4",
+      "dirty": true,
+      "sha": "c23cd7591933211224bcb73a311da2c1fb943c75",
+      "status_sha256": "4e1321c14c9a49920b7a2dd4f439dfed0dd8bd2b1309c07a5b36c1bc8a12c9dd"
+    },
+    "mindgraph-rs": {
+      "diff_sha256": null,
+      "dirty": false,
+      "sha": "d903fa7097ca7c8e60e7aa965780e7e8841106b0",
+      "status_sha256": null
+    }
+  },
+  "run_id": "recursive-c1-mapped-typed-20260828-r1",
+  "scaffold": {
+    "sha256": "7e22898fe3d6a29c10a76b17a5d03fb90e60299274b580d0263c196a1725c9e0",
+    "version": "canonical-v1"
+  },
+  "scenario_count": 3,
+  "scenario_file": "/Users/shuruheel/Code/mindgraph/cogmembench/scenarios/diagnostic/recursive-ablation-20260828.jsonl",
+  "scenario_sha256": "a4d9bb1021ea0d4ed29cd4b8ff6a6194673942537b5a4a74fe0b670b88b9415c",
+  "schedule_sha256": "00e8789339000a831525612d9507901e910618418310b0e6993c0759b06b63b7",
+  "trial_count": 3
+}

@@ -25,3 +25,170 @@ service graph, superseding conclusion repair, budgeted repaired reuse, and stale
 The implementation audit found silent-zero risk in cost accounting and missing release/freeze
 safeguards. Cost projection now reports unpriced components as unknown, and publication files now
 require canaries, structural separation audits, and immutable hash freezes.
+
+## 2026-08-27 — MindGraph cross-run retrieval starvation
+
+Two identical deterministic MindGraph lite runs produced materially different treatment scores.
+Trace and API inspection showed that the mapped adapter called MindGraph's unscoped global search,
+requested at most 400 results, and filtered by benchmark namespace only afterward. Records from
+earlier worlds could therefore exhaust the global result window before the current world's records
+were considered.
+
+The mapped cell now reads the agent-scoped remote record set and applies deterministic canonical
+lexical ranking. Its capability note explicitly states that this does not measure MindGraph native
+search quality. A fresh 60-world run and an immediate repeat against the populated server produced
+identical evaluated records after excluding latency, with no invalid trials. Any future native
+MindGraph retrieval cell must provide server-side namespace filtering and remain stratified from
+this mapped baseline.
+
+## 2026-08-27 — agent-scoped native MindGraph retrieval cell
+
+The first P0 follow-up added a distinct `/search/agent` contract to the unreleased MindGraph
+server and a `mindgraph-native-v2` benchmark cell. The route applies creator-agent membership
+before the requested output limit while retaining MindGraph's native BM25/FTS ordering and normal
+authorization admission. A Rust regression with 1,100 higher-ranking foreign-agent distractors
+returned the lower-ranked target-agent record, and the benchmark portability audit passed.
+
+On the 60-world deterministic lite suite, mapped and native cells were identical for active
+(0.778), oracle (1.000), transcript (0.778), and stateless (0.000). Native retrieval raised
+automatic-passive from 0.467 to 0.647, localized to decision lineage (0.400 to 0.940); recursive
+automatic remained 0.000. These are integration-policy diagnostics, not representative-model
+results. An accumulated-state repeat preserved artifact ordering and all task outcomes, while raw
+BM25 scores shifted because index-wide IDF remains global. That score-calibration and performance
+boundary is retained as follow-up work.
+
+## 2026-08-27 — candidate-aware exact-scope FTS
+
+The next P0 added a typed `candidates` option to Mnestic FTS and wired MindGraph exact scopes of at
+most 20,000 nodes through every label, summary, and content leg in pure and hybrid retrieval.
+Candidate filtering happens before score-map construction and top-k selection while global corpus
+size, average document length, and document frequencies continue to determine BM25 scores. A
+one-record candidate scope reduced instrumented base-row fetches from 51 to 1, and pure and hybrid
+MindGraph regressions recovered the scoped target below 1,050 stronger foreign matches.
+
+The isolated `mindgraph-native-v2-1.12.0-candidate-lite-20260827` run passed portability and
+completed 360/360 valid trials. Its six condition task-success means exactly matched the preceding
+native cell. Candidate-aware ranking changed retrieval order in 34 trials and changed seven
+recursive automatic diagnostics—six improvements and one regression—without changing aggregate
+task success. The run used a debug binary, so no cross-build latency claim is made. Posting scans
+and BM25 statistics remain global, and the implementation is present only in uncommitted,
+unreleased working trees.
+
+## 2026-08-27 — cost-bounded representative-model pilot
+
+A $5-ceiling development pilot added provider-locked, fallback-free routing and a conservative
+per-run request guard, then exercised Qwen 3 32B, Gemini 2.5 Flash, and GPT-5.4 mini across a
+stateless control and automatic-passive reference, mapped MindGraph, and native-search MindGraph
+cells. All 36 trials and 300 requests completed validly. Provider-reported manifest costs summed to
+$0.10563339; the independently observed OpenRouter account-window increase was $0.10201689.
+
+The three-easy-world, one-repetition score pattern was mixed. GPT-5.4 mini scored 0.583 on reference
+automatic, 0.606 on mapped MindGraph, and 0.278 on native MindGraph; Qwen scored 0.000, 0.194, and
+0.000; Gemini scored 0.000 in all three. These values are smoke diagnostics, not comparative
+efficacy evidence. Trace review found at least three separable failure classes: top-k context
+selection, output-schema adherence, and recursive repaired-context/revision handling. Any repair
+informed by these rows must be disclosed and evaluated on fresh worlds rather than retroactively
+treated as preregistered.
+
+## 2026-08-27 — recursive retrieval-budget accounting mismatch
+
+Cross-checking the pilot evaluator rows against the declared 100-token recursive reuse ceiling
+showed overruns in all nine persistent automatic cells: 147–248 tokens at initial reuse and
+106–176 at repaired reuse. The same audit found overruns in all 40 mapped/native deterministic-lite
+automatic recursive rows and in seven repaired active rows per adapter.
+
+The retrieval adapters select records with a word-only regex count over their retrieval
+representation, while the agent and evaluator count the injected rendering with the benchmark's
+punctuation-aware fallback tokenizer. Rows remain structurally valid and then lose budget-dependent
+scores, which confounds treatment failure with harness enforcement. No affected row is promoted as
+matched-budget evidence. The repair must unify selection and post-render accounting, invalidate any
+residual overrun, add adapter-wide regressions, and be evaluated on fresh worlds before further
+paid calibration.
+
+## 2026-08-27 — retrieval-budget invariant repair
+
+The benchmark now uses its punctuation-aware fallback counter for reference, mapped-external,
+canonical BM25, summary, vector, and hybrid selection, with one representation renderer shared by
+adapter selection and agent-visible passive/active context. Active tool requests are capped by the
+scenario checkpoint even when a model requests more. A residual post-render overrun raises
+`RetrievalBudgetError`; the runner records the row as invalid instead of assigning a low score.
+
+Adversarial tests confirm a nonconforming adapter fails closed. Fresh deterministic
+automatic-passive smoke runs completed 3/3 valid trials on each of reference, mapped MindGraph, and
+native-search MindGraph. Across all nine trials and 24 retrieval checkpoints there were zero
+overruns; recursive initial/repaired contexts were 99/68, 99/68, and 96/96 tokens respectively
+against the 100-token ceiling. The native smoke used dirty, unreleased working-tree code, and none
+of these single-world deterministic scores is promoted as efficacy evidence. Earlier over-budget
+rows remain invalid and are not retrospectively rescored.
+
+## 2026-08-27 — recursive residual taxonomy and ablation freeze
+
+Five fresh recursive worlds spanning easy, medium, and hard tiers passed schema/oracle and
+counterfactual validation and had no public-hash or causal-world-ID overlap with the observed
+seed-42 suites. Reference, mapped MindGraph, and native MindGraph produced 50/50 valid deterministic
+diagnostic rows under the repaired retrieval ceiling. The mechanical oracle passed full recursive
+success on every backend/world cell.
+
+Trace review localized the ordinary-condition gap to conclusion lifecycle. Active capture omitted
+the derive and repair answers as durable Conclusions; automatic capture retained both as generic
+observations. Native BM25 recovered the initial semantic answer in all five automatic worlds, while
+no ordinary backend exposed a first-class revised conclusion at repaired reuse. The failure report
+now records frozen `recursive-residual-v1` details for capture, retrieval, interpretation, repair,
+and schema adherence without changing the existing primary taxonomy.
+
+Four paired micro-ablations were preregistered before implementation: typed conclusion promotion,
+revision-aware supersession, candidate depth 8 versus 32 under the unchanged 100-token ceiling, and
+one exact schema self-check sentence in a cost-capped strong-model canary. The inspected worlds are
+excluded from later scoring; all ablations use a predeclared fresh seed and stop if nondiscriminative.
+
+## 2026-08-28 — recursive frozen sequence executed and stopped
+
+The seed-20260828 three-world recursive suite passed schema/oracle, initial/corrected
+counterfactual, family-specific structural, and separation checks. C1 produced 18/18 valid paired
+rows under the exact 100-token checkpoint ceiling. Typed Conclusion capture changed verified reuse
+only for mapped MindGraph (0/3 to 3/3); reference remained 0/3 and native moved from 3/3 to 2/3.
+The cross-backend gate stopped, so the dependent C2 supersession and R1 candidate-window cells were
+not run.
+
+The independent S1 strong-model canary completed 6/6 valid rows and 24/24 schema-valid checkpoint
+responses. Its canonical control therefore had no violation to repair, triggering the frozen
+nondiscriminative stop. The intervention scored 18/36 semantic fields versus 19/36 control.
+Provider-reported aggregate spend was $0.0632025 against the $1 cap, with 78/78 cost observations
+and no refusals. See the
+[frozen-sequence report](../results/aggregated/recursive-frozen-sequence-20260828.md).
+
+## 2026-08-29 — replacement C1b selection gate passes
+
+Before implementation or world generation, `recursive-selection-v2-20260828` froze a top-eight,
+type-aware candidate-to-context treatment. On three fresh separated seed-20260829 worlds, all 18
+rows were valid. The intervention exposed the typed Conclusion in 9/9 top-eight candidate sets,
+rendered 68–71 tokens, and achieved 9/9 semantic inclusion and trace-verified reuse. Reference
+improved 0/3 to 3/3, mapped held 3/3 with no loss, and native improved 0/3 to 3/3. Nine exact generic
+assistant duplicates were removed; no hidden expected value was used.
+
+This passes C1b as a development mechanism gate. It does not revive the old C2 result or establish
+efficacy. A replacement C2 must be frozen on a new seed with conclusion-aware selection identical
+in both arms. See the
+[C1b report](../results/aggregated/recursive-selection-v2-20260829.md).
+
+## 2026-08-31 — replacement C2c lifecycle passes but downstream gate stops
+
+The first frozen replacement, `recursive-revision-v3-20260828`, remained unexecuted after a
+seed-42 mechanical preflight showed that its top-eight repair read omitted a public
+initial-signature premise. No seed-20260830 world was generated and no V3 cell was scored. The
+superseding V4 preregistration froze a symmetric top-32 public repair read under the existing
+1,200-token repair ceiling while keeping both reuse checkpoints top eight and exactly 100 tokens.
+
+On three fresh separated seed-20260831 worlds, all 18 reference, mapped, and native rows were
+valid. Both arms achieved 9/9 initial verified reuse, 9/9 full repair accuracy, and 9/9 repaired
+verified reuse with zero stale context or answer intrusion. The intervention passed all nine
+public lifecycle audits: the current snapshot excluded the initial Conclusion, exposed the revised
+Conclusion, and carried exactly one public `Supersedes` edge; traces recorded nine public revise
+operations and no hidden-truth use.
+
+The registered downstream-difference gate nevertheless stopped: control matched intervention on
+every repaired outcome, yielding zero paired gains, losses, or stale-context reductions. All nine
+intervention revised targets were already in the unchanged top-eight candidate set, so the frozen
+R1 rule forbids a candidate-depth run. The recursive P0 mechanism chain is closed at this terminal
+null downstream result. See the
+[C2c report](../results/aggregated/recursive-revision-v4-20260831.md).

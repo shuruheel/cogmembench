@@ -42,6 +42,16 @@ adapters:
     api_key_env: MINDGRAPH_API_KEY
     default_base_url: http://127.0.0.1:18790
     api_surface: public-http-v2
+    retrieval: canonical-lexical-over-agent-scoped-remote-journal
+  mindgraph-native-v2:
+    evidence_mode: mapped
+    clock_mode: mapped
+    base_url_env: MINDGRAPH_BASE_URL
+    api_key_env: MINDGRAPH_API_KEY
+    default_base_url: http://127.0.0.1:18790
+    api_surface: public-http-v2-agent-search
+    retrieval: mindgraph-native-bm25-agent-scoped
+    representation: mapped-canonical-journal
   mem0-oss:
     evidence_mode: mapped
     clock_mode: mapped

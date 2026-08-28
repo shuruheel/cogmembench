@@ -4,6 +4,7 @@ import math
 import re
 from collections import Counter
 
+from ..telemetry.tokens import count_tokens
 from .adapter import (
     CapabilityManifest,
     ClockMode,
@@ -16,7 +17,7 @@ from .adapter import (
     UsageFidelity,
 )
 from .reference import ReferenceSubstrateAdapter
-from .rendering import render_canonical_artifact
+from .rendering import render_retrieved_artifact
 from .schema import AuditReceipt, CognitiveArtifact
 
 WORD = re.compile(r"[a-z0-9]+")
@@ -61,7 +62,7 @@ class FlatSubstrateAdapter(ReferenceSubstrateAdapter):
     """Flat canonical-text Okapi BM25 baseline."""
 
     def _retrieval_text(self, artifact: CognitiveArtifact) -> str:
-        return render_canonical_artifact(artifact)
+        return render_retrieved_artifact(artifact, RetrievalRepresentation.CANONICAL)
 
     def _bounded_result(
         self,
@@ -78,7 +79,7 @@ class FlatSubstrateAdapter(ReferenceSubstrateAdapter):
                 break
             retrieval_text = self._retrieval_text(item.artifact)
             next_chars = used_chars + len(retrieval_text)
-            next_tokens = used_tokens + len(_terms(retrieval_text))
+            next_tokens = used_tokens + count_tokens(retrieval_text)
             if budget.max_context_chars is not None and next_chars > budget.max_context_chars:
                 continue
             if budget.max_context_tokens is not None and next_tokens > budget.max_context_tokens:

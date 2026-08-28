@@ -7,6 +7,7 @@ from dataclasses import asdict, dataclass, field, replace
 from typing import Any
 
 from ..scenarios.schema import Event
+from ..telemetry.tokens import count_tokens
 from .adapter import (
     CapabilityManifest,
     ClockMode,
@@ -242,7 +243,7 @@ class ReferenceSubstrateAdapter:
                 break
             retrieval_text = self._retrieval_text(item.artifact)
             next_chars = used_chars + len(retrieval_text)
-            next_tokens = used_tokens + len(WORD.findall(retrieval_text.lower()))
+            next_tokens = used_tokens + count_tokens(retrieval_text)
             if budget.max_context_chars is not None and next_chars > budget.max_context_chars:
                 continue
             if budget.max_context_tokens is not None and next_tokens > budget.max_context_tokens:

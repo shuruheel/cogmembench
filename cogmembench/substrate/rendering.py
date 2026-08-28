@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 
+from .adapter import RetrievalRepresentation
 from .schema import CognitiveArtifact
 
 
@@ -32,3 +33,13 @@ def render_canonical_artifact(artifact: CognitiveArtifact) -> str:
             f"structured: {structured}",
         )
     )
+
+
+def render_retrieved_artifact(
+    artifact: CognitiveArtifact,
+    representation: RetrievalRepresentation,
+) -> str:
+    """Render the exact artifact text exposed to the reasoning agent."""
+    if representation is RetrievalRepresentation.CANONICAL:
+        return render_canonical_artifact(artifact)
+    return artifact.content

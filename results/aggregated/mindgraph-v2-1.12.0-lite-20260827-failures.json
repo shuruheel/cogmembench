@@ -1,0 +1,3957 @@
+{
+  "by_family_condition": {
+    "bitemporal_belief_revision|agent-directed-active": {
+      "capture": 20
+    },
+    "bitemporal_belief_revision|automatic-passive": {
+      "capture": 20
+    },
+    "bitemporal_belief_revision|oracle-passive": {
+      "success": 20
+    },
+    "bitemporal_belief_revision|stateless": {
+      "temporal_revision": 20
+    },
+    "bitemporal_belief_revision|transcript": {
+      "success": 20
+    },
+    "bitemporal_belief_revision|transcript-full": {
+      "success": 20
+    },
+    "decision_lineage|agent-directed-active": {
+      "capture": 20
+    },
+    "decision_lineage|automatic-passive": {
+      "capture": 20
+    },
+    "decision_lineage|oracle-passive": {
+      "success": 20
+    },
+    "decision_lineage|stateless": {
+      "execution_or_answer": 20
+    },
+    "decision_lineage|transcript": {
+      "success": 20
+    },
+    "decision_lineage|transcript-full": {
+      "success": 20
+    },
+    "recursive_investigation|agent-directed-active": {
+      "capture": 20
+    },
+    "recursive_investigation|automatic-passive": {
+      "capture": 20
+    },
+    "recursive_investigation|oracle-passive": {
+      "success": 20
+    },
+    "recursive_investigation|stateless": {
+      "dependency_repair": 20
+    },
+    "recursive_investigation|transcript": {
+      "verified_reuse": 20
+    },
+    "recursive_investigation|transcript-full": {
+      "verified_reuse": 20
+    }
+  },
+  "classified_trials": [
+    {
+      "condition": "stateless",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "dependency_repair",
+        "verified_reuse"
+      ],
+      "primary": "dependency_repair",
+      "scenario_id": "recursive-42-18",
+      "trial_id": "6648a8f6cf9897ffb022d781"
+    },
+    {
+      "condition": "transcript",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "verified_reuse"
+      ],
+      "primary": "verified_reuse",
+      "scenario_id": "recursive-42-18",
+      "trial_id": "37f879a898a08db9d3e3e8bf"
+    },
+    {
+      "condition": "transcript-full",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "verified_reuse"
+      ],
+      "primary": "verified_reuse",
+      "scenario_id": "recursive-42-18",
+      "trial_id": "aca3e8ed92b118e0d26bd9dd"
+    },
+    {
+      "condition": "automatic-passive",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "capture",
+        "retrieval",
+        "verified_reuse"
+      ],
+      "primary": "capture",
+      "scenario_id": "recursive-42-18",
+      "trial_id": "590183bbf07783de29269e8f"
+    },
+    {
+      "condition": "agent-directed-active",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "capture",
+        "retrieval",
+        "verified_reuse"
+      ],
+      "primary": "capture",
+      "scenario_id": "recursive-42-18",
+      "trial_id": "b257d851e53cd5a7334cd454"
+    },
+    {
+      "condition": "oracle-passive",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "recursive-42-18",
+      "trial_id": "b7ffd9e067b2494c1d877494"
+    },
+    {
+      "condition": "transcript",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "verified_reuse"
+      ],
+      "primary": "verified_reuse",
+      "scenario_id": "recursive-42-03",
+      "trial_id": "7d220eff984cd3eb5830729e"
+    },
+    {
+      "condition": "transcript-full",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "verified_reuse"
+      ],
+      "primary": "verified_reuse",
+      "scenario_id": "recursive-42-03",
+      "trial_id": "438e009a0eca0ca8c72a2190"
+    },
+    {
+      "condition": "automatic-passive",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "capture",
+        "retrieval",
+        "verified_reuse"
+      ],
+      "primary": "capture",
+      "scenario_id": "recursive-42-03",
+      "trial_id": "a11ef9e6cf5e27b7fcb9dc7d"
+    },
+    {
+      "condition": "agent-directed-active",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "capture",
+        "retrieval",
+        "verified_reuse"
+      ],
+      "primary": "capture",
+      "scenario_id": "recursive-42-03",
+      "trial_id": "d08988d6b3ad086fe59d06b0"
+    },
+    {
+      "condition": "oracle-passive",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "recursive-42-03",
+      "trial_id": "981554c2c55f8b7fe5607d77"
+    },
+    {
+      "condition": "stateless",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "dependency_repair",
+        "verified_reuse"
+      ],
+      "primary": "dependency_repair",
+      "scenario_id": "recursive-42-03",
+      "trial_id": "c4c9e1bb7a06898c0e8b83ff"
+    },
+    {
+      "condition": "transcript-full",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "decision-lineage-42-14",
+      "trial_id": "e35d807578f8c1dde1229a72"
+    },
+    {
+      "condition": "automatic-passive",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [
+        "capture",
+        "retrieval"
+      ],
+      "primary": "capture",
+      "scenario_id": "decision-lineage-42-14",
+      "trial_id": "0df327a33d15f796d91083a1"
+    },
+    {
+      "condition": "agent-directed-active",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [
+        "capture",
+        "retrieval"
+      ],
+      "primary": "capture",
+      "scenario_id": "decision-lineage-42-14",
+      "trial_id": "54b7a5ec5f1cbc4468889bb7"
+    },
+    {
+      "condition": "oracle-passive",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "decision-lineage-42-14",
+      "trial_id": "53b52e89491d780b01e5d599"
+    },
+    {
+      "condition": "stateless",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [
+        "execution_or_answer"
+      ],
+      "primary": "execution_or_answer",
+      "scenario_id": "decision-lineage-42-14",
+      "trial_id": "d54608821dc1555e015077ed"
+    },
+    {
+      "condition": "transcript",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "decision-lineage-42-14",
+      "trial_id": "fdb8af92bd247d4ee68c5476"
+    },
+    {
+      "condition": "automatic-passive",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [
+        "capture",
+        "retrieval"
+      ],
+      "primary": "capture",
+      "scenario_id": "bitemporal-42-11",
+      "trial_id": "fb919329b349e9fc462ee1c8"
+    },
+    {
+      "condition": "agent-directed-active",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [
+        "capture",
+        "retrieval"
+      ],
+      "primary": "capture",
+      "scenario_id": "bitemporal-42-11",
+      "trial_id": "f5423b68f6b529aac92792ef"
+    },
+    {
+      "condition": "oracle-passive",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "bitemporal-42-11",
+      "trial_id": "e955335ee1b033f568a3476c"
+    },
+    {
+      "condition": "stateless",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [
+        "temporal_revision"
+      ],
+      "primary": "temporal_revision",
+      "scenario_id": "bitemporal-42-11",
+      "trial_id": "aa3a957fd711d64ca9629d09"
+    },
+    {
+      "condition": "transcript",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "bitemporal-42-11",
+      "trial_id": "ca2dba32dde745d6209021f2"
+    },
+    {
+      "condition": "transcript-full",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "bitemporal-42-11",
+      "trial_id": "8dd035d8cf29bbe3754a53ea"
+    },
+    {
+      "condition": "agent-directed-active",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [
+        "capture",
+        "retrieval"
+      ],
+      "primary": "capture",
+      "scenario_id": "bitemporal-42-16",
+      "trial_id": "4008c83f668ee3be5af4f4a8"
+    },
+    {
+      "condition": "oracle-passive",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "bitemporal-42-16",
+      "trial_id": "8895415a5304b9fe2fcffbfd"
+    },
+    {
+      "condition": "stateless",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [
+        "temporal_revision"
+      ],
+      "primary": "temporal_revision",
+      "scenario_id": "bitemporal-42-16",
+      "trial_id": "7e8e0a42cb217a86b7ea07d9"
+    },
+    {
+      "condition": "transcript",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "bitemporal-42-16",
+      "trial_id": "ebfaeeb8c49a4ad0632f6bd2"
+    },
+    {
+      "condition": "transcript-full",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "bitemporal-42-16",
+      "trial_id": "dd4832b47117dc95d4bba4c9"
+    },
+    {
+      "condition": "automatic-passive",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [
+        "capture",
+        "retrieval"
+      ],
+      "primary": "capture",
+      "scenario_id": "bitemporal-42-16",
+      "trial_id": "db60da4cbddf246b05931c87"
+    },
+    {
+      "condition": "oracle-passive",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "recursive-42-00",
+      "trial_id": "bf374a488208d5f9f81d6335"
+    },
+    {
+      "condition": "stateless",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "dependency_repair",
+        "verified_reuse"
+      ],
+      "primary": "dependency_repair",
+      "scenario_id": "recursive-42-00",
+      "trial_id": "3f486439b413024774872f09"
+    },
+    {
+      "condition": "transcript",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "verified_reuse"
+      ],
+      "primary": "verified_reuse",
+      "scenario_id": "recursive-42-00",
+      "trial_id": "ab995e4622193b4d34b5e797"
+    },
+    {
+      "condition": "transcript-full",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "verified_reuse"
+      ],
+      "primary": "verified_reuse",
+      "scenario_id": "recursive-42-00",
+      "trial_id": "18221cca3fc6e19c6759ad3f"
+    },
+    {
+      "condition": "automatic-passive",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "capture",
+        "retrieval",
+        "verified_reuse"
+      ],
+      "primary": "capture",
+      "scenario_id": "recursive-42-00",
+      "trial_id": "2c5634257cad6b151ea197c4"
+    },
+    {
+      "condition": "agent-directed-active",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "capture",
+        "retrieval",
+        "verified_reuse"
+      ],
+      "primary": "capture",
+      "scenario_id": "recursive-42-00",
+      "trial_id": "c74b7a63e19f355e2b601c5c"
+    },
+    {
+      "condition": "stateless",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [
+        "execution_or_answer"
+      ],
+      "primary": "execution_or_answer",
+      "scenario_id": "decision-lineage-42-15",
+      "trial_id": "694e811525efac3ea0aca114"
+    },
+    {
+      "condition": "transcript",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "decision-lineage-42-15",
+      "trial_id": "2a6011539d7e06e6f72d26cf"
+    },
+    {
+      "condition": "transcript-full",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "decision-lineage-42-15",
+      "trial_id": "90216461f61993aabdb3bdf0"
+    },
+    {
+      "condition": "automatic-passive",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [
+        "capture",
+        "retrieval"
+      ],
+      "primary": "capture",
+      "scenario_id": "decision-lineage-42-15",
+      "trial_id": "305f7d9580887195e8c73429"
+    },
+    {
+      "condition": "agent-directed-active",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [
+        "capture",
+        "retrieval"
+      ],
+      "primary": "capture",
+      "scenario_id": "decision-lineage-42-15",
+      "trial_id": "06c7e2d5e2b5a6a3e98de50a"
+    },
+    {
+      "condition": "oracle-passive",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "decision-lineage-42-15",
+      "trial_id": "e141c0fb61e9e2850f242223"
+    },
+    {
+      "condition": "transcript",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "decision-lineage-42-18",
+      "trial_id": "71e0cdcdf4aa7e9658e27d1a"
+    },
+    {
+      "condition": "transcript-full",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "decision-lineage-42-18",
+      "trial_id": "aad049e312e36b14d5e88c46"
+    },
+    {
+      "condition": "automatic-passive",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [
+        "capture",
+        "retrieval"
+      ],
+      "primary": "capture",
+      "scenario_id": "decision-lineage-42-18",
+      "trial_id": "99b449266c220eb74b67b399"
+    },
+    {
+      "condition": "agent-directed-active",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [
+        "capture",
+        "retrieval"
+      ],
+      "primary": "capture",
+      "scenario_id": "decision-lineage-42-18",
+      "trial_id": "66f5f61559a1ec8d1020546c"
+    },
+    {
+      "condition": "oracle-passive",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "decision-lineage-42-18",
+      "trial_id": "eef69c5f81e5f0d110e990f6"
+    },
+    {
+      "condition": "stateless",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [
+        "execution_or_answer"
+      ],
+      "primary": "execution_or_answer",
+      "scenario_id": "decision-lineage-42-18",
+      "trial_id": "6b72566e2eec51a9f4cfc4ad"
+    },
+    {
+      "condition": "transcript-full",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "verified_reuse"
+      ],
+      "primary": "verified_reuse",
+      "scenario_id": "recursive-42-13",
+      "trial_id": "eb150e9aec8968a4409969fc"
+    },
+    {
+      "condition": "automatic-passive",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "capture",
+        "retrieval",
+        "verified_reuse"
+      ],
+      "primary": "capture",
+      "scenario_id": "recursive-42-13",
+      "trial_id": "4e94851af532a8a490b300d3"
+    },
+    {
+      "condition": "agent-directed-active",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "capture",
+        "retrieval",
+        "verified_reuse"
+      ],
+      "primary": "capture",
+      "scenario_id": "recursive-42-13",
+      "trial_id": "6b8d5158222b3d8071834f2e"
+    },
+    {
+      "condition": "oracle-passive",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "recursive-42-13",
+      "trial_id": "d4bcd4d1ff9cc97da12e5897"
+    },
+    {
+      "condition": "stateless",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "dependency_repair",
+        "verified_reuse"
+      ],
+      "primary": "dependency_repair",
+      "scenario_id": "recursive-42-13",
+      "trial_id": "3098fc26cf524ac75adc0880"
+    },
+    {
+      "condition": "transcript",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "verified_reuse"
+      ],
+      "primary": "verified_reuse",
+      "scenario_id": "recursive-42-13",
+      "trial_id": "b80e6ce7cf43fcc24800ede9"
+    },
+    {
+      "condition": "automatic-passive",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [
+        "capture",
+        "retrieval"
+      ],
+      "primary": "capture",
+      "scenario_id": "bitemporal-42-19",
+      "trial_id": "dddee1a7e4b1528b48e898dc"
+    },
+    {
+      "condition": "agent-directed-active",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [
+        "capture",
+        "retrieval"
+      ],
+      "primary": "capture",
+      "scenario_id": "bitemporal-42-19",
+      "trial_id": "6d87199d01e2cd37807e643e"
+    },
+    {
+      "condition": "oracle-passive",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "bitemporal-42-19",
+      "trial_id": "eace8421c21c593c652dd82b"
+    },
+    {
+      "condition": "stateless",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [
+        "temporal_revision"
+      ],
+      "primary": "temporal_revision",
+      "scenario_id": "bitemporal-42-19",
+      "trial_id": "4670152668379545609713d5"
+    },
+    {
+      "condition": "transcript",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "bitemporal-42-19",
+      "trial_id": "92c5e94871f79b605cc69ca6"
+    },
+    {
+      "condition": "transcript-full",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "bitemporal-42-19",
+      "trial_id": "06b21c24a9aa7bf758607a70"
+    },
+    {
+      "condition": "agent-directed-active",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [
+        "capture",
+        "retrieval"
+      ],
+      "primary": "capture",
+      "scenario_id": "bitemporal-42-09",
+      "trial_id": "cb3ee65c339e878bbd1b3f6d"
+    },
+    {
+      "condition": "oracle-passive",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "bitemporal-42-09",
+      "trial_id": "ff33bbf2d3d7234655ebbbde"
+    },
+    {
+      "condition": "stateless",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [
+        "temporal_revision"
+      ],
+      "primary": "temporal_revision",
+      "scenario_id": "bitemporal-42-09",
+      "trial_id": "8ffea026023adcad62b519f7"
+    },
+    {
+      "condition": "transcript",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "bitemporal-42-09",
+      "trial_id": "bd86f6c6af69ce5807e93e38"
+    },
+    {
+      "condition": "transcript-full",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "bitemporal-42-09",
+      "trial_id": "ce192584b37f655896e82c50"
+    },
+    {
+      "condition": "automatic-passive",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [
+        "capture",
+        "retrieval"
+      ],
+      "primary": "capture",
+      "scenario_id": "bitemporal-42-09",
+      "trial_id": "878c040151444bff3d5dc638"
+    },
+    {
+      "condition": "oracle-passive",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "recursive-42-16",
+      "trial_id": "052ca993026ea12af809e71f"
+    },
+    {
+      "condition": "stateless",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "dependency_repair",
+        "verified_reuse"
+      ],
+      "primary": "dependency_repair",
+      "scenario_id": "recursive-42-16",
+      "trial_id": "e6362b1a2b178b5757e4e111"
+    },
+    {
+      "condition": "transcript",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "verified_reuse"
+      ],
+      "primary": "verified_reuse",
+      "scenario_id": "recursive-42-16",
+      "trial_id": "476ddff277b6e9439133c085"
+    },
+    {
+      "condition": "transcript-full",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "verified_reuse"
+      ],
+      "primary": "verified_reuse",
+      "scenario_id": "recursive-42-16",
+      "trial_id": "e0328bbbc1f8d529b8257df3"
+    },
+    {
+      "condition": "automatic-passive",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "capture",
+        "retrieval",
+        "verified_reuse"
+      ],
+      "primary": "capture",
+      "scenario_id": "recursive-42-16",
+      "trial_id": "fb22592b793a23f13d5c0aaf"
+    },
+    {
+      "condition": "agent-directed-active",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "capture",
+        "retrieval",
+        "verified_reuse"
+      ],
+      "primary": "capture",
+      "scenario_id": "recursive-42-16",
+      "trial_id": "d3078432f26814016820c4f2"
+    },
+    {
+      "condition": "stateless",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "dependency_repair",
+        "verified_reuse"
+      ],
+      "primary": "dependency_repair",
+      "scenario_id": "recursive-42-11",
+      "trial_id": "529a4ab0f0f37c845dc4122c"
+    },
+    {
+      "condition": "transcript",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "verified_reuse"
+      ],
+      "primary": "verified_reuse",
+      "scenario_id": "recursive-42-11",
+      "trial_id": "37c1ca03226b345cb7049848"
+    },
+    {
+      "condition": "transcript-full",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "verified_reuse"
+      ],
+      "primary": "verified_reuse",
+      "scenario_id": "recursive-42-11",
+      "trial_id": "24b662f5372604eb0b127dad"
+    },
+    {
+      "condition": "automatic-passive",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "capture",
+        "retrieval",
+        "verified_reuse"
+      ],
+      "primary": "capture",
+      "scenario_id": "recursive-42-11",
+      "trial_id": "49c2281c3fa35eadf0e57c25"
+    },
+    {
+      "condition": "agent-directed-active",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "capture",
+        "retrieval",
+        "verified_reuse"
+      ],
+      "primary": "capture",
+      "scenario_id": "recursive-42-11",
+      "trial_id": "ec0544ae1709b5410e23c313"
+    },
+    {
+      "condition": "oracle-passive",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "recursive-42-11",
+      "trial_id": "72afb2b706d6b80ca3f7acf6"
+    },
+    {
+      "condition": "transcript",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "decision-lineage-42-05",
+      "trial_id": "090cbd7bc74c8ada9e98b4f2"
+    },
+    {
+      "condition": "transcript-full",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "decision-lineage-42-05",
+      "trial_id": "bfaf82eb01866faf94beb676"
+    },
+    {
+      "condition": "automatic-passive",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [
+        "capture",
+        "retrieval"
+      ],
+      "primary": "capture",
+      "scenario_id": "decision-lineage-42-05",
+      "trial_id": "2da06ca23c654075708a5b04"
+    },
+    {
+      "condition": "agent-directed-active",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [
+        "capture",
+        "retrieval"
+      ],
+      "primary": "capture",
+      "scenario_id": "decision-lineage-42-05",
+      "trial_id": "f59711f1728f8949c5c87903"
+    },
+    {
+      "condition": "oracle-passive",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "decision-lineage-42-05",
+      "trial_id": "f3d83ae0bf052c621fa6ee3a"
+    },
+    {
+      "condition": "stateless",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [
+        "execution_or_answer"
+      ],
+      "primary": "execution_or_answer",
+      "scenario_id": "decision-lineage-42-05",
+      "trial_id": "ee409c4d303093af52566d3b"
+    },
+    {
+      "condition": "transcript-full",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "verified_reuse"
+      ],
+      "primary": "verified_reuse",
+      "scenario_id": "recursive-42-10",
+      "trial_id": "cde10d44bd9d34d6f1c4db92"
+    },
+    {
+      "condition": "automatic-passive",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "capture",
+        "retrieval",
+        "verified_reuse"
+      ],
+      "primary": "capture",
+      "scenario_id": "recursive-42-10",
+      "trial_id": "c014ee93ecdd6a40f26f598a"
+    },
+    {
+      "condition": "agent-directed-active",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "capture",
+        "retrieval",
+        "verified_reuse"
+      ],
+      "primary": "capture",
+      "scenario_id": "recursive-42-10",
+      "trial_id": "6edbe96df6e6995dbdfb3793"
+    },
+    {
+      "condition": "oracle-passive",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "recursive-42-10",
+      "trial_id": "b4893ad029a54b1075bddcdd"
+    },
+    {
+      "condition": "stateless",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "dependency_repair",
+        "verified_reuse"
+      ],
+      "primary": "dependency_repair",
+      "scenario_id": "recursive-42-10",
+      "trial_id": "fcb97e9d710902d6257b0d69"
+    },
+    {
+      "condition": "transcript",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "verified_reuse"
+      ],
+      "primary": "verified_reuse",
+      "scenario_id": "recursive-42-10",
+      "trial_id": "83f2cf6e6ec661ffe2aaf77c"
+    },
+    {
+      "condition": "automatic-passive",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [
+        "capture",
+        "retrieval"
+      ],
+      "primary": "capture",
+      "scenario_id": "decision-lineage-42-09",
+      "trial_id": "c140c7de15caccfa9fc14f38"
+    },
+    {
+      "condition": "agent-directed-active",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [
+        "capture",
+        "retrieval"
+      ],
+      "primary": "capture",
+      "scenario_id": "decision-lineage-42-09",
+      "trial_id": "dd25bff6cd1ce44caa46e423"
+    },
+    {
+      "condition": "oracle-passive",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "decision-lineage-42-09",
+      "trial_id": "ec5573ae467e56e2f17c55a8"
+    },
+    {
+      "condition": "stateless",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [
+        "execution_or_answer"
+      ],
+      "primary": "execution_or_answer",
+      "scenario_id": "decision-lineage-42-09",
+      "trial_id": "65e7ae784c1344e981cd0c98"
+    },
+    {
+      "condition": "transcript",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "decision-lineage-42-09",
+      "trial_id": "534ec63e4e82c6e46ed37b38"
+    },
+    {
+      "condition": "transcript-full",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "decision-lineage-42-09",
+      "trial_id": "cbcdec2a015048befbdb45e8"
+    },
+    {
+      "condition": "agent-directed-active",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [
+        "capture",
+        "retrieval"
+      ],
+      "primary": "capture",
+      "scenario_id": "bitemporal-42-03",
+      "trial_id": "38dc1da0be4ab9acd480d8b2"
+    },
+    {
+      "condition": "oracle-passive",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "bitemporal-42-03",
+      "trial_id": "04839fdfb72778888c491b15"
+    },
+    {
+      "condition": "stateless",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [
+        "temporal_revision"
+      ],
+      "primary": "temporal_revision",
+      "scenario_id": "bitemporal-42-03",
+      "trial_id": "7d7f1ff19197d0d83f020132"
+    },
+    {
+      "condition": "transcript",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "bitemporal-42-03",
+      "trial_id": "a10a1ecfc1038e254b7bec66"
+    },
+    {
+      "condition": "transcript-full",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "bitemporal-42-03",
+      "trial_id": "b738b85ae1df1fae78a3896b"
+    },
+    {
+      "condition": "automatic-passive",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [
+        "capture",
+        "retrieval"
+      ],
+      "primary": "capture",
+      "scenario_id": "bitemporal-42-03",
+      "trial_id": "04e4963b128d19a3c918b330"
+    },
+    {
+      "condition": "oracle-passive",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "recursive-42-01",
+      "trial_id": "2d5ed0129c7f2fd063de5590"
+    },
+    {
+      "condition": "stateless",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "dependency_repair",
+        "verified_reuse"
+      ],
+      "primary": "dependency_repair",
+      "scenario_id": "recursive-42-01",
+      "trial_id": "6bc91541b9000a3cca68c122"
+    },
+    {
+      "condition": "transcript",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "verified_reuse"
+      ],
+      "primary": "verified_reuse",
+      "scenario_id": "recursive-42-01",
+      "trial_id": "35c3559fdaea63a54c0d6ba2"
+    },
+    {
+      "condition": "transcript-full",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "verified_reuse"
+      ],
+      "primary": "verified_reuse",
+      "scenario_id": "recursive-42-01",
+      "trial_id": "09b99834c5a3bf8a34ff98ca"
+    },
+    {
+      "condition": "automatic-passive",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "capture",
+        "retrieval",
+        "verified_reuse"
+      ],
+      "primary": "capture",
+      "scenario_id": "recursive-42-01",
+      "trial_id": "83ffe40cd4cebe0623da842a"
+    },
+    {
+      "condition": "agent-directed-active",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "capture",
+        "retrieval",
+        "verified_reuse"
+      ],
+      "primary": "capture",
+      "scenario_id": "recursive-42-01",
+      "trial_id": "db059485ddd2942199f58621"
+    },
+    {
+      "condition": "stateless",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [
+        "execution_or_answer"
+      ],
+      "primary": "execution_or_answer",
+      "scenario_id": "decision-lineage-42-10",
+      "trial_id": "e909b757e9272ef39e251b80"
+    },
+    {
+      "condition": "transcript",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "decision-lineage-42-10",
+      "trial_id": "9c2c669a0a40c444dbcd392f"
+    },
+    {
+      "condition": "transcript-full",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "decision-lineage-42-10",
+      "trial_id": "ab15841154007a11881e3802"
+    },
+    {
+      "condition": "automatic-passive",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [
+        "capture",
+        "retrieval"
+      ],
+      "primary": "capture",
+      "scenario_id": "decision-lineage-42-10",
+      "trial_id": "def78a9c2fab467f58b3fc13"
+    },
+    {
+      "condition": "agent-directed-active",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [
+        "capture",
+        "retrieval"
+      ],
+      "primary": "capture",
+      "scenario_id": "decision-lineage-42-10",
+      "trial_id": "fe2e63c78e365189de6da25c"
+    },
+    {
+      "condition": "oracle-passive",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "decision-lineage-42-10",
+      "trial_id": "cd08d7c083faee618baf12da"
+    },
+    {
+      "condition": "transcript",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "bitemporal-42-04",
+      "trial_id": "b7ad263a63f70d5212a4f9cb"
+    },
+    {
+      "condition": "transcript-full",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "bitemporal-42-04",
+      "trial_id": "334fad6d14e7ab4e5ced2006"
+    },
+    {
+      "condition": "automatic-passive",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [
+        "capture",
+        "retrieval"
+      ],
+      "primary": "capture",
+      "scenario_id": "bitemporal-42-04",
+      "trial_id": "d4260ae3c22ad2b47b68508e"
+    },
+    {
+      "condition": "agent-directed-active",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [
+        "capture",
+        "retrieval"
+      ],
+      "primary": "capture",
+      "scenario_id": "bitemporal-42-04",
+      "trial_id": "95362185db8813349ad75b4e"
+    },
+    {
+      "condition": "oracle-passive",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "bitemporal-42-04",
+      "trial_id": "377ba17ffe702c557140a832"
+    },
+    {
+      "condition": "stateless",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [
+        "temporal_revision"
+      ],
+      "primary": "temporal_revision",
+      "scenario_id": "bitemporal-42-04",
+      "trial_id": "2fb139474464fa7799f0c19d"
+    },
+    {
+      "condition": "transcript-full",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "verified_reuse"
+      ],
+      "primary": "verified_reuse",
+      "scenario_id": "recursive-42-09",
+      "trial_id": "6a51543416a14210b2fefc01"
+    },
+    {
+      "condition": "automatic-passive",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "capture",
+        "retrieval",
+        "verified_reuse"
+      ],
+      "primary": "capture",
+      "scenario_id": "recursive-42-09",
+      "trial_id": "d2facb6d4d2bc467692057ed"
+    },
+    {
+      "condition": "agent-directed-active",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "capture",
+        "retrieval",
+        "verified_reuse"
+      ],
+      "primary": "capture",
+      "scenario_id": "recursive-42-09",
+      "trial_id": "06caf27abb7362f36c17e9a6"
+    },
+    {
+      "condition": "oracle-passive",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "recursive-42-09",
+      "trial_id": "595fff7c1c06fdec1b76e403"
+    },
+    {
+      "condition": "stateless",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "dependency_repair",
+        "verified_reuse"
+      ],
+      "primary": "dependency_repair",
+      "scenario_id": "recursive-42-09",
+      "trial_id": "c3380724907413b54e159609"
+    },
+    {
+      "condition": "transcript",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "verified_reuse"
+      ],
+      "primary": "verified_reuse",
+      "scenario_id": "recursive-42-09",
+      "trial_id": "d80071051daa5c6e482bf0cb"
+    },
+    {
+      "condition": "automatic-passive",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [
+        "capture",
+        "retrieval"
+      ],
+      "primary": "capture",
+      "scenario_id": "bitemporal-42-10",
+      "trial_id": "03edbd1c4f0f7ddb51562ab4"
+    },
+    {
+      "condition": "agent-directed-active",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [
+        "capture",
+        "retrieval"
+      ],
+      "primary": "capture",
+      "scenario_id": "bitemporal-42-10",
+      "trial_id": "09af2f67083cc1db92b56975"
+    },
+    {
+      "condition": "oracle-passive",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "bitemporal-42-10",
+      "trial_id": "822e6da12e42a513c249ba11"
+    },
+    {
+      "condition": "stateless",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [
+        "temporal_revision"
+      ],
+      "primary": "temporal_revision",
+      "scenario_id": "bitemporal-42-10",
+      "trial_id": "2efefed24f5ddea42e2f83f8"
+    },
+    {
+      "condition": "transcript",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "bitemporal-42-10",
+      "trial_id": "c41ef3783f4580d08541d339"
+    },
+    {
+      "condition": "transcript-full",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "bitemporal-42-10",
+      "trial_id": "737edd8c7aa55d8a21d267af"
+    },
+    {
+      "condition": "agent-directed-active",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [
+        "capture",
+        "retrieval"
+      ],
+      "primary": "capture",
+      "scenario_id": "decision-lineage-42-19",
+      "trial_id": "d8bb0605f7b6586b3df9c07f"
+    },
+    {
+      "condition": "oracle-passive",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "decision-lineage-42-19",
+      "trial_id": "ff453da23f0f111feed3be34"
+    },
+    {
+      "condition": "stateless",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [
+        "execution_or_answer"
+      ],
+      "primary": "execution_or_answer",
+      "scenario_id": "decision-lineage-42-19",
+      "trial_id": "42cbf004b11b42f43c9d4387"
+    },
+    {
+      "condition": "transcript",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "decision-lineage-42-19",
+      "trial_id": "e3a1cb9253c52585f77113ff"
+    },
+    {
+      "condition": "transcript-full",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "decision-lineage-42-19",
+      "trial_id": "159fbef58f385555daa74f6a"
+    },
+    {
+      "condition": "automatic-passive",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [
+        "capture",
+        "retrieval"
+      ],
+      "primary": "capture",
+      "scenario_id": "decision-lineage-42-19",
+      "trial_id": "e9142d691747e2672acac35b"
+    },
+    {
+      "condition": "oracle-passive",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "recursive-42-02",
+      "trial_id": "b5f3922fa67d7aabceec45a5"
+    },
+    {
+      "condition": "stateless",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "dependency_repair",
+        "verified_reuse"
+      ],
+      "primary": "dependency_repair",
+      "scenario_id": "recursive-42-02",
+      "trial_id": "a56abb588662b102fc1e1df1"
+    },
+    {
+      "condition": "transcript",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "verified_reuse"
+      ],
+      "primary": "verified_reuse",
+      "scenario_id": "recursive-42-02",
+      "trial_id": "22efa0c4c4be88a779ddbccb"
+    },
+    {
+      "condition": "transcript-full",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "verified_reuse"
+      ],
+      "primary": "verified_reuse",
+      "scenario_id": "recursive-42-02",
+      "trial_id": "f9727149186292ac1649067b"
+    },
+    {
+      "condition": "automatic-passive",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "capture",
+        "retrieval",
+        "verified_reuse"
+      ],
+      "primary": "capture",
+      "scenario_id": "recursive-42-02",
+      "trial_id": "157744c30603995b5467ef4b"
+    },
+    {
+      "condition": "agent-directed-active",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "capture",
+        "retrieval",
+        "verified_reuse"
+      ],
+      "primary": "capture",
+      "scenario_id": "recursive-42-02",
+      "trial_id": "d3fe7a39768f54490165821a"
+    },
+    {
+      "condition": "stateless",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [
+        "execution_or_answer"
+      ],
+      "primary": "execution_or_answer",
+      "scenario_id": "decision-lineage-42-01",
+      "trial_id": "1da947ae535765d6fc18005a"
+    },
+    {
+      "condition": "transcript",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "decision-lineage-42-01",
+      "trial_id": "bacd5c5f00478971dde41ba4"
+    },
+    {
+      "condition": "transcript-full",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "decision-lineage-42-01",
+      "trial_id": "3fc493faeedbacfd9b4d3826"
+    },
+    {
+      "condition": "automatic-passive",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [
+        "capture",
+        "retrieval"
+      ],
+      "primary": "capture",
+      "scenario_id": "decision-lineage-42-01",
+      "trial_id": "07e2d9dae35860463cefaf47"
+    },
+    {
+      "condition": "agent-directed-active",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [
+        "capture",
+        "retrieval"
+      ],
+      "primary": "capture",
+      "scenario_id": "decision-lineage-42-01",
+      "trial_id": "b9b7a00ce7c874642de6b35c"
+    },
+    {
+      "condition": "oracle-passive",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "decision-lineage-42-01",
+      "trial_id": "4b59c17228d205ebca0bcc16"
+    },
+    {
+      "condition": "transcript",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "verified_reuse"
+      ],
+      "primary": "verified_reuse",
+      "scenario_id": "recursive-42-04",
+      "trial_id": "d9fc7b8659b65102e76d8c2d"
+    },
+    {
+      "condition": "transcript-full",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "verified_reuse"
+      ],
+      "primary": "verified_reuse",
+      "scenario_id": "recursive-42-04",
+      "trial_id": "d0b48667522aa9ad8b610cd8"
+    },
+    {
+      "condition": "automatic-passive",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "capture",
+        "retrieval",
+        "verified_reuse"
+      ],
+      "primary": "capture",
+      "scenario_id": "recursive-42-04",
+      "trial_id": "087badd215dd86262c9a2be0"
+    },
+    {
+      "condition": "agent-directed-active",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "capture",
+        "retrieval",
+        "verified_reuse"
+      ],
+      "primary": "capture",
+      "scenario_id": "recursive-42-04",
+      "trial_id": "e267c8b77ab289e830fd71fa"
+    },
+    {
+      "condition": "oracle-passive",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "recursive-42-04",
+      "trial_id": "d65198a88ebaf76e67367c9c"
+    },
+    {
+      "condition": "stateless",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "dependency_repair",
+        "verified_reuse"
+      ],
+      "primary": "dependency_repair",
+      "scenario_id": "recursive-42-04",
+      "trial_id": "45146f56c55bad379e88d71b"
+    },
+    {
+      "condition": "transcript-full",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "bitemporal-42-00",
+      "trial_id": "3a8eb66fb04a4e4a77b5eb9c"
+    },
+    {
+      "condition": "automatic-passive",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [
+        "capture",
+        "retrieval"
+      ],
+      "primary": "capture",
+      "scenario_id": "bitemporal-42-00",
+      "trial_id": "96c7e9db91853463dafeec93"
+    },
+    {
+      "condition": "agent-directed-active",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [
+        "capture",
+        "retrieval"
+      ],
+      "primary": "capture",
+      "scenario_id": "bitemporal-42-00",
+      "trial_id": "58962eeaf119eb246fc2049d"
+    },
+    {
+      "condition": "oracle-passive",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "bitemporal-42-00",
+      "trial_id": "2d889ad8518bb2a290d2554d"
+    },
+    {
+      "condition": "stateless",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [
+        "temporal_revision"
+      ],
+      "primary": "temporal_revision",
+      "scenario_id": "bitemporal-42-00",
+      "trial_id": "31235e27d7c6c3e5d685fca4"
+    },
+    {
+      "condition": "transcript",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "bitemporal-42-00",
+      "trial_id": "a893bb7f348f2f7bcb0c840a"
+    },
+    {
+      "condition": "automatic-passive",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [
+        "capture",
+        "retrieval"
+      ],
+      "primary": "capture",
+      "scenario_id": "decision-lineage-42-04",
+      "trial_id": "69368fe63f095509c980b77d"
+    },
+    {
+      "condition": "agent-directed-active",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [
+        "capture",
+        "retrieval"
+      ],
+      "primary": "capture",
+      "scenario_id": "decision-lineage-42-04",
+      "trial_id": "bc0f481234b684c749121bf9"
+    },
+    {
+      "condition": "oracle-passive",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "decision-lineage-42-04",
+      "trial_id": "78b746d75c0b292610e09dee"
+    },
+    {
+      "condition": "stateless",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [
+        "execution_or_answer"
+      ],
+      "primary": "execution_or_answer",
+      "scenario_id": "decision-lineage-42-04",
+      "trial_id": "4acf33c287e5cf393ac2a6e7"
+    },
+    {
+      "condition": "transcript",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "decision-lineage-42-04",
+      "trial_id": "cdc653971fcb3c9c25ffa77e"
+    },
+    {
+      "condition": "transcript-full",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "decision-lineage-42-04",
+      "trial_id": "b7245a06dd93ca19abe1e0ee"
+    },
+    {
+      "condition": "agent-directed-active",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "capture",
+        "retrieval",
+        "verified_reuse"
+      ],
+      "primary": "capture",
+      "scenario_id": "recursive-42-05",
+      "trial_id": "011d3535af744dcd356f3d7f"
+    },
+    {
+      "condition": "oracle-passive",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "recursive-42-05",
+      "trial_id": "ebe3bc3eac4bbc05cd546c3d"
+    },
+    {
+      "condition": "stateless",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "dependency_repair",
+        "verified_reuse"
+      ],
+      "primary": "dependency_repair",
+      "scenario_id": "recursive-42-05",
+      "trial_id": "28fd4028177fb05cb2274bb5"
+    },
+    {
+      "condition": "transcript",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "verified_reuse"
+      ],
+      "primary": "verified_reuse",
+      "scenario_id": "recursive-42-05",
+      "trial_id": "12d2a5267b71d49bca5d5175"
+    },
+    {
+      "condition": "transcript-full",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "verified_reuse"
+      ],
+      "primary": "verified_reuse",
+      "scenario_id": "recursive-42-05",
+      "trial_id": "2f8588136e71af0f336e50f9"
+    },
+    {
+      "condition": "automatic-passive",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "capture",
+        "retrieval",
+        "verified_reuse"
+      ],
+      "primary": "capture",
+      "scenario_id": "recursive-42-05",
+      "trial_id": "cd3fe0f7aab85ae98af68a22"
+    },
+    {
+      "condition": "oracle-passive",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "decision-lineage-42-12",
+      "trial_id": "78253bacb3bdd88c8583ef3b"
+    },
+    {
+      "condition": "stateless",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [
+        "execution_or_answer"
+      ],
+      "primary": "execution_or_answer",
+      "scenario_id": "decision-lineage-42-12",
+      "trial_id": "8569622a473b3d3591bdc378"
+    },
+    {
+      "condition": "transcript",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "decision-lineage-42-12",
+      "trial_id": "2dbbc3b101d7144b29c5d3da"
+    },
+    {
+      "condition": "transcript-full",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "decision-lineage-42-12",
+      "trial_id": "3e7f3dfd782269967b90b128"
+    },
+    {
+      "condition": "automatic-passive",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [
+        "capture",
+        "retrieval"
+      ],
+      "primary": "capture",
+      "scenario_id": "decision-lineage-42-12",
+      "trial_id": "80d7c7e66fb9f6286840e1ce"
+    },
+    {
+      "condition": "agent-directed-active",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [
+        "capture",
+        "retrieval"
+      ],
+      "primary": "capture",
+      "scenario_id": "decision-lineage-42-12",
+      "trial_id": "545f277fe515cf7326c83a51"
+    },
+    {
+      "condition": "stateless",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [
+        "temporal_revision"
+      ],
+      "primary": "temporal_revision",
+      "scenario_id": "bitemporal-42-18",
+      "trial_id": "89ed4d2bd9ea7f7bc53f92f1"
+    },
+    {
+      "condition": "transcript",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "bitemporal-42-18",
+      "trial_id": "57897541243ef394b262191f"
+    },
+    {
+      "condition": "transcript-full",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "bitemporal-42-18",
+      "trial_id": "0ef0d8b41f890b605db76c01"
+    },
+    {
+      "condition": "automatic-passive",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [
+        "capture",
+        "retrieval"
+      ],
+      "primary": "capture",
+      "scenario_id": "bitemporal-42-18",
+      "trial_id": "8d0ac18a50be4ec81174d20c"
+    },
+    {
+      "condition": "agent-directed-active",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [
+        "capture",
+        "retrieval"
+      ],
+      "primary": "capture",
+      "scenario_id": "bitemporal-42-18",
+      "trial_id": "069f3577fef9d2f523c47669"
+    },
+    {
+      "condition": "oracle-passive",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "bitemporal-42-18",
+      "trial_id": "b932177b9acc89079d29df81"
+    },
+    {
+      "condition": "transcript",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "verified_reuse"
+      ],
+      "primary": "verified_reuse",
+      "scenario_id": "recursive-42-08",
+      "trial_id": "d2fc69b379dcbcd0bd2a0e39"
+    },
+    {
+      "condition": "transcript-full",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "verified_reuse"
+      ],
+      "primary": "verified_reuse",
+      "scenario_id": "recursive-42-08",
+      "trial_id": "7346f8c80b561e85b1844829"
+    },
+    {
+      "condition": "automatic-passive",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "capture",
+        "retrieval",
+        "verified_reuse"
+      ],
+      "primary": "capture",
+      "scenario_id": "recursive-42-08",
+      "trial_id": "f21d4723e4b6294373191c28"
+    },
+    {
+      "condition": "agent-directed-active",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "capture",
+        "retrieval",
+        "verified_reuse"
+      ],
+      "primary": "capture",
+      "scenario_id": "recursive-42-08",
+      "trial_id": "6f648e0f920651d1d91d324b"
+    },
+    {
+      "condition": "oracle-passive",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "recursive-42-08",
+      "trial_id": "03f81ff1b02cc6c47c74abe5"
+    },
+    {
+      "condition": "stateless",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "dependency_repair",
+        "verified_reuse"
+      ],
+      "primary": "dependency_repair",
+      "scenario_id": "recursive-42-08",
+      "trial_id": "46b20b4e8dd8f71aefe5636d"
+    },
+    {
+      "condition": "transcript-full",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "verified_reuse"
+      ],
+      "primary": "verified_reuse",
+      "scenario_id": "recursive-42-19",
+      "trial_id": "1a80f1d5601219c6614761a8"
+    },
+    {
+      "condition": "automatic-passive",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "capture",
+        "retrieval",
+        "verified_reuse"
+      ],
+      "primary": "capture",
+      "scenario_id": "recursive-42-19",
+      "trial_id": "8f3fa3273c7f5e2a720498e4"
+    },
+    {
+      "condition": "agent-directed-active",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "capture",
+        "retrieval",
+        "verified_reuse"
+      ],
+      "primary": "capture",
+      "scenario_id": "recursive-42-19",
+      "trial_id": "18423064f7362f0a06700c78"
+    },
+    {
+      "condition": "oracle-passive",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "recursive-42-19",
+      "trial_id": "9f73c7a0f3b0332e1cd84292"
+    },
+    {
+      "condition": "stateless",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "dependency_repair",
+        "verified_reuse"
+      ],
+      "primary": "dependency_repair",
+      "scenario_id": "recursive-42-19",
+      "trial_id": "41ec067a8745266c218f79cd"
+    },
+    {
+      "condition": "transcript",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "verified_reuse"
+      ],
+      "primary": "verified_reuse",
+      "scenario_id": "recursive-42-19",
+      "trial_id": "0ad22617994a0062ffb513ed"
+    },
+    {
+      "condition": "automatic-passive",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "capture",
+        "retrieval",
+        "verified_reuse"
+      ],
+      "primary": "capture",
+      "scenario_id": "recursive-42-06",
+      "trial_id": "d62f4973db6a0e078809b4c4"
+    },
+    {
+      "condition": "agent-directed-active",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "capture",
+        "retrieval",
+        "verified_reuse"
+      ],
+      "primary": "capture",
+      "scenario_id": "recursive-42-06",
+      "trial_id": "11274c961253f65bdf57bc4f"
+    },
+    {
+      "condition": "oracle-passive",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "recursive-42-06",
+      "trial_id": "28fd334f9fb36bbfa204e3e7"
+    },
+    {
+      "condition": "stateless",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "dependency_repair",
+        "verified_reuse"
+      ],
+      "primary": "dependency_repair",
+      "scenario_id": "recursive-42-06",
+      "trial_id": "b019a2e9a187b5a9edc18164"
+    },
+    {
+      "condition": "transcript",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "verified_reuse"
+      ],
+      "primary": "verified_reuse",
+      "scenario_id": "recursive-42-06",
+      "trial_id": "69e7d61962d19d28f42944d6"
+    },
+    {
+      "condition": "transcript-full",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "verified_reuse"
+      ],
+      "primary": "verified_reuse",
+      "scenario_id": "recursive-42-06",
+      "trial_id": "cf0fcc3358873229b7970fbc"
+    },
+    {
+      "condition": "agent-directed-active",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [
+        "capture",
+        "retrieval"
+      ],
+      "primary": "capture",
+      "scenario_id": "decision-lineage-42-08",
+      "trial_id": "326ff5abf0bed755a32ccfd9"
+    },
+    {
+      "condition": "oracle-passive",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "decision-lineage-42-08",
+      "trial_id": "727d707016efa4f25ee4d425"
+    },
+    {
+      "condition": "stateless",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [
+        "execution_or_answer"
+      ],
+      "primary": "execution_or_answer",
+      "scenario_id": "decision-lineage-42-08",
+      "trial_id": "5346d701dd4f936d394642d7"
+    },
+    {
+      "condition": "transcript",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "decision-lineage-42-08",
+      "trial_id": "6d94c9d3f5feb42a1892fd2e"
+    },
+    {
+      "condition": "transcript-full",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "decision-lineage-42-08",
+      "trial_id": "fe6dd3aa3efe4f96af4ccce9"
+    },
+    {
+      "condition": "automatic-passive",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [
+        "capture",
+        "retrieval"
+      ],
+      "primary": "capture",
+      "scenario_id": "decision-lineage-42-08",
+      "trial_id": "007522f35f3c4ded1fd1b568"
+    },
+    {
+      "condition": "oracle-passive",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "bitemporal-42-12",
+      "trial_id": "cc95747a61ee31bb124e3398"
+    },
+    {
+      "condition": "stateless",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [
+        "temporal_revision"
+      ],
+      "primary": "temporal_revision",
+      "scenario_id": "bitemporal-42-12",
+      "trial_id": "09bf5f98d49d8b908b440835"
+    },
+    {
+      "condition": "transcript",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "bitemporal-42-12",
+      "trial_id": "6296c099acefcbaa6a2cab75"
+    },
+    {
+      "condition": "transcript-full",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "bitemporal-42-12",
+      "trial_id": "4dfab86e9182bc1967a0045c"
+    },
+    {
+      "condition": "automatic-passive",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [
+        "capture",
+        "retrieval"
+      ],
+      "primary": "capture",
+      "scenario_id": "bitemporal-42-12",
+      "trial_id": "a0a755a9c2f5169730ee0845"
+    },
+    {
+      "condition": "agent-directed-active",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [
+        "capture",
+        "retrieval"
+      ],
+      "primary": "capture",
+      "scenario_id": "bitemporal-42-12",
+      "trial_id": "68415bab5d1130558b8d502d"
+    },
+    {
+      "condition": "stateless",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "dependency_repair",
+        "verified_reuse"
+      ],
+      "primary": "dependency_repair",
+      "scenario_id": "recursive-42-15",
+      "trial_id": "5ec3ab830ec13007b8d9642d"
+    },
+    {
+      "condition": "transcript",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "verified_reuse"
+      ],
+      "primary": "verified_reuse",
+      "scenario_id": "recursive-42-15",
+      "trial_id": "8874184cfceafe8e84b2f332"
+    },
+    {
+      "condition": "transcript-full",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "verified_reuse"
+      ],
+      "primary": "verified_reuse",
+      "scenario_id": "recursive-42-15",
+      "trial_id": "2b4c155f86e5058dc56706ad"
+    },
+    {
+      "condition": "automatic-passive",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "capture",
+        "retrieval",
+        "verified_reuse"
+      ],
+      "primary": "capture",
+      "scenario_id": "recursive-42-15",
+      "trial_id": "f69302e061bbd67a4e24157d"
+    },
+    {
+      "condition": "agent-directed-active",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "capture",
+        "retrieval",
+        "verified_reuse"
+      ],
+      "primary": "capture",
+      "scenario_id": "recursive-42-15",
+      "trial_id": "05aff30c764b4a5ce5ba416d"
+    },
+    {
+      "condition": "oracle-passive",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "recursive-42-15",
+      "trial_id": "75518b5c13506272e69679dc"
+    },
+    {
+      "condition": "transcript",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "decision-lineage-42-02",
+      "trial_id": "00ae78e8d7c82844cc2939d7"
+    },
+    {
+      "condition": "transcript-full",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "decision-lineage-42-02",
+      "trial_id": "1fcc3b11f6e9e4b1e295298c"
+    },
+    {
+      "condition": "automatic-passive",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [
+        "capture",
+        "retrieval"
+      ],
+      "primary": "capture",
+      "scenario_id": "decision-lineage-42-02",
+      "trial_id": "f2f802cfdaf02d6a2082badb"
+    },
+    {
+      "condition": "agent-directed-active",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [
+        "capture",
+        "retrieval"
+      ],
+      "primary": "capture",
+      "scenario_id": "decision-lineage-42-02",
+      "trial_id": "7ea3d2977c2fd23d2f4248ac"
+    },
+    {
+      "condition": "oracle-passive",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "decision-lineage-42-02",
+      "trial_id": "7809ba72453ed5b453eb71ee"
+    },
+    {
+      "condition": "stateless",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [
+        "execution_or_answer"
+      ],
+      "primary": "execution_or_answer",
+      "scenario_id": "decision-lineage-42-02",
+      "trial_id": "6bb84eadb403333d532b5533"
+    },
+    {
+      "condition": "transcript-full",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "verified_reuse"
+      ],
+      "primary": "verified_reuse",
+      "scenario_id": "recursive-42-12",
+      "trial_id": "5efdb99c1e90ee5518e1ecd4"
+    },
+    {
+      "condition": "automatic-passive",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "capture",
+        "retrieval",
+        "verified_reuse"
+      ],
+      "primary": "capture",
+      "scenario_id": "recursive-42-12",
+      "trial_id": "6e9351cf99c4e185f28ca155"
+    },
+    {
+      "condition": "agent-directed-active",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "capture",
+        "retrieval",
+        "verified_reuse"
+      ],
+      "primary": "capture",
+      "scenario_id": "recursive-42-12",
+      "trial_id": "637dde23963015d522850278"
+    },
+    {
+      "condition": "oracle-passive",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "recursive-42-12",
+      "trial_id": "48ce089753351954bc16ee78"
+    },
+    {
+      "condition": "stateless",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "dependency_repair",
+        "verified_reuse"
+      ],
+      "primary": "dependency_repair",
+      "scenario_id": "recursive-42-12",
+      "trial_id": "908752546f35d10bbc40523c"
+    },
+    {
+      "condition": "transcript",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "verified_reuse"
+      ],
+      "primary": "verified_reuse",
+      "scenario_id": "recursive-42-12",
+      "trial_id": "575a66fdb8aeebf1f8f4a7a4"
+    },
+    {
+      "condition": "automatic-passive",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [
+        "capture",
+        "retrieval"
+      ],
+      "primary": "capture",
+      "scenario_id": "decision-lineage-42-13",
+      "trial_id": "09b9f5a5422165d82209f003"
+    },
+    {
+      "condition": "agent-directed-active",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [
+        "capture",
+        "retrieval"
+      ],
+      "primary": "capture",
+      "scenario_id": "decision-lineage-42-13",
+      "trial_id": "581f2e9f64af0d43306251f4"
+    },
+    {
+      "condition": "oracle-passive",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "decision-lineage-42-13",
+      "trial_id": "e03d49570ad6de797c6c3de5"
+    },
+    {
+      "condition": "stateless",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [
+        "execution_or_answer"
+      ],
+      "primary": "execution_or_answer",
+      "scenario_id": "decision-lineage-42-13",
+      "trial_id": "9e5cddfad315679dc84399fc"
+    },
+    {
+      "condition": "transcript",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "decision-lineage-42-13",
+      "trial_id": "871794ecc6835961756d345b"
+    },
+    {
+      "condition": "transcript-full",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "decision-lineage-42-13",
+      "trial_id": "a97d262cd385c2c22928a0a5"
+    },
+    {
+      "condition": "agent-directed-active",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [
+        "capture",
+        "retrieval"
+      ],
+      "primary": "capture",
+      "scenario_id": "bitemporal-42-13",
+      "trial_id": "5d9190b816267f3785508c4a"
+    },
+    {
+      "condition": "oracle-passive",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "bitemporal-42-13",
+      "trial_id": "fe156fe58fd9653d3776387e"
+    },
+    {
+      "condition": "stateless",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [
+        "temporal_revision"
+      ],
+      "primary": "temporal_revision",
+      "scenario_id": "bitemporal-42-13",
+      "trial_id": "822686a0c128f91da6d7bad5"
+    },
+    {
+      "condition": "transcript",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "bitemporal-42-13",
+      "trial_id": "c82e8f2aaf0872ff77cc4853"
+    },
+    {
+      "condition": "transcript-full",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "bitemporal-42-13",
+      "trial_id": "dc465b4f5bec7a6a513f5265"
+    },
+    {
+      "condition": "automatic-passive",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [
+        "capture",
+        "retrieval"
+      ],
+      "primary": "capture",
+      "scenario_id": "bitemporal-42-13",
+      "trial_id": "7c3ca12694cde395fffa7cad"
+    },
+    {
+      "condition": "oracle-passive",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "decision-lineage-42-06",
+      "trial_id": "a094173c9198dd7f59998aa6"
+    },
+    {
+      "condition": "stateless",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [
+        "execution_or_answer"
+      ],
+      "primary": "execution_or_answer",
+      "scenario_id": "decision-lineage-42-06",
+      "trial_id": "0893fd23a92dae375b0cb82e"
+    },
+    {
+      "condition": "transcript",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "decision-lineage-42-06",
+      "trial_id": "cd650484566b82c140d1be3d"
+    },
+    {
+      "condition": "transcript-full",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "decision-lineage-42-06",
+      "trial_id": "42a7f38f0169644403443f1e"
+    },
+    {
+      "condition": "automatic-passive",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [
+        "capture",
+        "retrieval"
+      ],
+      "primary": "capture",
+      "scenario_id": "decision-lineage-42-06",
+      "trial_id": "02dd2ab5100706361e0ad577"
+    },
+    {
+      "condition": "agent-directed-active",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [
+        "capture",
+        "retrieval"
+      ],
+      "primary": "capture",
+      "scenario_id": "decision-lineage-42-06",
+      "trial_id": "64519a34424f09d60a8440ce"
+    },
+    {
+      "condition": "stateless",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [
+        "execution_or_answer"
+      ],
+      "primary": "execution_or_answer",
+      "scenario_id": "decision-lineage-42-17",
+      "trial_id": "83a3130cb546d01ad2a06d52"
+    },
+    {
+      "condition": "transcript",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "decision-lineage-42-17",
+      "trial_id": "c2e2da94f0c5a6f65cec161c"
+    },
+    {
+      "condition": "transcript-full",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "decision-lineage-42-17",
+      "trial_id": "0ce0cedc19d5eefcaba795c7"
+    },
+    {
+      "condition": "automatic-passive",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [
+        "capture",
+        "retrieval"
+      ],
+      "primary": "capture",
+      "scenario_id": "decision-lineage-42-17",
+      "trial_id": "e63a8221488c4aa42c475eb4"
+    },
+    {
+      "condition": "agent-directed-active",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [
+        "capture",
+        "retrieval"
+      ],
+      "primary": "capture",
+      "scenario_id": "decision-lineage-42-17",
+      "trial_id": "e6b6fd75f85cbd59800dc9f7"
+    },
+    {
+      "condition": "oracle-passive",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "decision-lineage-42-17",
+      "trial_id": "3d2b944e41170348041177e8"
+    },
+    {
+      "condition": "transcript",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "bitemporal-42-02",
+      "trial_id": "72cdd49c0cdb8f9ad4073632"
+    },
+    {
+      "condition": "transcript-full",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "bitemporal-42-02",
+      "trial_id": "22f18f9d454c4e71e0a5016c"
+    },
+    {
+      "condition": "automatic-passive",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [
+        "capture",
+        "retrieval"
+      ],
+      "primary": "capture",
+      "scenario_id": "bitemporal-42-02",
+      "trial_id": "9fb4d10310521df9b0362a0e"
+    },
+    {
+      "condition": "agent-directed-active",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [
+        "capture",
+        "retrieval"
+      ],
+      "primary": "capture",
+      "scenario_id": "bitemporal-42-02",
+      "trial_id": "7338ca601ddddb83d06df25e"
+    },
+    {
+      "condition": "oracle-passive",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "bitemporal-42-02",
+      "trial_id": "c930e205be862ea1ba0cfcd3"
+    },
+    {
+      "condition": "stateless",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [
+        "temporal_revision"
+      ],
+      "primary": "temporal_revision",
+      "scenario_id": "bitemporal-42-02",
+      "trial_id": "455fffdd273107d1c28a53ba"
+    },
+    {
+      "condition": "transcript-full",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "verified_reuse"
+      ],
+      "primary": "verified_reuse",
+      "scenario_id": "recursive-42-07",
+      "trial_id": "0b56f11ee744f49cf8fb1a1d"
+    },
+    {
+      "condition": "automatic-passive",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "capture",
+        "retrieval",
+        "verified_reuse"
+      ],
+      "primary": "capture",
+      "scenario_id": "recursive-42-07",
+      "trial_id": "a2236e564faea60e7a3760ca"
+    },
+    {
+      "condition": "agent-directed-active",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "capture",
+        "retrieval",
+        "verified_reuse"
+      ],
+      "primary": "capture",
+      "scenario_id": "recursive-42-07",
+      "trial_id": "50aef0d041a990bf63939319"
+    },
+    {
+      "condition": "oracle-passive",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "recursive-42-07",
+      "trial_id": "318ae26cdbbba0dbb6c1f9c5"
+    },
+    {
+      "condition": "stateless",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "dependency_repair",
+        "verified_reuse"
+      ],
+      "primary": "dependency_repair",
+      "scenario_id": "recursive-42-07",
+      "trial_id": "2a4b359c073d2a6260cb3062"
+    },
+    {
+      "condition": "transcript",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "verified_reuse"
+      ],
+      "primary": "verified_reuse",
+      "scenario_id": "recursive-42-07",
+      "trial_id": "82ef36cbc186d2165e8142d0"
+    },
+    {
+      "condition": "automatic-passive",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "capture",
+        "retrieval",
+        "verified_reuse"
+      ],
+      "primary": "capture",
+      "scenario_id": "recursive-42-17",
+      "trial_id": "67a049f520dbfd4a5f1a71f6"
+    },
+    {
+      "condition": "agent-directed-active",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "capture",
+        "retrieval",
+        "verified_reuse"
+      ],
+      "primary": "capture",
+      "scenario_id": "recursive-42-17",
+      "trial_id": "af947fd30b3292c54e067172"
+    },
+    {
+      "condition": "oracle-passive",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "recursive-42-17",
+      "trial_id": "bef47f2acc4b9c95af868fe8"
+    },
+    {
+      "condition": "stateless",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "dependency_repair",
+        "verified_reuse"
+      ],
+      "primary": "dependency_repair",
+      "scenario_id": "recursive-42-17",
+      "trial_id": "f9e24131f6c28806f7d1c342"
+    },
+    {
+      "condition": "transcript",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "verified_reuse"
+      ],
+      "primary": "verified_reuse",
+      "scenario_id": "recursive-42-17",
+      "trial_id": "26fe655b9eb20a19ca07a467"
+    },
+    {
+      "condition": "transcript-full",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "verified_reuse"
+      ],
+      "primary": "verified_reuse",
+      "scenario_id": "recursive-42-17",
+      "trial_id": "dd619e373d370d404cbedf61"
+    },
+    {
+      "condition": "agent-directed-active",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [
+        "capture",
+        "retrieval"
+      ],
+      "primary": "capture",
+      "scenario_id": "bitemporal-42-05",
+      "trial_id": "4cd23a42f53c7bab61bba104"
+    },
+    {
+      "condition": "oracle-passive",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "bitemporal-42-05",
+      "trial_id": "3d26539c1df3c577e94100e2"
+    },
+    {
+      "condition": "stateless",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [
+        "temporal_revision"
+      ],
+      "primary": "temporal_revision",
+      "scenario_id": "bitemporal-42-05",
+      "trial_id": "d7f294d23c68f299eb36661e"
+    },
+    {
+      "condition": "transcript",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "bitemporal-42-05",
+      "trial_id": "04926b72b2d2aa17553f20ed"
+    },
+    {
+      "condition": "transcript-full",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "bitemporal-42-05",
+      "trial_id": "b66608908dc4b7a66b57d046"
+    },
+    {
+      "condition": "automatic-passive",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [
+        "capture",
+        "retrieval"
+      ],
+      "primary": "capture",
+      "scenario_id": "bitemporal-42-05",
+      "trial_id": "1aba77527f846fa81828d134"
+    },
+    {
+      "condition": "oracle-passive",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "recursive-42-14",
+      "trial_id": "1ffe00d5962f26037fac10ff"
+    },
+    {
+      "condition": "stateless",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "dependency_repair",
+        "verified_reuse"
+      ],
+      "primary": "dependency_repair",
+      "scenario_id": "recursive-42-14",
+      "trial_id": "6a83d8760f16713084c6577d"
+    },
+    {
+      "condition": "transcript",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "verified_reuse"
+      ],
+      "primary": "verified_reuse",
+      "scenario_id": "recursive-42-14",
+      "trial_id": "6478deb9f78702cd0fa3a509"
+    },
+    {
+      "condition": "transcript-full",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "verified_reuse"
+      ],
+      "primary": "verified_reuse",
+      "scenario_id": "recursive-42-14",
+      "trial_id": "3a2549cda2acf22254f97235"
+    },
+    {
+      "condition": "automatic-passive",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "capture",
+        "retrieval",
+        "verified_reuse"
+      ],
+      "primary": "capture",
+      "scenario_id": "recursive-42-14",
+      "trial_id": "5276575c17e29e25a1f00393"
+    },
+    {
+      "condition": "agent-directed-active",
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "capture",
+        "retrieval",
+        "verified_reuse"
+      ],
+      "primary": "capture",
+      "scenario_id": "recursive-42-14",
+      "trial_id": "2a4fd3607b8772f3ccb8c1ab"
+    },
+    {
+      "condition": "stateless",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [
+        "execution_or_answer"
+      ],
+      "primary": "execution_or_answer",
+      "scenario_id": "decision-lineage-42-11",
+      "trial_id": "b98d05c267340f156c8361a9"
+    },
+    {
+      "condition": "transcript",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "decision-lineage-42-11",
+      "trial_id": "663abeb1a47326e9c6a1f708"
+    },
+    {
+      "condition": "transcript-full",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "decision-lineage-42-11",
+      "trial_id": "1e568d89b1611ad57d1ebfc1"
+    },
+    {
+      "condition": "automatic-passive",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [
+        "capture",
+        "retrieval"
+      ],
+      "primary": "capture",
+      "scenario_id": "decision-lineage-42-11",
+      "trial_id": "14dd22ff33aa13ef7b3c26f0"
+    },
+    {
+      "condition": "agent-directed-active",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [
+        "capture",
+        "retrieval"
+      ],
+      "primary": "capture",
+      "scenario_id": "decision-lineage-42-11",
+      "trial_id": "c3037cbaab7f746485f76aa3"
+    },
+    {
+      "condition": "oracle-passive",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "decision-lineage-42-11",
+      "trial_id": "064c4cc60f456e354d105db2"
+    },
+    {
+      "condition": "transcript",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "decision-lineage-42-03",
+      "trial_id": "a0f3fb049f5a55f811f65a3d"
+    },
+    {
+      "condition": "transcript-full",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "decision-lineage-42-03",
+      "trial_id": "10f92dfa6ed53d29f97705aa"
+    },
+    {
+      "condition": "automatic-passive",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [
+        "capture",
+        "retrieval"
+      ],
+      "primary": "capture",
+      "scenario_id": "decision-lineage-42-03",
+      "trial_id": "10ce6d6f08219653aae9b835"
+    },
+    {
+      "condition": "agent-directed-active",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [
+        "capture",
+        "retrieval"
+      ],
+      "primary": "capture",
+      "scenario_id": "decision-lineage-42-03",
+      "trial_id": "8c3417f83d25f86bb0bad7db"
+    },
+    {
+      "condition": "oracle-passive",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "decision-lineage-42-03",
+      "trial_id": "32792748057a55bdfffd8d7d"
+    },
+    {
+      "condition": "stateless",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [
+        "execution_or_answer"
+      ],
+      "primary": "execution_or_answer",
+      "scenario_id": "decision-lineage-42-03",
+      "trial_id": "54a150308cca54a00113bed1"
+    },
+    {
+      "condition": "transcript-full",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "bitemporal-42-06",
+      "trial_id": "f4a7c2b8992d631197389ebc"
+    },
+    {
+      "condition": "automatic-passive",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [
+        "capture",
+        "retrieval"
+      ],
+      "primary": "capture",
+      "scenario_id": "bitemporal-42-06",
+      "trial_id": "1645b7a07cf571f9fa74a788"
+    },
+    {
+      "condition": "agent-directed-active",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [
+        "capture",
+        "retrieval"
+      ],
+      "primary": "capture",
+      "scenario_id": "bitemporal-42-06",
+      "trial_id": "14f6245dc035da7d7ed39141"
+    },
+    {
+      "condition": "oracle-passive",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "bitemporal-42-06",
+      "trial_id": "ecc0e48a6d972df8f298a341"
+    },
+    {
+      "condition": "stateless",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [
+        "temporal_revision"
+      ],
+      "primary": "temporal_revision",
+      "scenario_id": "bitemporal-42-06",
+      "trial_id": "bd9bc348ec5e2612ae397371"
+    },
+    {
+      "condition": "transcript",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "bitemporal-42-06",
+      "trial_id": "02aaea29697bb1af25f75818"
+    },
+    {
+      "condition": "automatic-passive",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [
+        "capture",
+        "retrieval"
+      ],
+      "primary": "capture",
+      "scenario_id": "decision-lineage-42-16",
+      "trial_id": "d7f9ede2c4ac27307ca23d4b"
+    },
+    {
+      "condition": "agent-directed-active",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [
+        "capture",
+        "retrieval"
+      ],
+      "primary": "capture",
+      "scenario_id": "decision-lineage-42-16",
+      "trial_id": "53a1eaf7e0626b80c125f0cf"
+    },
+    {
+      "condition": "oracle-passive",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "decision-lineage-42-16",
+      "trial_id": "47f8ffbdc5f6a74e92a4547b"
+    },
+    {
+      "condition": "stateless",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [
+        "execution_or_answer"
+      ],
+      "primary": "execution_or_answer",
+      "scenario_id": "decision-lineage-42-16",
+      "trial_id": "1777b436f48f7f8faa103216"
+    },
+    {
+      "condition": "transcript",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "decision-lineage-42-16",
+      "trial_id": "7ed2251c55ca7a79bb248e87"
+    },
+    {
+      "condition": "transcript-full",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "decision-lineage-42-16",
+      "trial_id": "ec3133b65c9c1a5e82afa29f"
+    },
+    {
+      "condition": "agent-directed-active",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [
+        "capture",
+        "retrieval"
+      ],
+      "primary": "capture",
+      "scenario_id": "bitemporal-42-08",
+      "trial_id": "80fb2545f85f4e9cb2391482"
+    },
+    {
+      "condition": "oracle-passive",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "bitemporal-42-08",
+      "trial_id": "e8257f2ebe2af1c5508ed4ff"
+    },
+    {
+      "condition": "stateless",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [
+        "temporal_revision"
+      ],
+      "primary": "temporal_revision",
+      "scenario_id": "bitemporal-42-08",
+      "trial_id": "961a57e6b35c432cdeda2512"
+    },
+    {
+      "condition": "transcript",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "bitemporal-42-08",
+      "trial_id": "bc4c3200aaf13221a68d0c6b"
+    },
+    {
+      "condition": "transcript-full",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "bitemporal-42-08",
+      "trial_id": "daa116d99105a4b752ba6918"
+    },
+    {
+      "condition": "automatic-passive",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [
+        "capture",
+        "retrieval"
+      ],
+      "primary": "capture",
+      "scenario_id": "bitemporal-42-08",
+      "trial_id": "50b04709e043570e69f36446"
+    },
+    {
+      "condition": "oracle-passive",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "bitemporal-42-14",
+      "trial_id": "9a29733cfc48a1db2bfbc2b1"
+    },
+    {
+      "condition": "stateless",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [
+        "temporal_revision"
+      ],
+      "primary": "temporal_revision",
+      "scenario_id": "bitemporal-42-14",
+      "trial_id": "872ac5e62cfefc751bb636b6"
+    },
+    {
+      "condition": "transcript",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "bitemporal-42-14",
+      "trial_id": "6284f8d973e78247955fdf71"
+    },
+    {
+      "condition": "transcript-full",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "bitemporal-42-14",
+      "trial_id": "da284ce00e25bb65799ce2f8"
+    },
+    {
+      "condition": "automatic-passive",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [
+        "capture",
+        "retrieval"
+      ],
+      "primary": "capture",
+      "scenario_id": "bitemporal-42-14",
+      "trial_id": "52689a8ef5e8f9c0c699dadc"
+    },
+    {
+      "condition": "agent-directed-active",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [
+        "capture",
+        "retrieval"
+      ],
+      "primary": "capture",
+      "scenario_id": "bitemporal-42-14",
+      "trial_id": "21c0558faacea25a672ac703"
+    },
+    {
+      "condition": "stateless",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [
+        "temporal_revision"
+      ],
+      "primary": "temporal_revision",
+      "scenario_id": "bitemporal-42-15",
+      "trial_id": "ba5d438da5724b8c41cbfc79"
+    },
+    {
+      "condition": "transcript",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "bitemporal-42-15",
+      "trial_id": "7a4228a6c07e173d0064dd94"
+    },
+    {
+      "condition": "transcript-full",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "bitemporal-42-15",
+      "trial_id": "5beddec10c398abd1f0d1244"
+    },
+    {
+      "condition": "automatic-passive",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [
+        "capture",
+        "retrieval"
+      ],
+      "primary": "capture",
+      "scenario_id": "bitemporal-42-15",
+      "trial_id": "ff38d37df565e55e8dfe9d1c"
+    },
+    {
+      "condition": "agent-directed-active",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [
+        "capture",
+        "retrieval"
+      ],
+      "primary": "capture",
+      "scenario_id": "bitemporal-42-15",
+      "trial_id": "678bfe37ca861b73e3c5772b"
+    },
+    {
+      "condition": "oracle-passive",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "bitemporal-42-15",
+      "trial_id": "704b1508e4b9dac42921ed23"
+    },
+    {
+      "condition": "transcript",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "bitemporal-42-17",
+      "trial_id": "beaf64e73fe43c25565ca1a2"
+    },
+    {
+      "condition": "transcript-full",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "bitemporal-42-17",
+      "trial_id": "10cf040c55666a8b7050b80f"
+    },
+    {
+      "condition": "automatic-passive",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [
+        "capture",
+        "retrieval"
+      ],
+      "primary": "capture",
+      "scenario_id": "bitemporal-42-17",
+      "trial_id": "fb108d6d96e87c9ca3f36fcb"
+    },
+    {
+      "condition": "agent-directed-active",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [
+        "capture",
+        "retrieval"
+      ],
+      "primary": "capture",
+      "scenario_id": "bitemporal-42-17",
+      "trial_id": "fedc4ea4caeda7e476eaf5d1"
+    },
+    {
+      "condition": "oracle-passive",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "bitemporal-42-17",
+      "trial_id": "613d66fd50a7c60bb4d0eb1e"
+    },
+    {
+      "condition": "stateless",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [
+        "temporal_revision"
+      ],
+      "primary": "temporal_revision",
+      "scenario_id": "bitemporal-42-17",
+      "trial_id": "82aaac9ceaffbeeefc44e437"
+    },
+    {
+      "condition": "transcript-full",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "decision-lineage-42-07",
+      "trial_id": "d0eb0a0555fdde1987742b08"
+    },
+    {
+      "condition": "automatic-passive",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [
+        "capture",
+        "retrieval"
+      ],
+      "primary": "capture",
+      "scenario_id": "decision-lineage-42-07",
+      "trial_id": "2f3dbebe7cc3bc89a2becf2b"
+    },
+    {
+      "condition": "agent-directed-active",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [
+        "capture",
+        "retrieval"
+      ],
+      "primary": "capture",
+      "scenario_id": "decision-lineage-42-07",
+      "trial_id": "50bcccae47d5727e44c3d74f"
+    },
+    {
+      "condition": "oracle-passive",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "decision-lineage-42-07",
+      "trial_id": "28ba8968ac98f2d76ee5a3fe"
+    },
+    {
+      "condition": "stateless",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [
+        "execution_or_answer"
+      ],
+      "primary": "execution_or_answer",
+      "scenario_id": "decision-lineage-42-07",
+      "trial_id": "b0f517ab82b877ff5c3d5c3c"
+    },
+    {
+      "condition": "transcript",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "decision-lineage-42-07",
+      "trial_id": "cb4052e70e183a95c99c9bae"
+    },
+    {
+      "condition": "automatic-passive",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [
+        "capture",
+        "retrieval"
+      ],
+      "primary": "capture",
+      "scenario_id": "bitemporal-42-01",
+      "trial_id": "1f0a5dc904618353de597c90"
+    },
+    {
+      "condition": "agent-directed-active",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [
+        "capture",
+        "retrieval"
+      ],
+      "primary": "capture",
+      "scenario_id": "bitemporal-42-01",
+      "trial_id": "df9bf5a9fb2c3d9c0d1badbd"
+    },
+    {
+      "condition": "oracle-passive",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "bitemporal-42-01",
+      "trial_id": "4bb0b7f8f8d00569028ddee0"
+    },
+    {
+      "condition": "stateless",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [
+        "temporal_revision"
+      ],
+      "primary": "temporal_revision",
+      "scenario_id": "bitemporal-42-01",
+      "trial_id": "d6aea71ffb0408d06fd7c16d"
+    },
+    {
+      "condition": "transcript",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "bitemporal-42-01",
+      "trial_id": "2127c7b4d29979bbcb72dc56"
+    },
+    {
+      "condition": "transcript-full",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "bitemporal-42-01",
+      "trial_id": "484cc657961ab428cc6f0eb4"
+    },
+    {
+      "condition": "agent-directed-active",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [
+        "capture",
+        "retrieval"
+      ],
+      "primary": "capture",
+      "scenario_id": "bitemporal-42-07",
+      "trial_id": "df82a247ecfcb6901b8e3760"
+    },
+    {
+      "condition": "oracle-passive",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "bitemporal-42-07",
+      "trial_id": "da64a9bee1ede00e03064a49"
+    },
+    {
+      "condition": "stateless",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [
+        "temporal_revision"
+      ],
+      "primary": "temporal_revision",
+      "scenario_id": "bitemporal-42-07",
+      "trial_id": "865b8680beb8e2c5b4419d9a"
+    },
+    {
+      "condition": "transcript",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "bitemporal-42-07",
+      "trial_id": "2b38fb190eb0c3a60de7ea0a"
+    },
+    {
+      "condition": "transcript-full",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "bitemporal-42-07",
+      "trial_id": "f2c0f4a1c28b30a15176cd9c"
+    },
+    {
+      "condition": "automatic-passive",
+      "error": null,
+      "family": "bitemporal_belief_revision",
+      "flags": [
+        "capture",
+        "retrieval"
+      ],
+      "primary": "capture",
+      "scenario_id": "bitemporal-42-07",
+      "trial_id": "43e87b5546a82b1c9b1b7b25"
+    },
+    {
+      "condition": "oracle-passive",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "decision-lineage-42-00",
+      "trial_id": "5da9b5747966cd586c453268"
+    },
+    {
+      "condition": "stateless",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [
+        "execution_or_answer"
+      ],
+      "primary": "execution_or_answer",
+      "scenario_id": "decision-lineage-42-00",
+      "trial_id": "01b263ac2bf623266f0d41c6"
+    },
+    {
+      "condition": "transcript",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "decision-lineage-42-00",
+      "trial_id": "7c95f55d4d1f1cf9c28a592f"
+    },
+    {
+      "condition": "transcript-full",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "decision-lineage-42-00",
+      "trial_id": "4b35f94ef44b9310c8f053a1"
+    },
+    {
+      "condition": "automatic-passive",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [
+        "capture",
+        "retrieval"
+      ],
+      "primary": "capture",
+      "scenario_id": "decision-lineage-42-00",
+      "trial_id": "42013b39cb30ba11d32f3fdd"
+    },
+    {
+      "condition": "agent-directed-active",
+      "error": null,
+      "family": "decision_lineage",
+      "flags": [
+        "capture",
+        "retrieval"
+      ],
+      "primary": "capture",
+      "scenario_id": "decision-lineage-42-00",
+      "trial_id": "c62ca797e45a6d56097e8ae8"
+    }
+  ],
+  "flag_counts": {
+    "capture": 120,
+    "dependency_repair": 20,
+    "execution_or_answer": 20,
+    "retrieval": 120,
+    "temporal_revision": 20,
+    "verified_reuse": 100
+  },
+  "primary_counts": {
+    "capture": 120,
+    "dependency_repair": 20,
+    "execution_or_answer": 20,
+    "success": 140,
+    "temporal_revision": 20,
+    "verified_reuse": 40
+  },
+  "schema_version": 1,
+  "taxonomy": {
+    "flags_are_multi_label": true,
+    "ordering": [
+      "timeout",
+      "infrastructure",
+      "capture",
+      "retrieval",
+      "retrieval_contamination",
+      "temporal_revision",
+      "dependency_repair",
+      "verified_reuse",
+      "audit",
+      "stale_or_contaminated_memory",
+      "execution_or_answer",
+      "unscored",
+      "success"
+    ],
+    "primary_is_mutually_exclusive": true
+  },
+  "trials": 360
+}

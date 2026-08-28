@@ -1,5 +1,7 @@
 # Cognitive-v2 reproducibility package
 
+Updated: 2026-08-27
+
 The package is credential-free through deterministic and local-reference validation. Provider and
 hosted-substrate executions require the separately documented credentials.
 
@@ -33,6 +35,30 @@ cogmembench power-cognitive-v2 --evaluated results/evaluated/local-v2.jsonl \
 
 Deterministic scores test plumbing and gold consistency only. They are not model/substrate quality
 evidence and cannot finalize power or difficulty.
+
+The latest real-model development smoke is summarized in
+[`representative-model-calibration-pilot-20260827.md`](../results/aggregated/representative-model-calibration-pilot-20260827.md).
+Use `--model-config models-calibration-20260827.yaml` and a positive
+`--max-inference-cost-usd` for its versioned routes. The retrieval-token invariant now passes fresh
+reference/mapped/native credential-free correction smoke; see the
+[validation report](../results/aggregated/retrieval-budget-invariant-validation-20260827.md).
+The fresh-world recursive taxonomy and smallest ablations are frozen in
+[`recursive-residual-v1-20260827.json`](../configs/preregistrations/recursive-residual-v1-20260827.json).
+Their seed-20260828 execution is recorded in the
+[frozen-sequence report](../results/aggregated/recursive-frozen-sequence-20260828.md). C1 stopped
+across backends, so C2/R1 were not run; the independent cost-capped S1 canary stopped on a
+schema-perfect control. Any replacement must use a superseding preregistration and fresh seed.
+
+The replacement is now registered and executed as
+[`recursive-selection-v2-20260828.json`](../configs/preregistrations/recursive-selection-v2-20260828.json)
+on seed 20260829. Its [result report](../results/aggregated/recursive-selection-v2-20260829.md)
+records a complete cross-backend mechanism pass. Replacement C2c is frozen in
+[`recursive-revision-v4-20260828.json`](../configs/preregistrations/recursive-revision-v4-20260828.json)
+and its seed-20260831 [result](../results/aggregated/recursive-revision-v4-20260831.md) records a
+terminal stop: public supersession audits passed, but there was no paired downstream difference.
+R1 was not run because all 9/9 intervention revised targets were already present in the unchanged
+top-eight repaired-reuse candidate window. Do not rerun or reinterpret this chain without a new
+observation, a superseding preregistration, and fresh worlds.
 
 Natural-mode runs use the same command with `--operating-mode natural` plus the exact frozen,
 vendor-reviewed `--retrieval-k` and `--retrieval-tokens`. Matched comparisons retain the default

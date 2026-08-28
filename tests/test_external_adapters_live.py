@@ -8,6 +8,7 @@ from cogmembench.substrate import (
     CogneeRecordStore,
     MappedJournalSubstrateAdapter,
     Mem0OSSRecordStore,
+    MindGraphNativeSearchRecordStore,
     MindGraphRecordStore,
     ZepCloudRecordStore,
 )
@@ -27,6 +28,20 @@ def _selected(name: str) -> bool:
 def test_live_mindgraph_v2_portability() -> None:
     adapter = MappedJournalSubstrateAdapter(
         MindGraphRecordStore(
+            os.getenv("MINDGRAPH_BASE_URL", "http://127.0.0.1:18790"),
+            api_key=os.getenv("MINDGRAPH_API_KEY"),
+        )
+    )
+    assert audit_adapter_portability(adapter)["passed"]
+
+
+@pytest.mark.skipif(
+    not _selected("mindgraph-native-v2"),
+    reason="live native-search MindGraph adapter not selected",
+)
+def test_live_mindgraph_native_v2_portability() -> None:
+    adapter = MappedJournalSubstrateAdapter(
+        MindGraphNativeSearchRecordStore(
             os.getenv("MINDGRAPH_BASE_URL", "http://127.0.0.1:18790"),
             api_key=os.getenv("MINDGRAPH_API_KEY"),
         )

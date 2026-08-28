@@ -10,9 +10,12 @@ from cogmembench.substrate import (
     ExternalRecord,
     MappedJournalSubstrateAdapter,
     Mem0OSSRecordStore,
+    MindGraphNativeSearchRecordStore,
     MindGraphRecordStore,
+    RetrievalBudget,
     ZepCloudRecordStore,
 )
+from cogmembench.telemetry.tokens import count_tokens
 from cogmembench.validation import validate_adapter_contract
 
 
@@ -110,6 +113,33 @@ def test_native_observation_is_recovered_from_remote_metadata() -> None:
     assert store.records["native-world"][0].metadata["cogmembench_event"]
 
 
+def test_mapped_external_adapter_uses_benchmark_counter_for_rendered_budget() -> None:
+    adapter = MappedJournalSubstrateAdapter(FakeRecordStore())
+    adapter.reset("native-world")
+    adapter.observe(
+        Event(
+            "s1",
+            1,
+            "user",
+            "alpha, beta!",
+            event_time=5,
+            report_time=10,
+            event_id="event-1",
+        ),
+        10,
+    )
+
+    result = adapter.retrieve(
+        "alpha,",
+        RetrievalBudget(max_items=1, max_context_tokens=3),
+        logical_time=11,
+    )
+
+    assert count_tokens("alpha, beta!") == 4
+    assert result.items == ()
+    assert result.truncated
+
+
 def test_mem0_oss_uses_scoped_delete_and_infer_flag() -> None:
     transport = FakeTransport()
     store = Mem0OSSRecordStore(transport=transport)
@@ -147,6 +177,95 @@ def test_mindgraph_reset_is_namespace_scoped_not_global_clear() -> None:
     assert transport.calls[0][2]["agent_id"] == "cogmembench-v2:trial"
     assert all(path != "/clear" for _, path, _, _ in transport.calls)
     assert transport.calls[1][2]["props"]["type_name"] == "CogMemBenchRecord"
+
+
+def test_mindgraph_search_ranks_agent_scoped_records_without_global_search() -> None:
+    def row(record_id: str, content: str) -> dict[str, Any]:
+        return {
+            "label": record_id,
+            "props": {
+                "_type": "Custom",
+                "data": {
+                    "content": content,
+                    "metadata": {
+                        "cogmembench_record_id": record_id,
+                        "cogmembench_namespace": "trial",
+                    },
+                },
+            },
+        }
+
+    transport = FakeTransport(
+        [[row("r2", "decision evidence constraint"), row("r1", "decision evidence")]]
+    )
+    store = MindGraphRecordStore(transport=transport)
+
+    records = store.search_records("trial", "decision evidence constraint", 2)
+
+    assert [record.record_id for record in records] == ["r2", "r1"]
+    assert records[0].score == 1.0
+    assert transport.calls == [
+        ("GET", "/nodes?agent=cogmembench-v2%3Atrial&limit=100000", None, False)
+    ]
+
+
+def test_mindgraph_native_search_uses_distinct_scoped_endpoint() -> None:
+    row = {
+        "node": {
+            "label": "r1",
+            "props": {
+                "_type": "Custom",
+                "data": {
+                    "content": "decision evidence",
+                    "metadata": {
+                        "cogmembench_record_id": "r1",
+                        "cogmembench_namespace": "trial",
+                    },
+                },
+            },
+        },
+        "score": 0.75,
+    }
+    transport = FakeTransport([[row]])
+    store = MindGraphNativeSearchRecordStore(transport=transport)
+
+    records = store.search_records("trial", "decision evidence", 5)
+
+    assert records == [
+        ExternalRecord(
+            "r1",
+            "decision evidence",
+            {
+                "cogmembench_record_id": "r1",
+                "cogmembench_namespace": "trial",
+            },
+            0.75,
+        )
+    ]
+    assert transport.calls == [
+        (
+            "POST",
+            "/search/agent",
+            {
+                "query": "decision evidence",
+                "agent_id": "cogmembench-v2:trial",
+                "limit": 5,
+            },
+            False,
+        )
+    ]
+
+
+def test_mindgraph_native_search_manifest_keeps_mapped_evidence_boundary() -> None:
+    adapter = MappedJournalSubstrateAdapter(
+        MindGraphNativeSearchRecordStore(transport=FakeTransport())
+    )
+
+    manifest = adapter.capability_manifest()
+
+    assert manifest.evidence_mode.value == "mapped"
+    assert "native BM25/FTS" in manifest.notes[-1]
+    assert "remain mapped" in manifest.notes[-1]
 
 
 def test_cognee_uses_scoped_dataset_and_raw_record_wrapper() -> None:

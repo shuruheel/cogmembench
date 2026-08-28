@@ -26,6 +26,8 @@ or diagnostic unless a frozen manifest says otherwise.
 `stateless`, budget-matched `transcript`, `transcript-full` ceiling, `automatic-passive`,
 `agent-directed-active`, and `oracle-passive`. Transcript and retrieval cells receive the same
 read-context budget. A repetition recreates the namespace and repeats the full ingestion lifecycle.
+The exact context injected into the model is counted with the benchmark fallback counter used by
+the evaluator. Selection must not use a looser proxy; any post-render overrun invalidates the row.
 
 The canonical reasoning scaffold is `canonical-v1`. A frozen subsample is repeated with the
 semantically equivalent `minimal-v1` scaffold; manifests record the version and prompt hash, and

@@ -1,5 +1,8 @@
 # Cognitive Tool-Use Training Data
 
+Status: future track, not the current benchmark P0. Budget-invariant repair and clean calibration
+precede any training-data expansion; see [BACKLOG.md](BACKLOG.md).
+
 `cogmembench export-trajectories --run-id <id>` converts active/oracle observable traces to
 JSONL. It never stores hidden chain-of-thought. Each row contains the scenario/session/turn,
 observable cognitive state, available tools, selected tool and arguments, returned observation,

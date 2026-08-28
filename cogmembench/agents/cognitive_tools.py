@@ -9,12 +9,13 @@ from ..substrate import (
     EpistemicStatus,
     RelationKind,
     RetrievalBudget,
-    RetrievalRepresentation,
+    RetrievalBudgetError,
     SubstrateAdapter,
     TimeInterval,
     Visibility,
-    render_canonical_artifact,
+    render_retrieved_artifact,
 )
+from ..telemetry.tokens import count_tokens
 
 
 def _function(name: str, description: str, properties: dict[str, Any], required: list[str]):
@@ -158,6 +159,8 @@ class CognitiveOperationDispatcher:
         name: str,
         args: dict[str, Any],
         context: CognitiveOperationContext,
+        *,
+        retrieval_token_limit: int | None = None,
     ) -> dict[str, Any]:
         if name == "substrate_record":
             artifact = self._artifact(str(args["artifact_id"]), args, context)
@@ -181,43 +184,51 @@ class CognitiveOperationDispatcher:
             )
             return {"relation_id": relation.relation_id, "kind": relation.kind.value}
         if name == "substrate_retrieve":
+            requested_limit = (
+                int(args["max_context_tokens"])
+                if args.get("max_context_tokens") is not None
+                else None
+            )
+            limits = [
+                limit
+                for limit in (requested_limit, retrieval_token_limit)
+                if limit is not None
+            ]
+            effective_limit = min(limits) if limits else None
             result = self.adapter.retrieve(
                 str(args["query"]),
                 RetrievalBudget(
                     max_items=int(args["max_items"]),
-                    max_context_tokens=(
-                        int(args["max_context_tokens"])
-                        if args.get("max_context_tokens") is not None
-                        else None
-                    ),
+                    max_context_tokens=effective_limit,
                 ),
                 context.logical_time,
                 valid_at=(int(args["valid_at"]) if args.get("valid_at") is not None else None),
                 known_at=(int(args["known_at"]) if args.get("known_at") is not None else None),
             )
-            canonical = (
-                self.adapter.capability_manifest().retrieval_representation
-                is RetrievalRepresentation.CANONICAL
-            )
+            representation = self.adapter.capability_manifest().retrieval_representation
+            rows = [
+                {
+                    "artifact_id": item.artifact.artifact_id,
+                    "kind": item.artifact.kind.value,
+                    "content": render_retrieved_artifact(item.artifact, representation),
+                    "status": item.artifact.epistemic_status.value,
+                    "score": item.score,
+                    "retrieval_metadata": item.metadata,
+                }
+                for item in result.items
+            ]
+            rendered_context = "\n".join(str(row["content"]) for row in rows)
+            rendered_tokens = count_tokens(rendered_context)
+            if effective_limit is not None and rendered_tokens > effective_limit:
+                raise RetrievalBudgetError(
+                    "tool retrieval rendered context exceeds effective budget: "
+                    f"{rendered_tokens} > {effective_limit}"
+                )
             return {
                 "query": result.query,
                 "logical_time": result.logical_time,
                 "truncated": result.truncated,
-                "results": [
-                    {
-                        "artifact_id": item.artifact.artifact_id,
-                        "kind": item.artifact.kind.value,
-                        "content": (
-                            render_canonical_artifact(item.artifact)
-                            if canonical
-                            else item.artifact.content
-                        ),
-                        "status": item.artifact.epistemic_status.value,
-                        "score": item.score,
-                        "retrieval_metadata": item.metadata,
-                    }
-                    for item in result.items
-                ],
+                "results": rows,
             }
         if name == "substrate_audit":
             receipt = self.adapter.export_audit(str(args["decision_ref"]))

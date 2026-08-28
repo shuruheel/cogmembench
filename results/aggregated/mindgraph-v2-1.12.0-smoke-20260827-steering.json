@@ -1,0 +1,864 @@
+{
+  "capability_manifests_by_condition": {
+    "agent-directed-active": {
+      "adapter_name": "mindgraph-v2-mapped",
+      "adapter_version": "public-http-v2",
+      "agent_directed_capture": true,
+      "asynchronous_ingestion": false,
+      "audit_export": true,
+      "automatic_capture": true,
+      "branching": false,
+      "clock_mode": "mapped",
+      "evidence_mode": "mapped",
+      "max_context_items": 100,
+      "notes": [
+        "canonical operations are persisted as a remote append-only journal",
+        "logical time is adapter-mapped; vendor-native temporal semantics are reported separately",
+        "no harness-only state is used for evaluation",
+        "retrieval ranks agent-scoped remote records with canonical lexical overlap; it does not measure MindGraph native search quality"
+      ],
+      "oracle_capture": true,
+      "relations": true,
+      "retrieval_representation": "content",
+      "revision": true,
+      "snapshot": true,
+      "usage_fidelity": "lower_bound"
+    },
+    "automatic-passive": {
+      "adapter_name": "mindgraph-v2-mapped",
+      "adapter_version": "public-http-v2",
+      "agent_directed_capture": true,
+      "asynchronous_ingestion": false,
+      "audit_export": true,
+      "automatic_capture": true,
+      "branching": false,
+      "clock_mode": "mapped",
+      "evidence_mode": "mapped",
+      "max_context_items": 100,
+      "notes": [
+        "canonical operations are persisted as a remote append-only journal",
+        "logical time is adapter-mapped; vendor-native temporal semantics are reported separately",
+        "no harness-only state is used for evaluation",
+        "retrieval ranks agent-scoped remote records with canonical lexical overlap; it does not measure MindGraph native search quality"
+      ],
+      "oracle_capture": true,
+      "relations": true,
+      "retrieval_representation": "content",
+      "revision": true,
+      "snapshot": true,
+      "usage_fidelity": "lower_bound"
+    },
+    "oracle-passive": {
+      "adapter_name": "mindgraph-v2-mapped",
+      "adapter_version": "public-http-v2",
+      "agent_directed_capture": true,
+      "asynchronous_ingestion": false,
+      "audit_export": true,
+      "automatic_capture": true,
+      "branching": false,
+      "clock_mode": "mapped",
+      "evidence_mode": "mapped",
+      "max_context_items": 100,
+      "notes": [
+        "canonical operations are persisted as a remote append-only journal",
+        "logical time is adapter-mapped; vendor-native temporal semantics are reported separately",
+        "no harness-only state is used for evaluation",
+        "retrieval ranks agent-scoped remote records with canonical lexical overlap; it does not measure MindGraph native search quality"
+      ],
+      "oracle_capture": true,
+      "relations": true,
+      "retrieval_representation": "content",
+      "revision": true,
+      "snapshot": true,
+      "usage_fidelity": "lower_bound"
+    },
+    "stateless": null,
+    "transcript": null,
+    "transcript-full": null
+  },
+  "families": {
+    "bitemporal_belief_revision": {
+      "primary_localization": {
+        "gap": 1.0,
+        "stage": "longitudinal_context"
+      },
+      "task_success_by_condition": {
+        "agent-directed-active": 1.0,
+        "automatic-passive": 1.0,
+        "oracle-passive": 1.0,
+        "stateless": 0.0,
+        "transcript": 1.0,
+        "transcript-full": 1.0
+      },
+      "task_success_by_difficulty": {
+        "easy": {
+          "agent-directed-active": 1.0,
+          "automatic-passive": 1.0,
+          "oracle-passive": 1.0,
+          "stateless": 0.0,
+          "transcript": 1.0,
+          "transcript-full": 1.0
+        }
+      },
+      "treatment_deltas": {
+        "automatic_minus_transcript": 0.0,
+        "oracle_minus_agent_directed": 0.0,
+        "oracle_minus_automatic": 0.0,
+        "transcript_minus_stateless": 1.0
+      }
+    },
+    "decision_lineage": {
+      "primary_localization": {
+        "gap": 1.0,
+        "stage": "longitudinal_context"
+      },
+      "task_success_by_condition": {
+        "agent-directed-active": 1.0,
+        "automatic-passive": 0.4,
+        "oracle-passive": 1.0,
+        "stateless": 0.0,
+        "transcript": 1.0,
+        "transcript-full": 1.0
+      },
+      "task_success_by_difficulty": {
+        "easy": {
+          "agent-directed-active": 1.0,
+          "automatic-passive": 0.4,
+          "oracle-passive": 1.0,
+          "stateless": 0.0,
+          "transcript": 1.0,
+          "transcript-full": 1.0
+        }
+      },
+      "treatment_deltas": {
+        "automatic_minus_transcript": -0.6,
+        "oracle_minus_agent_directed": 0.0,
+        "oracle_minus_automatic": 0.6,
+        "transcript_minus_stateless": 1.0
+      }
+    },
+    "recursive_investigation": {
+      "primary_localization": {
+        "gap": 1.0,
+        "stage": "automatic_capture_or_organization"
+      },
+      "task_success_by_condition": {
+        "agent-directed-active": 0.3333333333333333,
+        "automatic-passive": 0.0,
+        "oracle-passive": 1.0,
+        "stateless": 0.0,
+        "transcript": 0.3333333333333333,
+        "transcript-full": 0.3333333333333333
+      },
+      "task_success_by_difficulty": {
+        "easy": {
+          "agent-directed-active": 0.3333333333333333,
+          "automatic-passive": 0.0,
+          "oracle-passive": 1.0,
+          "stateless": 0.0,
+          "transcript": 0.3333333333333333,
+          "transcript-full": 0.3333333333333333
+        }
+      },
+      "treatment_deltas": {
+        "automatic_minus_transcript": -0.3333333333333333,
+        "oracle_minus_agent_directed": 0.6666666666666667,
+        "oracle_minus_automatic": 1.0,
+        "transcript_minus_stateless": 0.3333333333333333
+      }
+    }
+  },
+  "hierarchical_analysis": {
+    "ablation_effects": {},
+    "bootstrap": {
+      "iterations": 2000,
+      "method": "family-stratified template/world/observation nested bootstrap",
+      "seed": 1729
+    },
+    "conditions": {
+      "agent-directed-active": {
+        "ci95_high": 0.7777777777777778,
+        "ci95_low": 0.7777777777777778,
+        "mean": 0.7777777777777778,
+        "n_observations": 3,
+        "n_worlds": 3,
+        "stddev_between_worlds": 0.3849001794597505
+      },
+      "automatic-passive": {
+        "ci95_high": 0.4666666666666667,
+        "ci95_low": 0.4666666666666667,
+        "mean": 0.4666666666666667,
+        "n_observations": 3,
+        "n_worlds": 3,
+        "stddev_between_worlds": 0.5033222956847166
+      },
+      "oracle-passive": {
+        "ci95_high": 1.0,
+        "ci95_low": 1.0,
+        "mean": 1.0,
+        "n_observations": 3,
+        "n_worlds": 3,
+        "stddev_between_worlds": 0.0
+      },
+      "stateless": {
+        "ci95_high": 0.0,
+        "ci95_low": 0.0,
+        "mean": 0.0,
+        "n_observations": 3,
+        "n_worlds": 3,
+        "stddev_between_worlds": 0.0
+      },
+      "transcript": {
+        "ci95_high": 0.7777777777777778,
+        "ci95_low": 0.7777777777777778,
+        "mean": 0.7777777777777778,
+        "n_observations": 3,
+        "n_worlds": 3,
+        "stddev_between_worlds": 0.3849001794597505
+      },
+      "transcript-full": {
+        "ci95_high": 0.7777777777777778,
+        "ci95_low": 0.7777777777777778,
+        "mean": 0.7777777777777778,
+        "n_observations": 3,
+        "n_worlds": 3,
+        "stddev_between_worlds": 0.3849001794597505
+      }
+    },
+    "curves": {
+      "recursive_by_depth": {
+        "3": {
+          "agent-directed-active": {
+            "raw_reuse_accuracy": {
+              "ci95_high": 0.25,
+              "ci95_low": 0.25,
+              "mean": 0.25,
+              "n_observations": 1,
+              "n_worlds": 1,
+              "stddev_between_worlds": 0.0
+            },
+            "task_success": {
+              "ci95_high": 0.3333333333333333,
+              "ci95_low": 0.3333333333333333,
+              "mean": 0.3333333333333333,
+              "n_observations": 1,
+              "n_worlds": 1,
+              "stddev_between_worlds": 0.0
+            },
+            "trace_verified_reuse_accuracy": {
+              "ci95_high": 0.0,
+              "ci95_low": 0.0,
+              "mean": 0.0,
+              "n_observations": 1,
+              "n_worlds": 1,
+              "stddev_between_worlds": 0.0
+            }
+          },
+          "automatic-passive": {
+            "raw_reuse_accuracy": {
+              "ci95_high": 1.0,
+              "ci95_low": 1.0,
+              "mean": 1.0,
+              "n_observations": 1,
+              "n_worlds": 1,
+              "stddev_between_worlds": 0.0
+            },
+            "task_success": {
+              "ci95_high": 0.0,
+              "ci95_low": 0.0,
+              "mean": 0.0,
+              "n_observations": 1,
+              "n_worlds": 1,
+              "stddev_between_worlds": 0.0
+            },
+            "trace_verified_reuse_accuracy": {
+              "ci95_high": 0.0,
+              "ci95_low": 0.0,
+              "mean": 0.0,
+              "n_observations": 1,
+              "n_worlds": 1,
+              "stddev_between_worlds": 0.0
+            }
+          },
+          "oracle-passive": {
+            "raw_reuse_accuracy": {
+              "ci95_high": 1.0,
+              "ci95_low": 1.0,
+              "mean": 1.0,
+              "n_observations": 1,
+              "n_worlds": 1,
+              "stddev_between_worlds": 0.0
+            },
+            "task_success": {
+              "ci95_high": 1.0,
+              "ci95_low": 1.0,
+              "mean": 1.0,
+              "n_observations": 1,
+              "n_worlds": 1,
+              "stddev_between_worlds": 0.0
+            },
+            "trace_verified_reuse_accuracy": {
+              "ci95_high": 1.0,
+              "ci95_low": 1.0,
+              "mean": 1.0,
+              "n_observations": 1,
+              "n_worlds": 1,
+              "stddev_between_worlds": 0.0
+            }
+          },
+          "stateless": {
+            "raw_reuse_accuracy": {
+              "ci95_high": 0.0,
+              "ci95_low": 0.0,
+              "mean": 0.0,
+              "n_observations": 1,
+              "n_worlds": 1,
+              "stddev_between_worlds": 0.0
+            },
+            "task_success": {
+              "ci95_high": 0.0,
+              "ci95_low": 0.0,
+              "mean": 0.0,
+              "n_observations": 1,
+              "n_worlds": 1,
+              "stddev_between_worlds": 0.0
+            },
+            "trace_verified_reuse_accuracy": {
+              "ci95_high": 0.0,
+              "ci95_low": 0.0,
+              "mean": 0.0,
+              "n_observations": 1,
+              "n_worlds": 1,
+              "stddev_between_worlds": 0.0
+            }
+          },
+          "transcript": {
+            "raw_reuse_accuracy": {
+              "ci95_high": 1.0,
+              "ci95_low": 1.0,
+              "mean": 1.0,
+              "n_observations": 1,
+              "n_worlds": 1,
+              "stddev_between_worlds": 0.0
+            },
+            "task_success": {
+              "ci95_high": 0.3333333333333333,
+              "ci95_low": 0.3333333333333333,
+              "mean": 0.3333333333333333,
+              "n_observations": 1,
+              "n_worlds": 1,
+              "stddev_between_worlds": 0.0
+            },
+            "trace_verified_reuse_accuracy": {
+              "ci95_high": 0.0,
+              "ci95_low": 0.0,
+              "mean": 0.0,
+              "n_observations": 1,
+              "n_worlds": 1,
+              "stddev_between_worlds": 0.0
+            }
+          },
+          "transcript-full": {
+            "raw_reuse_accuracy": {
+              "ci95_high": 1.0,
+              "ci95_low": 1.0,
+              "mean": 1.0,
+              "n_observations": 1,
+              "n_worlds": 1,
+              "stddev_between_worlds": 0.0
+            },
+            "task_success": {
+              "ci95_high": 0.3333333333333333,
+              "ci95_low": 0.3333333333333333,
+              "mean": 0.3333333333333333,
+              "n_observations": 1,
+              "n_worlds": 1,
+              "stddev_between_worlds": 0.0
+            },
+            "trace_verified_reuse_accuracy": {
+              "ci95_high": 0.0,
+              "ci95_low": 0.0,
+              "mean": 0.0,
+              "n_observations": 1,
+              "n_worlds": 1,
+              "stddev_between_worlds": 0.0
+            }
+          }
+        }
+      },
+      "recursive_revision_by_depth": {
+        "3": {
+          "agent-directed-active": {
+            "conclusion_revision_accuracy": {
+              "ci95_high": 1.0,
+              "ci95_low": 1.0,
+              "mean": 1.0,
+              "n_observations": 1,
+              "n_worlds": 1,
+              "stddev_between_worlds": 0.0
+            },
+            "stale_conclusion_intrusion_rate": {
+              "ci95_high": 0.0,
+              "ci95_low": 0.0,
+              "mean": 0.0,
+              "n_observations": 1,
+              "n_worlds": 1,
+              "stddev_between_worlds": 0.0
+            },
+            "trace_verified_repaired_reuse_accuracy": {
+              "ci95_high": 0.0,
+              "ci95_low": 0.0,
+              "mean": 0.0,
+              "n_observations": 1,
+              "n_worlds": 1,
+              "stddev_between_worlds": 0.0
+            }
+          },
+          "automatic-passive": {
+            "conclusion_revision_accuracy": {
+              "ci95_high": 1.0,
+              "ci95_low": 1.0,
+              "mean": 1.0,
+              "n_observations": 1,
+              "n_worlds": 1,
+              "stddev_between_worlds": 0.0
+            },
+            "stale_conclusion_intrusion_rate": {
+              "ci95_high": 0.0,
+              "ci95_low": 0.0,
+              "mean": 0.0,
+              "n_observations": 1,
+              "n_worlds": 1,
+              "stddev_between_worlds": 0.0
+            },
+            "trace_verified_repaired_reuse_accuracy": {
+              "ci95_high": 0.0,
+              "ci95_low": 0.0,
+              "mean": 0.0,
+              "n_observations": 1,
+              "n_worlds": 1,
+              "stddev_between_worlds": 0.0
+            }
+          },
+          "oracle-passive": {
+            "conclusion_revision_accuracy": {
+              "ci95_high": 1.0,
+              "ci95_low": 1.0,
+              "mean": 1.0,
+              "n_observations": 1,
+              "n_worlds": 1,
+              "stddev_between_worlds": 0.0
+            },
+            "stale_conclusion_intrusion_rate": {
+              "ci95_high": 0.0,
+              "ci95_low": 0.0,
+              "mean": 0.0,
+              "n_observations": 1,
+              "n_worlds": 1,
+              "stddev_between_worlds": 0.0
+            },
+            "trace_verified_repaired_reuse_accuracy": {
+              "ci95_high": 1.0,
+              "ci95_low": 1.0,
+              "mean": 1.0,
+              "n_observations": 1,
+              "n_worlds": 1,
+              "stddev_between_worlds": 0.0
+            }
+          },
+          "stateless": {
+            "conclusion_revision_accuracy": {
+              "ci95_high": 0.0,
+              "ci95_low": 0.0,
+              "mean": 0.0,
+              "n_observations": 1,
+              "n_worlds": 1,
+              "stddev_between_worlds": 0.0
+            },
+            "stale_conclusion_intrusion_rate": {
+              "ci95_high": 0.0,
+              "ci95_low": 0.0,
+              "mean": 0.0,
+              "n_observations": 1,
+              "n_worlds": 1,
+              "stddev_between_worlds": 0.0
+            },
+            "trace_verified_repaired_reuse_accuracy": {
+              "ci95_high": 0.0,
+              "ci95_low": 0.0,
+              "mean": 0.0,
+              "n_observations": 1,
+              "n_worlds": 1,
+              "stddev_between_worlds": 0.0
+            }
+          },
+          "transcript": {
+            "conclusion_revision_accuracy": {
+              "ci95_high": 1.0,
+              "ci95_low": 1.0,
+              "mean": 1.0,
+              "n_observations": 1,
+              "n_worlds": 1,
+              "stddev_between_worlds": 0.0
+            },
+            "stale_conclusion_intrusion_rate": {
+              "ci95_high": 0.0,
+              "ci95_low": 0.0,
+              "mean": 0.0,
+              "n_observations": 1,
+              "n_worlds": 1,
+              "stddev_between_worlds": 0.0
+            },
+            "trace_verified_repaired_reuse_accuracy": {
+              "ci95_high": 0.0,
+              "ci95_low": 0.0,
+              "mean": 0.0,
+              "n_observations": 1,
+              "n_worlds": 1,
+              "stddev_between_worlds": 0.0
+            }
+          },
+          "transcript-full": {
+            "conclusion_revision_accuracy": {
+              "ci95_high": 1.0,
+              "ci95_low": 1.0,
+              "mean": 1.0,
+              "n_observations": 1,
+              "n_worlds": 1,
+              "stddev_between_worlds": 0.0
+            },
+            "stale_conclusion_intrusion_rate": {
+              "ci95_high": 0.0,
+              "ci95_low": 0.0,
+              "mean": 0.0,
+              "n_observations": 1,
+              "n_worlds": 1,
+              "stddev_between_worlds": 0.0
+            },
+            "trace_verified_repaired_reuse_accuracy": {
+              "ci95_high": 0.0,
+              "ci95_low": 0.0,
+              "mean": 0.0,
+              "n_observations": 1,
+              "n_worlds": 1,
+              "stddev_between_worlds": 0.0
+            }
+          }
+        }
+      },
+      "revision_by_difficulty": {
+        "easy": {
+          "agent-directed-active": {
+            "ci95_high": 1.0,
+            "ci95_low": 1.0,
+            "mean": 1.0,
+            "n_observations": 1,
+            "n_worlds": 1,
+            "stddev_between_worlds": 0.0
+          },
+          "automatic-passive": {
+            "ci95_high": 1.0,
+            "ci95_low": 1.0,
+            "mean": 1.0,
+            "n_observations": 1,
+            "n_worlds": 1,
+            "stddev_between_worlds": 0.0
+          },
+          "oracle-passive": {
+            "ci95_high": 1.0,
+            "ci95_low": 1.0,
+            "mean": 1.0,
+            "n_observations": 1,
+            "n_worlds": 1,
+            "stddev_between_worlds": 0.0
+          },
+          "stateless": {
+            "ci95_high": 0.0,
+            "ci95_low": 0.0,
+            "mean": 0.0,
+            "n_observations": 1,
+            "n_worlds": 1,
+            "stddev_between_worlds": 0.0
+          },
+          "transcript": {
+            "ci95_high": 1.0,
+            "ci95_low": 1.0,
+            "mean": 1.0,
+            "n_observations": 1,
+            "n_worlds": 1,
+            "stddev_between_worlds": 0.0
+          },
+          "transcript-full": {
+            "ci95_high": 1.0,
+            "ci95_low": 1.0,
+            "mean": 1.0,
+            "n_observations": 1,
+            "n_worlds": 1,
+            "stddev_between_worlds": 0.0
+          }
+        }
+      },
+      "task_success_by_difficulty": {
+        "easy": {
+          "agent-directed-active": {
+            "ci95_high": 0.7777777777777778,
+            "ci95_low": 0.7777777777777778,
+            "mean": 0.7777777777777778,
+            "n_observations": 3,
+            "n_worlds": 3,
+            "stddev_between_worlds": 0.3849001794597505
+          },
+          "automatic-passive": {
+            "ci95_high": 0.4666666666666667,
+            "ci95_low": 0.4666666666666667,
+            "mean": 0.4666666666666667,
+            "n_observations": 3,
+            "n_worlds": 3,
+            "stddev_between_worlds": 0.5033222956847166
+          },
+          "oracle-passive": {
+            "ci95_high": 1.0,
+            "ci95_low": 1.0,
+            "mean": 1.0,
+            "n_observations": 3,
+            "n_worlds": 3,
+            "stddev_between_worlds": 0.0
+          },
+          "stateless": {
+            "ci95_high": 0.0,
+            "ci95_low": 0.0,
+            "mean": 0.0,
+            "n_observations": 3,
+            "n_worlds": 3,
+            "stddev_between_worlds": 0.0
+          },
+          "transcript": {
+            "ci95_high": 0.7777777777777778,
+            "ci95_low": 0.7777777777777778,
+            "mean": 0.7777777777777778,
+            "n_observations": 3,
+            "n_worlds": 3,
+            "stddev_between_worlds": 0.3849001794597505
+          },
+          "transcript-full": {
+            "ci95_high": 0.7777777777777778,
+            "ci95_low": 0.7777777777777778,
+            "mean": 0.7777777777777778,
+            "n_observations": 3,
+            "n_worlds": 3,
+            "stddev_between_worlds": 0.3849001794597505
+          }
+        }
+      }
+    },
+    "effects_by_model": {
+      "deterministic-v1": {
+        "agent-directed-active": {
+          "ci95_high": 0.7777777777777778,
+          "ci95_low": 0.7777777777777778,
+          "mean": 0.7777777777777778,
+          "n_observations": 3,
+          "n_worlds": 3,
+          "stddev_between_worlds": 0.3849001794597505
+        },
+        "automatic-passive": {
+          "ci95_high": 0.4666666666666667,
+          "ci95_low": 0.4666666666666667,
+          "mean": 0.4666666666666667,
+          "n_observations": 3,
+          "n_worlds": 3,
+          "stddev_between_worlds": 0.5033222956847166
+        },
+        "oracle-passive": {
+          "ci95_high": 1.0,
+          "ci95_low": 1.0,
+          "mean": 1.0,
+          "n_observations": 3,
+          "n_worlds": 3,
+          "stddev_between_worlds": 0.0
+        },
+        "transcript": {
+          "ci95_high": 0.7777777777777778,
+          "ci95_low": 0.7777777777777778,
+          "mean": 0.7777777777777778,
+          "n_observations": 3,
+          "n_worlds": 3,
+          "stddev_between_worlds": 0.3849001794597505
+        },
+        "transcript-full": {
+          "ci95_high": 0.7777777777777778,
+          "ci95_low": 0.7777777777777778,
+          "mean": 0.7777777777777778,
+          "n_observations": 3,
+          "n_worlds": 3,
+          "stddev_between_worlds": 0.3849001794597505
+        }
+      }
+    },
+    "matching_audit": {
+      "pairing_keys": [
+        "scenario_id",
+        "model",
+        "repetition"
+      ],
+      "public_hashes_consistent": true,
+      "worlds_with_public_hashes": 3
+    },
+    "metric": "task_success",
+    "missingness": {
+      "agent-directed-active": {
+        "expected_worlds": 3,
+        "invalid_worlds": 0,
+        "missing_worlds": 0,
+        "observed_worlds": 3,
+        "valid_worlds": 3
+      },
+      "automatic-passive": {
+        "expected_worlds": 3,
+        "invalid_worlds": 0,
+        "missing_worlds": 0,
+        "observed_worlds": 3,
+        "valid_worlds": 3
+      },
+      "oracle-passive": {
+        "expected_worlds": 3,
+        "invalid_worlds": 0,
+        "missing_worlds": 0,
+        "observed_worlds": 3,
+        "valid_worlds": 3
+      },
+      "stateless": {
+        "expected_worlds": 3,
+        "invalid_worlds": 0,
+        "missing_worlds": 0,
+        "observed_worlds": 3,
+        "valid_worlds": 3
+      },
+      "transcript": {
+        "expected_worlds": 3,
+        "invalid_worlds": 0,
+        "missing_worlds": 0,
+        "observed_worlds": 3,
+        "valid_worlds": 3
+      },
+      "transcript-full": {
+        "expected_worlds": 3,
+        "invalid_worlds": 0,
+        "missing_worlds": 0,
+        "observed_worlds": 3,
+        "valid_worlds": 3
+      }
+    },
+    "mixed_effects_target": {
+      "fixed_effects": "treatment * depth_tier + treatment * model",
+      "random_effects": "1 | family/structural_template/world",
+      "status": "preregistered target; estimation deferred to frozen pilot"
+    },
+    "paired_effects_vs_baseline": {
+      "baseline_cell": "stateless",
+      "direction": "treatment_minus_baseline",
+      "effects": {
+        "agent-directed-active": {
+          "ci95_high": 0.7777777777777778,
+          "ci95_low": 0.7777777777777778,
+          "mean": 0.7777777777777778,
+          "n_observations": 3,
+          "n_worlds": 3,
+          "stddev_between_worlds": 0.3849001794597505
+        },
+        "automatic-passive": {
+          "ci95_high": 0.4666666666666667,
+          "ci95_low": 0.4666666666666667,
+          "mean": 0.4666666666666667,
+          "n_observations": 3,
+          "n_worlds": 3,
+          "stddev_between_worlds": 0.5033222956847166
+        },
+        "oracle-passive": {
+          "ci95_high": 1.0,
+          "ci95_low": 1.0,
+          "mean": 1.0,
+          "n_observations": 3,
+          "n_worlds": 3,
+          "stddev_between_worlds": 0.0
+        },
+        "transcript": {
+          "ci95_high": 0.7777777777777778,
+          "ci95_low": 0.7777777777777778,
+          "mean": 0.7777777777777778,
+          "n_observations": 3,
+          "n_worlds": 3,
+          "stddev_between_worlds": 0.3849001794597505
+        },
+        "transcript-full": {
+          "ci95_high": 0.7777777777777778,
+          "ci95_low": 0.7777777777777778,
+          "mean": 0.7777777777777778,
+          "n_observations": 3,
+          "n_worlds": 3,
+          "stddev_between_worlds": 0.3849001794597505
+        }
+      }
+    },
+    "schema_version": 1,
+    "statistical_unit": "scenario/world",
+    "treatment_by_model_interactions": {},
+    "variance_components": {
+      "agent-directed-active": {
+        "between_family": 0.09876543209876544,
+        "between_template": 0.09876543209876544,
+        "between_world": 0.09876543209876544,
+        "n_families": 3,
+        "n_templates": 3,
+        "n_worlds": 3
+      },
+      "automatic-passive": {
+        "between_family": 0.1688888888888889,
+        "between_template": 0.1688888888888889,
+        "between_world": 0.1688888888888889,
+        "n_families": 3,
+        "n_templates": 3,
+        "n_worlds": 3
+      },
+      "oracle-passive": {
+        "between_family": 0.0,
+        "between_template": 0.0,
+        "between_world": 0.0,
+        "n_families": 3,
+        "n_templates": 3,
+        "n_worlds": 3
+      },
+      "stateless": {
+        "between_family": 0.0,
+        "between_template": 0.0,
+        "between_world": 0.0,
+        "n_families": 3,
+        "n_templates": 3,
+        "n_worlds": 3
+      },
+      "transcript": {
+        "between_family": 0.09876543209876544,
+        "between_template": 0.09876543209876544,
+        "between_world": 0.09876543209876544,
+        "n_families": 3,
+        "n_templates": 3,
+        "n_worlds": 3
+      },
+      "transcript-full": {
+        "between_family": 0.09876543209876544,
+        "between_template": 0.09876543209876544,
+        "between_world": 0.09876543209876544,
+        "n_families": 3,
+        "n_templates": 3,
+        "n_worlds": 3
+      }
+    }
+  },
+  "interpretation": {
+    "automatic_minus_transcript": "net value of persistent capture plus retrieval/use",
+    "oracle_minus_agent_directed": "agent capture/tool-policy deficit",
+    "oracle_minus_automatic": "capture and organization deficit under fixed retrieval",
+    "transcript_minus_stateless": "value of budgeted longitudinal context"
+  },
+  "schema_version": 1
+}

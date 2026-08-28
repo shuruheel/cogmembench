@@ -25,7 +25,9 @@ from cogmembench.substrate import (
     SummarySubstrateAdapter,
     TimeInterval,
     VectorSubstrateAdapter,
+    render_retrieved_artifact,
 )
+from cogmembench.telemetry.tokens import count_tokens
 from cogmembench.validation import audit_adapter_portability
 
 
@@ -148,6 +150,33 @@ def test_summary_baseline_emits_one_bounded_current_summary() -> None:
     assert "March 21" in summary.artifact.content
     assert "March 12" not in summary.artifact.content
     assert adapter.capability_manifest().max_context_items == 1
+
+
+@pytest.mark.parametrize(
+    ("adapter", "budget"),
+    [
+        (FlatSubstrateAdapter(), 60),
+        (SummarySubstrateAdapter(summary_tokens=30), 30),
+        (VectorSubstrateAdapter(DeterministicHashEmbeddingProvider()), 60),
+        (HybridSubstrateAdapter(DeterministicHashEmbeddingProvider()), 60),
+    ],
+)
+def test_local_baselines_bound_their_exact_agent_rendering(adapter, budget: int) -> None:
+    adapter.reset("baseline-world")
+    adapter.commit(artifact("punctuated", "alpha, beta!"), 1)
+
+    result = adapter.retrieve(
+        "alpha beta",
+        RetrievalBudget(1, max_context_tokens=budget),
+        2,
+    )
+    representation = adapter.capability_manifest().retrieval_representation
+    rendered = "\n".join(
+        render_retrieved_artifact(item.artifact, representation) for item in result.items
+    )
+
+    assert result.items
+    assert count_tokens(rendered) <= budget
 
 
 @pytest.mark.parametrize(

@@ -11,11 +11,13 @@ from pathlib import Path
 from typing import Any
 
 from ..agents import (
+    RECURSIVE_LIFECYCLE_POLICIES,
+    RECURSIVE_SELECTION_POLICIES,
+    SYSTEM_PROMPTS,
     CognitiveAgentTrialExecutor,
     CognitiveVerticalSliceExecutor,
     DecisionLineageOracleExecutor,
     RecursiveInvestigationOracleExecutor,
-    SYSTEM_PROMPTS,
 )
 from ..config import ROOT, load_config
 from ..evaluators import (
@@ -29,8 +31,8 @@ from ..providers import DeterministicProvider, OpenAICompatibleProvider
 from ..reports import build_steering_report, render_steering_markdown
 from ..scenarios.schema import Scenario, load_jsonl
 from ..substrate import (
-    AblatedSubstrateAdapter,
     ABLATION_SPECS,
+    AblatedSubstrateAdapter,
     AblationFeature,
     CogneeRecordStore,
     DeterministicHashEmbeddingProvider,
@@ -38,6 +40,7 @@ from ..substrate import (
     HybridSubstrateAdapter,
     MappedJournalSubstrateAdapter,
     Mem0OSSRecordStore,
+    MindGraphNativeSearchRecordStore,
     MindGraphRecordStore,
     ReferenceSubstrateAdapter,
     SummarySubstrateAdapter,
@@ -48,6 +51,120 @@ from ..substrate import (
 from ..substrate.conditions import COGNITIVE_V2_CONDITIONS
 from ..telemetry import EventLog
 from ..validation import audit_adapter_portability
+from .run import _repo_state
+
+
+class _CostGuardedProvider:
+    """Sequential provider wrapper that refuses requests which could cross a USD ceiling."""
+
+    def __init__(
+        self,
+        provider: Any,
+        *,
+        budget_usd: float,
+        input_cost_per_million: float,
+        output_cost_per_million: float,
+        safety_multiplier: float = 2.0,
+    ) -> None:
+        if budget_usd <= 0:
+            raise ValueError("inference cost limit must be positive")
+        if input_cost_per_million <= 0 or output_cost_per_million <= 0:
+            raise ValueError("cost-guarded real models require positive configured token prices")
+        if safety_multiplier < 1:
+            raise ValueError("cost guard safety multiplier must be at least one")
+        self.provider = provider
+        self.model_id = provider.model_id
+        self.budget_usd = budget_usd
+        self.input_cost_per_million = input_cost_per_million
+        self.output_cost_per_million = output_cost_per_million
+        self.safety_multiplier = safety_multiplier
+        self.spent_usd = 0.0
+        self.completed_requests = 0
+        self.refused_requests = 0
+        self.provider_cost_observations = 0
+
+    def _request_upper_bound(
+        self,
+        messages: list[dict[str, Any]],
+        tools: list[dict[str, Any]] | None,
+        max_output_tokens: int,
+    ) -> float:
+        # UTF-8 byte count is deliberately conservative relative to model token
+        # count. The fixed allowance covers chat framing and provider wrappers.
+        serialized = json.dumps(
+            {"messages": messages, "tools": tools or []},
+            ensure_ascii=False,
+            separators=(",", ":"),
+        ).encode()
+        input_token_upper_bound = len(serialized) + 4_096
+        catalog_cost = (
+            input_token_upper_bound * self.input_cost_per_million
+            + max_output_tokens * self.output_cost_per_million
+        ) / 1_000_000
+        return catalog_cost * self.safety_multiplier
+
+    def complete(
+        self,
+        messages: list[dict[str, Any]],
+        *,
+        tools: list[dict[str, Any]] | None = None,
+        temperature: float = 0,
+        max_output_tokens: int = 1024,
+    ) -> Any:
+        upper_bound = self._request_upper_bound(messages, tools, max_output_tokens)
+        if self.spent_usd + upper_bound > self.budget_usd:
+            self.refused_requests += 1
+            raise RuntimeError(
+                "inference_cost_limit_exceeded: refusing request whose conservative "
+                f"upper bound ${upper_bound:.6f} exceeds remaining budget "
+                f"${self.budget_usd - self.spent_usd:.6f}"
+            )
+        response = self.provider.complete(
+            messages,
+            tools=tools,
+            temperature=temperature,
+            max_output_tokens=max_output_tokens,
+        )
+        request_cost = response.cost_usd
+        if request_cost is None:
+            input_tokens = response.input_tokens
+            output_tokens = response.output_tokens
+            if input_tokens is None or output_tokens is None:
+                raise RuntimeError(
+                    "cost-guarded provider response omitted both USD cost and token usage"
+                )
+            request_cost = (
+                input_tokens * self.input_cost_per_million
+                + output_tokens * self.output_cost_per_million
+            ) / 1_000_000
+            response.cost_usd = request_cost
+        else:
+            self.provider_cost_observations += 1
+        self.spent_usd += float(request_cost)
+        self.completed_requests += 1
+        if self.spent_usd > self.budget_usd:
+            raise RuntimeError(
+                "inference_cost_limit_exceeded: provider-reported spend crossed the run ceiling"
+            )
+        return response
+
+    def report(self) -> dict[str, Any]:
+        return {
+            "limit_usd": self.budget_usd,
+            "spent_usd": self.spent_usd,
+            "remaining_usd": self.budget_usd - self.spent_usd,
+            "completed_requests": self.completed_requests,
+            "refused_requests": self.refused_requests,
+            "provider_cost_observations": self.provider_cost_observations,
+            "safety_multiplier": self.safety_multiplier,
+            "price_assumption_per_million": {
+                "input": self.input_cost_per_million,
+                "output": self.output_cost_per_million,
+            },
+        }
+
+
+MINDGRAPH_ADAPTERS = {"mindgraph-v2", "mindgraph-native-v2"}
 
 
 def _jsonable(value: Any) -> Any:
@@ -105,7 +222,12 @@ class CognitiveV2Runner:
         retrieval_tokens: int = 1200,
         operating_mode: str = "matched-budget",
         scaffold_version: str = "canonical-v1",
+        recursive_lifecycle_policy: str = "baseline",
+        recursive_selection_policy: str = "adapter-default",
         ablation: str | None = None,
+        max_inference_cost_usd: float | None = None,
+        model_config: str = "models.yaml",
+        capture_repository_state: bool | None = None,
     ) -> None:
         self.conditions = conditions or list(COGNITIVE_V2_CONDITIONS)
         unknown = set(self.conditions) - set(COGNITIVE_V2_CONDITIONS)
@@ -118,12 +240,19 @@ class CognitiveV2Runner:
             "vector",
             "hybrid",
             "mindgraph-v2",
+            "mindgraph-native-v2",
             "mem0-oss",
             "zep-cloud",
             "cognee",
         }:
             raise ValueError(f"unknown cognitive-v2 adapter: {adapter}")
         self.model = model
+        config_root = (ROOT / "configs").resolve()
+        self.model_config_path = (config_root / model_config).resolve()
+        if not self.model_config_path.is_relative_to(config_root):
+            raise ValueError("model config must resolve within configs/")
+        self.model_config_name = self.model_config_path.relative_to(config_root).as_posix()
+        self.model_config = load_config(self.model_config_name).get(model, {})
         self.adapter_name = adapter
         self.base_seed = base_seed
         self.provider_base_url = provider_base_url
@@ -133,13 +262,26 @@ class CognitiveV2Runner:
             raise ValueError(f"unknown operating mode: {operating_mode}")
         if scaffold_version not in SYSTEM_PROMPTS:
             raise ValueError(f"unknown scaffold version: {scaffold_version}")
+        if recursive_lifecycle_policy not in RECURSIVE_LIFECYCLE_POLICIES:
+            raise ValueError(f"unknown recursive lifecycle policy: {recursive_lifecycle_policy}")
+        if recursive_selection_policy not in RECURSIVE_SELECTION_POLICIES:
+            raise ValueError(f"unknown recursive selection policy: {recursive_selection_policy}")
         self.retrieval_k = retrieval_k
         self.retrieval_tokens = retrieval_tokens
         self.operating_mode = operating_mode
         self.scaffold_version = scaffold_version
+        self.recursive_lifecycle_policy = recursive_lifecycle_policy
+        self.recursive_selection_policy = recursive_selection_policy
         self.ablation = AblationFeature(ablation) if ablation else None
+        if max_inference_cost_usd is not None and max_inference_cost_usd <= 0:
+            raise ValueError("max inference cost must be positive")
+        self.max_inference_cost_usd = max_inference_cost_usd
+        self._inference_cost_guard: _CostGuardedProvider | None = None
         self.run_id = run_id or datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ-cognitive-v2")
         self.results_root = results_root or ROOT / "results"
+        self.capture_repository_state = (
+            results_root is None if capture_repository_state is None else capture_repository_state
+        )
         self.raw_path = self.results_root / "raw" / f"{self.run_id}.jsonl"
         self.evaluated_path = self.results_root / "evaluated" / f"{self.run_id}.jsonl"
         self.trace_path = self.results_root / "traces" / f"{self.run_id}.jsonl"
@@ -152,18 +294,49 @@ class CognitiveV2Runner:
     def _provider(self) -> tuple[Any, str]:
         if self.model == "deterministic-v1":
             return DeterministicProvider(), "deterministic"
-        models = load_config("models.yaml")
-        config = models.get(self.model, {})
+        config = self.model_config
         model_id = str(config.get("model", self.model))
         base = self.provider_base_url or os.getenv("PROVIDER_BASE_URL")
-        key = os.getenv("OPENROUTER_API_KEY") or os.getenv("PROVIDER_API_KEY") or os.getenv(
-            "OPENAI_API_KEY"
+        key = (
+            os.getenv("OPENROUTER_API_KEY")
+            or os.getenv("PROVIDER_API_KEY")
+            or os.getenv("OPENAI_API_KEY")
         )
         if os.getenv("OPENROUTER_API_KEY") and not base:
             base = "https://openrouter.ai/api/v1"
         if not base or not key:
             raise RuntimeError("real model requires a provider base URL and API key")
-        return OpenAICompatibleProvider(model_id, base, key), "openai-compatible"
+        openrouter = "openrouter.ai" in base
+        configured_provider = config.get("provider_only")
+        provider_preferences = None
+        if openrouter and configured_provider:
+            only = (
+                [item.strip() for item in configured_provider.split(",") if item.strip()]
+                if isinstance(configured_provider, str)
+                else list(configured_provider)
+            )
+            provider_preferences = {
+                "only": only,
+                "allow_fallbacks": False,
+                "require_parameters": True,
+            }
+        provider: Any = OpenAICompatibleProvider(
+            model_id,
+            base,
+            key,
+            timeout=float(os.getenv("COGMEMBENCH_PROVIDER_TIMEOUT_SECONDS", "180")),
+            provider_preferences=provider_preferences,
+            omit_temperature=bool(config.get("omit_temperature", False)),
+        )
+        if self.max_inference_cost_usd is not None:
+            provider = _CostGuardedProvider(
+                provider,
+                budget_usd=self.max_inference_cost_usd,
+                input_cost_per_million=float(config.get("input_cost_per_million", 0)),
+                output_cost_per_million=float(config.get("output_cost_per_million", 0)),
+            )
+            self._inference_cost_guard = provider
+        return provider, "openrouter" if openrouter else "openai-compatible"
 
     def _base_adapter(self):
         if self.adapter_name == "reference":
@@ -179,6 +352,13 @@ class CognitiveV2Runner:
         if self.adapter_name == "mindgraph-v2":
             return MappedJournalSubstrateAdapter(
                 MindGraphRecordStore(
+                    os.getenv("MINDGRAPH_BASE_URL", "http://127.0.0.1:18790"),
+                    api_key=os.getenv("MINDGRAPH_API_KEY"),
+                )
+            )
+        if self.adapter_name == "mindgraph-native-v2":
+            return MappedJournalSubstrateAdapter(
+                MindGraphNativeSearchRecordStore(
                     os.getenv("MINDGRAPH_BASE_URL", "http://127.0.0.1:18790"),
                     api_key=os.getenv("MINDGRAPH_API_KEY"),
                 )
@@ -315,7 +495,9 @@ class CognitiveV2Runner:
             "scenario_count": len(scenarios),
             "trial_count": len(schedule),
             "difficulty_tier_counts": dict(
-                sorted(Counter(_scenario_stratum(row)["difficulty_tier"] for row in scenarios).items())
+                sorted(
+                    Counter(_scenario_stratum(row)["difficulty_tier"] for row in scenarios).items()
+                )
             ),
             "realization_pattern_counts": dict(
                 sorted(
@@ -325,8 +507,22 @@ class CognitiveV2Runner:
                 )
             ),
             "model": self.model,
+            "model_config": {
+                "path": f"configs/{self.model_config_name}",
+                "sha256": hashlib.sha256(self.model_config_path.read_bytes()).hexdigest(),
+            },
+            "provider_model_id": getattr(provider, "model_id", self.model),
             "repetition": self.base_seed,
             "provider": provider_name,
+            "provider_routing": {
+                "only": self.model_config.get("provider_only"),
+                "allow_fallbacks": False
+                if self.model_config.get("provider_only") and provider_name == "openrouter"
+                else None,
+                "require_parameters": True
+                if self.model_config.get("provider_only") and provider_name == "openrouter"
+                else None,
+            },
             "adapter": self.adapter_name,
             "operating_mode": self.operating_mode,
             "scaffold": {
@@ -335,19 +531,26 @@ class CognitiveV2Runner:
                     SYSTEM_PROMPTS[self.scaffold_version].encode()
                 ).hexdigest(),
             },
-            "ablation": (
-                ablation_manifest(self.ablation) if self.ablation is not None else None
-            ),
+            "recursive_lifecycle_policy": self.recursive_lifecycle_policy,
+            "recursive_selection_policy": self.recursive_selection_policy,
+            "ablation": (ablation_manifest(self.ablation) if self.ablation is not None else None),
             "conditions": self.conditions,
             "condition_contracts": {
-                key: _jsonable(value) for key, value in COGNITIVE_V2_CONDITIONS.items()
+                key: _jsonable(value)
+                for key, value in COGNITIVE_V2_CONDITIONS.items()
                 if key in self.conditions
             },
             "budgets": {
                 "retrieval_max_items": self.retrieval_k,
+                "repair_candidate_max_items": (
+                    32
+                    if self.recursive_selection_policy == "revision-evidence-aware-v1"
+                    else self.retrieval_k
+                ),
                 "matched_context_tokens": self.retrieval_tokens,
                 "full_transcript_tokens": None,
                 "checkpoint_overrides": "scenario-declared",
+                "max_inference_cost_usd": self.max_inference_cost_usd,
             },
             "schedule_sha256": hashlib.sha256(
                 json.dumps(
@@ -365,13 +568,42 @@ class CognitiveV2Runner:
                 )
                 for condition in self.conditions
             },
+            "repository_states": (
+                {
+                    "benchmark": _repo_state(ROOT),
+                    **(
+                        {"mindgraph-rs": _repo_state(ROOT.parent / "mindgraph-rs")}
+                        if self.adapter_name in MINDGRAPH_ADAPTERS
+                        else {}
+                    ),
+                }
+                if self.capture_repository_state
+                else {}
+            ),
+            "adapter_runtime": {
+                "mindgraph": (
+                    {
+                        "base_url": os.getenv("MINDGRAPH_BASE_URL", "http://127.0.0.1:18790"),
+                        "server_version": os.getenv("MINDGRAPH_SERVER_VERSION"),
+                        "source_sha": os.getenv("MINDGRAPH_SERVER_SOURCE_SHA"),
+                        "binary_sha256": os.getenv("MINDGRAPH_SERVER_BINARY_SHA256"),
+                        "wiki_autocompile": os.getenv("MINDGRAPH_WIKI_AUTOCOMPILE"),
+                        "biblio_enrichment": os.getenv("MINDGRAPH_BIBLIO_ENRICHMENT"),
+                    }
+                    if self.adapter_name in MINDGRAPH_ADAPTERS
+                    else None
+                )
+            },
         }
         self.manifest_path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
         evaluated_rows = []
         for scenario, condition_id in schedule:
             trial_id = hashlib.sha256(
                 f"{scenario.public.scenario_id}\0{condition_id}\0{self.model}\0"
-                f"{self.adapter_name}\0{self.ablation.value if self.ablation else 'none'}".encode()
+                f"{self.adapter_name}\0{self.ablation.value if self.ablation else 'none'}\0"
+                f"{self.recursive_lifecycle_policy}\0{self.recursive_selection_policy}\0"
+                f"{self.scaffold_version}\0"
+                f"{self.retrieval_k}".encode()
             ).hexdigest()[:24]
             try:
                 if condition_id == "oracle-passive":
@@ -387,7 +619,11 @@ class CognitiveV2Runner:
                         retrieval_k=self.retrieval_k,
                         retrieval_tokens=self.retrieval_tokens,
                         transcript_tokens=self.retrieval_tokens,
+                        temperature=float(self.model_config.get("temperature", 0)),
+                        max_output_tokens=int(self.model_config.get("max_output_tokens", 1024)),
                         scaffold_version=self.scaffold_version,
+                        recursive_lifecycle_policy=self.recursive_lifecycle_policy,
+                        recursive_selection_policy=self.recursive_selection_policy,
                         disabled_tools=(
                             self._disabled_tools()
                             if self._ablation_status(scenario, condition_id) == "applied"
@@ -411,12 +647,14 @@ class CognitiveV2Runner:
                         "ablation_status": self._ablation_status(scenario, condition_id),
                         "ablation_applied": self._ablation_status(scenario, condition_id)
                         == "applied",
+                        "recursive_lifecycle_policy": self.recursive_lifecycle_policy,
+                        "recursive_selection_policy": self.recursive_selection_policy,
                         **_scenario_stratum(scenario),
                         "valid": True,
                         "error": None,
                     }
                 )
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 - invalid trials retain runner failures
                 trial = {
                     "trial_id": trial_id,
                     "scenario_id": scenario.public.scenario_id,
@@ -430,6 +668,8 @@ class CognitiveV2Runner:
                     "ablation": self.ablation.value if self.ablation is not None else None,
                     "ablation_status": self._ablation_status(scenario, condition_id),
                     "ablation_applied": self._ablation_status(scenario, condition_id) == "applied",
+                    "recursive_lifecycle_policy": self.recursive_lifecycle_policy,
+                    "recursive_selection_policy": self.recursive_selection_policy,
                     **_scenario_stratum(scenario),
                     "valid": False,
                     "error": f"{type(exc).__name__}: {exc}",
@@ -451,6 +691,11 @@ class CognitiveV2Runner:
                 "completed_trials": sum(row["valid"] for row in evaluated_rows),
                 "invalid_trials": sum(not row["valid"] for row in evaluated_rows),
                 "finished_at": datetime.now(timezone.utc).isoformat(),
+                "inference_cost": (
+                    self._inference_cost_guard.report()
+                    if self._inference_cost_guard is not None
+                    else None
+                ),
                 "artifacts": {
                     "raw": str(self.raw_path),
                     "evaluated": str(self.evaluated_path),

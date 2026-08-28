@@ -1,0 +1,112 @@
+{
+  "ablation": null,
+  "adapter": "reference",
+  "adapter_manifest": {
+    "adapter_name": "reference",
+    "adapter_version": "2.0.0",
+    "agent_directed_capture": true,
+    "asynchronous_ingestion": false,
+    "audit_export": true,
+    "automatic_capture": true,
+    "branching": false,
+    "clock_mode": "native",
+    "evidence_mode": "native",
+    "max_context_items": null,
+    "notes": [],
+    "oracle_capture": true,
+    "relations": true,
+    "retrieval_representation": "content",
+    "revision": true,
+    "snapshot": true,
+    "usage_fidelity": "complete"
+  },
+  "adapter_runtime": {
+    "mindgraph": null
+  },
+  "artifacts": {
+    "evaluated": "/Users/shuruheel/Code/mindgraph/cogmembench/results/evaluated/calibration-pilot-open-model-reference-automatic-20260827.jsonl",
+    "raw": "/Users/shuruheel/Code/mindgraph/cogmembench/results/raw/calibration-pilot-open-model-reference-automatic-20260827.jsonl",
+    "steering_json": "/Users/shuruheel/Code/mindgraph/cogmembench/results/aggregated/calibration-pilot-open-model-reference-automatic-20260827-steering.json",
+    "steering_markdown": "/Users/shuruheel/Code/mindgraph/cogmembench/results/aggregated/calibration-pilot-open-model-reference-automatic-20260827-steering.md",
+    "trace": "/Users/shuruheel/Code/mindgraph/cogmembench/results/traces/calibration-pilot-open-model-reference-automatic-20260827.jsonl"
+  },
+  "budgets": {
+    "checkpoint_overrides": "scenario-declared",
+    "full_transcript_tokens": null,
+    "matched_context_tokens": 1200,
+    "max_inference_cost_usd": 0.15,
+    "retrieval_max_items": 8
+  },
+  "completed_trials": 3,
+  "condition_backends": {
+    "automatic-passive": "reference"
+  },
+  "condition_contracts": {
+    "automatic-passive": {
+      "capture_mode": "automatic",
+      "condition_id": "automatic-passive",
+      "full_transcript": false,
+      "instrumented_track": false,
+      "persistent": true,
+      "retrieval_policy": "passive_prefetch",
+      "transcript_replay": false
+    }
+  },
+  "conditions": [
+    "automatic-passive"
+  ],
+  "difficulty_tier_counts": {
+    "easy": 3
+  },
+  "finished_at": "2026-08-27T20:24:47.216804+00:00",
+  "generated_at": "2026-08-27T20:16:33.782854+00:00",
+  "inference_cost": {
+    "completed_requests": 25,
+    "limit_usd": 0.15,
+    "price_assumption_per_million": {
+      "input": 0.08,
+      "output": 0.28
+    },
+    "provider_cost_observations": 25,
+    "refused_requests": 0,
+    "remaining_usd": 0.14604944,
+    "safety_multiplier": 2.0,
+    "spent_usd": 0.0039505600000000005
+  },
+  "invalid_trials": 0,
+  "model": "open-model",
+  "operating_mode": "matched-budget",
+  "portability_audit": null,
+  "protocol": "cognitive-v2",
+  "provider": "openrouter",
+  "provider_model_id": "qwen/qwen3-32b",
+  "provider_routing": {
+    "allow_fallbacks": false,
+    "only": "deepinfra",
+    "require_parameters": true
+  },
+  "realization_pattern_counts": {
+    "decision-context-2": 1,
+    "derivation-depth-3": 1,
+    "minimal-revision": 1
+  },
+  "repetition": 42,
+  "repository_states": {
+    "benchmark": {
+      "diff_sha256": "64830a8485adb5ea6bb9b10778873c8753cf56a4856619b5ff8fbb94a3958557",
+      "dirty": true,
+      "sha": "10a153c9a2deaee8d8d72c0c71e2e2b265745cf7",
+      "status_sha256": "d1b8775c0e47609861051b66f2e186bd4c6e031406de99301202741f6f0ce9d2"
+    }
+  },
+  "run_id": "calibration-pilot-open-model-reference-automatic-20260827",
+  "scaffold": {
+    "sha256": "7e22898fe3d6a29c10a76b17a5d03fb90e60299274b580d0263c196a1725c9e0",
+    "version": "canonical-v1"
+  },
+  "scenario_count": 3,
+  "scenario_file": "/Users/shuruheel/Code/mindgraph/cogmembench/scenarios/fixtures/cognitive-v2-smoke-42.jsonl",
+  "scenario_sha256": "108e93acf85f40244fb30092a4896129787f09bd51333c82e7fb6b948ba50ebd",
+  "schedule_sha256": "a3a00ea700b83fbbe1cfd8361421ee409013740caead1dcc74e66da1031131da",
+  "trial_count": 3
+}

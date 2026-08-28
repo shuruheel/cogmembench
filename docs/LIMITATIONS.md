@@ -37,6 +37,18 @@
   within-stratum variation. The mixed-effects formula is recorded but not yet fitted.
 - Development-scale confidence intervals are diagnostic. Publication claims require held-out
   scenarios, real models, repeated sampling and human audit.
+- The three-world deterministic replacement C2c validates public supersession state but cannot
+  show downstream value: its typed-repair control already achieved 9/9 repaired verified reuse
+  with zero stale context, exactly matching revision-aware supersession. The preregistered
+  difference gate stopped, and R1 candidate-depth testing was inapplicable because every revised
+  target was already a top-eight candidate. This is lifecycle conformance evidence, not efficacy.
+- A 2026-08-27 audit found that retrieval adapters enforced `max_context_tokens` with a word-only
+  regex while the agent/evaluator measured rendered evidence with the punctuation-aware benchmark
+  counter. All nine persistent automatic recursive pilot rows and all 40 mapped/native
+  deterministic-lite automatic recursive rows exceeded the 100-token checkpoint ceiling. The
+  implementation now shares one counter and invalidates residual overruns; a fresh 9-trial,
+  24-checkpoint correction smoke had zero overruns. Earlier affected rows remain invalid and are
+  not retrospectively rescored.
 - The cognitive-v2 reference executor uses oracle capture to validate the ledger, clock, snapshot,
   repair, and evaluator contracts. Its perfect score is a mechanical ceiling and says nothing
   about automatic capture, retrieval policy, model reasoning, or MindGraph quality.
@@ -53,6 +65,18 @@
 - External mapped journals establish contract portability but do not prove that a vendor's
   native ontology, temporal query engine, or dependency semantics implement the canonical
   operations. Native and mapped evidence must remain stratified in reports.
+- The current MindGraph 1.12.0 mapped cell retrieves the agent-scoped remote journal and ranks
+  records with the benchmark's deterministic lexical overlap. This prevents cross-world
+  starvation because MindGraph's public `/search` endpoint has no agent filter, but it means the
+  cell measures MindGraph-backed persistence plus canonical retrieval—not MindGraph's native
+  search, embeddings, or graph traversal quality.
+- The experimental `mindgraph-native-v2` cell uses MindGraph's server-side agent-scoped BM25/FTS
+  route over the same mapped journal. Exact scopes of at most 20,000 nodes now pass typed
+  candidates into Mnestic before score-map construction and top-k selection, preventing foreign
+  records from exhausting the returned result window and bounding downstream base-row fetches.
+  The posting range scan and BM25 corpus statistics remain global by design, so unrelated writes
+  can still shift raw scores; this is not tenant-local score calibration or corpus-independent
+  latency. Broad scopes retain the prior search path.
 - The MindGraph live walking skeleton used an in-memory 1.9.0 server without LLM extraction or
   embeddings. It validates scoped reset, remote persistence, text retrieval, revision replay,
   snapshot reconstruction, and audit export—not production automatic extraction quality.
@@ -88,9 +112,12 @@
 - Tested-agent and flat-hybrid embedding costs are measured. MindGraph extraction-model and
   server-side embedding token usage/cost remain unavailable, so total treatment cost is a
   lower bound even though wall time includes those operations.
-- OpenRouter's `openai/gpt-5.4-mini` alias was provider-pinned but not snapshot-pinned. Model
-  and provider identifiers are recorded; exact publication reproducibility requires a stable
-  snapshot identifier if OpenRouter exposes one.
+- The 2026-08-27 calibration pilot provider-pinned the OpenRouter routes for
+  `qwen/qwen3-32b`, `google/gemini-2.5-flash`, and `openai/gpt-5.4-mini`, disabled fallbacks, and
+  recorded model/provider identifiers. The router aliases were not provider-native snapshot pins;
+  exact publication reproducibility requires stable snapshot identifiers where available.
+- That pilot contains one easy world per family and one provider sample. Its cell means have no
+  useful uncertainty estimate and cannot establish a model or substrate ranking.
 - The first Qwen active-pull artifact predates explicit tool-result context-token accounting;
   its total provider input is valid, but its retrieved-context subtotal is understated. The
   strong-model run and subsequent runs use the corrected accounting.
@@ -98,8 +125,9 @@
 ## First OpenRouter/local run
 
 - `smoke-openrouter-local-debug2-20260715` contains four scenarios and 20 matched valid
-  trials. Its confidence intervals are descriptive; it is not publication evidence and no
-  real-model development run has been completed.
+  trials. Its confidence intervals are descriptive and it is not publication evidence. A later
+  cognitive-v2 three-model development smoke completed on 2026-08-27; it remains too small and
+  budget-confounded in the recursive family to satisfy representative calibration.
 - The local server had no OpenAI embedding key. MindGraph context retrieval therefore used
   its documented FTS fallback. This run does not measure vector/hybrid MindGraph retrieval.
 - The reported cost covers tested-agent OpenRouter calls only. Server-side extraction made

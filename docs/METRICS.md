@@ -1,9 +1,25 @@
 # Metrics
 
+Updated: 2026-08-27
+
 CogMemBench reports disaggregated metrics. Missing provider measurements are `null`, never
 fabricated.
 
-## Outcome
+## Cognitive-v2 primary endpoints
+
+- Recursive investigation: `trace_verified_reuse_accuracy` and
+  `trace_verified_repaired_reuse_accuracy`.
+- Bitemporal belief revision: `belief_v_k_accuracy`, `dependency_invalidation_f1`, and
+  `unaffected_artifact_preservation_rate`.
+- Decision lineage: faithful decision-time evidence/action/outcome reconstruction and exclusion
+  of later evidence, reported with execution and rationality diagnostics.
+
+`task_success` is a diagnostic family composite unless a frozen protocol promotes it. The world,
+not a checkpoint or retrieved item, is the statistical unit. Read-budget compliance is an
+invariant: selection and post-render accounting must use the same benchmark counter, and an
+over-budget row is invalid rather than a low-scoring treatment observation.
+
+## Schema-v1 compatibility outcome
 
 `task_success`, `continuity_accuracy`, `belief_update_accuracy`,
 `contradiction_handling`, and `long_horizon_recovery` are normalized to `[0,1]` from explicit

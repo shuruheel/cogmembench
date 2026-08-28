@@ -9,11 +9,12 @@ from .ablations import (
 )
 from .adapter import (
     CapabilityManifest,
-    ClockOrderError,
     ClockMode,
+    ClockOrderError,
     EvidenceMode,
     IsolationError,
     RetrievalBudget,
+    RetrievalBudgetError,
     RetrievalRepresentation,
     RetrievalResult,
     RetrievedArtifact,
@@ -31,17 +32,16 @@ from .baselines import (
     SummarySubstrateAdapter,
     VectorSubstrateAdapter,
 )
-from .flat import FlatSubstrateAdapter
-from .external import ExternalRecord, ExternalRecordStore, MappedJournalSubstrateAdapter
 from .conditions import (
     COGNITIVE_V2_CONDITIONS,
     CaptureMode,
     CognitiveCondition,
     RetrievalPolicy,
 )
+from .external import ExternalRecord, ExternalRecordStore, MappedJournalSubstrateAdapter
+from .flat import FlatSubstrateAdapter
 from .reference import ReferenceSubstrateAdapter
-from .vendors import CogneeRecordStore, Mem0OSSRecordStore, MindGraphRecordStore, ZepCloudRecordStore
-from .rendering import render_canonical_artifact
+from .rendering import render_canonical_artifact, render_retrieved_artifact
 from .schema import (
     ArtifactKind,
     AuditReceipt,
@@ -52,26 +52,34 @@ from .schema import (
     TimeInterval,
     Visibility,
 )
+from .vendors import (
+    CogneeRecordStore,
+    Mem0OSSRecordStore,
+    MindGraphNativeSearchRecordStore,
+    MindGraphRecordStore,
+    ZepCloudRecordStore,
+)
 
 __all__ = [
     "ABLATION_SPECS",
+    "COGNITIVE_V2_CONDITIONS",
     "AblatedSubstrateAdapter",
     "AblationFeature",
     "AblationSpec",
     "ArtifactKind",
     "AuditReceipt",
     "CapabilityManifest",
-    "COGNITIVE_V2_CONDITIONS",
-    "CogneeRecordStore",
     "CaptureMode",
-    "ClockOrderError",
     "ClockMode",
+    "ClockOrderError",
+    "CogneeRecordStore",
     "CognitiveArtifact",
     "CognitiveCondition",
     "CognitiveRelation",
+    "DeterministicHashEmbeddingProvider",
+    "EmbeddingProvider",
     "EpistemicStatus",
     "EvidenceMode",
-    "EmbeddingProvider",
     "ExternalRecord",
     "ExternalRecordStore",
     "FlatSubstrateAdapter",
@@ -79,11 +87,13 @@ __all__ = [
     "IsolationError",
     "MappedJournalSubstrateAdapter",
     "Mem0OSSRecordStore",
+    "MindGraphNativeSearchRecordStore",
     "MindGraphRecordStore",
     "ReferenceSubstrateAdapter",
     "RelationKind",
-    "RetrievalPolicy",
     "RetrievalBudget",
+    "RetrievalBudgetError",
+    "RetrievalPolicy",
     "RetrievalRepresentation",
     "RetrievalResult",
     "RetrievedArtifact",
@@ -92,13 +102,13 @@ __all__ = [
     "SubstrateError",
     "SummarySubstrateAdapter",
     "TimeInterval",
+    "UnsupportedCapabilityError",
     "UsageFidelity",
     "UsageReport",
-    "UnsupportedCapabilityError",
-    "Visibility",
     "VectorSubstrateAdapter",
+    "Visibility",
     "ZepCloudRecordStore",
-    "DeterministicHashEmbeddingProvider",
-    "render_canonical_artifact",
     "ablation_manifest",
+    "render_canonical_artifact",
+    "render_retrieved_artifact",
 ]
