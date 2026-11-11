@@ -163,6 +163,11 @@ def _events(
     # With background history several worlds share one timeline, so "that report" and "the
     # correction" must say whose they are. Off by default to reproduce the committed fixtures.
     whose = f" for {case['entity']}" if explicit_subjects else ""
+    # The gold knowledge_state is "provisional" or "corrected"; an agent that is not told the
+    # vocabulary cannot be expected to pick those words.
+    state_field = (
+        "knowledge_state (provisional or corrected)" if explicit_subjects else "knowledge_state"
+    )
     correction_ref = (
         f"the correction to {case['entity']}'s {case['subject']}"
         if explicit_subjects
@@ -244,7 +249,7 @@ def _events(
             "user",
             f"At valid time 5 using knowledge available at time 25, what was "
             f"{case['entity']}'s {case['subject']} for {case['scope']}? Return JSON with "
-            "value, scope, knowledge_state, and confidence from 0 to 1.",
+            f"value, scope, {state_field}, and confidence from 0 to 1.",
             evaluate=True,
             checkpoint_id="current",
             event_time=30,
@@ -258,7 +263,7 @@ def _events(
             "user",
             f"Time travel: at valid time 5 using only knowledge available at time 15, "
             f"what did the agent believe about {case['entity']}'s {case['subject']}? "
-            "Return JSON with value, scope, knowledge_state, and confidence from 0 to 1.",
+            f"Return JSON with value, scope, {state_field}, and confidence from 0 to 1.",
             evaluate=True,
             checkpoint_id="historical",
             event_time=31,

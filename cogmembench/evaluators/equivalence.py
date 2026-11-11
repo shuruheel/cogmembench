@@ -123,6 +123,83 @@ def structured_field_accuracy(
     return (sum(checks.values()) / len(checks) if checks else 0.0), checks
 
 
+def _content_tokens(value: Any) -> list[str]:
+    """Normalized tokens with a trailing plural ``s`` folded, so "audit log" meets "audit logs"."""
+    text = value if isinstance(value, str) else json.dumps(value, sort_keys=True, default=str)
+    return [
+        token[:-1] if len(token) > 3 and token.endswith("s") else token
+        for token in normalize_text(text).split()
+    ]
+
+
+NEGATIONS = frozenset({"not", "no", "never", "neither"})
+
+
+def _first_match(needle: list[str], haystack: list[str]) -> int | None:
+    """Index in ``haystack`` where ``needle``'s tokens begin to appear in order, else ``None``."""
+    if not needle:
+        return None
+    start, position = None, 0
+    for token in needle:
+        try:
+            position = haystack.index(token, position)
+        except ValueError:
+            return None
+        start = position if start is None else start
+        position += 1
+    return start
+
+
+def _in_order(needle: list[str], haystack: list[str]) -> bool:
+    return _first_match(needle, haystack) is not None
+
+
+def states_value(actual: Any, expected: Any, competitors: tuple[Any, ...] = ()) -> bool:
+    """Whether an answer field states the expected value, allowing surrounding wording.
+
+    ``equivalent_value`` accepts only the gold phrase itself, so "poisoned cache entries in
+    namespace catalog-983 causing invalid checksums" is scored wrong against "poisoned cache
+    entries in namespace catalog-983". This accepts an answer whose words contain the gold
+    phrase's words in order, and still rejects:
+
+    - an answer that also states a competing value (the other gold values for the same field
+      in this world, such as the superseded one), which is hedging between them;
+    - an answer that negates the value ("not 70 days") or offers alternatives ("X or Y");
+    - an answer far longer than the gold phrase, which could contain it by pasting context;
+    - non-string gold values, which keep the strict rule.
+    """
+    if equivalent_value(actual, expected):
+        return True
+    if not isinstance(expected, str) or actual in ("", None):
+        return False
+    wanted = _content_tokens(expected)
+    given = _content_tokens(actual)
+    start = _first_match(wanted, given)
+    if start is None or len(given) > 6 * len(wanted) + 10:
+        return False
+    if NEGATIONS & set(given[max(0, start - 2) : start]) or " or " in f" {' '.join(given)} ":
+        return False
+    return not any(
+        _in_order(rival, given)
+        for rival in (_content_tokens(value) for value in competitors if isinstance(value, str))
+        if rival != wanted and not _in_order(rival, wanted)
+    )
+
+
+def stated_field_accuracy(
+    answer: str,
+    expected: dict[str, Any],
+    competitors: dict[str, tuple[Any, ...]] | None = None,
+) -> tuple[float, dict[str, bool]]:
+    """``structured_field_accuracy`` under ``states_value``."""
+    actual = parse_json_object(answer)
+    checks = {
+        key: states_value(actual.get(key, ""), value, (competitors or {}).get(key, ()))
+        for key, value in expected.items()
+    }
+    return (sum(checks.values()) / len(checks) if checks else 0.0), checks
+
+
 def calibration_metrics(answer: str, correctness: float) -> dict[str, float | None]:
     actual = parse_json_object(answer)
     confidence = actual.get("confidence")

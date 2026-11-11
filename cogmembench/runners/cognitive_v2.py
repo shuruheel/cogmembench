@@ -503,6 +503,21 @@ class CognitiveV2Runner:
         self.evaluated_path.unlink(missing_ok=True)
         self.trace_path.unlink(missing_ok=True)
         provider, provider_name = self._provider()
+        if provider_name != "deterministic":
+            # One tiny request before anything is ingested. A dead key otherwise surfaces at
+            # the first checkpoint, after a substrate has already spent on extraction.
+            try:
+                provider.complete(
+                    [{"role": "user", "content": "Reply with the single word: ready"}],
+                    tools=None,
+                    temperature=float(self.model_config.get("temperature", 0)),
+                    max_output_tokens=16,
+                )
+            except Exception as exc:  # noqa: BLE001 - any provider failure blocks the run
+                raise RuntimeError(
+                    f"model provider preflight failed for {self.model} via {provider_name}; "
+                    f"nothing was run: {type(exc).__name__}: {exc}"
+                ) from exc
         trace = EventLog(self.trace_path)
         schedule = self._schedule(scenarios)
         portability_audit = None

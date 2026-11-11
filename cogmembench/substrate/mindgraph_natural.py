@@ -503,15 +503,18 @@ class MindGraphNaturalAdapter:
     ) -> tuple[list[str], bool]:
         """A read budget below the server's minimum: the top-ranked graph items alone.
 
-        The legend, headers and transcript windows do not fit, so they are dropped and the
-        server is asked for fewer and fewer of its top-ranked nodes until their rendered
-        lines fit. Ranking stays the server's; only the framing is removed.
+        At its 256-token minimum the server spends the whole budget on the legend and reader
+        rule and renders no evidence (seen live, 2026-11-10). So the text is requested at the
+        normal budget for only a few top-ranked nodes, and the framing is removed here: each
+        item's own line is kept, without the legend, headers, quoted source lines or
+        transcript windows. The server is asked for fewer nodes until those lines fit, so the
+        ranking stays the server's.
         """
         limit = max(1, min(max_items, self.settings.node_limit, token_budget // 20))
         while True:
             context = self._context(
                 query,
-                SERVER_MIN_TEXT_TOKENS,
+                self.settings.evidence_max_tokens,
                 logical_time,
                 valid_at,
                 known_at,
@@ -522,7 +525,9 @@ class MindGraphNaturalAdapter:
             )
             if self._is_empty(context):
                 return [], False
-            items = _graph_items(context["context_text"])
+            items = _graph_items(context["context_text"], with_quotes=False)
+            if not items:
+                return [], True
             if count_tokens("\n".join(items)) <= token_budget:
                 return items, bool(context.get("truncated"))
             if limit == 1:
@@ -639,8 +644,8 @@ class MindGraphNaturalAdapter:
         )
 
 
-def _graph_items(context_text: str) -> list[str]:
-    """Graph item lines of a rendered context, each with its indented continuation lines."""
+def _graph_items(context_text: str, *, with_quotes: bool = True) -> list[str]:
+    """Graph item lines of a rendered context, optionally with their indented quote lines."""
     items: list[str] = []
     in_item = False
     for line in context_text.split("\n"):
@@ -648,7 +653,8 @@ def _graph_items(context_text: str) -> list[str]:
             items.append(line)
             in_item = True
         elif in_item and line.startswith("  "):
-            items[-1] += "\n" + line
+            if with_quotes:
+                items[-1] += "\n" + line
         else:
             in_item = False
     return items

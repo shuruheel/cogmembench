@@ -279,3 +279,13 @@ def test_present_tense_probes_move_with_the_checkpoints_and_past_probes_stay() -
     # The original is not mutated, and the gold ceiling still holds.
     assert target.hidden_world["temporal_probes"][0]["known_at"] == 25
     assert validate_cognitive_v2_scenarios([pressured])["passed"]
+
+
+def test_pressured_bitemporal_questions_state_the_knowledge_state_vocabulary() -> None:
+    explicit = generate_bitemporal_belief_revision(42, variants=1, explicit_subjects=True)[0]
+    default = generate_bitemporal_belief_revision(42, variants=1)[0]
+
+    for checkpoint in ("current", "historical"):
+        question = next(e.content for e in explicit.public.events if e.checkpoint_id == checkpoint)
+        assert "knowledge_state (provisional or corrected)" in question
+    assert not any("provisional or corrected" in e.content for e in default.public.events)

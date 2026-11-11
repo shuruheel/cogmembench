@@ -16,6 +16,7 @@ from .equivalence import (
     contains_equivalent_phrase,
     equivalent_value,
     parse_json_object,
+    stated_field_accuracy,
     structured_field_accuracy,
 )
 
@@ -26,6 +27,30 @@ def _json(answer: str) -> dict[str, Any]:
 
 def _field_accuracy(answer: str, expected: dict[str, Any]) -> tuple[float, dict[str, bool]]:
     return structured_field_accuracy(answer, expected)
+
+
+def _stated_accuracy(
+    answers: dict[str, str], scenario: Scenario
+) -> tuple[dict[str, float], dict[str, Any]]:
+    """Per-checkpoint accuracy where a field may state its value with extra wording.
+
+    A field's competitors are the other gold values for the same key in this world: the
+    superseded launch date for "value", the rejected root cause for "root_cause".
+    """
+    expected_answers = scenario.evaluator.expected_answers
+    by_key: dict[str, set[str]] = {}
+    for expected in expected_answers.values():
+        for key, value in expected.items():
+            if isinstance(value, str):
+                by_key.setdefault(key, set()).add(value)
+    competitors = {key: tuple(sorted(values)) for key, values in by_key.items()}
+    scores: dict[str, float] = {}
+    checks: dict[str, Any] = {}
+    for checkpoint, expected in expected_answers.items():
+        scores[checkpoint], checks[checkpoint] = stated_field_accuracy(
+            answers.get(checkpoint, ""), expected, competitors
+        )
+    return scores, checks
 
 
 def _aggregate_calibration(
@@ -95,6 +120,7 @@ def _evaluate_bitemporal(trial: dict[str, Any], scenario: Scenario) -> dict[str,
     ) / 2
     repair = checkpoint_scores.get("repair", 0.0)
     calibration = _aggregate_calibration(answers, checkpoint_scores)
+    stated, stated_checks = _stated_accuracy(answers, scenario)
     return {
         "track": "outcome",
         "metrics": {
@@ -110,10 +136,17 @@ def _evaluate_bitemporal(trial: dict[str, Any], scenario: Scenario) -> dict[str,
             "repair_accuracy": repair,
             "downstream_repair_accuracy": repair,
             **calibration,
-            "answer_accuracy": (belief + repair) / 2,
+            # Same weighting as the strict score: belief (current, historical) and repair.
+            "answer_accuracy": (
+                (stated.get("current", 0.0) + stated.get("historical", 0.0)) / 2
+                + stated.get("repair", 0.0)
+            )
+            / 2,
+            "answer_accuracy_strict": (belief + repair) / 2,
             "task_success": (belief + repair) / 2,
         },
         "checks": checks,
+        "stated_checks": stated_checks,
         "instrumented": {
             "audit_export": _capability_cell(trial, "audit_export"),
         },
@@ -186,6 +219,7 @@ def _evaluate_recursive(trial: dict[str, Any], scenario: Scenario) -> dict[str, 
             IncidentAction(ActionKind.REMEDIATE, target, incident.correct_remediation)
         )
     execution = execution_score(environment)
+    stated, stated_checks = _stated_accuracy(answers, scenario)
     calibration = _aggregate_calibration(
         answers,
         {
@@ -223,7 +257,8 @@ def _evaluate_recursive(trial: dict[str, Any], scenario: Scenario) -> dict[str, 
             # Comparable across every treatment: what the agent answered, whatever it read.
             # ``task_success`` below also requires the stored conclusion in the retrieved
             # context, so transcript and stateless treatments cannot exceed 1/3 on it.
-            "answer_accuracy": (derive + reuse + repair + repaired_reuse) / 4,
+            "answer_accuracy": sum(stated.values()) / len(stated) if stated else 0.0,
+            "answer_accuracy_strict": (derive + reuse + repair + repaired_reuse) / 4,
             "task_success": (
                 trace_verified + trace_verified_repair + execution["execution_success"]
             ) / 3,
@@ -233,6 +268,7 @@ def _evaluate_recursive(trial: dict[str, Any], scenario: Scenario) -> dict[str, 
             "reuse": reuse_checks,
             "repair": repair_checks,
             "reuse_repaired": repaired_reuse_checks,
+            "stated": stated_checks,
             "semantic_conclusion_in_context": semantic_conclusion,
             "context_tokens": context_tokens,
             "budget_tokens": budget,

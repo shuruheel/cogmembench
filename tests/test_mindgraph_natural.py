@@ -111,9 +111,14 @@ class FakeMindGraph:
         rows.sort(key=lambda row: -row[0])
         nodes = rows[: body["node_limit"]]
         lines = [LEGEND, f"As of: {body['as_of']}", "## Dated evidence (earliest first)"]
+        if body["max_tokens"] <= 256:
+            # The real server spends its minimum budget on the legend and renders no evidence.
+            nodes_rendered: list = []
+        else:
+            nodes_rendered = nodes
         lines += [
             f"[{occurred}] Observation — {turn}\n  · {occurred} \"{turn[:30]}\""
-            for _, occurred, turn in sorted(nodes, key=lambda row: row[1])
+            for _, occurred, turn in sorted(nodes_rendered, key=lambda row: row[1])
         ]
         if body["chunk_limit"]:
             lines += ["## Transcript"]
@@ -286,6 +291,8 @@ def test_a_budget_below_the_server_minimum_returns_only_top_ranked_item_lines() 
     assert "## " not in context and "[transcript" not in context
     reads = [body for _, path, body in server.calls if path == "/retrieve/context"]
     assert all(body["chunk_limit"] == 0 and body["graph_expansion_limit"] == 0 for body in reads)
+    assert all(body["max_tokens"] > 256 for body in reads)
+    assert '  · ' not in context, "quoted source lines are dropped under a small budget"
     assert [body["node_limit"] for body in reads] == sorted(
         (body["node_limit"] for body in reads), reverse=True
     )
@@ -492,3 +499,27 @@ def test_the_extraction_budget_stops_the_run_not_just_the_trial() -> None:
         assert not server.sessions
     finally:
         MindGraphNaturalAdapter.extraction_tokens_used = 0
+
+
+def test_a_dead_model_key_stops_the_run_before_anything_is_ingested(tmp_path: Path, monkeypatch) -> None:
+    server = FakeMindGraph()
+    monkeypatch.setattr(MindGraphNaturalAdapter, "from_env", classmethod(lambda cls: _adapter(server)))
+
+    class DeadKey:
+        def complete(self, *args, **kwargs):
+            raise RuntimeError('provider HTTP 401 after 1 attempt(s): {"error":"User not found."}')
+
+    scenario_path = tmp_path / "suite.jsonl"
+    save_jsonl(scenario_path, [generate_bitemporal_belief_revision(42, variants=1)[0]])
+    runner = CognitiveV2Runner(
+        adapter="mindgraph-natural",
+        run_id="dead-key",
+        results_root=tmp_path / "results",
+        capture_repository_state=False,
+    )
+    monkeypatch.setattr(runner, "_provider", lambda: (DeadKey(), "openrouter"))
+
+    with pytest.raises(RuntimeError, match="provider preflight failed.*nothing was run.*401"):
+        runner.run(scenario_path)
+
+    assert server.calls == []

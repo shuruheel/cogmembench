@@ -32,7 +32,21 @@
   `mindgraph-natural` runs real ingestion, extraction and `/retrieve/context`, but has not yet
   been run live, supports only `automatic-passive`, and cannot take part in the instrumented
   track. Its isolation is a whole-graph clear, so it needs a dedicated server.
-- The evaluator's equivalence rule rejects any answer field containing a negation, so a correct
+- `answer_accuracy` accepts a gold value stated with surrounding wording (the gold words in
+  order, no competing gold value, no negation, bounded length). `answer_accuracy_strict` and
+  `task_success` still require the gold phrase itself, which scored a full-transcript arm at
+  0.27 on a world it had answered correctly (canary, 2026-11-10). The lenient rule was written
+  after reading those outputs and has not been audited by a human annotator.
+- In the bitemporal family the question names the scope, so the `scope` field can be answered
+  without memory.
+- In the recursive family nothing intervenes between the stored conclusion and its reuse, so a
+  matched transcript still holds the conclusion as its most recent message. Background history
+  is not yet inserted there.
+- MindGraph will not render context under 256 tokens, and at 256 its legend and reader rule
+  use the whole budget. For smaller budgets `mindgraph-natural` keeps only top-ranked graph item
+  lines, which excludes transcript windows; on the canary the stored conclusion's values were
+  only in the transcript.
+- The strict equivalence rule rejects any answer field containing a negation, so a correct
   answer phrased with "not" scores as wrong. Gold phrases are worded positively for that reason.
 - Exact deterministic checks can miss stylistic or nuanced reasoning quality; optional LLM
   judging is not enabled in CI.
