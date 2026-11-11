@@ -113,3 +113,61 @@ First canary, for reference: recursive 0.17 / 0.17 (run c), bitemporal 0.50 / 0.
 Extraction is priced from job telemetry at the BEAM R5 price table, not read from a billing
 record. Pre-registered estimate: about $0.75, cap $1.50. The replay was not in the
 pre-registration.
+
+## Second re-run — 2026-11-11
+
+Same two worlds and arm, one trial each, on a release build of rs `9bdb387`: main with #139,
+plus #141 (resolved contradictions are not conflicts) and both commits of #140 (the second
+tightens the request rule). Runs `natural-canary-20261111f` (recursive) and
+`natural-canary-20261111g` (bitemporal).
+
+| # | Prediction, registered before the run | Outcome |
+|---|---|---|
+| 1 | No Claim, Preference or Decision comes from "Reuse the stored conclusion…" | Held |
+| 2 | The stored conclusion still carries its values | Held |
+| 3 | No conflict block appears for a resolved pair | Held |
+
+What the stored contexts and the graph showed:
+
+- **Request residue.** No Flow or FlowStep, and nothing from the reuse request. Two nodes that
+  only report a request remain: a Claim ("User asked the assistant to derive and store the
+  incident conclusion as JSON") and a Decision ("User asked the assistant to repair the
+  incident conclusion…"). Asked again after the run, the repair question ranks that Decision
+  first.
+- **Reuse.** Both 100-token reuse checkpoints retrieved a node carrying the stored
+  conclusion's values. At the second one that is still the original conclusion: the repair
+  answer was "unknown", so there was no revised conclusion to store.
+- **Bitemporal world.** Current value, historical value and repair were all answered
+  correctly. The context carried the "later statement" marker again: this run named the
+  subject alike in the original claim and the correction. No conflict block appeared; whether
+  the extractor produced a resolved pair this time was not checked, so #141 rests on its tests
+  and the replay above, not on this run.
+- **Derive was wrong again** (`frontend-473006`, root cause "unknown"), so the reuse
+  checkpoints reused a wrong conclusion. This is retrieval, not extraction: 14 nodes name
+  `cache-473006` and all four cache shards were extracted, but none ranked into the 15 items
+  of the derive context. Across the four runs of this world the derive answer follows that
+  context: one cache line present and plain (run c, correct), present inside a conflict block
+  (run d, wrong), absent (run f, wrong).
+- **The repair context still lacks the replacement evidence**, as expected: no change in this
+  build addresses it.
+
+Offline check on a copy of run f's database (no extraction):
+
+- For the repair question asked after the run (so the repair session itself is included),
+  the 31 directly retrieved nodes restate five things (the old
+  conclusion, the repaired one, the instruction to revise, the reuse, the rejected shard).
+  The replacement evidence is not among them. It arrives through graph expansion, at ranks
+  34 and 36 of 40, and expansion nodes are ordered after every direct hit.
+- Demoting near-duplicates does not fix it. At the server's existing redundancy threshold
+  (cosine 0.95) nothing is demoted; at 0.80 the first replacement node reaches rank 19, still
+  outside the 14 items that fit; it reaches rank 11 only at 0.70, where different statements
+  are merged. Word overlap behaves the same way.
+- `rerank: true` and a larger expansion limit left the ranks unchanged.
+- A rough count in run f's graph: 101 of 159 content nodes sit in 25 groups with word overlap
+  of 0.6 or more.
+
+Scores (single trials): recursive 0.15 strict / 0.21 stated; bitemporal 0.17 strict / 0.83
+stated.
+
+Cost: extraction $0.12 (run f) and $0.59 (run g), tested agent $0.01; about $0.72 against a
+$0.75 estimate and a $1.00 cap.
