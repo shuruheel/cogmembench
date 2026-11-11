@@ -171,3 +171,49 @@ stated.
 
 Cost: extraction $0.12 (run f) and $0.59 (run g), tested agent $0.01; about $0.72 against a
 $0.75 estimate and a $1.00 cap.
+
+## Offline follow-up — 2026-11-11
+
+No extraction and no agent calls: the same request was sent to a build of rs main (`6ec8b2b`,
+with #139, #140 and #141 merged) and to a build of rs #143, each on copies of the saved graphs
+of runs e, f and g. 40 nodes, 1,200 tokens. The recursive questions were asked as of the day
+before their checkpoint session, so that session's own nodes are excluded.
+
+**Correction to the offline check above.** "`rerank: true` … left the ranks unchanged" was
+measured on a server started without `MINDGRAPH_RERANK`, where the request field does nothing.
+Repeated with `MINDGRAPH_RERANK=fused`: the rerank runs (34 candidates) and moves the first
+replacement node from rank 32 to 31. The conclusion stands; the earlier basis for it did not.
+
+What was ruled out, on run f's graph:
+
+- Placing each expansion node next to the direct hit that led to it. The parents of the
+  replacement evidence rank 15th and 30th; 14 items fit.
+- The frontier rerank, as corrected above.
+
+What the restatements share is their source. For the repair question the 31 direct hits come
+from 6 transcript sentences; for the derive question 26 of 30 come from 9. Each sentence was
+extracted into several items of different types, and they rank together.
+
+rs #143 changes the text rendering under a tight budget only: the top of the ranking keeps
+its order and detail; after that, every source sentence gets an item before any sentence gets
+a second one; items carrying a time marker are never held back. The JSON order is unchanged.
+
+| Question (graph) | What the answer needs | main | rs #143 |
+|---|---|---|---|
+| repair (f) | mentions of `gateway-473006` / `edge-1023` | 0 / 0 | 3 / 4 |
+| derive (f) | mentions of `cache-473006`; evidence shards present | 0; 2 of 6 | 1; 4 of 6 |
+| current value (e, g) | both values and the markers that were there | present | present |
+| historical value (e, g) | the earlier value only | — | identical text |
+| repair (e, g) | dependent decision, independent constraint | present | present |
+
+Limits of this check:
+
+- It shows what the contexts contain, not what the tested agent answers. That needs agent
+  calls, which were not run.
+- The repair context on #143 still lacks the replacement remediation ("rotate gateway
+  certificate edge-1023").
+- On the current-value question of run g, four restatements of the two answer sentences were
+  replaced by one related item and three items about other log sources. The answer-bearing
+  items and their markers remain.
+- The derive response differed between server starts by one swap of adjacent ranks (7 and 8),
+  on both builds: retrieval order is not fully stable across restarts.
