@@ -29,9 +29,18 @@
   vary by world, and are scored.
 - `mindgraph-v2` and `mindgraph-native-v2` store the benchmark's canonical records as plain
   nodes and read them back by keyword search: they measure MindGraph as a record store.
-  `mindgraph-natural` runs real ingestion, extraction and `/retrieve/context`, but has not yet
-  been run live, supports only `automatic-passive`, and cannot take part in the instrumented
-  track. Its isolation is a whole-graph clear, so it needs a dedicated server.
+  `mindgraph-natural` runs real ingestion, extraction and `/retrieve/context`, but has been run
+  live only as a two-world canary (2026-11-10, one trial per world), supports only
+  `automatic-passive`, and cannot take part in the instrumented track. Its isolation is a
+  whole-graph clear, so it needs a dedicated server.
+- A `mindgraph-natural` checkpoint context cannot be regenerated after the run. Sessions
+  ingested later go into the same graph and change what the same request returns (canary
+  re-run: five transcript windows at the checkpoint, two afterwards). The stored row is the
+  only record of what the agent saw; to test a server change, replay the agent on a copy of
+  the run's database and compare builds on that copy.
+- Extraction is not deterministic: two runs of one world named the same claim's subject
+  differently, which removed a marker the first run's context carried. One trial per world
+  cannot separate a server change from that variance.
 - `answer_accuracy` accepts a gold value stated with surrounding wording (the gold words in
   order, no competing gold value, no negation, bounded length). `answer_accuracy_strict` and
   `task_success` still require the gold phrase itself, which scored a full-transcript arm at
@@ -42,8 +51,9 @@
 - In the recursive family nothing intervenes between the stored conclusion and its reuse, so a
   matched transcript still holds the conclusion as its most recent message. Background history
   is not yet inserted there.
-- MindGraph will not render context under 256 tokens, and at 256 its legend and reader rule
-  use the whole budget. For smaller budgets `mindgraph-natural` keeps only top-ranked graph item
+- MindGraph will not render context under 256 tokens. Before rs #139, at 256 its legend and
+  reader rule used the whole budget; a server built from #139 renders evidence there. For
+  smaller budgets `mindgraph-natural` keeps only top-ranked graph item
   lines, which excludes transcript windows; on the canary the stored conclusion's values were
   only in the transcript.
 - The strict equivalence rule rejects any answer field containing a negation, so a correct
