@@ -217,3 +217,118 @@ Limits of this check:
   items and their markers remain.
 - The derive response differed between server starts by one swap of adjacent ranks (7 and 8),
   on both builds: retrieval order is not fully stable across restarts.
+
+## Agent replay — 2026-11-11
+
+The tested agent was asked each question five times against the saved context of each build
+(the `main` and `rs #143` columns of the table above; recursive questions on run f's graph,
+bitemporal questions on run g's). No extraction and no server: the contexts are the saved
+responses. 50 calls.
+
+Predictions, registered before the replay:
+
+| # | Prediction | Outcome |
+|---|---|---|
+| 1 | On #143 the repair answer names `gateway-473006` and the expired certificate in at least 4 of 5; main answers "unknown" | Missed on the service field |
+| 2 | On #143 the derive answer names `cache-473006` in at least 3 of 5; main answers `frontend-473006` | Missed |
+| 3 | The bitemporal current value is "70 days" at the same rate on both builds | Held |
+
+| Question | Field | main | rs #143 |
+|---|---|---:|---:|
+| recursive derive | root cause and remediation correct | 0 of 5 | 4 of 5 |
+| recursive derive | root service `cache-473006` | 0 of 5 | 0 of 5 |
+| recursive repair | root cause "expired upstream certificate edge-1023" | 0 of 5 | 5 of 5 |
+| recursive repair | root service `gateway-473006` | 0 of 5 | 1 of 5 |
+| bitemporal current value | "70 days" | 5 of 5 | 5 of 5 |
+| bitemporal historical value | "35 days" | 5 of 5 | 5 of 5 |
+| bitemporal repair | both statements | 5 of 5 | 5 of 5 |
+
+What the answers on #143 say:
+
+- **Derive.** Four answers give the cache namespace `catalog-983` as the root service, with
+  the right cause and remediation; one repeats main's answer. The context names
+  `cache-473006` once, inside a claim about `catalog-983`. Of its 16 items, 6 are distractor
+  telemetry. The sentence that names the path to the service (shard 2) has no claim among the
+  retrieved nodes, only the entity `frontend-473006`.
+- **Repair.** All five give the right cause and a remediation on `gateway-473006` ("renew or
+  replace certificate edge-1023"; the expected wording is "rotate gateway certificate
+  edge-1023"). The service field is "unknown" in three, `frontend-473006` in one. The context
+  holds the inspection and the corrected signature, not the remediation sentence, and two of
+  its transcript windows repeat the rejected conclusion.
+
+rs #143 was merged on this evidence: no answer got worse and the recursive answers got
+better. The two misses are about how much better.
+
+Limits: one saved graph per world; five answers per cell; the recursive contexts were read as
+of the day before their checkpoint, which in the derive case returns no transcript windows
+(a live read returns two).
+
+## Two budget defects found while reading the replay — 2026-11-11
+
+Both are in the server and neither is specific to this benchmark. Fixed in rs #146 (open when this was written).
+
+1. **Unused reserve.** The text rendering holds 30% of the token budget for transcript
+   windows. When none were retrieved the reserve was never spent: the derive read above used
+   862 of 1,200 tokens while omitting 23 of 39 nodes. The reserve is now capped at what the
+   retrieved windows can use.
+2. **As-of reads lost their transcript windows.** The chunk search returned `chunk_limit`
+   results and the time filter ran afterwards, so chunks stated after the as-of date took the
+   slots. The search is now over-fetched under a time filter, as the node search already was.
+
+Same saved graphs and requests, build of #143 against a build with both fixes:
+
+| Question (graph) | Transcript windows | Tokens used of 1,200 |
+|---|---|---|
+| derive (f) | 0 → 2 | 862 → 1,130 |
+| repair (f) | 2 → 2 | 1,106 → 1,106 (same text) |
+| current value (e) | 2 → 5 | 974 → 1,183 |
+| current value (g) | 2 → 5 | 949 → 1,179 |
+| historical value (e) | 1 → 2 | 859 → 916 |
+| historical value (g) | 1 → 1 | 912 → 966 |
+
+Replay on the new contexts, five answers each, 25 calls:
+
+- Bitemporal current value (e and g), historical value (g) and repair (g): all 20 answers
+  correct.
+- Derive: the context now carries the shard sentences that name `cache-473006` (mentions 1 →
+  3). Four of five answers name the poisoned cache on `cache-473006` / `catalog-983` as the
+  cause and give the right remediation. All five give `frontend-473006` as the root service:
+  the service where the incident was reported, which the context names eight times against
+  three for `cache-473006`. The two transcript windows are shards 1 and 2 as stated, so the
+  evidence for the service is in the context; the answer does not use it.
+
+A variant was tried and dropped: applying the one-item-per-sentence order of #143 from the
+top of the ranking instead of after it. It halves the mentions of `frontend-473006` (8 to 4)
+but spends the full-detail items on distractor telemetry. Derive got worse (cause right in 2
+of 5, was 4 of 5; `cache-473006` named once); repair and the two current-value questions
+were unchanged. 20 calls.
+
+Limits:
+
+- Neither defect changed what a live run saw at a checkpoint. There, no later transcript
+  exists to take a slot, and the windows that are retrieved use the reserve. The fixes change
+  as-of reads of a graph that has grown since, and reads of a graph with no transcripts.
+- The historical read of run g still returns one window: 14 of the 15 over-fetched chunks
+  were stated after the as-of date. Over-fetching by a fixed factor does not fill the slots
+  in a graph where most transcripts are later than the date asked about.
+
+## Why no third live run
+
+The replay predicts what a live run of this world would show on #143: the cause and
+remediation recovered, the root service still wrong at both derive and repair. A live run
+would re-sample extraction once at about $0.13 without testing a change that needs
+extraction. What still decides the service field is upstream of rendering: one transcript
+sentence is stored as several items, distractor telemetry is stored as claims and ranks
+above the diagnostic sentences, and the top of the ranking restates the alert.
+
+## Cost of this follow-up
+
+| Item | USD |
+|---|---:|
+| Tested agent, replay of main and #143 (50 calls) | 0.034 |
+| Tested agent, replay of the two fixes (25 calls) | 0.015 |
+| Tested agent, replay of the dropped variant (20 calls) | 0.012 |
+| **Total** | **0.061** |
+
+Pre-registered: about $0.05, cap $0.10, for 50 calls. The later 45 calls were not in the
+pre-registration; the total stayed inside the cap.
