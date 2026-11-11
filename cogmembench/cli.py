@@ -920,6 +920,7 @@ def build_parser() -> argparse.ArgumentParser:
             "hybrid",
             "mindgraph-v2",
             "mindgraph-native-v2",
+            "mindgraph-natural",
             "mem0-oss",
             "zep-cloud",
             "cognee",

@@ -23,12 +23,17 @@
 - Background history is drawn from sibling worlds of the same generator, so its distractors are
   confusable by construction but not adversarially chosen. A background incident's text may state
   a clock time ("at time 20") that differs from its position in the shared timeline.
-- The decision-lineage difficulty tiers add assumption and risk artifacts to the hidden ledger
-  only; the public events are the same at every tier, so the tiers do not yet change what the
-  agent must recover.
-- The MindGraph adapters store the benchmark's canonical records as plain nodes and read them
-  back by keyword search. They do not run MindGraph ingestion, extraction, typed layers or
-  `/retrieve/context`, so they measure MindGraph as a record store, not its extraction pipeline.
+- In default generation the decision-lineage difficulty tiers add assumption and risk artifacts
+  to the hidden ledger only, so the tiers do not change the public task. With
+  `--history-pressure tiered` the assumption (medium, hard) and risk (hard) are stated publicly,
+  vary by world, and are scored.
+- `mindgraph-v2` and `mindgraph-native-v2` store the benchmark's canonical records as plain
+  nodes and read them back by keyword search: they measure MindGraph as a record store.
+  `mindgraph-natural` runs real ingestion, extraction and `/retrieve/context`, but has not yet
+  been run live, supports only `automatic-passive`, and cannot take part in the instrumented
+  track. Its isolation is a whole-graph clear, so it needs a dedicated server.
+- The evaluator's equivalence rule rejects any answer field containing a negation, so a correct
+  answer phrased with "not" scores as wrong. Gold phrases are worded positively for that reason.
 - Exact deterministic checks can miss stylistic or nuanced reasoning quality; optional LLM
   judging is not enabled in CI.
 - The evaluator equivalence policy intentionally recognizes only registered, bounded

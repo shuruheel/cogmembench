@@ -52,6 +52,18 @@ adapters:
     api_surface: public-http-v2-agent-search
     retrieval: mindgraph-native-bm25-agent-scoped
     representation: mapped-canonical-journal
+  mindgraph-natural:
+    evidence_mode: native
+    clock_mode: mapped
+    base_url_env: MINDGRAPH_BASE_URL
+    api_key_env: MINDGRAPH_API_KEY
+    default_base_url: http://127.0.0.1:18790
+    api_surface: ingest-session+retrieve-context-v1
+    retrieval: mindgraph-retrieve-context-text
+    representation: extracted-typed-graph
+    dedicated_server_env: COGMEMBENCH_MINDGRAPH_DEDICATED
+    settings_env: COGMEMBENCH_MINDGRAPH_NATURAL
+    supported_conditions: ["automatic-passive"]
   mem0-oss:
     evidence_mode: mapped
     clock_mode: mapped

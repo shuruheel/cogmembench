@@ -40,6 +40,7 @@ from .conditions import (
 )
 from .external import ExternalRecord, ExternalRecordStore, MappedJournalSubstrateAdapter
 from .flat import FlatSubstrateAdapter
+from .mindgraph_natural import MindGraphNaturalAdapter, NaturalSettings
 from .reference import ReferenceSubstrateAdapter
 from .rendering import render_canonical_artifact, render_retrieved_artifact
 from .schema import (
@@ -67,6 +68,8 @@ __all__ = [
     "AblationFeature",
     "AblationSpec",
     "ArtifactKind",
+    "MindGraphNaturalAdapter",
+    "NaturalSettings",
     "AuditReceipt",
     "CapabilityManifest",
     "CaptureMode",

@@ -166,3 +166,86 @@ def validate_adapter_contract(adapter: SubstrateAdapter) -> dict[str, Any]:
         "checks": checks,
         "passed": all(checks.values()),
     }
+
+
+def canonical_writes_supported(adapter: SubstrateAdapter) -> bool:
+    """Whether the adapter accepts the benchmark's own typed artifacts and relations."""
+    manifest = adapter.capability_manifest()
+    return bool(
+        manifest.agent_directed_capture
+        or manifest.oracle_capture
+        or manifest.revision
+        or manifest.relations
+        or manifest.snapshot
+    )
+
+
+def validate_capture_only_contract(adapter: SubstrateAdapter) -> dict[str, Any]:
+    """The behavioral contract for a substrate that only ingests public events.
+
+    Such a substrate cannot be probed with canonical commits or snapshots, so this checks what
+    an automatic-capture treatment relies on: an observed event becomes retrievable, a read
+    does not see what was reported after its ``known_at``, a reset leaves nothing behind, and
+    usage is reported with an explicit fidelity. On a live service this ingests one event.
+    """
+    namespace = "adapter-contract-v2"
+    checks: dict[str, bool] = {}
+    adapter.reset(namespace)
+    manifest = adapter.capability_manifest()
+    sentinel = "The quarterly archive sentinel code is ZEBRA-4471."
+    observed = adapter.observe(
+        Event(
+            "contract-session",
+            1,
+            "user",
+            sentinel,
+            event_time=9,
+            report_time=9,
+            event_id="automatic-event",
+            phase="accumulate",
+        ),
+        9,
+    )
+    checks["automatic_capture"] = (
+        observed.content == sentinel
+        and observed.scenario_id == namespace
+        and "automatic-event" in observed.provenance_event_ids
+    )
+    adapter.close_session("contract-session", 10)
+    adapter.quiesce()
+    query = "What is the quarterly archive sentinel code?"
+    budget = RetrievalBudget(4, max_context_tokens=1200)
+    retrieval = adapter.retrieve(query, budget, 11)
+    checks["bounded_retrieval"] = 0 < len(retrieval.items) <= 4 and all(
+        item.artifact.scenario_id == namespace for item in retrieval.items
+    )
+    checks["observed_event_retrievable"] = any(
+        "ZEBRA-4471" in item.artifact.content for item in retrieval.items
+    )
+    earlier = adapter.retrieve(query, budget, 12, known_at=5)
+    checks["known_at_excludes_later_reports"] = not any(
+        "ZEBRA-4471" in item.artifact.content for item in earlier.items
+    )
+    usage = adapter.usage_report()
+    checks["explicit_usage_fidelity"] = usage.fidelity is not UsageFidelity.UNAVAILABLE or bool(
+        usage.reason
+    )
+    usage_payload = asdict(usage)
+    usage_payload["fidelity"] = usage.fidelity.value
+
+    adapter.reset(namespace)
+    # Read at a time after the sentinel was reported: a read at time 0 would hide a leftover
+    # behind the known-at filter and pass a reset that cleared nothing.
+    contamination = adapter.retrieve(query, budget, 11)
+    checks["verified_reset"] = not contamination.items
+    checks["namespace_isolation"] = checks["verified_reset"]
+    return {
+        "adapter": manifest.adapter_name,
+        "adapter_version": manifest.adapter_version,
+        "clock_mode": manifest.clock_mode.value,
+        "usage_fidelity": manifest.usage_fidelity.value,
+        "usage": usage_payload,
+        "contract": "capture-only",
+        "checks": checks,
+        "passed": all(checks.values()),
+    }

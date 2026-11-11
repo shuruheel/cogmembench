@@ -18,8 +18,8 @@ named artifact and gate evidence exist.
 | Complete usage accounting | Interface/vendor input required | Tested-agent tokens and prices plus MindGraph inference, embedding, storage, and hosting usage | Current cost report is a lower bound and cannot establish budget compliance |
 
 | History pressure and call economy (2026-11-10) | Implemented, mechanically validated | `--history-pressure tiered` worlds pass gold-ceiling and generator validity at pressure 1.5–6.1; silent observation turns; `answer_accuracy`; string audit flag | No real-model run yet on pressured worlds; the deterministic provider's scores on them are not evidence |
-| Natural-mode MindGraph adapter | Not started | Public events through real ingestion and extraction; reads through `/retrieve/context`; per-layer ablation arms | Without it no result here speaks to MindGraph's typed extraction |
-| Decision-lineage tiers | Open defect | Assumption and risk stated in public events at medium and hard | Tiers are nominal today |
+| Natural-mode MindGraph adapter (2026-11-10) | Implemented, not yet run live | `mindgraph-natural`: `/ingest/session` + `/retrieve/context`, capture-only contract, capability-absent rows, write-side `layers` setting; fake-server tests; live check of `/clear` and empty reads | A live pass needs extraction spend and an owner go-ahead; first run is a one-world canary |
+| Decision-lineage tiers (2026-11-10) | Fixed for pressured worlds | Assumption and risk stated, varied by world and scored under `--history-pressure tiered` | Default generation unchanged to keep committed fixtures reproducible |
 
 ## P1 — external validity and protocol gates
 

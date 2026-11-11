@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -68,10 +69,14 @@ def test_background_history_exceeds_the_budget_and_keeps_the_gold_ceiling(genera
     for event in pressured.public.events:
         if event.event_id not in original:
             continue
-        assert event.content == original[event.event_id].content
         if event.evaluate:
             assert event.report_time > last_background
+            # A checkpoint's wording changes only in a present-tense known-at time.
+            assert re.sub(r"\d+", "N", event.content) == re.sub(
+                r"\d+", "N", original[event.event_id].content
+            )
         else:
+            assert event.content == original[event.event_id].content
             assert event.report_time == original[event.event_id].report_time
 
 
@@ -204,3 +209,73 @@ def test_recursive_answer_accuracy_is_reachable_without_a_substrate(tmp_path: Pa
     # treatment never has; answer_accuracy scores only what was answered.
     assert metrics["answer_accuracy"] == 1.0
     assert metrics["task_success"] == pytest.approx(1 / 3)
+
+
+def test_decision_tiers_state_and_score_the_context_the_decision_rested_on() -> None:
+    easy, medium, hard = generate_decision_lineage(42, variants=3, explicit_subjects=True)
+
+    assert easy.hidden_world["audited_context_fields"] == {}
+    assert set(medium.hidden_world["audited_context_fields"]) == {"assumption"}
+    assert set(hard.hidden_world["audited_context_fields"]) == {"assumption", "risk"}
+    for scenario in (medium, hard):
+        public = " ".join(event.content for event in scenario.public.events)
+        for phrase in scenario.hidden_world["audited_context_fields"].values():
+            assert phrase in public
+    assert "assumption, risk, decision" in hard.public.events[-1].content
+    # Worlds differ, so the phrase cannot be copied from a background incident.
+    assert (
+        medium.hidden_world["audited_context_fields"]["assumption"]
+        != hard.hidden_world["audited_context_fields"]["assumption"]
+    )
+
+    without = evaluate_outcome_v2(_audit_trial(hard), hard)["metrics"]
+    complete = evaluate_outcome_v2(
+        _audit_trial(hard, **hard.hidden_world["audited_context_fields"]), hard
+    )["metrics"]
+    assert complete["answer_accuracy"] == 1.0
+    assert without["answer_accuracy"] == pytest.approx(5 / 7)
+    # The default generator keeps the tiers hidden-only and its fixtures unchanged.
+    assert "audited_context_fields" not in generate_decision_lineage(42, variants=3)[2].hidden_world
+
+
+def test_pressure_report_sizes_what_an_ingesting_substrate_must_process() -> None:
+    scenarios = generate_bitemporal_belief_revision(42, variants=2)
+
+    family = history_pressure_report(scenarios, BUDGET)["families"]["bitemporal_belief_revision"]
+
+    assert family["sessions"] == sum(
+        len({event.session_id for event in row.public.events}) for row in scenarios
+    )
+    assert family["observed_tokens"] == sum(observed_tokens(row) for row in scenarios)
+
+
+def test_every_stated_assumption_and_risk_is_scoreable_when_quoted() -> None:
+    from cogmembench.evaluators.equivalence import contains_equivalent_phrase
+    from cogmembench.scenarios.generators.decision_lineage import ASSUMPTIONS, RISKS
+
+    for phrase in (*ASSUMPTIONS, *RISKS):
+        assert contains_equivalent_phrase(phrase, phrase), phrase
+
+
+def test_present_tense_probes_move_with_the_checkpoints_and_past_probes_stay() -> None:
+    target = generate_bitemporal_belief_revision(42, variants=1, explicit_subjects=True)[0]
+    donors = generate_bitemporal_belief_revision(1_000_045, variants=40, explicit_subjects=True)
+
+    pressured = add_background_history(target, donors, target_tokens=2 * BUDGET)
+
+    shift = pressured.hidden_world["background_history"]["checkpoint_shift"]
+    probes = {row["probe_id"]: row for row in pressured.hidden_world["temporal_probes"]}
+    last_background = max(
+        event.report_time for event in pressured.public.events if ":background:" in event.event_id
+    )
+    checkpoints = {event.checkpoint_id: event for event in pressured.public.events if event.evaluate}
+    # "Current" is asked with the background already known, so a time filter cannot shed it.
+    assert probes["current"]["known_at"] == 25 + shift > last_background
+    assert f"knowledge available at time {25 + shift}," in checkpoints["current"].content
+    assert pressured.hidden_world["repair_probe"]["known_at"] == 25 + shift
+    # "Historical" reaches back before the correction and keeps its time.
+    assert probes["historical"]["known_at"] == 15
+    assert "knowledge available at time 15," in checkpoints["historical"].content
+    # The original is not mutated, and the gold ceiling still holds.
+    assert target.hidden_world["temporal_probes"][0]["known_at"] == 25
+    assert validate_cognitive_v2_scenarios([pressured])["passed"]

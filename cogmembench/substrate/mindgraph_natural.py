@@ -1,0 +1,630 @@
+"""MindGraph in natural mode: real ingestion and extraction, read through ``/retrieve/context``.
+
+The mapped MindGraph adapters store the benchmark's own canonical records as plain nodes and
+read them back by keyword search. They measure MindGraph as a record store. This adapter gives
+MindGraph only what a deployed agent would give it, the public events as session transcripts,
+and reads back only what its public read path returns:
+
+    observe        buffers the event in its session
+    close_session  POST /ingest/session  (the server chunks, extracts typed nodes, deduplicates)
+    retrieve       waits for extraction, then POST /retrieve/context with ``format: "text"``
+
+Nothing canonical is written, so the treatments that need canonical writes (agent-directed
+capture, oracle capture) and the instrumented track (snapshot, audit export) are declared
+absent in the capability manifest and raise ``UnsupportedCapabilityError``.
+
+Isolation is a whole-graph ``POST /clear`` at ``reset``. That destroys every node on the
+server, so the adapter refuses to construct unless the caller states the server is dedicated
+to the benchmark and its address is a loopback address.
+
+Logical time is mapped to calendar dates (``base_date`` + N days): a session's ``occurred_at``
+is the date of its first event, and a read's ``as_of`` is the date of ``known_at`` when the
+checkpoint names one, else of the read itself. Extraction is told the mapping through the
+session ``context`` so "logical time 5" in an event can be resolved to a date.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import time
+import urllib.parse
+from collections.abc import Callable
+from dataclasses import dataclass, field, fields
+from datetime import date, timedelta
+from typing import Any
+
+from ..scenarios.schema import Event
+from ..telemetry.tokens import count_tokens, truncate_tokens
+from .adapter import (
+    CapabilityManifest,
+    ClockMode,
+    ClockOrderError,
+    EvidenceMode,
+    IsolationError,
+    RetrievalBudget,
+    RetrievalRepresentation,
+    RetrievalResult,
+    RetrievedArtifact,
+    SnapshotResult,
+    SubstrateError,
+    UnsupportedCapabilityError,
+    UsageFidelity,
+    UsageReport,
+)
+from .schema import (
+    ArtifactKind,
+    AuditReceipt,
+    CognitiveArtifact,
+    CognitiveRelation,
+    EpistemicStatus,
+    RelationKind,
+    TimeInterval,
+    Visibility,
+)
+from .vendors import HTTPJSONTransport, JSONTransport
+
+DEDICATED_ENV = "COGMEMBENCH_MINDGRAPH_DEDICATED"
+SETTINGS_ENV = "COGMEMBENCH_MINDGRAPH_NATURAL"
+LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
+TERMINAL_JOB_STATES = frozenset({"completed", "completed_with_errors", "failed", "cancelled"})
+FAILED_JOB_STATES = frozenset({"failed", "cancelled"})
+# The server refuses a text budget below this; smaller read budgets are filled item by item.
+SERVER_MIN_TEXT_TOKENS = 256
+CLEAR_ATTEMPTS = 5
+LAYERS = ("reality", "epistemic", "intent", "action", "memory")
+
+# A rendered graph item: "[<dates and markers>] <NodeType> — <label>: <summary>".
+_ITEM_LINE = re.compile(r"^\[[^\]]*\] [A-Za-z]+ — ")
+_TRANSCRIPT_BLOCK = re.compile(r"^\[transcript ")
+
+
+@dataclass(frozen=True)
+class NaturalSettings:
+    """Read and write shape. Defaults follow the published BEAM-100K configuration."""
+
+    node_limit: int = 40
+    graph_expansion_limit: int = 9
+    article_limit: int = 0
+    chunk_limit: int = 5
+    # Read budget when a checkpoint supplies none.
+    evidence_max_tokens: int = 1200
+    # Extraction layers to run; ``None`` runs the server default (all of them). Naming a
+    # subset is the write-side layer ablation.
+    layers: tuple[str, ...] | None = None
+    # Sessions extracting at once. Later sessions can revise earlier ones, so keep this small.
+    session_window: int = 4
+    job_timeout_seconds: float = 900.0
+    poll_seconds: float = 1.0
+    base_date: str = "2030-01-01"
+    # Extra /retrieve/context fields, forwarded verbatim (for example {"rerank": true}).
+    recall_extra: dict[str, Any] = field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        for name in ("node_limit", "evidence_max_tokens", "session_window"):
+            if int(getattr(self, name)) <= 0:
+                raise ValueError(f"{name} must be positive")
+        for name in ("graph_expansion_limit", "article_limit", "chunk_limit"):
+            if int(getattr(self, name)) < 0:
+                raise ValueError(f"{name} cannot be negative")
+        if self.layers is not None:
+            unknown = sorted(set(self.layers) - set(LAYERS))
+            if unknown or not self.layers:
+                raise ValueError(f"layers must be a non-empty subset of {LAYERS}; got {unknown}")
+        date.fromisoformat(self.base_date)
+
+    @classmethod
+    def from_json(cls, raw: str | None) -> NaturalSettings:
+        if not raw or not raw.strip():
+            return cls()
+        data = json.loads(raw)
+        if not isinstance(data, dict):
+            raise TypeError(f"{SETTINGS_ENV} must be a JSON object")
+        known = {item.name for item in fields(cls)}
+        unknown = sorted(set(data) - known)
+        if unknown:
+            raise ValueError(f"unknown {SETTINGS_ENV} settings: {unknown}")
+        if data.get("layers") is not None:
+            data["layers"] = tuple(str(layer).lower() for layer in data["layers"])
+        return cls(**data)
+
+    def to_manifest(self) -> dict[str, Any]:
+        return {
+            item.name: (
+                list(value) if isinstance(value := getattr(self, item.name), tuple) else value
+            )
+            for item in fields(self)
+        }
+
+
+def require_dedicated_server(base_url: str, dedicated: bool) -> None:
+    """Refuse a server this adapter could damage: ``reset`` clears the whole graph."""
+    host = urllib.parse.urlparse(base_url).hostname or ""
+    if host not in LOOPBACK_HOSTS:
+        raise IsolationError(
+            f"mindgraph-natural clears the whole graph at every reset and only runs against a "
+            f"loopback server; {base_url!r} is not one"
+        )
+    if not dedicated:
+        raise IsolationError(
+            f"mindgraph-natural clears the whole graph at every reset. Start a server with an "
+            f"empty data directory for the benchmark and set {DEDICATED_ENV}=1 to confirm that "
+            f"{base_url} holds nothing you need."
+        )
+
+
+class MindGraphNaturalAdapter:
+    """Automatic-capture substrate backed by MindGraph's own write and read paths."""
+
+    adapter_name = "mindgraph-natural"
+    adapter_version = "ingest-session+retrieve-context-v1"
+
+    def __init__(
+        self,
+        base_url: str = "http://127.0.0.1:18790",
+        *,
+        api_key: str | None = None,
+        dedicated: bool = False,
+        settings: NaturalSettings | None = None,
+        transport: JSONTransport | None = None,
+        sleep: Callable[[float], None] = time.sleep,
+        monotonic: Callable[[], float] = time.monotonic,
+    ) -> None:
+        require_dedicated_server(base_url, dedicated)
+        self.settings = settings or NaturalSettings()
+        headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}
+        self.http = transport or HTTPJSONTransport(base_url, headers=headers, timeout=120)
+        self._sleep = sleep
+        self._monotonic = monotonic
+        self._base_date = date.fromisoformat(self.settings.base_date)
+        self._namespace: str | None = None
+        self._start_trial()
+
+    @classmethod
+    def from_env(cls) -> MindGraphNaturalAdapter:
+        return cls(
+            os.getenv("MINDGRAPH_BASE_URL", "http://127.0.0.1:18790"),
+            api_key=os.getenv("MINDGRAPH_API_KEY"),
+            dedicated=os.getenv(DEDICATED_ENV, "").strip() == "1",
+            settings=NaturalSettings.from_json(os.getenv(SETTINGS_ENV)),
+        )
+
+    # ── trial state ──────────────────────────────────────────────────────────
+
+    def _start_trial(self) -> None:
+        self._last_logical_time = 0
+        self._open: dict[str, list[Event]] = {}
+        self._inflight: dict[str, float] = {}
+        self._sessions_submitted = 0
+        self._sessions_deduplicated = 0
+        self._jobs_with_errors = 0
+        self._reads = 0
+        self._retrieval_sequence = 0
+        self._by_model: dict[str, dict[str, float]] = {}
+
+    def _require_namespace(self) -> str:
+        if self._namespace is None:
+            raise IsolationError("reset(namespace) must be called before use")
+        return self._namespace
+
+    def _advance(self, logical_time: int) -> None:
+        if isinstance(logical_time, bool) or not isinstance(logical_time, int) or logical_time < 0:
+            raise ClockOrderError("logical_time must be a non-negative integer")
+        if logical_time < self._last_logical_time:
+            raise ClockOrderError(
+                f"logical time moved backward: {logical_time} < {self._last_logical_time}"
+            )
+        self._last_logical_time = logical_time
+
+    def _date(self, logical_time: int) -> str:
+        return (self._base_date + timedelta(days=int(logical_time))).isoformat()
+
+    # ── write path ───────────────────────────────────────────────────────────
+
+    def reset(self, namespace: str) -> None:
+        if not namespace.strip():
+            raise IsolationError("namespace must be non-empty")
+        result = self._clear()
+        if not isinstance(result, dict) or result.get("cleared") is not True:
+            raise IsolationError(f"POST /clear did not confirm an empty graph: {result!r}")
+        self._namespace = namespace
+        self._start_trial()
+
+    def _clear(self) -> Any:
+        """``POST /clear``, retried while the server is still draining cancelled extraction."""
+        for attempt in range(CLEAR_ATTEMPTS):
+            try:
+                return self.http.request("POST", "/clear", {})
+            except RuntimeError as exc:
+                if "ingestion_drain_timeout" not in str(exc) or attempt == CLEAR_ATTEMPTS - 1:
+                    raise
+                self._sleep(self.settings.poll_seconds)
+        return None
+
+    def observe(self, event: Event, logical_time: int) -> CognitiveArtifact:
+        namespace = self._require_namespace()
+        if event.report_time is not None and event.report_time != logical_time:
+            raise ClockOrderError("event.report_time must match the observe logical_time")
+        self._advance(logical_time)
+        self._open.setdefault(event.session_id, []).append(event)
+        event_id = event.event_id or f"event:{event.session_id}:{event.turn_id}"
+        return CognitiveArtifact(
+            artifact_id=event_id,
+            kind=ArtifactKind.OBSERVATION,
+            content=event.content,
+            scenario_id=namespace,
+            valid_time=TimeInterval(
+                event.event_time if event.event_time is not None else logical_time
+            ),
+            transaction_time=TimeInterval(logical_time),
+            epistemic_status=EpistemicStatus.ACCEPTED,
+            actor_id=event.role,
+            session_id=event.session_id,
+            turn_id=event.turn_id,
+            provenance_event_ids=(event_id,),
+            visibility=Visibility.PUBLIC,
+        )
+
+    def close_session(self, session_id: str, logical_time: int) -> None:
+        self._require_namespace()
+        self._advance(logical_time)
+        events = self._open.pop(session_id, None)
+        if events:
+            self._submit(session_id, events)
+
+    def _context_note(self) -> str:
+        return (
+            "This record is an operations log that counts time in integer logical times. "
+            f"Logical time N is the calendar date {self.settings.base_date} plus N days; "
+            f"logical time 5 is {self._date(5)}."
+        )
+
+    def _submit(self, session_id: str, events: list[Event]) -> None:
+        while len(self._inflight) >= self.settings.session_window:
+            self._poll(block=True)
+        first = events[0]
+        logical_time = int(first.report_time or self._last_logical_time)
+        body: dict[str, Any] = {
+            "content": "\n\n".join(
+                f"{'Assistant' if event.role == 'assistant' else 'User'}: {event.content}"
+                for event in events
+            ),
+            "title": f"Session {session_id} (logical time {logical_time})",
+            "occurred_at": self._date(logical_time),
+            "participants": [
+                {"name": "User", "role": "user"},
+                {"name": "Assistant", "role": "assistant"},
+            ],
+            "context": self._context_note(),
+        }
+        if self.settings.layers is not None:
+            body["layers"] = list(self.settings.layers)
+        result = self.http.request("POST", "/ingest/session", body)
+        if not isinstance(result, dict):
+            raise SubstrateError(f"POST /ingest/session returned {result!r}")
+        self._sessions_submitted += 1
+        job_id = str(result.get("job_id") or "")
+        if result.get("deduplicated") or not job_id:
+            # Identical content is already stored; there is nothing to extract or wait for.
+            self._sessions_deduplicated += 1
+            return
+        self._inflight[job_id] = self._monotonic()
+
+    def _poll(self, *, block: bool) -> None:
+        """Record finished jobs. With ``block``, return only once at least one has finished."""
+        while True:
+            finished = 0
+            for job_id in list(self._inflight):
+                job = self.http.request("GET", f"/jobs/{job_id}")
+                status = str((job or {}).get("status") or "")
+                if status not in TERMINAL_JOB_STATES:
+                    if self._monotonic() - self._inflight[job_id] > self.settings.job_timeout_seconds:
+                        raise SubstrateError(
+                            f"extraction job {job_id} did not finish within "
+                            f"{self.settings.job_timeout_seconds:.0f}s (status {status or 'unknown'})"
+                        )
+                    continue
+                del self._inflight[job_id]
+                finished += 1
+                self._record_job(job_id, status, job)
+            if finished or not block or not self._inflight:
+                return
+            self._sleep(self.settings.poll_seconds)
+
+    def _record_job(self, job_id: str, status: str, job: dict[str, Any]) -> None:
+        result = job.get("result") if isinstance(job.get("result"), dict) else {}
+        if status in FAILED_JOB_STATES:
+            detail = job.get("error") or (result.get("errors") or ["no detail"])[0]
+            raise SubstrateError(f"extraction job {job_id} {status}: {str(detail)[:500]}")
+        if status == "completed_with_errors" or result.get("errors"):
+            self._jobs_with_errors += 1
+        telemetry = result.get("provider_telemetry")
+        extraction = telemetry.get("extraction") if isinstance(telemetry, dict) else None
+        by_model = extraction.get("by_model") if isinstance(extraction, dict) else None
+        for model, usage in (by_model or {}).items():
+            if not isinstance(usage, dict):
+                continue
+            total = self._by_model.setdefault(str(model), {})
+            for key, value in usage.items():
+                if isinstance(value, (int, float)) and not isinstance(value, bool):
+                    total[key] = total.get(key, 0) + value
+
+    def quiesce(self) -> None:
+        """Deliberately lazy: extraction is awaited by the next read, not after every event.
+
+        Awaiting it here would serialize every session behind the one before it. The barrier
+        the contract needs is "a read sees everything observed", which ``_drain`` gives.
+        """
+
+    def _drain(self) -> None:
+        for session_id in list(self._open):
+            self._submit(session_id, self._open.pop(session_id))
+        while self._inflight:
+            self._poll(block=True)
+
+    # ── read path ────────────────────────────────────────────────────────────
+
+    def retrieve(
+        self,
+        query: str,
+        budget: RetrievalBudget,
+        logical_time: int,
+        valid_at: int | None = None,
+        known_at: int | None = None,
+    ) -> RetrievalResult:
+        namespace = self._require_namespace()
+        self._advance(logical_time)
+        self._drain()
+        token_budget = budget.max_context_tokens or self.settings.evidence_max_tokens
+        if token_budget >= SERVER_MIN_TEXT_TOKENS:
+            texts, truncated = self._read_block(query, token_budget, logical_time, valid_at, known_at)
+        else:
+            texts, truncated = self._read_items(
+                query, token_budget, budget.max_items, logical_time, valid_at, known_at
+            )
+        self._retrieval_sequence += 1
+        items = tuple(
+            RetrievedArtifact(
+                CognitiveArtifact(
+                    artifact_id=f"{namespace}:context:{self._retrieval_sequence}:{index}",
+                    kind=ArtifactKind.SOURCE,
+                    content=text,
+                    scenario_id=namespace,
+                    valid_time=TimeInterval(logical_time),
+                    transaction_time=TimeInterval(logical_time),
+                    actor_id="mindgraph",
+                    visibility=Visibility.PUBLIC,
+                ),
+                score=1.0 / (index + 1),
+                metadata={"rendered_by": "mindgraph /retrieve/context"},
+            )
+            for index, text in enumerate(texts)
+        )
+        return RetrievalResult(query, logical_time, items, truncated=truncated)
+
+    def _context(
+        self,
+        query: str,
+        max_tokens: int,
+        logical_time: int,
+        valid_at: int | None,
+        known_at: int | None,
+        **overrides: int,
+    ) -> dict[str, Any]:
+        settings = self.settings
+        body: dict[str, Any] = {
+            "query": query,
+            "node_limit": settings.node_limit,
+            "graph_expansion_limit": settings.graph_expansion_limit,
+            "article_limit": settings.article_limit,
+            "chunk_limit": settings.chunk_limit,
+            "include_graph": True,
+            "format": "text",
+            "max_tokens": max(int(max_tokens), SERVER_MIN_TEXT_TOKENS),
+            # What was known by then: sessions reported later are outside the answer.
+            "as_of": self._date(known_at if known_at is not None else logical_time),
+            **settings.recall_extra,
+            **overrides,
+        }
+        if valid_at is not None:
+            body["valid_at"] = self._date(valid_at)
+        self._reads += 1
+        result = self.http.request("POST", "/retrieve/context", body)
+        if not isinstance(result, dict) or not isinstance(result.get("context_text"), str):
+            raise SubstrateError("POST /retrieve/context returned no context_text")
+        return result
+
+    @staticmethod
+    def _is_empty(context: dict[str, Any]) -> bool:
+        graph = context.get("graph") if isinstance(context.get("graph"), dict) else {}
+        return not (graph.get("nodes") or context.get("chunks") or context.get("articles"))
+
+    def _read_block(
+        self,
+        query: str,
+        token_budget: int,
+        logical_time: int,
+        valid_at: int | None,
+        known_at: int | None,
+    ) -> tuple[list[str], bool]:
+        """The server's own rendering, as every MindGraph surface shows it, within the budget."""
+        context = self._context(query, token_budget, logical_time, valid_at, known_at)
+        if self._is_empty(context):
+            return [], False
+        text = context["context_text"]
+        truncated = bool(context.get("truncated"))
+        counted = count_tokens(text)
+        if counted > token_budget:
+            # The server estimates tokens differently from the benchmark counter. Ask once
+            # more for proportionally less, so the server chooses what to drop.
+            scaled = int(token_budget * token_budget / counted * 0.95)
+            if scaled >= SERVER_MIN_TEXT_TOKENS:
+                context = self._context(query, scaled, logical_time, valid_at, known_at)
+                text = context["context_text"]
+                truncated = truncated or bool(context.get("truncated"))
+        if count_tokens(text) > token_budget:
+            text = truncate_tokens(text, token_budget)
+            truncated = True
+        return [text], truncated
+
+    def _read_items(
+        self,
+        query: str,
+        token_budget: int,
+        max_items: int,
+        logical_time: int,
+        valid_at: int | None,
+        known_at: int | None,
+    ) -> tuple[list[str], bool]:
+        """A read budget below the server's minimum: the top-ranked graph items alone.
+
+        The legend, headers and transcript windows do not fit, so they are dropped and the
+        server is asked for fewer and fewer of its top-ranked nodes until their rendered
+        lines fit. Ranking stays the server's; only the framing is removed.
+        """
+        limit = max(1, min(max_items, self.settings.node_limit, token_budget // 20))
+        while True:
+            context = self._context(
+                query,
+                SERVER_MIN_TEXT_TOKENS,
+                logical_time,
+                valid_at,
+                known_at,
+                node_limit=limit,
+                graph_expansion_limit=0,
+                chunk_limit=0,
+                article_limit=0,
+            )
+            if self._is_empty(context):
+                return [], False
+            items = _graph_items(context["context_text"])
+            if count_tokens("\n".join(items)) <= token_budget:
+                return items, bool(context.get("truncated"))
+            if limit == 1:
+                return [truncate_tokens(items[0], token_budget)], True
+            limit -= 1
+
+    # ── declared-absent capabilities ─────────────────────────────────────────
+
+    def commit(self, artifact: CognitiveArtifact, logical_time: int) -> CognitiveArtifact:
+        raise UnsupportedCapabilityError(
+            "mindgraph-natural writes only public events; canonical commits are unsupported"
+        )
+
+    def revise(
+        self,
+        artifact_id: str,
+        revision: CognitiveArtifact,
+        logical_time: int,
+    ) -> CognitiveArtifact:
+        raise UnsupportedCapabilityError(
+            "mindgraph-natural writes only public events; canonical revisions are unsupported"
+        )
+
+    def link(
+        self,
+        source_id: str,
+        relation: RelationKind,
+        target_id: str,
+        logical_time: int,
+        *,
+        strength: float | None = None,
+        metadata: dict[str, Any] | None = None,
+    ) -> CognitiveRelation:
+        raise UnsupportedCapabilityError(
+            "mindgraph-natural writes only public events; canonical relations are unsupported"
+        )
+
+    def snapshot(
+        self,
+        valid_at: int | None = None,
+        known_at: int | None = None,
+    ) -> SnapshotResult:
+        raise UnsupportedCapabilityError(
+            "mindgraph-natural does not map extracted nodes back to canonical artifacts"
+        )
+
+    def export_audit(self, decision_ref: str) -> AuditReceipt:
+        raise UnsupportedCapabilityError("mindgraph-natural has no canonical audit export")
+
+    # ── reporting ────────────────────────────────────────────────────────────
+
+    def usage_report(self) -> UsageReport:
+        # Sessions closed after the last read are still extracting. Wait for them, so the
+        # trial's extraction cost is complete and nothing is in flight at the next reset.
+        if self._namespace is not None:
+            self._drain()
+
+        def total(*keys: str) -> int | None:
+            values = [
+                usage[key] for usage in self._by_model.values() for key in keys if key in usage
+            ]
+            return int(sum(values)) if values else None
+
+        return UsageReport(
+            fidelity=UsageFidelity.LOWER_BOUND,
+            model_calls=total("calls", "requests"),
+            input_tokens=total("prompt_tokens", "input_tokens"),
+            output_tokens=total("completion_tokens", "output_tokens"),
+            read_operations=self._reads,
+            write_operations=self._sessions_submitted,
+            reason=(
+                "extraction tokens come from job telemetry; embedding calls, dedup review and "
+                "storage are not reported by the server"
+            ),
+            metadata={
+                "extraction_by_model": self._by_model,
+                "sessions_deduplicated": self._sessions_deduplicated,
+                "jobs_with_errors": self._jobs_with_errors,
+                "settings": self.settings.to_manifest(),
+            },
+        )
+
+    def capability_manifest(self) -> CapabilityManifest:
+        layers = self.settings.layers
+        return CapabilityManifest(
+            adapter_name=self.adapter_name,
+            adapter_version=self.adapter_version,
+            clock_mode=ClockMode.MAPPED,
+            snapshot=False,
+            branching=False,
+            audit_export=False,
+            agent_directed_capture=False,
+            oracle_capture=False,
+            usage_fidelity=UsageFidelity.LOWER_BOUND,
+            asynchronous_ingestion=True,
+            notes=(
+                (
+                    "public events are ingested as session transcripts and extracted by "
+                    "MindGraph; no canonical benchmark record is written"
+                ),
+                (
+                    "reads return the server's /retrieve/context text rendering; below a "
+                    f"{SERVER_MIN_TEXT_TOKENS}-token budget only the top-ranked graph item lines"
+                ),
+                f"logical time N is mapped to {self.settings.base_date} + N days",
+                "extraction layers: " + (", ".join(layers) if layers else "server default (all)"),
+                "isolation is a whole-graph clear on a dedicated loopback server",
+            ),
+            evidence_mode=EvidenceMode.NATIVE,
+            automatic_capture=True,
+            revision=False,
+            relations=False,
+            retrieval_representation=RetrievalRepresentation.CONTENT,
+        )
+
+
+def _graph_items(context_text: str) -> list[str]:
+    """Graph item lines of a rendered context, each with its indented continuation lines."""
+    items: list[str] = []
+    in_item = False
+    for line in context_text.split("\n"):
+        if _ITEM_LINE.match(line) and not _TRANSCRIPT_BLOCK.match(line):
+            items.append(line)
+            in_item = True
+        elif in_item and line.startswith("  "):
+            items[-1] += "\n" + line
+        else:
+            in_item = False
+    return items

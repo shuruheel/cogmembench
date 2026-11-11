@@ -12,8 +12,13 @@ def build_steering_report(
     """Aggregate treatment outcomes and localize the largest pipeline deficit."""
     cells: dict[tuple[str, str], list[float]] = defaultdict(list)
     difficulty_cells: dict[tuple[str, str, str], list[float]] = defaultdict(list)
+    answer_cells: dict[tuple[str, str], list[float]] = defaultdict(list)
+    absent: dict[str, str] = {}
     capabilities: dict[str, dict[str, Any] | None] = {}
     for row in rows:
+        if row.get("capability_absent"):
+            # Not a failure and not a zero: the substrate never claimed this treatment.
+            absent[str(row["condition"])] = str(row.get("error") or "capability absent")
         if not row.get("valid", True):
             continue
         metrics = row.get("evaluation", {}).get("metrics", {})
@@ -21,6 +26,8 @@ def build_steering_report(
             continue
         key = (str(row["family"]), str(row["condition"]))
         cells[key].append(float(metrics["task_success"]))
+        if isinstance(metrics.get("answer_accuracy"), (int, float)):
+            answer_cells[key].append(float(metrics["answer_accuracy"]))
         difficulty_cells[
             (
                 str(row["family"]),
@@ -68,8 +75,20 @@ def build_steering_report(
             reverse=True,
         )
         largest = ranked[0]
+        answers = {
+            condition: mean(values)
+            for (cell_family, condition), values in answer_cells.items()
+            if cell_family == family
+        }
         families[family] = {
             "task_success_by_condition": scores,
+            # The scale every treatment shares; compare substrates with transcripts on this.
+            "answer_accuracy_by_condition": answers,
+            "answer_accuracy_automatic_minus_transcript": (
+                answers["automatic-passive"] - answers["transcript"]
+                if "automatic-passive" in answers and "transcript" in answers
+                else None
+            ),
             "task_success_by_difficulty": {
                 tier: {
                     condition: mean(values)
@@ -95,6 +114,7 @@ def build_steering_report(
         "schema_version": 1,
         "families": families,
         "capability_manifests_by_condition": capabilities,
+        "capability_absent_conditions": absent,
         "interpretation": {
             "oracle_minus_automatic": "capture and organization deficit under fixed retrieval",
             "oracle_minus_agent_directed": "agent capture/tool-policy deficit",
@@ -138,9 +158,23 @@ def build_steering_report(
 def render_steering_markdown(report: dict[str, Any]) -> str:
     lines = ["# Cognitive-v2 Steering Report", ""]
     for family, result in report["families"].items():
-        lines.extend((f"## {family}", "", "| Condition | Task success |", "|---|---:|"))
+        lines.extend(
+            (
+                f"## {family}",
+                "",
+                "| Condition | Answer accuracy | Task success |",
+                "|---|---:|---:|",
+            )
+        )
+        answers = result.get("answer_accuracy_by_condition", {})
         for condition, score in sorted(result["task_success_by_condition"].items()):
-            lines.append(f"| {condition} | {score:.3f} |")
+            answer = f"{answers[condition]:.3f}" if condition in answers else "n/a"
+            lines.append(f"| {condition} | {answer} | {score:.3f} |")
+        memory_gain = result.get("answer_accuracy_automatic_minus_transcript")
+        if memory_gain is not None:
+            lines.extend(
+                ("", f"Automatic capture minus matched transcript, answer accuracy: {memory_gain:+.3f}.")
+            )
         localization = result["primary_localization"]
         gap = localization["gap"]
         lines.extend(
@@ -161,6 +195,11 @@ def render_steering_markdown(report: dict[str, Any]) -> str:
                 )
                 lines.append(f"- {tier}: {rendered}")
             lines.append("")
+    absent = report.get("capability_absent_conditions") or {}
+    if absent:
+        lines.extend(("## Treatments this substrate does not support", ""))
+        lines.extend(f"- {condition}: {reason}" for condition, reason in sorted(absent.items()))
+        lines.append("")
     hierarchical = report.get("hierarchical_analysis")
     if hierarchical:
         lines.extend(("## Hierarchical uncertainty", ""))

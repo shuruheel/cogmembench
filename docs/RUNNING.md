@@ -308,6 +308,61 @@ uses `mindgraph-native-v2`, requires the distinct `/search/agent` server contrac
 mapped evidence cell because only retrieval is native. Older servers fail with 404 rather than
 silently executing an unscoped search.
 
+## Run MindGraph in natural mode
+
+`mindgraph-v2` and `mindgraph-native-v2` store the benchmark's canonical records as plain nodes
+and read them back by keyword search. `mindgraph-natural` instead gives MindGraph what a deployed
+agent would: each session of public events goes to `POST /ingest/session`, where the server
+chunks it, extracts typed nodes and deduplicates; each checkpoint reads the server's own text
+rendering from `POST /retrieve/context`. This is the configuration that exercises extraction.
+
+It needs a server that can extract (an LLM provider and an embedding provider configured in the
+server's environment) and that holds nothing else, because isolation between trials is a
+whole-graph `POST /clear`:
+
+```bash
+# A throwaway server on its own data directory and port.
+MINDGRAPH_DB_PATH=/tmp/cogmembench-natural-db MINDGRAPH_PORT=18797 \
+MINDGRAPH_WIKI_AUTOCOMPILE=off MINDGRAPH_BIBLIO_ENRICHMENT=off \
+  ../mindgraph-rs/target/release/mindgraph-server &
+
+MINDGRAPH_BASE_URL=http://127.0.0.1:18797 COGMEMBENCH_MINDGRAPH_DEDICATED=1 \
+  cogmembench run-cognitive-v2 \
+  --scenarios scenarios/fixtures/cognitive-v2-pressure-42.jsonl \
+  --model strong-model --adapter mindgraph-natural --operating-mode natural \
+  --conditions stateless,transcript,transcript-full,automatic-passive \
+  --max-inference-cost-usd 5 --run-id natural-42
+```
+
+The adapter refuses to start without `COGMEMBENCH_MINDGRAPH_DEDICATED=1` and refuses any
+address that is not loopback. Never point it at a server whose graph you want to keep.
+
+What to know before running it:
+
+- **It costs extraction spend on the server, outside `--max-inference-cost-usd`.** That cap
+  covers only the tested agent. `validate-cognitive-v2` reports `sessions` and `observed_tokens`
+  per family under `history_pressure`; one pass ingests each world once (in `automatic-passive`).
+  The run also ingests one sentinel event for the portability preflight.
+- **Only `automatic-passive` is supported.** Nothing canonical is written, so
+  `agent-directed-active` and `oracle-passive` are recorded with `capability_absent: true`, not
+  as failures or zeros, and the steering report lists them separately. Snapshot-based policy
+  metrics are `null`.
+- **Time.** Logical time N is ingested as the date `base_date` + N days, and extraction is told
+  so. A checkpoint that names "knowledge available at time K" reads with `as_of` set to K's date.
+- **Small budgets.** The server will not render text under 256 tokens. For the recursive reuse
+  checkpoints (100 tokens) the adapter keeps only the top-ranked graph item lines, without the
+  legend, headers or transcript windows.
+- **Settings** are a JSON object in `COGMEMBENCH_MINDGRAPH_NATURAL`, recorded in each row's
+  usage metadata. `{"layers": ["reality", "intent", "action", "memory"]}` skips Epistemic
+  extraction: the write-side layer ablation. Other keys: `node_limit` (40),
+  `graph_expansion_limit` (9), `chunk_limit` (5), `article_limit` (0), `session_window` (4),
+  `evidence_max_tokens` (1200), `base_date`, `recall_extra`.
+- Compare on `answer_accuracy`. The recursive trace-verified metrics look for the gold strings
+  verbatim in the retrieved context and will under-credit extracted, paraphrased nodes.
+
+The adapter is tested against a fake server and its `/clear` and `/retrieve/context` requests
+were checked against a real one. No live extraction run has been made with it.
+
 ## Prepare a publication candidate
 
 Publication candidates are canaried, checked against named development references, and audited

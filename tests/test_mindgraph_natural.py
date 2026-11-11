@@ -1,0 +1,468 @@
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from cogmembench.agents import CognitiveAgentTrialExecutor
+from cogmembench.evaluators import evaluate_outcome_v2
+from cogmembench.providers import DeterministicProvider
+from cogmembench.runners import CognitiveV2Runner
+from cogmembench.runners.cognitive_v2 import unsupported_capability
+from cogmembench.scenarios.generators import (
+    generate_bitemporal_belief_revision,
+    generate_recursive_investigation,
+)
+from cogmembench.scenarios.schema import Event, save_jsonl
+from cogmembench.substrate import (
+    COGNITIVE_V2_CONDITIONS,
+    IsolationError,
+    MindGraphNaturalAdapter,
+    NaturalSettings,
+    ReferenceSubstrateAdapter,
+    RetrievalBudget,
+    SubstrateError,
+    UnsupportedCapabilityError,
+)
+from cogmembench.telemetry import EventLog
+from cogmembench.telemetry.tokens import count_tokens
+
+LEGEND = "Legend: [current] = the value that replaced earlier statements; " + "filler " * 40
+READER_RULE = (
+    "Reader rule: where two statements in the record disagree and no resolution is recorded, "
+    "quote both as stated."
+)
+
+
+class FakeMindGraph:
+    """The four routes the adapter uses, with extraction replaced by one node per turn.
+
+    A job reports ``running`` for ``polls_until_done`` polls. Reads refuse to run while a job is
+    unfinished, so a test fails if the adapter reads before extraction has finished.
+    """
+
+    def __init__(self, *, polls_until_done: int = 2, fail_session: str | None = None) -> None:
+        self.polls_until_done = polls_until_done
+        self.fail_session = fail_session
+        self.calls: list[tuple[str, str, Any]] = []
+        self.sessions: list[dict[str, Any]] = []
+        self.jobs: dict[str, dict[str, Any]] = {}
+        self.max_inflight = 0
+        self.clears = 0
+
+    def request(self, method: str, path: str, body: Any = None, *, allow_not_found: bool = False):
+        self.calls.append((method, path, body))
+        if path == "/clear":
+            self.clears += 1
+            removed = len(self.sessions)
+            self.sessions, self.jobs = [], {}
+            return {"cleared": True, "nodes_removed": removed}
+        if path == "/ingest/session":
+            if any(row["content"] == body["content"] for row in self.sessions):
+                return {"deduplicated": True, "document_uid": "doc-existing"}
+            job_id = f"job-{len(self.jobs) + 1}"
+            self.sessions.append(dict(body))
+            self.jobs[job_id] = {"polls": 0, "title": body["title"]}
+            self.max_inflight = max(self.max_inflight, self._unfinished())
+            return {"job_id": job_id, "document_uid": f"doc-{job_id}"}
+        if path.startswith("/jobs/"):
+            job = self.jobs[path.rsplit("/", 1)[1]]
+            job["polls"] += 1
+            if job["polls"] <= self.polls_until_done:
+                return {"status": "running"}
+            if self.fail_session and self.fail_session in job["title"]:
+                return {"status": "failed", "error": "extraction provider refused"}
+            return {
+                "status": "completed",
+                "result": {
+                    "provider_telemetry": {
+                        "extraction": {
+                            "by_model": {
+                                "test/extractor": {
+                                    "requests": 5,
+                                    "prompt_tokens": 1000,
+                                    "completion_tokens": 200,
+                                }
+                            }
+                        }
+                    }
+                },
+            }
+        if path == "/retrieve/context":
+            assert not self._unfinished(), "read issued while extraction was still running"
+            return self._context(body)
+        raise AssertionError(f"unexpected request {method} {path}")
+
+    def _unfinished(self) -> int:
+        return sum(job["polls"] <= self.polls_until_done for job in self.jobs.values())
+
+    def _context(self, body: dict[str, Any]) -> dict[str, Any]:
+        terms = set(re.findall(r"\w+", body["query"].lower()))
+        rows = []
+        for session in self.sessions:
+            if session["occurred_at"] > body["as_of"]:
+                continue
+            for turn in session["content"].split("\n\n"):
+                overlap = len(terms & set(re.findall(r"\w+", turn.lower())))
+                rows.append((overlap, session["occurred_at"], turn))
+        rows.sort(key=lambda row: -row[0])
+        nodes = rows[: body["node_limit"]]
+        lines = [LEGEND, f"As of: {body['as_of']}", "## Dated evidence (earliest first)"]
+        lines += [
+            f"[{occurred}] Observation — {turn}\n  · {occurred} \"{turn[:30]}\""
+            for _, occurred, turn in sorted(nodes, key=lambda row: row[1])
+        ]
+        if body["chunk_limit"]:
+            lines += ["## Transcript"]
+            lines += [f"[transcript · {occurred}]\n{turn}" for _, occurred, turn in nodes]
+        lines += ["", READER_RULE]
+        return {
+            "context_text": "\n".join(lines),
+            "graph": {"nodes": [{"label": turn} for _, _, turn in nodes]},
+            "chunks": [],
+            "truncated": False,
+        }
+
+
+def _adapter(server: FakeMindGraph, **settings: Any) -> MindGraphNaturalAdapter:
+    return MindGraphNaturalAdapter(
+        dedicated=True,
+        settings=NaturalSettings(poll_seconds=0, **settings),
+        transport=server,
+        sleep=lambda _seconds: None,
+    )
+
+
+def _event(session: str, time: int, content: str, role: str = "user") -> Event:
+    return Event(session, 1, role, content, event_time=time, report_time=time, event_id=f"e{time}")
+
+
+def test_refuses_a_server_it_could_damage() -> None:
+    with pytest.raises(IsolationError, match="COGMEMBENCH_MINDGRAPH_DEDICATED=1"):
+        MindGraphNaturalAdapter(transport=FakeMindGraph())
+    with pytest.raises(IsolationError, match="loopback"):
+        MindGraphNaturalAdapter(
+            "https://api.mindgraph.cloud", dedicated=True, transport=FakeMindGraph()
+        )
+
+
+def test_from_env_requires_the_explicit_confirmation(monkeypatch) -> None:
+    monkeypatch.delenv("COGMEMBENCH_MINDGRAPH_DEDICATED", raising=False)
+    with pytest.raises(IsolationError):
+        MindGraphNaturalAdapter.from_env()
+
+    monkeypatch.setenv("COGMEMBENCH_MINDGRAPH_DEDICATED", "1")
+    monkeypatch.setenv("COGMEMBENCH_MINDGRAPH_NATURAL", '{"layers": ["Reality", "memory"]}')
+    assert MindGraphNaturalAdapter.from_env().settings.layers == ("reality", "memory")
+
+    monkeypatch.setenv("COGMEMBENCH_MINDGRAPH_NATURAL", '{"node_limt": 3}')
+    with pytest.raises(ValueError, match="node_limt"):
+        MindGraphNaturalAdapter.from_env()
+
+
+def test_reset_clears_the_graph_and_use_before_reset_is_refused() -> None:
+    server = FakeMindGraph()
+    adapter = _adapter(server)
+
+    with pytest.raises(IsolationError):
+        adapter.observe(_event("s1", 1, "x"), 1)
+    adapter.reset("world-a")
+    adapter.reset("world-b")
+
+    assert server.clears == 2
+
+
+def test_a_closed_session_is_ingested_as_one_dated_transcript() -> None:
+    server = FakeMindGraph()
+    adapter = _adapter(server, layers=("reality", "memory"))
+    adapter.reset("world")
+
+    adapter.observe(_event("s1", 5, "The launch date is April 11."), 5)
+    adapter.observe(
+        Event("s1", 2, "assistant", "Noted.", event_time=6, report_time=6, event_id="e6"), 6
+    )
+    assert not server.sessions, "an open session is not submitted until it closes or is read"
+    adapter.close_session("s1", 7)
+
+    (session,) = server.sessions
+    assert session["content"] == "User: The launch date is April 11.\n\nAssistant: Noted."
+    assert session["occurred_at"] == "2030-01-06"
+    assert session["layers"] == ["reality", "memory"]
+    assert "logical time 5 is 2030-01-06" in session["context"]
+    assert [row["role"] for row in session["participants"]] == ["user", "assistant"]
+
+
+def test_a_read_waits_for_open_sessions_and_running_extraction() -> None:
+    server = FakeMindGraph(polls_until_done=3)
+    adapter = _adapter(server)
+    adapter.reset("world")
+    adapter.observe(_event("s1", 5, "The launch date is April 11."), 5)
+    adapter.close_session("s1", 6)
+    adapter.observe(_event("s2", 7, "The review is on April 10."), 7)
+    adapter.quiesce()
+
+    result = adapter.retrieve("launch date", RetrievalBudget(8, 1200), 9)
+
+    assert len(server.sessions) == 2
+    assert "April 11" in result.items[0].artifact.content
+    assert "April 10" in result.items[0].artifact.content
+    usage = adapter.usage_report()
+    assert (usage.write_operations, usage.read_operations) == (2, 1)
+    assert (usage.model_calls, usage.input_tokens, usage.output_tokens) == (10, 2000, 400)
+
+
+def test_extraction_concurrency_never_exceeds_the_session_window() -> None:
+    server = FakeMindGraph(polls_until_done=2)
+    adapter = _adapter(server, session_window=2)
+    adapter.reset("world")
+    for index in range(7):
+        adapter.observe(_event(f"s{index}", index + 1, f"fact number {index}"), index + 1)
+        adapter.close_session(f"s{index}", index + 1)
+
+    adapter.retrieve("fact", RetrievalBudget(8, 1200), 20)
+
+    assert len(server.sessions) == 7
+    assert server.max_inflight == 2
+
+
+def test_a_read_as_of_an_earlier_time_excludes_what_was_reported_later() -> None:
+    server = FakeMindGraph()
+    adapter = _adapter(server)
+    adapter.reset("world")
+    adapter.observe(_event("s1", 10, "The launch date is April 11."), 10)
+    adapter.close_session("s1", 11)
+    adapter.observe(_event("s3", 20, "Correction: the launch date is April 22."), 20)
+    adapter.close_session("s3", 21)
+
+    current = adapter.retrieve("launch date", RetrievalBudget(8, 1200), 30, valid_at=5, known_at=25)
+    historical = adapter.retrieve(
+        "launch date", RetrievalBudget(8, 1200), 31, valid_at=5, known_at=15
+    )
+
+    reads = [body for _, path, body in server.calls if path == "/retrieve/context"]
+    assert [body["as_of"] for body in reads] == ["2030-01-26", "2030-01-16"]
+    assert reads[0]["valid_at"] == "2030-01-06"
+    assert "April 22" in current.items[0].artifact.content
+    assert "April 22" not in historical.items[0].artifact.content
+    assert "April 11" in historical.items[0].artifact.content
+
+
+def test_block_reads_stay_inside_the_benchmark_token_budget() -> None:
+    server = FakeMindGraph()
+    adapter = _adapter(server)
+    adapter.reset("world")
+    for index in range(30):
+        adapter.observe(_event(f"s{index}", index + 1, f"metric {index} " + "normal " * 20), index + 1)
+        adapter.close_session(f"s{index}", index + 1)
+
+    result = adapter.retrieve("metric", RetrievalBudget(8, 300), 40)
+
+    assert result.truncated
+    assert count_tokens(result.items[0].artifact.content) <= 300
+    budgets = [body["max_tokens"] for _, path, body in server.calls if path == "/retrieve/context"]
+    assert budgets[0] == 300
+    assert all(budget >= 256 for budget in budgets)
+
+
+def test_a_budget_below_the_server_minimum_returns_only_top_ranked_item_lines() -> None:
+    server = FakeMindGraph()
+    adapter = _adapter(server)
+    adapter.reset("world")
+    adapter.observe(_event("s1", 1, "root cause is expired certificate edge-9921"), 1)
+    adapter.close_session("s1", 2)
+    for index in range(6):
+        adapter.observe(_event(f"d{index}", index + 3, f"telemetry shard {index} " + "normal " * 12), index + 3)
+        adapter.close_session(f"d{index}", index + 3)
+
+    result = adapter.retrieve("what is the root cause certificate", RetrievalBudget(8, 100), 20)
+
+    context = "\n".join(item.artifact.content for item in result.items)
+    assert count_tokens(context) <= 100
+    assert "expired certificate edge-9921" in context
+    assert "Legend:" not in context and "Reader rule" not in context
+    assert "## " not in context and "[transcript" not in context
+    reads = [body for _, path, body in server.calls if path == "/retrieve/context"]
+    assert all(body["chunk_limit"] == 0 and body["graph_expansion_limit"] == 0 for body in reads)
+    assert [body["node_limit"] for body in reads] == sorted(
+        (body["node_limit"] for body in reads), reverse=True
+    )
+
+
+def test_an_empty_graph_reads_as_nothing_not_as_a_legend() -> None:
+    adapter = _adapter(FakeMindGraph())
+    adapter.reset("world")
+
+    assert adapter.retrieve("anything", RetrievalBudget(8, 1200), 1).items == ()
+    assert adapter.retrieve("anything", RetrievalBudget(8, 100), 2).items == ()
+
+
+def test_a_failed_extraction_job_fails_the_trial() -> None:
+    server = FakeMindGraph(fail_session="Session s1")
+    adapter = _adapter(server)
+    adapter.reset("world")
+    adapter.observe(_event("s1", 1, "something"), 1)
+    adapter.close_session("s1", 2)
+
+    with pytest.raises(SubstrateError, match="extraction provider refused"):
+        adapter.retrieve("something", RetrievalBudget(8, 1200), 3)
+
+
+def test_identical_session_content_is_not_waited_for() -> None:
+    server = FakeMindGraph()
+    adapter = _adapter(server)
+    adapter.reset("world")
+    for session in ("a", "b"):
+        adapter.observe(_event(session, 1, "Outcome: service health recovered."), 1)
+        adapter.close_session(session, 1)
+
+    adapter.retrieve("outcome", RetrievalBudget(8, 1200), 2)
+
+    assert adapter.usage_report().metadata["sessions_deduplicated"] == 1
+
+
+def test_canonical_writes_and_instrumentation_are_declared_absent() -> None:
+    adapter = _adapter(FakeMindGraph())
+    adapter.reset("world")
+    manifest = adapter.capability_manifest()
+
+    assert manifest.automatic_capture
+    assert not (manifest.agent_directed_capture or manifest.oracle_capture or manifest.snapshot)
+    assert unsupported_capability("automatic-passive", manifest) is None
+    assert "agent_directed_capture" in unsupported_capability("agent-directed-active", manifest)
+    assert "oracle_capture" in unsupported_capability("oracle-passive", manifest)
+    assert unsupported_capability("oracle-passive", ReferenceSubstrateAdapter().capability_manifest()) is None
+    with pytest.raises(UnsupportedCapabilityError):
+        adapter.snapshot()
+    with pytest.raises(UnsupportedCapabilityError):
+        adapter.export_audit("decision")
+
+
+@pytest.mark.parametrize(
+    "generator", [generate_bitemporal_belief_revision, generate_recursive_investigation]
+)
+def test_an_automatic_passive_trial_runs_end_to_end(generator, tmp_path: Path) -> None:
+    scenario = generator(42, variants=1)[0]
+    server = FakeMindGraph()
+
+    trial = CognitiveAgentTrialExecutor(
+        DeterministicProvider(),
+        COGNITIVE_V2_CONDITIONS["automatic-passive"],
+        EventLog(tmp_path / "trace.jsonl"),
+        adapter=_adapter(server),
+        observation_turns="silent",
+    ).run(scenario)
+    evaluation = evaluate_outcome_v2(trial, scenario)
+
+    assert trial["snapshot"] is None
+    assert evaluation["metrics"]["write_appropriateness_f1"] is None
+    assert 0.0 <= evaluation["metrics"]["answer_accuracy"] <= 1.0
+    for checkpoint, retrieval in trial["retrievals"].items():
+        assert retrieval["context_tokens"] <= retrieval["budget_tokens"], checkpoint
+    # Every public event reached the server, and so did the agent's own checkpoint answers.
+    ingested = "\n".join(session["content"] for session in server.sessions)
+    assert all(event.content in ingested for event in scenario.public.events)
+    assert "Assistant: " in ingested
+
+
+def test_the_capture_only_contract_passes_and_catches_a_leaking_reset() -> None:
+    from cogmembench.validation import audit_adapter_portability
+
+    audit = audit_adapter_portability(_adapter(FakeMindGraph()))
+
+    assert audit["passed"], audit
+    assert audit["contract"]["contract"] == "capture-only"
+    assert audit["coverage"]["snapshot"] == "capability_absent"
+    assert audit["coverage"]["automatic_capture"] == "present_correct"
+
+    class LeakyClear(FakeMindGraph):
+        def request(self, method, path, body=None, *, allow_not_found=False):
+            if path == "/clear":
+                self.calls.append((method, path, body))
+                return {"cleared": True}
+            return super().request(method, path, body, allow_not_found=allow_not_found)
+
+    leaky = audit_adapter_portability(_adapter(LeakyClear()))
+    assert not leaky["passed"]
+    assert leaky["coverage"]["reset"] == "present_incorrect"
+
+
+def test_the_runner_reports_unsupported_treatments_as_absent(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setattr(
+        MindGraphNaturalAdapter, "from_env", classmethod(lambda cls: _adapter(FakeMindGraph()))
+    )
+    scenario_path = tmp_path / "suite.jsonl"
+    save_jsonl(scenario_path, [generate_bitemporal_belief_revision(42, variants=1)[0]])
+    runner = CognitiveV2Runner(
+        adapter="mindgraph-natural",
+        run_id="natural",
+        results_root=tmp_path / "results",
+        capture_repository_state=False,
+    )
+
+    manifest = runner.run(scenario_path)
+
+    rows = {
+        row["condition"]: row
+        for row in map(json.loads, runner.evaluated_path.read_text().splitlines())
+    }
+    assert manifest["trial_count"] == 6
+    assert rows["automatic-passive"]["valid"]
+    assert rows["automatic-passive"]["backend"] == "mindgraph-natural"
+    for condition in ("agent-directed-active", "oracle-passive"):
+        assert rows[condition]["valid"] is False
+        assert rows[condition]["capability_absent"] is True
+        assert "does not expose" in rows[condition]["error"]
+    for condition in ("stateless", "transcript", "transcript-full"):
+        assert rows[condition]["valid"]
+    steering = json.loads(runner.steering_path.read_text())
+    assert set(steering["capability_absent_conditions"]) == {
+        "agent-directed-active",
+        "oracle-passive",
+    }
+    family = steering["families"]["bitemporal_belief_revision"]
+    assert set(family["answer_accuracy_by_condition"]) == {
+        "stateless",
+        "transcript",
+        "transcript-full",
+        "automatic-passive",
+    }
+    assert family["answer_accuracy_automatic_minus_transcript"] is not None
+    assert "Treatments this substrate does not support" in runner.steering_markdown_path.read_text()
+
+
+def test_usage_is_reported_only_after_trailing_extraction_has_finished() -> None:
+    server = FakeMindGraph(polls_until_done=3)
+    adapter = _adapter(server)
+    adapter.reset("world")
+    adapter.observe(_event("s1", 1, "a final checkpoint answer"), 1)
+    adapter.close_session("s1", 2)
+
+    usage = adapter.usage_report()
+
+    assert server._unfinished() == 0
+    assert usage.input_tokens == 1000
+
+
+def test_reset_retries_while_the_server_drains_cancelled_extraction() -> None:
+    class Draining(FakeMindGraph):
+        refusals = 2
+
+        def request(self, method, path, body=None, *, allow_not_found=False):
+            if path == "/clear" and self.refusals:
+                self.refusals -= 1
+                raise RuntimeError(
+                    'POST /clear returned HTTP 503: {"code":"ingestion_drain_timeout"}'
+                )
+            return super().request(method, path, body, allow_not_found=allow_not_found)
+
+    server = Draining()
+    _adapter(server).reset("world")
+    assert server.clears == 1
+
+    server = Draining()
+    server.refusals = 99
+    with pytest.raises(RuntimeError, match="ingestion_drain_timeout"):
+        _adapter(server).reset("world")

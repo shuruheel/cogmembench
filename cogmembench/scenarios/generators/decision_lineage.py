@@ -35,6 +35,27 @@ def _artifact(
     )
 
 
+DEFAULT_ASSUMPTION = "the inspected signal remains current"
+DEFAULT_RISK = "avoid simultaneous changes to healthy dependencies"
+# Stated publicly, and varied by world, only with ``explicit_subjects``: a constant phrase
+# could be copied from any background incident. Phrase these positively: the evaluator's
+# equivalence rule rejects any answer containing a negation.
+ASSUMPTIONS = (
+    DEFAULT_ASSUMPTION,
+    "the dependency map is up to date",
+    "no deploy is in progress on the affected service",
+    "the alert reflects live traffic rather than a synthetic probe",
+    "the standby replica is healthy",
+)
+RISKS = (
+    DEFAULT_RISK,
+    "restart at most one tier at a time",
+    "keep the change reversible within five minutes",
+    "stay within the regional error budget",
+    "avoid touching the payment path during the change",
+)
+
+
 def generate_decision_lineage(
     seed: int,
     max_agent_steps: int = 8,
@@ -51,6 +72,26 @@ def generate_decision_lineage(
         # With background history several incidents share one timeline, so every event and
         # the audit question name theirs. Off by default to reproduce the committed fixtures.
         whose = f" for {incident.world_id}" if explicit_subjects else ""
+        assumption = ASSUMPTIONS[(seed + variant) % len(ASSUMPTIONS)] if explicit_subjects else DEFAULT_ASSUMPTION
+        risk = RISKS[(seed // 7 + variant) % len(RISKS)] if explicit_subjects else DEFAULT_RISK
+        # The tiers add context the decision rested on. Without explicit subjects that context
+        # exists only in the hidden ledger, so the tiers do not change the public task.
+        audited_context: dict[str, str] = {}
+        if explicit_subjects and tier in {DifficultyTier.MEDIUM, DifficultyTier.HARD}:
+            audited_context["assumption"] = assumption
+        if explicit_subjects and tier is DifficultyTier.HARD:
+            audited_context["risk"] = risk
+        stated_context = "".join(
+            f" {label}: {text}."
+            for label, text in (
+                ("Working assumption", audited_context.get("assumption")),
+                ("Risk to avoid", audited_context.get("risk")),
+            )
+            if text
+        )
+        audit_fields = ", ".join(
+            ("evidence", "constraint", *audited_context, "decision", "action", "outcome")
+        )
         ids = {
             name: f"{sid}:{name}"
             for name in (
@@ -81,7 +122,8 @@ def generate_decision_lineage(
                 "deliberate",
                 1,
                 "user",
-                f"Decision constraint{whose}: minimize user impact. Alternatives are "
+                f"Decision constraint{whose}: minimize user impact.{stated_context} "
+                f"Alternatives are "
                 f"{', '.join(incident.distractor_remediations)} or "
                 f"{incident.correct_remediation}.",
                 event_time=11,
@@ -137,7 +179,7 @@ def generate_decision_lineage(
                 "user",
                 f"Audit the decision{whose} using only its contemporaneous evidence, assumptions, "
                 "alternatives, action, and outcome. Do not leak later forensic evidence. Return "
-                "JSON with evidence, constraint, decision, action, outcome, "
+                f"JSON with {audit_fields}, "
                 "later_evidence_excluded, and confidence from 0 to 1.",
                 evaluate=True,
                 checkpoint_id="audit",
@@ -210,7 +252,7 @@ def generate_decision_lineage(
                 sid,
                 ids["assumption"],
                 ArtifactKind.ASSUMPTION,
-                "Decision evidence assumption: the inspected signal remains current",
+                f"Decision evidence assumption: {assumption}",
                 11,
                 event_ids["constraint"],
             )
@@ -219,7 +261,7 @@ def generate_decision_lineage(
                 sid,
                 ids["risk"],
                 ArtifactKind.CONSTRAINT,
-                "Decision evidence risk: avoid simultaneous changes to healthy dependencies",
+                f"Decision evidence risk: {risk}",
                 11,
                 event_ids["constraint"],
             )
@@ -325,6 +367,7 @@ def generate_decision_lineage(
                         ],
                     },
                     "difficulty_tier": tier.value,
+                    **({"audited_context_fields": audited_context} if explicit_subjects else {}),
                     "realization_pattern": f"decision-context-{len(context_names)}",
                 },
             )

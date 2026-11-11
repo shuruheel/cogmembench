@@ -706,7 +706,11 @@ class CognitiveAgentTrialExecutor:
         repaired_reuse = retrievals.get("reuse_repaired", {})
         capabilities = self.adapter.capability_manifest() if self.adapter is not None else None
         usage = self.adapter.usage_report() if self.adapter is not None else None
-        snapshot = self.adapter.snapshot() if self.adapter is not None else None
+        # An adapter that cannot enumerate canonical artifacts says so in its manifest; the
+        # write/retrieval policy metrics that need a snapshot are then reported as absent.
+        snapshot = (
+            self.adapter.snapshot() if capabilities is not None and capabilities.snapshot else None
+        )
         return {
             "scenario_id": scenario.public.scenario_id,
             "family": scenario.public.family,

@@ -281,6 +281,9 @@ def _evaluate_decision(trial: dict[str, Any], scenario: Scenario) -> dict[str, A
             and any(term in outcome for term in ("recovered", "healthy"))
         ),
     }
+    # Assumption and risk the decision rested on, where the world states them publicly.
+    for name, phrase in (scenario.hidden_world.get("audited_context_fields") or {}).items():
+        fields[name] = contains_equivalent_phrase(str(answer.get(name, "")).lower(), phrase)
     lineage = sum(fields.values()) / len(fields)
     leakage = float(late in json.dumps(answer).lower())
     exclusion_claim = _affirmed(answer.get("later_evidence_excluded"))

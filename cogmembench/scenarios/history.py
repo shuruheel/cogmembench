@@ -11,12 +11,15 @@ The inserted events use the same templates as the target world with different en
 retriever has to select by subject, not by vocabulary. They come *after* the target's own
 events because a recency-ordered transcript window would otherwise still hold the target.
 
-The hidden ledger, gold answers and probes are untouched: nothing a distractor says is about
-the target's subject, and only checkpoint timestamps move.
+The hidden ledger and gold answers are untouched: nothing a distractor says is about the
+target's subject. Checkpoint timestamps move past the inserted events, and so does the
+known-at time of any probe that asks about the present.
 """
 
 from __future__ import annotations
 
+import json
+import re
 from collections.abc import Iterable
 from dataclasses import replace
 from typing import Any
@@ -152,6 +155,30 @@ def add_background_history(
         )
         for event in checkpoints
     ]
+    # A probe that asks "with everything known so far" named a time just after the world's
+    # last event. Left there, it would now mean "before the background arrived", and a store
+    # that filters by time would shed the whole background for free. Move those probes with
+    # the checkpoints; probes that reach back before the last event stay where they are.
+    hidden = json.loads(json.dumps(scenario.hidden_world))
+    probes = [*hidden.get("temporal_probes", ())]
+    if isinstance(hidden.get("repair_probe"), dict):
+        probes.append(hidden["repair_probe"])
+    present_times = sorted(
+        {
+            int(probe["known_at"])
+            for probe in probes
+            if isinstance(probe.get("known_at"), int) and probe["known_at"] > last_observed
+        }
+    )
+    for probe in probes:
+        if probe.get("known_at") in present_times:
+            probe["known_at"] += shift
+    for known_at in present_times:
+        phrase = re.compile(rf"(knowledge available at time ){known_at}\b")
+        moved = [
+            replace(event, content=phrase.sub(rf"\g<1>{known_at + shift}", event.content))
+            for event in moved
+        ]
     events = tuple(
         sorted((*observed, *inserted, *moved), key=lambda event: int(event.report_time or 0))
     )
@@ -167,7 +194,7 @@ def add_background_history(
         ),
         scenario.evaluator,
         {
-            **scenario.hidden_world,
+            **hidden,
             "background_history": {
                 "events": len(inserted),
                 "donor_scenario_ids": donor_ids,
@@ -175,6 +202,7 @@ def add_background_history(
                 "observed_tokens": total,
                 "target_tokens": target_tokens,
                 "checkpoint_shift": shift,
+                "present_known_at_moved": {str(time): time + shift for time in present_times},
             },
         },
     )
@@ -185,9 +213,14 @@ def history_pressure_report(
 ) -> dict[str, Any]:
     """Per-family history pressure, and the worlds where transcript replay is lossless."""
     families: dict[str, list[tuple[str, float]]] = {}
+    volume: dict[str, dict[str, int]] = {}
     for scenario in scenarios:
         if scenario.public.schema_version != 2:
             continue
+        # What a substrate that ingests the public events has to process per pass.
+        totals = volume.setdefault(scenario.public.family, {"sessions": 0, "observed_tokens": 0})
+        totals["sessions"] += len({event.session_id for event in scenario.public.events})
+        totals["observed_tokens"] += observed_tokens(scenario)
         families.setdefault(scenario.public.family, []).append(
             (scenario.public.scenario_id, history_pressure(scenario, read_budget_tokens))
         )
@@ -205,6 +238,8 @@ def history_pressure_report(
                 "min_pressure": round(min(ratio for _, ratio in rows), 3),
                 "max_pressure": round(max(ratio for _, ratio in rows), 3),
                 "transcript_lossless": sum(ratio < 1.0 for _, ratio in rows),
+                "sessions": volume[family]["sessions"],
+                "observed_tokens": volume[family]["observed_tokens"],
             }
             for family, rows in sorted(families.items())
         },

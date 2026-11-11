@@ -165,6 +165,7 @@ bounded retrieval, audit export, capability reporting, and explicit usage fideli
 | `hybrid` | BM25/vector reciprocal-rank fusion baseline | Local canonical rendering |
 | `mindgraph-v2` | MindGraph public HTTP adapter | Mapped |
 | `mindgraph-native-v2` | MindGraph agent-scoped native BM25 over mapped records | Mapped |
+| `mindgraph-natural` | MindGraph ingestion, extraction and `/retrieve/context`; automatic capture only | Native |
 | `mem0-oss` | Self-hosted Mem0 REST adapter | Mapped |
 | `zep-cloud` | Zep Cloud Graph API adapter | Mapped |
 | `cognee` | Cognee REST API adapter | Mapped |

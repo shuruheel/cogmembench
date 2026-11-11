@@ -42,14 +42,16 @@ from ..substrate import (
     MappedJournalSubstrateAdapter,
     Mem0OSSRecordStore,
     MindGraphNativeSearchRecordStore,
+    MindGraphNaturalAdapter,
     MindGraphRecordStore,
     ReferenceSubstrateAdapter,
     SummarySubstrateAdapter,
+    UnsupportedCapabilityError,
     VectorSubstrateAdapter,
     ZepCloudRecordStore,
     ablation_manifest,
 )
-from ..substrate.conditions import COGNITIVE_V2_CONDITIONS
+from ..substrate.conditions import COGNITIVE_V2_CONDITIONS, CaptureMode
 from ..telemetry import EventLog
 from ..validation import audit_adapter_portability
 from .run import _repo_state
@@ -165,7 +167,24 @@ class _CostGuardedProvider:
         }
 
 
-MINDGRAPH_ADAPTERS = {"mindgraph-v2", "mindgraph-native-v2"}
+MINDGRAPH_ADAPTERS = {"mindgraph-v2", "mindgraph-native-v2", "mindgraph-natural"}
+
+
+def unsupported_capability(condition_id: str, manifest: Any) -> str | None:
+    """Why ``condition_id`` cannot run on an adapter with this manifest, or ``None``.
+
+    A treatment the substrate cannot perform is reported as absent. Running it anyway would
+    record a runner error, or worse a zero, for something the substrate never claimed to do.
+    """
+    condition = COGNITIVE_V2_CONDITIONS[condition_id]
+    required = {
+        CaptureMode.AUTOMATIC: "automatic_capture",
+        CaptureMode.AGENT_DIRECTED: "agent_directed_capture",
+        CaptureMode.ORACLE: "oracle_capture",
+    }.get(condition.capture_mode)
+    if required is None or bool(getattr(manifest, required)):
+        return None
+    return f"adapter does not expose {required}"
 
 
 def _jsonable(value: Any) -> Any:
@@ -243,6 +262,7 @@ class CognitiveV2Runner:
             "hybrid",
             "mindgraph-v2",
             "mindgraph-native-v2",
+            "mindgraph-natural",
             "mem0-oss",
             "zep-cloud",
             "cognee",
@@ -368,6 +388,8 @@ class CognitiveV2Runner:
                     api_key=os.getenv("MINDGRAPH_API_KEY"),
                 )
             )
+        if self.adapter_name == "mindgraph-natural":
+            return MindGraphNaturalAdapter.from_env()
         if self.adapter_name == "mem0-oss":
             return MappedJournalSubstrateAdapter(
                 Mem0OSSRecordStore(
@@ -603,6 +625,7 @@ class CognitiveV2Runner:
         }
         self.manifest_path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
         evaluated_rows = []
+        adapter_manifest = self._adapter().capability_manifest()
         for scenario, condition_id in schedule:
             trial_id = hashlib.sha256(
                 (
@@ -614,7 +637,14 @@ class CognitiveV2Runner:
                 + ("" if self.observation_turns == "respond" else f"\0{self.observation_turns}")
                 ).encode()
             ).hexdigest()[:24]
+            absent = (
+                unsupported_capability(condition_id, adapter_manifest)
+                if COGNITIVE_V2_CONDITIONS[condition_id].persistent
+                else None
+            )
             try:
+                if absent is not None:
+                    raise UnsupportedCapabilityError(absent)
                 if condition_id == "oracle-passive":
                     trial, evaluation = self._oracle(scenario)
                 else:
@@ -683,6 +713,7 @@ class CognitiveV2Runner:
                     "recursive_selection_policy": self.recursive_selection_policy,
                     **_scenario_stratum(scenario),
                     "valid": False,
+                    "capability_absent": absent is not None,
                     "error": f"{type(exc).__name__}: {exc}",
                 }
                 evaluation = {"metrics": {}, "checks": {}}
