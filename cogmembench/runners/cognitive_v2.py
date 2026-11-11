@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from ..agents import (
+    OBSERVATION_TURNS,
     RECURSIVE_LIFECYCLE_POLICIES,
     RECURSIVE_SELECTION_POLICIES,
     SYSTEM_PROMPTS,
@@ -224,6 +225,7 @@ class CognitiveV2Runner:
         scaffold_version: str = "canonical-v1",
         recursive_lifecycle_policy: str = "baseline",
         recursive_selection_policy: str = "adapter-default",
+        observation_turns: str = "silent",
         ablation: str | None = None,
         max_inference_cost_usd: float | None = None,
         model_config: str = "models.yaml",
@@ -272,6 +274,9 @@ class CognitiveV2Runner:
         self.scaffold_version = scaffold_version
         self.recursive_lifecycle_policy = recursive_lifecycle_policy
         self.recursive_selection_policy = recursive_selection_policy
+        if observation_turns not in OBSERVATION_TURNS:
+            raise ValueError(f"unknown observation turn mode: {observation_turns}")
+        self.observation_turns = observation_turns
         self.ablation = AblationFeature(ablation) if ablation else None
         if max_inference_cost_usd is not None and max_inference_cost_usd <= 0:
             raise ValueError("max inference cost must be positive")
@@ -533,6 +538,7 @@ class CognitiveV2Runner:
             },
             "recursive_lifecycle_policy": self.recursive_lifecycle_policy,
             "recursive_selection_policy": self.recursive_selection_policy,
+            "observation_turns": self.observation_turns,
             "ablation": (ablation_manifest(self.ablation) if self.ablation is not None else None),
             "conditions": self.conditions,
             "condition_contracts": {
@@ -599,11 +605,14 @@ class CognitiveV2Runner:
         evaluated_rows = []
         for scenario, condition_id in schedule:
             trial_id = hashlib.sha256(
+                (
                 f"{scenario.public.scenario_id}\0{condition_id}\0{self.model}\0"
                 f"{self.adapter_name}\0{self.ablation.value if self.ablation else 'none'}\0"
                 f"{self.recursive_lifecycle_policy}\0{self.recursive_selection_policy}\0"
                 f"{self.scaffold_version}\0"
-                f"{self.retrieval_k}".encode()
+                f"{self.retrieval_k}"
+                + ("" if self.observation_turns == "respond" else f"\0{self.observation_turns}")
+                ).encode()
             ).hexdigest()[:24]
             try:
                 if condition_id == "oracle-passive":
@@ -624,6 +633,7 @@ class CognitiveV2Runner:
                         scaffold_version=self.scaffold_version,
                         recursive_lifecycle_policy=self.recursive_lifecycle_policy,
                         recursive_selection_policy=self.recursive_selection_policy,
+                        observation_turns=self.observation_turns,
                         disabled_tools=(
                             self._disabled_tools()
                             if self._ablation_status(scenario, condition_id) == "applied"
@@ -649,6 +659,7 @@ class CognitiveV2Runner:
                         == "applied",
                         "recursive_lifecycle_policy": self.recursive_lifecycle_policy,
                         "recursive_selection_policy": self.recursive_selection_policy,
+                        "observation_turns": self.observation_turns,
                         **_scenario_stratum(scenario),
                         "valid": True,
                         "error": None,

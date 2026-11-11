@@ -2,6 +2,7 @@ from .base import CONDITIONS as BASE_CONDITIONS
 from .base import CORE_CONDITIONS, TrialExecutor
 from .cognitive_agent_v2 import (
     RECURSIVE_LIFECYCLE_POLICIES,
+    OBSERVATION_TURNS,
     RECURSIVE_SELECTION_POLICIES,
     SYSTEM_PROMPTS,
     CognitiveAgentTrialExecutor,
@@ -24,6 +25,7 @@ __all__ = [
     "CONDITIONS",
     "CORE_CONDITIONS",
     "RECURSIVE_LIFECYCLE_POLICIES",
+    "OBSERVATION_TURNS",
     "RECURSIVE_SELECTION_POLICIES",
     "SYSTEM_PROMPTS",
     "CognitiveAgentTrialExecutor",

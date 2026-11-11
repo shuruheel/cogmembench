@@ -46,6 +46,34 @@ positive and negative cases for hedging, paraphrase, granularity equivalence, st
 unsupported reuse, alternative valid remediation wording, and post-hoc evidence. These are
 mechanical controls; independent human agreement remains required for Gate 3.
 
+### History pressure
+
+A memory treatment can only beat transcript replay when the history does not fit in the read
+budget. The bitemporal and decision-lineage worlds hold 90–150 tokens of observed events against
+a 1,200-token matched budget, so budget-matched `transcript` is the full history for them and no
+substrate can outperform it. `validate-cognitive-v2` reports this per family under
+`history_pressure` (observed tokens divided by the tightest read budget) and fails on it with
+`--require-history-pressure`.
+
+Generate worlds that pass with `--history-pressure tiered`:
+
+```bash
+cogmembench generate --scale development --seed 42 \
+  --generator-version cognitive-v2 --history-pressure tiered \
+  --output scenarios/fixtures/cognitive-v2-pressure-42.jsonl
+
+cogmembench validate-cognitive-v2 --require-history-pressure \
+  --scenarios scenarios/fixtures/cognitive-v2-pressure-42.jsonl
+```
+
+This inserts the observed events of sibling worlds from the same family (same templates,
+different entities) between the last observed event and the first checkpoint, until the history
+is 1.5× (easy), 3× (medium) or 6× (hard) the matched budget, and makes every event and question
+name its subject. Gold answers and ledgers are unchanged. Recursive worlds are left alone: their
+reuse checkpoints already run under a 100-token budget. The default (`none`) reproduces the
+committed fixtures byte for byte. Use pressured worlds for any comparison between a substrate and
+the transcript controls.
+
 Available profiles are `smoke` (1 variant per family), `development` (5), `lite` (20),
 `calibration` (40), and `publication` (150). A calibration suite therefore contains 120 worlds:
 
@@ -106,6 +134,21 @@ To compare an iteration against an earlier steering report:
 cogmembench report-cognitive-v2 \
   --run-id cognitive-v2-current --previous-run-id cognitive-v2-previous
 ```
+
+### Observation turns and the cross-treatment metric
+
+`run-cognitive-v2` calls the model only at checkpoints, and on every event in the
+`agent-directed-active` treatment, where the turn is the agent's only chance to write memory
+(`--observation-turns silent`, the default). Runs before 2026-11 called the model on every event
+and stored its filler replies as memory; `--observation-turns respond` reproduces that. On the
+development profile the silent default removes about 70% of model calls. The mode is recorded in
+the manifest and in each row.
+
+Compare treatments on `answer_accuracy`. It scores only what the agent answered, so stateless,
+transcript and substrate treatments share one scale. `task_success` is not comparable across
+treatments in the recursive family: it requires the stored conclusion inside a retrieved
+context, which a transcript treatment never has, capping it at 1/3 there. Oracle rows carry no
+`answer_accuracy` because no model answers in them.
 
 ## Analyze ablations, cost, power, and failures
 

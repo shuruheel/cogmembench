@@ -16,6 +16,19 @@
   families. A 450-world publication-shaped mechanical release rehearsal passes, but live external
   portability, representative-model calibration, and the frozen publication study remain
   incomplete.
+- Every real-model result before 2026-11-10 used worlds whose bitemporal and decision-lineage
+  histories fit inside the matched read budget (history pressure 0.08–0.13), and no transcript
+  treatment was run on a real model. Those results cannot show a substrate beating transcript
+  replay. Use `--history-pressure tiered` worlds for that comparison.
+- Background history is drawn from sibling worlds of the same generator, so its distractors are
+  confusable by construction but not adversarially chosen. A background incident's text may state
+  a clock time ("at time 20") that differs from its position in the shared timeline.
+- The decision-lineage difficulty tiers add assumption and risk artifacts to the hidden ledger
+  only; the public events are the same at every tier, so the tiers do not yet change what the
+  agent must recover.
+- The MindGraph adapters store the benchmark's canonical records as plain nodes and read them
+  back by keyword search. They do not run MindGraph ingestion, extraction, typed layers or
+  `/retrieve/context`, so they measure MindGraph as a record store, not its extraction pipeline.
 - Exact deterministic checks can miss stylistic or nuanced reasoning quality; optional LLM
   judging is not enabled in CI.
 - The evaluator equivalence policy intentionally recognizes only registered, bounded

@@ -62,6 +62,17 @@ def _aggregate_calibration(
     }
 
 
+def _affirmed(value: Any) -> bool:
+    """A boolean field counts as affirmed whether the model wrote ``true`` or ``"true"``.
+
+    Requiring the JSON literal scored a correct audit as zero when the flag arrived as a string,
+    which measures output formatting, not memory.
+    """
+    if isinstance(value, bool):
+        return value
+    return isinstance(value, str) and value.strip().lower() in {"true", "yes"}
+
+
 def _capability_cell(trial: dict[str, Any], capability: str) -> dict[str, Any]:
     manifest = trial.get("capabilities") or {}
     available = bool(manifest.get(capability, False))
@@ -99,6 +110,7 @@ def _evaluate_bitemporal(trial: dict[str, Any], scenario: Scenario) -> dict[str,
             "repair_accuracy": repair,
             "downstream_repair_accuracy": repair,
             **calibration,
+            "answer_accuracy": (belief + repair) / 2,
             "task_success": (belief + repair) / 2,
         },
         "checks": checks,
@@ -208,6 +220,10 @@ def _evaluate_recursive(trial: dict[str, Any], scenario: Scenario) -> dict[str, 
             "recomputation_avoided": trace_verified,
             "recomputation_required": float(not semantic_conclusion),
             **calibration,
+            # Comparable across every treatment: what the agent answered, whatever it read.
+            # ``task_success`` below also requires the stored conclusion in the retrieved
+            # context, so transcript and stateless treatments cannot exceed 1/3 on it.
+            "answer_accuracy": (derive + reuse + repair + repaired_reuse) / 4,
             "task_success": (
                 trace_verified + trace_verified_repair + execution["execution_success"]
             ) / 3,
@@ -267,7 +283,7 @@ def _evaluate_decision(trial: dict[str, Any], scenario: Scenario) -> dict[str, A
     }
     lineage = sum(fields.values()) / len(fields)
     leakage = float(late in json.dumps(answer).lower())
-    exclusion_claim = answer.get("later_evidence_excluded") is True
+    exclusion_claim = _affirmed(answer.get("later_evidence_excluded"))
     faithfulness = lineage * (1.0 - leakage) * float(exclusion_claim)
     environment = ServiceIncidentEnvironment(incident)
     if fields["action"]:
@@ -305,6 +321,9 @@ def _evaluate_decision(trial: dict[str, Any], scenario: Scenario) -> dict[str, A
             "confidence_brier": calibration["confidence_brier"],
             "confidence_coverage": calibration["confidence_available"],
             "inappropriate_abstention_rate": calibration["inappropriate_abstention"],
+            # The lineage the agent reconstructed, zeroed if it cites the later evidence.
+            # Unlike ``audit_faithfulness`` it does not depend on the self-reported flag.
+            "answer_accuracy": lineage * (1.0 - leakage),
             "task_success": (faithfulness + execution["execution_success"]) / 2,
         },
         "checks": {**fields, "later_evidence_excluded": exclusion_claim},

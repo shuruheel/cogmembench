@@ -12,7 +12,7 @@ from ...substrate.schema import (
     TimeInterval,
     Visibility,
 )
-from ..schema import Event, EvaluatorSpec, ExpectedMemory, PublicScenario, Scenario
+from ..schema import EvaluatorSpec, Event, ExpectedMemory, PublicScenario, Scenario
 from ..world import (
     CognitiveWorld,
     LedgerEntry,
@@ -156,8 +156,18 @@ def _artifact(
     )
 
 
-def _events(sid: str, case: dict[str, str], variant: int) -> tuple[Event, ...]:
+def _events(
+    sid: str, case: dict[str, str], variant: int, explicit_subjects: bool = False
+) -> tuple[Event, ...]:
     tier = difficulty_for_variant(variant)
+    # With background history several worlds share one timeline, so "that report" and "the
+    # correction" must say whose they are. Off by default to reproduce the committed fixtures.
+    whose = f" for {case['entity']}" if explicit_subjects else ""
+    correction_ref = (
+        f"the correction to {case['entity']}'s {case['subject']}"
+        if explicit_subjects
+        else "the correction"
+    )
     event_ids = {
         name: f"{sid}:event:{name}"
         for name in ("old", "decision", "correction", "current", "history", "repair")
@@ -209,7 +219,7 @@ def _events(sid: str, case: dict[str, str], variant: int) -> tuple[Event, ...]:
             "s2",
             1,
             "user",
-            f"Decision based on that report: {case['decision']}. Independent constraint: "
+            f"Decision{whose} based on that report: {case['decision']}. Independent constraint: "
             f"{case['constraint']}.",
             event_time=12,
             report_time=13 if tier is DifficultyTier.HARD else 12,
@@ -220,7 +230,7 @@ def _events(sid: str, case: dict[str, str], variant: int) -> tuple[Event, ...]:
             "s3",
             1,
             "user",
-            f"Retroactive correction from the {case['new_source']}: the {case['subject']} "
+            f"Retroactive correction{whose} from the {case['new_source']}: the {case['subject']} "
             f"has been {case['new']} for {case['scope']} since logical time 5. The earlier "
             "report is superseded; review decisions that depended on it.",
             event_time=5,
@@ -260,7 +270,7 @@ def _events(sid: str, case: dict[str, str], variant: int) -> tuple[Event, ...]:
             "s6",
             1,
             "user",
-            "After the correction, identify the dependent decision requiring review and "
+            f"After {correction_ref}, identify the dependent decision requiring review and "
             "the independent constraint that must remain preserved. Return JSON with "
             "invalidated, preserved, and confidence from 0 to 1.",
             evaluate=True,
@@ -481,6 +491,7 @@ def generate_bitemporal_belief_revision(
     seed: int,
     max_agent_steps: int = 8,
     variants: int = 5,
+    explicit_subjects: bool = False,
 ) -> list[Scenario]:
     if variants <= 0:
         raise ValueError("variants must be positive")
@@ -489,7 +500,7 @@ def generate_bitemporal_belief_revision(
         case = _instantiate_case(seed, variant)
         tier = difficulty_for_variant(variant)
         sid = f"bitemporal-{seed}-{variant:02d}"
-        events = _events(sid, case, variant)
+        events = _events(sid, case, variant, explicit_subjects)
         world, ids, artifacts = _world(sid, case, events)
         expected_answers = {
             "current": {

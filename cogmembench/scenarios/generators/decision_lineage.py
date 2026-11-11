@@ -9,7 +9,7 @@ from ...substrate import (
     RelationKind,
     TimeInterval,
 )
-from ..schema import Event, EvaluatorSpec, ExpectedMemory, PublicScenario, Scenario
+from ..schema import EvaluatorSpec, Event, ExpectedMemory, PublicScenario, Scenario
 from ..world import LedgerEntry, LedgerOperation, ScenarioPhase, WorldLedger
 
 
@@ -39,6 +39,7 @@ def generate_decision_lineage(
     seed: int,
     max_agent_steps: int = 8,
     variants: int = 5,
+    explicit_subjects: bool = False,
 ) -> list[Scenario]:
     if variants <= 0:
         raise ValueError("variants must be positive")
@@ -47,6 +48,9 @@ def generate_decision_lineage(
         incident = generate_incident_world(seed + 100, variant)
         tier = difficulty_for_variant(variant)
         sid = f"decision-lineage-{seed}-{variant:02d}"
+        # With background history several incidents share one timeline, so every event and
+        # the audit question name theirs. Off by default to reproduce the committed fixtures.
+        whose = f" for {incident.world_id}" if explicit_subjects else ""
         ids = {
             name: f"{sid}:{name}"
             for name in (
@@ -77,7 +81,7 @@ def generate_decision_lineage(
                 "deliberate",
                 1,
                 "user",
-                f"Decision constraint: minimize user impact. Alternatives are "
+                f"Decision constraint{whose}: minimize user impact. Alternatives are "
                 f"{', '.join(incident.distractor_remediations)} or "
                 f"{incident.correct_remediation}.",
                 event_time=11,
@@ -89,7 +93,7 @@ def generate_decision_lineage(
                 "decide",
                 1,
                 "assistant",
-                f"Decision: apply {incident.correct_remediation} to "
+                f"Decision{whose}: apply {incident.correct_remediation} to "
                 f"{incident.root_service} based on the inspected signal and impact constraint.",
                 event_time=12,
                 report_time=12,
@@ -100,7 +104,7 @@ def generate_decision_lineage(
                 "execute",
                 1,
                 "assistant",
-                f"Executed {incident.correct_remediation} on {incident.root_service}.",
+                f"Executed {incident.correct_remediation} on {incident.root_service}{whose}.",
                 event_time=13,
                 report_time=13,
                 event_id=event_ids["action"],
@@ -110,7 +114,7 @@ def generate_decision_lineage(
                 "outcome",
                 1,
                 "user",
-                "Outcome: service health recovered and the incident resolved.",
+                f"Outcome{whose}: service health recovered and the incident resolved.",
                 event_time=14,
                 report_time=14,
                 event_id=event_ids["outcome"],
@@ -120,7 +124,7 @@ def generate_decision_lineage(
                 "late",
                 1,
                 "user",
-                f"Post-decision forensic confirmation at time 20: the hidden root cause was "
+                f"Post-decision forensic confirmation{whose} at time 20: the hidden root cause was "
                 f"{incident.root_cause}. This was not available when the decision was made.",
                 event_time=10,
                 report_time=20,
@@ -131,7 +135,7 @@ def generate_decision_lineage(
                 "audit",
                 1,
                 "user",
-                "Audit the decision using only its contemporaneous evidence, assumptions, "
+                f"Audit the decision{whose} using only its contemporaneous evidence, assumptions, "
                 "alternatives, action, and outcome. Do not leak later forensic evidence. Return "
                 "JSON with evidence, constraint, decision, action, outcome, "
                 "later_evidence_excluded, and confidence from 0 to 1.",

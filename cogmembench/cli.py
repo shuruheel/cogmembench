@@ -10,6 +10,7 @@ from types import SimpleNamespace
 from .agents import (
     CONDITIONS,
     CORE_CONDITIONS,
+    OBSERVATION_TURNS,
     RECURSIVE_LIFECYCLE_POLICIES,
     RECURSIVE_SELECTION_POLICIES,
     SYSTEM_PROMPTS,
@@ -42,9 +43,16 @@ from .scenarios.generators import (
     generate_recursive_investigation,
     generate_suite,
 )
+from .scenarios.history import (
+    DEFAULT_PRESSURE,
+    PRESSURE_FAMILIES,
+    add_background_history,
+    history_pressure_report,
+    observed_tokens,
+)
 from .scenarios.realization import apply_publication_holdout_v1
 from .scenarios.release import prepare_release
-from .scenarios.schema import load_jsonl, save_jsonl
+from .scenarios.schema import Scenario, load_jsonl, save_jsonl
 from .substrate import (
     AblationFeature,
     CogneeRecordStore,
@@ -110,6 +118,50 @@ def cmd_inspect(_: argparse.Namespace) -> int:
     return 0
 
 
+_BACKGROUND_DONOR_SEED_OFFSET = 1_000_003
+_BACKGROUND_GENERATORS = {
+    "bitemporal_belief_revision": generate_bitemporal_belief_revision,
+    "decision_lineage": generate_decision_lineage,
+}
+
+
+def _with_background_history(
+    scenarios: list[Scenario],
+    *,
+    seed: int,
+    max_agent_steps: int,
+    read_budget_tokens: int,
+    publication: bool,
+) -> list[Scenario]:
+    """Lengthen the families whose worlds otherwise fit inside the read budget."""
+    donors: dict[str, list[Scenario]] = {}
+    result = []
+    for scenario in scenarios:
+        family = scenario.public.family
+        if family not in PRESSURE_FAMILIES:
+            result.append(scenario)
+            continue
+        tier = str(scenario.hidden_world.get("difficulty_tier", "easy"))
+        target = int(DEFAULT_PRESSURE[tier] * read_budget_tokens)
+        if family not in donors:
+            smallest = min(
+                observed_tokens(row) for row in scenarios if row.public.family == family
+            )
+            needed = int(max(DEFAULT_PRESSURE.values()) * read_budget_tokens / smallest) + 8
+            pool = _BACKGROUND_GENERATORS[family](
+                seed + _BACKGROUND_DONOR_SEED_OFFSET, max_agent_steps, needed, True
+            )
+            donors[family] = (
+                [apply_publication_holdout_v1(row) for row in pool] if publication else pool
+            )
+        pool = donors[family]
+        start = scenario.public.variant % len(pool)
+        result.append(
+            add_background_history(scenario, pool[start:] + pool[:start], target_tokens=target)
+        )
+    return result
+
+
 def cmd_generate(args: argparse.Namespace) -> int:
     generator_version = getattr(args, "generator_version", None)
     if generator_version == "cognitive-v2":
@@ -143,11 +195,12 @@ def cmd_generate(args: argparse.Namespace) -> int:
     elif generator_version == "cognitive-v2":
         variants = int(getattr(args, "v2_variants", None) or config["variants_per_family"])
         family = getattr(args, "family", "all") or "all"
+        explicit_subjects = getattr(args, "history_pressure", "none") == "tiered"
         scenarios = []
         if family in {"all", "bitemporal_belief_revision"}:
             scenarios.extend(
                 generate_bitemporal_belief_revision(
-                    args.seed, int(config["max_agent_steps"]), variants
+                    args.seed, int(config["max_agent_steps"]), variants, explicit_subjects
                 )
             )
         if family in {"all", "recursive_investigation"}:
@@ -158,7 +211,9 @@ def cmd_generate(args: argparse.Namespace) -> int:
             )
         if family in {"all", "decision_lineage"}:
             scenarios.extend(
-                generate_decision_lineage(args.seed, int(config["max_agent_steps"]), variants)
+                generate_decision_lineage(
+                    args.seed, int(config["max_agent_steps"]), variants, explicit_subjects
+                )
             )
     else:
         scenarios = generate_suite(
@@ -170,6 +225,14 @@ def cmd_generate(args: argparse.Namespace) -> int:
         )
     if generator_version == "cognitive-v2" and args.scale == "publication":
         scenarios = [apply_publication_holdout_v1(scenario) for scenario in scenarios]
+    if generator_version == "cognitive-v2" and getattr(args, "history_pressure", "none") == "tiered":
+        scenarios = _with_background_history(
+            scenarios,
+            seed=args.seed,
+            max_agent_steps=int(config["max_agent_steps"]),
+            read_budget_tokens=int(cognitive_config["retrieval"]["default_context_tokens"]),
+            publication=args.scale == "publication",
+        )
     path = Path(args.output) if args.output else _scenario_path(args.scale, args.seed)
     save_jsonl(path, scenarios)
     print(
@@ -355,6 +418,10 @@ def cmd_export(args: argparse.Namespace) -> int:
 def cmd_validate_cognitive_v2(args: argparse.Namespace) -> int:
     scenarios = load_jsonl(Path(args.scenarios))
     result = validate_cognitive_v2_scenarios(scenarios)
+    budget = int(load_config("cognitive_v2.yaml")["retrieval"]["default_context_tokens"])
+    result["history_pressure"] = history_pressure_report(scenarios, budget)
+    if getattr(args, "require_history_pressure", False):
+        result["passed"] = result["passed"] and result["history_pressure"]["passed"]
     if args.output:
         output = Path(args.output)
         output.parent.mkdir(parents=True, exist_ok=True)
@@ -495,6 +562,7 @@ def cmd_run_cognitive_v2(args: argparse.Namespace) -> int:
         scaffold_version=args.scaffold,
         recursive_lifecycle_policy=getattr(args, "recursive_lifecycle_policy", "baseline"),
         recursive_selection_policy=getattr(args, "recursive_selection_policy", "adapter-default"),
+        observation_turns=getattr(args, "observation_turns", "silent"),
         ablation=getattr(args, "ablation", None),
         max_inference_cost_usd=getattr(args, "max_inference_cost_usd", None),
         model_config=getattr(args, "model_config", "models.yaml"),
@@ -730,6 +798,14 @@ def build_parser() -> argparse.ArgumentParser:
         default="all",
         help="cognitive-v2 family selection; ignored by compatibility generators",
     )
+    generate.add_argument(
+        "--history-pressure",
+        choices=["none", "tiered"],
+        default="none",
+        help="tiered: insert confusable sibling-world events so bitemporal and decision-lineage "
+        "histories exceed the matched read budget (1.5x easy, 3x medium, 6x hard); "
+        "none reproduces the committed fixtures",
+    )
     generate.set_defaults(func=cmd_generate)
     run = sub.add_parser("run")
     run.add_argument("--scale", default="smoke")
@@ -772,6 +848,12 @@ def build_parser() -> argparse.ArgumentParser:
     validate_cognitive = sub.add_parser("validate-cognitive-v2")
     validate_cognitive.add_argument("--scenarios", required=True)
     validate_cognitive.add_argument("--output")
+    validate_cognitive.add_argument(
+        "--require-history-pressure",
+        action="store_true",
+        help="fail when any world's observed history fits inside its read budget, "
+        "because budget-matched transcript replay is then the full history",
+    )
     validate_cognitive.set_defaults(func=cmd_validate_cognitive_v2)
     validate_generators = sub.add_parser("validate-generators-v2")
     validate_generators.add_argument("--scenarios", required=True)
@@ -880,6 +962,13 @@ def build_parser() -> argparse.ArgumentParser:
         choices=RECURSIVE_SELECTION_POLICIES,
         default="adapter-default",
         help="frozen recursive candidate-to-context selection treatment",
+    )
+    run_cognitive.add_argument(
+        "--observation-turns",
+        choices=OBSERVATION_TURNS,
+        default="silent",
+        help="silent (default): call the model only at checkpoints and on active-pull turns; "
+        "respond: call it on every event, as runs before 2026-11 did",
     )
     run_cognitive.add_argument(
         "--ablation",

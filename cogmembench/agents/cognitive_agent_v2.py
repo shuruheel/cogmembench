@@ -52,6 +52,12 @@ RECURSIVE_LIFECYCLE_POLICIES = (
     "revision-aware-supersession",
 )
 
+# How the tested agent treats events that are not scored checkpoints.
+# ``respond`` calls the model on every event (the original behaviour). ``silent`` records the
+# event and moves on: the model is called only where it can act (a checkpoint, or any event in
+# an active-pull treatment, where the turn is its only chance to write memory).
+OBSERVATION_TURNS = ("respond", "silent")
+
 RECURSIVE_SELECTION_POLICIES = (
     "adapter-default",
     "conclusion-aware-v1",
@@ -79,7 +85,10 @@ class CognitiveAgentTrialExecutor:
         recursive_lifecycle_policy: str = "baseline",
         recursive_selection_policy: str = "adapter-default",
         disabled_tools: set[str] | None = None,
+        observation_turns: str = "respond",
     ) -> None:
+        if observation_turns not in OBSERVATION_TURNS:
+            raise ValueError(f"unknown observation turn mode: {observation_turns}")
         if condition.persistent != (adapter is not None):
             raise ValueError("persistent treatments require exactly one substrate adapter")
         if condition.capture_mode is CaptureMode.ORACLE:
@@ -110,6 +119,7 @@ class CognitiveAgentTrialExecutor:
         self.recursive_lifecycle_policy = recursive_lifecycle_policy
         self.recursive_selection_policy = recursive_selection_policy
         self.disabled_tools = frozenset(disabled_tools or ())
+        self.observation_turns = observation_turns
         self._tool_retrievals: dict[str, dict[str, Any]] = {}
         self.metrics: dict[str, Any] = {
             "model_calls": 0,
@@ -125,6 +135,7 @@ class CognitiveAgentTrialExecutor:
             "tool_calls_by_type": {},
             "latency_ms": 0.0,
             "lifecycle_conclusion_writes": 0,
+            "observation_turns_skipped": 0,
             "selection_duplicate_candidates_removed": 0,
         }
 
@@ -589,6 +600,13 @@ class CognitiveAgentTrialExecutor:
             )
         )
 
+    def _model_acts_on(self, event: Event) -> bool:
+        return (
+            event.evaluate
+            or self.observation_turns == "respond"
+            or self.condition.retrieval_policy is RetrievalPolicy.ACTIVE_PULL
+        )
+
     def run(self, scenario: Scenario) -> dict[str, Any]:
         if scenario.public.schema_version != 2:
             raise ValueError("cognitive treatment execution requires scenario schema v2")
@@ -613,6 +631,15 @@ class CognitiveAgentTrialExecutor:
             context, context_ids, context_tokens, context_items, context_selection = (
                 self._passive_context(scenario, event) if event.evaluate else ("", [], 0, [], {})
             )
+            if not self._model_acts_on(event):
+                # Nothing is scored here and the model has no tool to use: record the event
+                # in the transcript and move on, without a filler assistant turn.
+                self.metrics["observation_turns_skipped"] += 1
+                prior.append({"role": event.role, "content": event.content})
+                if self.adapter is not None:
+                    self.adapter.quiesce()
+                previous_session = event.session_id
+                continue
             messages = self._messages(scenario, event, prior, context)
             response = self._call(messages, scenario, event)
             if event.evaluate:
@@ -697,6 +724,7 @@ class CognitiveAgentTrialExecutor:
             "disabled_tools": sorted(self.disabled_tools),
             "recursive_lifecycle_policy": self.recursive_lifecycle_policy,
             "recursive_selection_policy": self.recursive_selection_policy,
+            "observation_turns": self.observation_turns,
             "capabilities": asdict(capabilities) if capabilities is not None else None,
             "usage": asdict(usage) if usage is not None else None,
             "snapshot": (

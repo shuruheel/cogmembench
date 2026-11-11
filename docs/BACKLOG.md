@@ -17,6 +17,10 @@ named artifact and gate evidence exist.
 | Recursive-investigation diagnosis | P0 mechanism chain closed with terminal C2c stop | Preserve the frozen C1b pass and C2c null downstream result; do not run R1 unless a new observation establishes candidate absence and justifies a new preregistration | C2c passed 18/18 validity and all lifecycle/accuracy gates, but had zero paired downstream gains or stale-context reductions; all 9/9 intervention targets were already top-eight candidates, so R1 had no decision value |
 | Complete usage accounting | Interface/vendor input required | Tested-agent tokens and prices plus MindGraph inference, embedding, storage, and hosting usage | Current cost report is a lower bound and cannot establish budget compliance |
 
+| History pressure and call economy (2026-11-10) | Implemented, mechanically validated | `--history-pressure tiered` worlds pass gold-ceiling and generator validity at pressure 1.5–6.1; silent observation turns; `answer_accuracy`; string audit flag | No real-model run yet on pressured worlds; the deterministic provider's scores on them are not evidence |
+| Natural-mode MindGraph adapter | Not started | Public events through real ingestion and extraction; reads through `/retrieve/context`; per-layer ablation arms | Without it no result here speaks to MindGraph's typed extraction |
+| Decision-lineage tiers | Open defect | Assumption and risk stated in public events at medium and hard | Tiers are nominal today |
+
 ## P1 — external validity and protocol gates
 
 | Item | State | Required evidence | Boundary |

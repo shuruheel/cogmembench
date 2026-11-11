@@ -1,0 +1,213 @@
+"""Background history: make a world longer than the read budget it is evaluated under.
+
+A memory treatment can only beat transcript replay when the history does not fit in the
+context window. The bitemporal and decision-lineage worlds carry 90-150 tokens of observed
+events against a 1,200-token matched budget, so budget-matched transcript replay *is* the full
+history and no substrate can outperform it. This module inserts unrelated-but-confusable
+events (the observed events of sibling worlds from the same family) between the last observed
+event and the first checkpoint, until the observed history is a chosen multiple of the budget.
+
+The inserted events use the same templates as the target world with different entities, so a
+retriever has to select by subject, not by vocabulary. They come *after* the target's own
+events because a recency-ordered transcript window would otherwise still hold the target.
+
+The hidden ledger, gold answers and probes are untouched: nothing a distractor says is about
+the target's subject, and only checkpoint timestamps move.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterable
+from dataclasses import replace
+from typing import Any
+
+from ..telemetry.tokens import count_tokens
+from .schema import Event, PublicScenario, Scenario
+
+# Families whose checkpoints all follow their observed events. Recursive investigation is
+# excluded: its checkpoints interleave with evidence and its reuse checkpoints already run
+# under a 100-token read budget.
+PRESSURE_FAMILIES = frozenset({"bitemporal_belief_revision", "decision_lineage"})
+
+# Observed-history tokens as a multiple of the matched read budget, by difficulty tier.
+DEFAULT_PRESSURE = {"easy": 1.5, "medium": 3.0, "hard": 6.0}
+
+
+def observed_tokens(scenario: Scenario) -> int:
+    """Tokens of everything the agent is shown before being asked anything."""
+    return sum(
+        count_tokens(event.content) for event in scenario.public.events if not event.evaluate
+    )
+
+
+def history_pressure(scenario: Scenario, read_budget_tokens: int) -> float:
+    """Observed history as a multiple of the tightest read budget the world is asked under.
+
+    Below 1.0, budget-matched transcript replay holds the whole history at every checkpoint.
+    Recursive worlds declare a smaller budget for their reuse checkpoints; that one counts.
+    """
+    if read_budget_tokens <= 0:
+        raise ValueError("read_budget_tokens must be positive")
+    control = scenario.hidden_world.get("rederivability_control") or {}
+    tightest = min(read_budget_tokens, int(control.get("read_budget_tokens", read_budget_tokens)))
+    return observed_tokens(scenario) / tightest
+
+
+def _identity_terms(scenario: Scenario) -> set[str]:
+    """Entity names that make a world's facts its own."""
+    hidden = scenario.hidden_world
+    terms: set[str] = set()
+    for probe in hidden.get("temporal_probes", ()):
+        subject = str(probe.get("subject_key", "")).split("::")[0].strip()
+        if subject:
+            terms.add(subject)
+    for key in ("incident_world", "corrected_incident_world"):
+        world = hidden.get(key)
+        if isinstance(world, dict):
+            terms.update(str(service) for service in world.get("services", ()))
+    return terms
+
+
+def _ledger_times(value: Any) -> Iterable[int]:
+    if isinstance(value, dict):
+        for key, child in value.items():
+            if key == "logical_time" and isinstance(child, int) and not isinstance(child, bool):
+                yield child
+            else:
+                yield from _ledger_times(child)
+    elif isinstance(value, (list, tuple)):
+        for child in value:
+            yield from _ledger_times(child)
+
+
+def add_background_history(
+    scenario: Scenario,
+    donors: Iterable[Scenario],
+    *,
+    target_tokens: int,
+) -> Scenario:
+    """Return ``scenario`` with donor events inserted until it holds ``target_tokens`` observed.
+
+    Raises ``ValueError`` when the family is unsupported, the donors run out, or the world's
+    hidden ledger refers to a checkpoint time (which this transform would invalidate).
+    """
+    public = scenario.public
+    if public.schema_version != 2:
+        raise ValueError("background history requires scenario schema v2")
+    if public.family not in PRESSURE_FAMILIES:
+        raise ValueError(f"background history is not defined for family {public.family}")
+    observed = [event for event in public.events if not event.evaluate]
+    checkpoints = [event for event in public.events if event.evaluate]
+    if not observed or not checkpoints:
+        raise ValueError("background history needs observed events and checkpoints")
+    last_observed = max(int(event.report_time or 0) for event in observed)
+    first_checkpoint = min(int(event.report_time or 0) for event in checkpoints)
+    if first_checkpoint <= last_observed:
+        raise ValueError("checkpoints must follow every observed event")
+    if any(time >= first_checkpoint for time in _ledger_times(scenario.hidden_world)):
+        raise ValueError("hidden ledger refers to a checkpoint time; cannot shift checkpoints")
+
+    own_terms = _identity_terms(scenario)
+    base_tokens = observed_tokens(scenario)
+    inserted: list[Event] = []
+    donor_ids: list[str] = []
+    total = base_tokens
+    for donor in donors:
+        if total >= target_tokens:
+            break
+        if donor.public.family != public.family:
+            raise ValueError("background donors must come from the same family")
+        if donor.public.scenario_id == public.scenario_id or own_terms & _identity_terms(donor):
+            continue
+        donor_ids.append(donor.public.scenario_id)
+        for event in donor.public.events:
+            if event.evaluate:
+                continue
+            index = len(inserted)
+            inserted.append(
+                replace(
+                    event,
+                    session_id=f"bg{len(donor_ids):03d}-{event.session_id}",
+                    report_time=last_observed + 1 + index,
+                    event_id=f"{public.scenario_id}:background:{index:04d}",
+                )
+            )
+            total += count_tokens(event.content)
+    if total < target_tokens:
+        raise ValueError(
+            f"{public.scenario_id}: donors supplied {total} observed tokens, need {target_tokens}"
+        )
+
+    # Keep each checkpoint's distance from the end of the observed history.
+    shift = len(inserted)
+    moved = [
+        replace(
+            event,
+            report_time=int(event.report_time or 0) + shift,
+            event_time=(
+                int(event.event_time) + shift
+                if event.event_time is not None and event.event_time >= first_checkpoint
+                else event.event_time
+            ),
+        )
+        for event in checkpoints
+    ]
+    events = tuple(
+        sorted((*observed, *inserted, *moved), key=lambda event: int(event.report_time or 0))
+    )
+    return Scenario(
+        PublicScenario(
+            public.scenario_id,
+            public.family,
+            public.seed,
+            public.variant,
+            events,
+            public.max_agent_steps,
+            schema_version=public.schema_version,
+        ),
+        scenario.evaluator,
+        {
+            **scenario.hidden_world,
+            "background_history": {
+                "events": len(inserted),
+                "donor_scenario_ids": donor_ids,
+                "own_observed_tokens": base_tokens,
+                "observed_tokens": total,
+                "target_tokens": target_tokens,
+                "checkpoint_shift": shift,
+            },
+        },
+    )
+
+
+def history_pressure_report(
+    scenarios: list[Scenario], read_budget_tokens: int
+) -> dict[str, Any]:
+    """Per-family history pressure, and the worlds where transcript replay is lossless."""
+    families: dict[str, list[tuple[str, float]]] = {}
+    for scenario in scenarios:
+        if scenario.public.schema_version != 2:
+            continue
+        families.setdefault(scenario.public.family, []).append(
+            (scenario.public.scenario_id, history_pressure(scenario, read_budget_tokens))
+        )
+    lossless = sorted(
+        scenario_id
+        for rows in families.values()
+        for scenario_id, ratio in rows
+        if ratio < 1.0
+    )
+    return {
+        "read_budget_tokens": read_budget_tokens,
+        "families": {
+            family: {
+                "scenarios": len(rows),
+                "min_pressure": round(min(ratio for _, ratio in rows), 3),
+                "max_pressure": round(max(ratio for _, ratio in rows), 3),
+                "transcript_lossless": sum(ratio < 1.0 for _, ratio in rows),
+            }
+            for family, rows in sorted(families.items())
+        },
+        "transcript_lossless_scenarios": lossless,
+        "passed": not lossless,
+    }
