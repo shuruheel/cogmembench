@@ -95,6 +95,10 @@ class NaturalSettings:
     layers: tuple[str, ...] | None = None
     # Sessions extracting at once. Later sessions can revise earlier ones, so keep this small.
     session_window: int = 4
+    # Stop submitting sessions once extraction has used this many tokens (prompt plus
+    # completion) in this process. The tested agent's cost cap does not cover extraction, and
+    # the server has no cap of its own. ``None`` disables the guard.
+    max_extraction_tokens: int | None = None
     job_timeout_seconds: float = 900.0
     poll_seconds: float = 1.0
     base_date: str = "2030-01-01"
@@ -154,8 +158,16 @@ def require_dedicated_server(base_url: str, dedicated: bool) -> None:
         )
 
 
+class ExtractionBudgetExceeded(SubstrateError):
+    """Extraction used more tokens than ``max_extraction_tokens`` allows."""
+
+
 class MindGraphNaturalAdapter:
     """Automatic-capture substrate backed by MindGraph's own write and read paths."""
+
+    # Process-wide, because the runner builds a new adapter for every trial and the budget
+    # is for the run. Once exceeded, every later trial fails before it submits anything.
+    extraction_tokens_used = 0
 
     adapter_name = "mindgraph-natural"
     adapter_version = "ingest-session+retrieve-context-v1"
@@ -280,9 +292,19 @@ class MindGraphNaturalAdapter:
             f"logical time 5 is {self._date(5)}."
         )
 
+    def _check_extraction_budget(self) -> None:
+        limit = self.settings.max_extraction_tokens
+        used = MindGraphNaturalAdapter.extraction_tokens_used
+        if limit is not None and used >= limit:
+            raise ExtractionBudgetExceeded(
+                f"extraction has used {used} tokens, at or over the {limit}-token budget; "
+                "no further sessions will be submitted in this run"
+            )
+
     def _submit(self, session_id: str, events: list[Event]) -> None:
         while len(self._inflight) >= self.settings.session_window:
             self._poll(block=True)
+        self._check_extraction_budget()
         first = events[0]
         logical_time = int(first.report_time or self._last_logical_time)
         body: dict[str, Any] = {
@@ -349,6 +371,8 @@ class MindGraphNaturalAdapter:
             for key, value in usage.items():
                 if isinstance(value, (int, float)) and not isinstance(value, bool):
                     total[key] = total.get(key, 0) + value
+                    if key in {"prompt_tokens", "completion_tokens"}:
+                        MindGraphNaturalAdapter.extraction_tokens_used += int(value)
 
     def quiesce(self) -> None:
         """Deliberately lazy: extraction is awaited by the next read, not after every event.

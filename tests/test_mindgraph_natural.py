@@ -466,3 +466,29 @@ def test_reset_retries_while_the_server_drains_cancelled_extraction() -> None:
     server.refusals = 99
     with pytest.raises(RuntimeError, match="ingestion_drain_timeout"):
         _adapter(server).reset("world")
+
+
+def test_the_extraction_budget_stops_the_run_not_just_the_trial() -> None:
+    from cogmembench.substrate.mindgraph_natural import ExtractionBudgetExceeded
+
+    MindGraphNaturalAdapter.extraction_tokens_used = 0
+    try:
+        server = FakeMindGraph()
+        first = _adapter(server, max_extraction_tokens=2000, session_window=1)
+        first.reset("world-a")
+        with pytest.raises(ExtractionBudgetExceeded, match="2400 tokens"):
+            for index in range(5):
+                first.observe(_event(f"s{index}", index + 1, f"fact {index}"), index + 1)
+                first.close_session(f"s{index}", index + 1)
+        # Two sessions (1,200 tokens each) were extracted before the third was refused.
+        assert len(server.sessions) == 2
+
+        # The runner builds a new adapter per trial; the budget must already be spent for it.
+        second = _adapter(server, max_extraction_tokens=2000)
+        second.reset("world-b")
+        second.observe(_event("s1", 1, "another fact"), 1)
+        with pytest.raises(ExtractionBudgetExceeded):
+            second.close_session("s1", 2)
+        assert not server.sessions
+    finally:
+        MindGraphNaturalAdapter.extraction_tokens_used = 0

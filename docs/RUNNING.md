@@ -356,7 +356,9 @@ What to know before running it:
   usage metadata. `{"layers": ["reality", "intent", "action", "memory"]}` skips Epistemic
   extraction: the write-side layer ablation. Other keys: `node_limit` (40),
   `graph_expansion_limit` (9), `chunk_limit` (5), `article_limit` (0), `session_window` (4),
-  `evidence_max_tokens` (1200), `base_date`, `recall_extra`.
+  `evidence_max_tokens` (1200), `base_date`, `recall_extra`. Set `max_extraction_tokens` on
+  every live run: once extraction has used that many prompt-plus-completion tokens, no further
+  session is submitted and the remaining trials fail fast.
 - Compare on `answer_accuracy`. The recursive trace-verified metrics look for the gold strings
   verbatim in the retrieved context and will under-credit extracted, paraphrased nodes.
 
