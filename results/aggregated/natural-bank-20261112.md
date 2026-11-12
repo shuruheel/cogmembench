@@ -2,7 +2,7 @@
 
 ## Status
 
-Pre-registration. Outcomes are added below after the runs.
+Complete: the bank, its first use, and the re-run after three fixes are all recorded below.
 
 ## Purpose
 
@@ -179,3 +179,116 @@ Found while reading the saved graphs, not addressed:
 
 Replay cost: 165 agent calls, $0.124, the first use of the standing replay allowance of $1.00
 approved by the owner on 2026-11-11. Running total against the allowance: $0.124.
+
+## Re-run after three fixes — pre-registration
+
+The owner asked for the issues found above to be fixed and the nine worlds run again.
+
+What changed in MindGraph since the bank (debug build of rs `09ee336`: main `1b09fa0`, plus
+#150 and the branch `ingest-identifier-scope`; binary sha256 `38dbad35cc2db0a0…`):
+
+- **rs #150:** items that name an identifier the question names come first.
+- **The same words about different things are no longer merged by label.** Extraction resolved
+  a new node to a stored one with the same label; "Decision constraint… minimize user impact"
+  said about six incidents became one node. A statement whose label names no identifier and
+  whose summary does is now stored as its own node.
+- **Wider as-of pools.** Under a time filter the node search fetches the largest pool a request
+  may ask for (the five-node reuse read fetched 15 candidates before).
+
+Checked on the saved graphs before the run, no model calls: with this build the first reuse
+read returns the stored conclusion in two recursive worlds and an item about it in the third;
+on main two of the three reads were empty.
+
+Not fixed: at the second reuse checkpoint the top-ranked items restate the conclusion that was
+reused earlier, ahead of the corrected one. Nothing in the graph records that the corrected
+conclusion replaces the stored one.
+
+Design: the same nine worlds, the MindGraph arm only (the three control arms do not depend on
+the build; the bank's figures stand), one repetition, one world at a time, each on its own
+throwaway server and database. Runs `bank2-20261112-<world id>`.
+
+| # | Prediction |
+|---|---|
+| 1 | MindGraph's mean over the nine worlds is above the bank's 0.31 |
+| 2 | Decision lineage: the mean is above the bank's 0.20 and no world is below its bank score |
+| 3 | Recursive: the first reuse answer repeats the derive answer in all three worlds |
+| 4 | In the three decision-lineage audit contexts no item about the target incident is marked as stated in another incident's sessions |
+| 5 | Bitemporal: the mean is at least 0.48 (the bank's 0.58 less 0.10; single trials ranged from 0.33 to 0.92) |
+
+Estimate: about $5.05 (516 sessions of extraction, nine preflight sentinels, about $0.03 of
+agent calls). Cap $6.50, by the same per-world extraction limits as the bank.
+
+## Re-run after three fixes — outcome
+
+All nine trials were valid, with no failed extraction jobs. Stated answer accuracy, single
+trials, MindGraph arm; the bank column is the first run of the same world:
+
+| World | Bank | Re-run |
+|---|---:|---:|
+| bitemporal-20261112-00 | 0.92 | 0.67 |
+| bitemporal-20261112-03 | 0.50 | 0.75 |
+| bitemporal-20261112-06 | 0.33 | 0.50 |
+| recursive-20261112-00 | 0.15 | 0.38 |
+| recursive-20261112-03 | 0.15 | 0.35 |
+| recursive-20261112-06 | 0.15 | 0.08 |
+| decision-lineage-20261112-00 | 0.00 | 0.60 |
+| decision-lineage-20261112-03 | 0.20 | 1.00 |
+| decision-lineage-20261112-06 | 0.40 | 0.60 |
+| **Mean** | **0.31** | **0.55** |
+
+By family: bitemporal 0.58 → 0.64, recursive 0.15 → 0.27, decision lineage 0.20 → 0.73. Seven
+worlds are higher and two are lower. The control arms were not run again; from the bank they
+are stateless 0.05, matched transcript 0.07, full transcript 0.88.
+
+| # | Prediction | Outcome |
+|---|---|---|
+| 1 | MindGraph's mean is above the bank's 0.31 | Held (0.55) |
+| 2 | Decision lineage: mean above 0.20, no world below its bank score | Held (0.73; 0.60, 1.00, 0.60 against 0.00, 0.20, 0.40) |
+| 3 | Recursive: the first reuse answer repeats the derive answer in all three worlds | Missed in world 00; held in 03 and 06 |
+| 4 | No decision-lineage item about the target is marked as stated in another incident's sessions | Missed in worlds 00 and 06; held in 03 |
+| 5 | Bitemporal: the mean is at least 0.48 | Held (0.64) |
+
+What the answers and contexts show:
+
+- **Decision lineage.** The constraint is no longer one node shared by six incidents: each
+  audit context carries the target incident's own constraint, and the agent reports the outcome
+  for the right incident in all three worlds (none in the bank). World 03 answers every field.
+  In worlds 00 and 06 the chosen action is still missed. The assistant's sentence "Decision for
+  incident-…: apply … to …" is not in either context; world 06 shows the same sentence for a
+  different incident with a similar identifier, and the agent answers with a listed alternative.
+- **Prediction 4.** A statement that names no identifier anywhere still merges across
+  incidents. "Post-decision forensic confirmation occurred at logical time 20" is one node
+  stated in three sessions in world 00 (two in world 06), one of them the target's. The rule
+  shipped here separates a statement only when its summary names an identifier.
+- **Recursive, first reuse.** Worlds 03 and 06 return the stored conclusion in the 100-token
+  read and the agent repeats it. World 00 returns a claim about the failure signature and a
+  concept instead; the stored conclusion is in the graph (it is in the 1,200-token repair
+  context) but does not rank first, and the agent names a different root service from the one
+  it gave at derive.
+- **Recursive, world 06 (0.15 → 0.08).** The graph stored the conclusion's remediation as
+  "restart of consumer-62" where the agent had said "restart deadlocked queue consumer
+  consumer-62". The agent repeats the stored wording and the stated-answer rule does not credit
+  it. The derive answer also names a different root service from the bank run's.
+- **Recursive, second reuse.** Unknown in all three worlds, as expected: the context holds
+  items about the earlier reuse, not the corrected conclusion.
+- **Bitemporal, world 00 (0.92 → 0.67).** The historical answer is now right. The repair answer
+  lost both fields: "Decision to schedule the Atlas 94034 launch review for May 2" is not
+  credited against "schedule the launch review for May 2" (wording), and what was preserved is
+  answered "unknown" (a real miss).
+
+Limits. One trial per world, and each world was extracted again, so a single world's change
+mixes the fixes with run-to-run variation in extraction and in the agent; the family means and
+the direction on seven of nine worlds are the evidence, not any one row. Two of the lower
+scores are partly wording that the stated-answer rule rejects.
+
+Cost: extraction 19,676,774 tokens over 516 sessions, about $4.96; nine preflight sentinels,
+about $0.09; tested agent $0.03. About $5.07 against a $5.05 estimate and a $6.50 cap. The nine
+graphs are kept (`bank2/db-<world id>` in the session scratchpad).
+
+Open after this run:
+
+1. Statements that name no identifier at all are still merged across incidents by label.
+2. The chosen action in a decision is not reliably in the audit context.
+3. A short read does not always rank the stored conclusion first (recursive world 00).
+4. Nothing records that a corrected conclusion replaces the stored one (second reuse).
+5. The stated-answer rule rejects correct paraphrases; it needs judged equivalence.
