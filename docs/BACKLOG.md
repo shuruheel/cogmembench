@@ -19,6 +19,7 @@ named artifact and gate evidence exist.
 
 | History pressure and call economy (2026-11-10) | Implemented, mechanically validated | `--history-pressure tiered` worlds pass gold-ceiling and generator validity at pressure 1.5–6.1; silent observation turns; `answer_accuracy`; string audit flag | No real-model run yet on pressured worlds; the deterministic provider's scores on them are not evidence |
 | Natural-mode MindGraph adapter (2026-11-10) | Implemented, not yet run live | `mindgraph-natural`: `/ingest/session` + `/retrieve/context`, capture-only contract, capability-absent rows, write-side `layers` setting; fake-server tests; live check of `/clear` and empty reads | A live pass needs extraction spend and an owner go-ahead; first run is a one-world canary |
+| Recursive history pressure (2026-11-11) | Implemented, mechanically validated | `--history-pressure tiered` now covers recursive worlds: sibling incidents before the derive checkpoint, two background events before each reuse checkpoint, incident named in every event; gold-ceiling and generator validity pass on 15 development worlds; default generation byte-identical | No real-model run yet: that the full transcript still answers and the matched transcript no longer does is untested |
 | Decision-lineage tiers (2026-11-10) | Fixed for pressured worlds | Assumption and risk stated, varied by world and scored under `--history-pressure tiered` | Default generation unchanged to keep committed fixtures reproducible |
 
 ## P1 — external validity and protocol gates

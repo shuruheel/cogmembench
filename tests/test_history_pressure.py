@@ -23,9 +23,14 @@ from cogmembench.scenarios.history import (
 from cogmembench.substrate import ReferenceSubstrateAdapter
 from cogmembench.substrate.conditions import COGNITIVE_V2_CONDITIONS
 from cogmembench.telemetry import EventLog
+from cogmembench.telemetry.tokens import count_tokens
 from cogmembench.validation import validate_cognitive_v2_scenarios
 
 BUDGET = 1200
+
+
+def observed_tokens_of(event) -> int:
+    return count_tokens(event.content)
 
 
 @pytest.mark.parametrize(
@@ -95,11 +100,91 @@ def test_background_history_never_borrows_a_world_about_the_same_subject() -> No
     assert not any(service in background for service in services)
 
 
-def test_background_history_is_refused_for_interleaved_checkpoints() -> None:
-    scenario = generate_recursive_investigation(42, variants=1)[0]
+def test_recursive_background_goes_before_the_first_question_and_before_each_reuse() -> None:
+    target = generate_recursive_investigation(42, variants=1, explicit_subjects=True)[0]
+    donors = generate_recursive_investigation(1_000_045, variants=40, explicit_subjects=True)
 
-    with pytest.raises(ValueError, match="not defined for family"):
-        add_background_history(scenario, [], target_tokens=BUDGET)
+    pressured = add_background_history(target, donors, target_tokens=int(1.5 * BUDGET))
+
+    assert validate_cognitive_v2_scenarios([pressured])["passed"]
+    assert pressured.evaluator == target.evaluator
+    events = pressured.public.events
+    assert [event.report_time for event in events] == sorted({event.report_time for event in events})
+    original = {event.event_id: event for event in target.public.events}
+    record = pressured.hidden_world["background_history"]
+    shift = record["checkpoint_shift"]
+    derive = next(event for event in events if event.checkpoint_id == "derive")
+    for event in events:
+        before = original.get(event.event_id)
+        if before is None:
+            continue
+        assert event.content == before.content
+        # The evidence stays put; the first question and everything after it move together,
+        # the late correction included. Its valid time still points at the evidence it replaces.
+        moved = before.report_time >= 20
+        assert event.report_time == before.report_time + (shift if moved else 0)
+    correction = next(event for event in events if event.session_id == "invalidate")
+    assert correction.event_time == original[correction.event_id].event_time
+
+    # The matched budget no longer holds the target's evidence at the first question.
+    background = [event for event in events if ":background:" in event.event_id]
+    before_derive = [event for event in background if event.report_time < derive.report_time]
+    assert sum(observed_tokens_of(event) for event in before_derive) >= BUDGET // 2
+    assert observed_tokens(pressured) >= int(1.5 * BUDGET)
+    # Each reuse question is preceded by more background than its 100-token budget holds, so
+    # the conclusion stored one checkpoint earlier is not the last thing in a transcript.
+    reuse_budget = target.hidden_world["rederivability_control"]["read_budget_tokens"]
+    assert record["reuse_gap_events"] == 4
+    for index, event in enumerate(events):
+        if event.evaluate and event.phase == "reuse":
+            gap = events[index - 2 : index]
+            assert all(":background:" in row.event_id for row in gap)
+            assert sum(observed_tokens_of(row) for row in gap) > reuse_budget
+    # Nothing in the background is about the target's services.
+    services = set(target.hidden_world["incident_world"]["services"])
+    assert not any(service in event.content for event in background for service in services)
+
+
+def test_recursive_explicit_subjects_name_the_incident_in_every_event() -> None:
+    scenario = generate_recursive_investigation(42, variants=1, explicit_subjects=True)[0]
+    incident = scenario.hidden_world["incident_world"]["world_id"]
+
+    assert all(incident in event.content for event in scenario.public.events)
+    default = generate_recursive_investigation(42, variants=1)[0]
+    assert default.public_hash() != scenario.public_hash()
+    assert default.evaluator == scenario.evaluator
+    # Without the option the wording is the committed one.
+    wording = {event.session_id: event.content for event in default.public.events}
+    assert wording["evidence-1"].startswith("Diagnostic shard 1: Inspection of ")
+    assert wording["derive"].startswith("Derive and store the incident conclusion. Return JSON")
+    assert wording["reuse"].startswith(
+        "A later incident matches the previously derived failure signature. The raw diagnostic"
+    )
+    assert wording["invalidate"].startswith("Forensic correction: diagnostic shard 1 came from")
+    assert wording["repair"].startswith("Repair and store the incident conclusion after the")
+    assert wording["reuse-repaired"].startswith(
+        "A later incident matches the corrected failure signature. The raw diagnostic shards"
+    )
+
+
+def test_background_history_is_refused_when_a_late_event_would_be_left_behind() -> None:
+    scenario = generate_recursive_investigation(42, variants=1)[0]
+    stripped = type(scenario)(
+        type(scenario.public)(
+            scenario.public.scenario_id,
+            "decision_lineage",
+            scenario.public.seed,
+            scenario.public.variant,
+            scenario.public.events,
+            scenario.public.max_agent_steps,
+            schema_version=scenario.public.schema_version,
+        ),
+        scenario.evaluator,
+        scenario.hidden_world,
+    )
+
+    with pytest.raises(ValueError, match="checkpoints must follow every observed event"):
+        add_background_history(stripped, [], target_tokens=BUDGET)
 
 
 def test_explicit_subjects_name_the_world_in_every_decision_event() -> None:

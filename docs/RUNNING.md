@@ -69,10 +69,17 @@ cogmembench validate-cognitive-v2 --require-history-pressure \
 This inserts the observed events of sibling worlds from the same family (same templates,
 different entities) between the last observed event and the first checkpoint, until the history
 is 1.5× (easy), 3× (medium) or 6× (hard) the matched budget, and makes every event and question
-name its subject. Gold answers and ledgers are unchanged. Recursive worlds are left alone: their
-reuse checkpoints already run under a 100-token budget. The default (`none`) reproduces the
+name its subject. Gold answers and ledgers are unchanged. The default (`none`) reproduces the
 committed fixtures byte for byte. Use pressured worlds for any comparison between a substrate and
 the transcript controls.
+
+Recursive worlds ask their first question before the correction arrives, so their background
+goes between the last diagnostic shard and the derive checkpoint, and every later event moves
+by the same amount. Two more background events sit directly before each reuse checkpoint:
+those read under a 100-token budget, and without them the conclusion stored one message
+earlier is still the last thing in a transcript window. Unpressured, a recursive world holds
+about 630 observed tokens, so the transcript controls hold all of it at the 1,200-token derive
+and repair checkpoints (in the 2026-11-10 canary both transcript arms answered 0.94 of it).
 
 Available profiles are `smoke` (1 variant per family), `development` (5), `lite` (20),
 `calibration` (40), and `publication` (150). A calibration suite therefore contains 120 worlds:

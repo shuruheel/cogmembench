@@ -122,6 +122,7 @@ _BACKGROUND_DONOR_SEED_OFFSET = 1_000_003
 _BACKGROUND_GENERATORS = {
     "bitemporal_belief_revision": generate_bitemporal_belief_revision,
     "decision_lineage": generate_decision_lineage,
+    "recursive_investigation": generate_recursive_investigation,
 }
 
 
@@ -206,7 +207,7 @@ def cmd_generate(args: argparse.Namespace) -> int:
         if family in {"all", "recursive_investigation"}:
             scenarios.extend(
                 generate_recursive_investigation(
-                    args.seed, int(config["max_agent_steps"]), variants
+                    args.seed, int(config["max_agent_steps"]), variants, explicit_subjects
                 )
             )
         if family in {"all", "decision_lineage"}:

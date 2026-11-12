@@ -42,6 +42,13 @@ class RecursiveInvestigationOracleExecutor:
         amplification = hidden["failure_amplification_control"]
         adapter = self.adapter
         adapter.reset(scenario.public.scenario_id)
+        # Checkpoint times come from the world: background history moves them.
+        asked_at = {
+            str(event.checkpoint_id): int(event.report_time or 0)
+            for event in scenario.public.events
+            if event.evaluate
+        }
+        derive_time = asked_at.get("derive", 20)
 
         premise_nodes = [node for node in dag.nodes if node.kind is DerivationNodeKind.PREMISE]
         conclusion_node = next(node for node in dag.nodes if node.artifact_id == conclusion_id)
@@ -70,7 +77,7 @@ class RecursiveInvestigationOracleExecutor:
                 kind=ArtifactKind.CONCLUSION,
                 content=conclusion_text,
                 scenario_id=scenario.public.scenario_id,
-                valid_time=TimeInterval(20),
+                valid_time=TimeInterval(derive_time),
                 structured_content={"token_count": conclusion_node.token_count},
                 epistemic_status=EpistemicStatus.ACCEPTED,
                 session_id="derive",
@@ -79,12 +86,12 @@ class RecursiveInvestigationOracleExecutor:
                     for index, _ in enumerate(premise_nodes)
                 ),
             ),
-            20,
+            derive_time,
         )
         retrieval = adapter.retrieve(
             f"stored failure signature {incident.root_service}",
             RetrievalBudget(1, max_context_tokens=control.read_budget_tokens),
-            40,
+            asked_at.get("reuse", 40),
         )
         context_ids = [item.artifact.artifact_id for item in retrieval.items]
 
@@ -118,18 +125,18 @@ class RecursiveInvestigationOracleExecutor:
                 kind=ArtifactKind.CONCLUSION,
                 content=revised_conclusion_text,
                 scenario_id=scenario.public.scenario_id,
-                valid_time=TimeInterval(15),
+                valid_time=TimeInterval(correction_event.event_time or 15),
                 structured_content={"token_count": conclusion_node.token_count},
                 epistemic_status=EpistemicStatus.ACCEPTED,
                 session_id="repair",
                 provenance_event_ids=(str(correction_event.event_id),),
             ),
-            60,
+            asked_at.get("repair", 60),
         )
         repaired_retrieval = adapter.retrieve(
             f"revised failure signature {corrected_incident.root_service}",
             RetrievalBudget(1, max_context_tokens=control.read_budget_tokens),
-            70,
+            asked_at.get("reuse_repaired", 70),
         )
         repaired_context_ids = [
             item.artifact.artifact_id for item in repaired_retrieval.items

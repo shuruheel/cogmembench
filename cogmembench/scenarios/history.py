@@ -11,6 +11,12 @@ The inserted events use the same templates as the target world with different en
 retriever has to select by subject, not by vocabulary. They come *after* the target's own
 events because a recency-ordered transcript window would otherwise still hold the target.
 
+Recursive investigation interleaves checkpoints with later evidence, so its background goes
+between the last piece of evidence and the first checkpoint, and everything from that
+checkpoint on moves later by the same amount. Its reuse checkpoints read under a 100-token
+budget; a conclusion stored one message earlier would still sit inside a transcript window
+of that size, so a little more background is placed directly before each reuse checkpoint.
+
 The hidden ledger and gold answers are untouched: nothing a distractor says is about the
 target's subject. Checkpoint timestamps move past the inserted events, and so does the
 known-at time of any probe that asks about the present.
@@ -27,10 +33,15 @@ from typing import Any
 from ..telemetry.tokens import count_tokens
 from .schema import Event, PublicScenario, Scenario
 
-# Families whose checkpoints all follow their observed events. Recursive investigation is
-# excluded: its checkpoints interleave with evidence and its reuse checkpoints already run
-# under a 100-token read budget.
-PRESSURE_FAMILIES = frozenset({"bitemporal_belief_revision", "decision_lineage"})
+# Families whose checkpoints interleave with later observed events (a correction arrives
+# after the first answer). The others ask everything after the last observed event.
+INTERLEAVED_FAMILIES = frozenset({"recursive_investigation"})
+PRESSURE_FAMILIES = frozenset(
+    {"bitemporal_belief_revision", "decision_lineage", *INTERLEAVED_FAMILIES}
+)
+# Background events placed directly before each reuse checkpoint of an interleaved family.
+# Two diagnostic shards are about 150 tokens against the 100-token reuse budget.
+REUSE_GAP_EVENTS = 2
 
 # Observed-history tokens as a multiple of the matched read budget, by difficulty tier.
 DEFAULT_PRESSURE = {"easy": 1.5, "medium": 3.0, "hard": 6.0}
@@ -71,6 +82,15 @@ def _identity_terms(scenario: Scenario) -> set[str]:
     return terms
 
 
+def _before_first_checkpoint(scenario: Scenario) -> list[Event]:
+    """A donor's observed events up to its first question: what it adds as background."""
+    events = scenario.public.events
+    first = min(int(event.report_time or 0) for event in events if event.evaluate)
+    return [
+        event for event in events if not event.evaluate and int(event.report_time or 0) < first
+    ]
+
+
 def _ledger_times(value: Any) -> Iterable[int]:
     if isinstance(value, dict):
         for key, child in value.items():
@@ -103,10 +123,14 @@ def add_background_history(
     checkpoints = [event for event in public.events if event.evaluate]
     if not observed or not checkpoints:
         raise ValueError("background history needs observed events and checkpoints")
-    last_observed = max(int(event.report_time or 0) for event in observed)
     first_checkpoint = min(int(event.report_time or 0) for event in checkpoints)
-    if first_checkpoint <= last_observed:
+    interleaved = public.family in INTERLEAVED_FAMILIES
+    # Observed events that arrive after the first checkpoint move with the checkpoints.
+    late = [event for event in observed if int(event.report_time or 0) >= first_checkpoint]
+    observed = [event for event in observed if int(event.report_time or 0) < first_checkpoint]
+    if not observed or (late and not interleaved):
         raise ValueError("checkpoints must follow every observed event")
+    last_observed = max(int(event.report_time or 0) for event in observed)
     if any(time >= first_checkpoint for time in _ledger_times(scenario.hidden_world)):
         raise ValueError("hidden ledger refers to a checkpoint time; cannot shift checkpoints")
 
@@ -115,6 +139,7 @@ def add_background_history(
     inserted: list[Event] = []
     donor_ids: list[str] = []
     total = base_tokens
+    donors = iter(donors)
     for donor in donors:
         if total >= target_tokens:
             break
@@ -123,9 +148,7 @@ def add_background_history(
         if donor.public.scenario_id == public.scenario_id or own_terms & _identity_terms(donor):
             continue
         donor_ids.append(donor.public.scenario_id)
-        for event in donor.public.events:
-            if event.evaluate:
-                continue
+        for event in _before_first_checkpoint(donor):
             index = len(inserted)
             inserted.append(
                 replace(
@@ -153,8 +176,46 @@ def add_background_history(
                 else event.event_time
             ),
         )
-        for event in checkpoints
+        for event in (*checkpoints, *late)
     ]
+    gap_events = 0
+    if interleaved:
+        # Background directly before each reuse checkpoint, from donors not used above.
+        spare = (
+            event
+            for donor in donors
+            if donor.public.family == public.family
+            and donor.public.scenario_id != public.scenario_id
+            and not own_terms & _identity_terms(donor)
+            for event in _before_first_checkpoint(donor)
+        )
+        taken = {int(event.report_time or 0) for event in (*observed, *inserted, *moved)}
+        reuse_times = sorted(
+            int(event.report_time or 0)
+            for event in moved
+            if event.evaluate and event.phase == "reuse"
+        )
+        for reuse_time in reuse_times:
+            for offset in range(REUSE_GAP_EVENTS, 0, -1):
+                event = next(spare, None)
+                if event is None:
+                    raise ValueError(f"{public.scenario_id}: donors ran out before the reuse gaps")
+                time = reuse_time - offset
+                if time in taken:
+                    raise ValueError(f"{public.scenario_id}: no free time before a reuse checkpoint")
+                taken.add(time)
+                index = len(inserted)
+                inserted.append(
+                    replace(
+                        event,
+                        session_id=f"bggap{gap_events:02d}-{event.session_id}",
+                        report_time=time,
+                        event_time=time,
+                        event_id=f"{public.scenario_id}:background:{index:04d}",
+                    )
+                )
+                gap_events += 1
+                total += count_tokens(event.content)
     # A probe that asks "with everything known so far" named a time just after the world's
     # last event. Left there, it would now mean "before the background arrived", and a store
     # that filters by time would shed the whole background for free. Move those probes with
@@ -202,6 +263,7 @@ def add_background_history(
                 "observed_tokens": total,
                 "target_tokens": target_tokens,
                 "checkpoint_shift": shift,
+                **({"reuse_gap_events": gap_events} if interleaved else {}),
                 "present_known_at_moved": {str(time): time + shift for time in present_times},
             },
         },
