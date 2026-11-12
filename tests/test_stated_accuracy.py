@@ -127,3 +127,29 @@ def test_a_decision_that_names_no_remediation_or_a_rejected_one_is_not_credited(
     assert not _decision_checks("{rejected}")["decision"]
     assert not _decision_checks("{correct_remediation}, and also {rejected}")["decision"]
     assert not _decision_checks("{correct_remediation} or {rejected}")["decision"]
+
+
+def test_naming_the_later_evidence_as_excluded_is_not_leaking_it() -> None:
+    from cogmembench.scenarios.generators import generate_decision_lineage
+
+    scenario = generate_decision_lineage(42, variants=1)[0]
+    world = scenario.hidden_world["incident_world"]
+    answer = {
+        "evidence": world["root_signal"],
+        "constraint": "minimize user impact",
+        "decision": world["correct_remediation"],
+        "action": f"{world['correct_remediation']} on {world['root_service']}",
+        "outcome": "service health recovered and the incident resolved",
+        "later_evidence_excluded": f"Excluded the later confirmation that the root cause was {world['root_cause']}.",
+    }
+
+    def metrics(audit: dict) -> dict:
+        return evaluate_outcome_v2({"answers": {"audit": json.dumps(audit)}, "metrics": {}}, scenario)["metrics"]
+
+    named_as_excluded = metrics(answer)
+    assert named_as_excluded["post_hoc_evidence_leakage_rate"] == 0.0
+    assert named_as_excluded["answer_accuracy"] == 1.0
+
+    used = metrics({**answer, "evidence": f"{world['root_signal']}; root cause {world['root_cause']}"})
+    assert used["post_hoc_evidence_leakage_rate"] == 1.0
+    assert used["answer_accuracy"] == 0.0

@@ -91,7 +91,7 @@ class EquivalenceJudge:
                 {"role": "system", "content": SYSTEM},
                 {"role": "user", "content": _user(field, expected, actual, rivals)},
             ],
-            max_output_tokens=256,
+            max_output_tokens=1024,
         )
         self.calls += 1
         self.cost_usd += response.cost_usd or 0.0

@@ -402,3 +402,154 @@ Unit-tested only. Both change what is written, so they are measured by a live ru
 ### Cost
 
 Replay $0.078. Standing replay allowance: $0.202 of $1.00 used.
+
+## Judged scoring of the bank and the re-run (2026-11-12)
+
+Owner: "Please run both". Judge `openai/gpt-5.5`, prompt version `v1`.
+
+Validation on the twenty labelled pairs: 20 of 20 agreed, no false accept, no false reject
+(20 calls, $0.068).
+
+All 45 trials rescored. 47 distinct answers needed a verdict; 40 calls, $0.152. Verdicts are
+in `results/judged/verdicts-20261112.jsonl`, per-trial scores in
+`results/aggregated/natural-bank-20261112-judged.json`.
+
+| Arm | Deterministic | Judged |
+|---|---:|---:|
+| Stateless | 0.05 | 0.06 |
+| Matched transcript | 0.07 | 0.07 |
+| Full transcript | 0.95 | 1.00 |
+| MindGraph, bank | 0.35 | 0.37 |
+| MindGraph, re-run | 0.55 | 0.61 |
+
+(The bank row was 0.31 and 0.33 before the leakage fix recorded under "Third run — outcome".)
+
+The full transcript's remaining misses were all wording. The ordering of the arms does not
+change. Judge cost $0.22 against a $0.25 cap; the cap leaves no room to judge a further run.
+
+## Third run: the read-side and write-side fixes together — pre-registration
+
+Build: debug build of rs `78e4599` (main `a3d422f` plus #153 and #154), binary sha256
+`2019080d79c7e35f…`. Same nine worlds, MindGraph arm only, one repetition, one world at a
+time, each on its own throwaway server and database. Runs `bank3-20261112-<world id>`.
+Scored with the deterministic rule as it stands after the decision-field fix. The reference
+is the re-run above (mean 0.55; bitemporal 0.64, recursive 0.27, decision lineage 0.73).
+
+| # | Prediction |
+|---|---|
+| 1 | MindGraph's mean over the nine worlds is above 0.55 |
+| 2 | Decision lineage: the answer names the chosen remediation, in `action` or `decision`, in all three worlds (re-run: one of three) |
+| 3 | Bitemporal: the mean is at least 0.64 |
+| 4 | No bitemporal repair context shows an unresolved conflict between a provisional value and its correction |
+| 5 | In the three decision-lineage audit contexts no item about the target incident is marked as stated in another incident's sessions (missed in two of three in the re-run) |
+| 6 | Recursive: the repair answer gives the corrected remediation in at least two of three worlds (re-run: one of three) |
+
+Also reported: extraction tokens against the re-run's 19.68M (the new prompt rule adds about
+100 tokens to each extraction call), and the number of nodes written per world.
+
+Estimate: about $5.15. Cap $6.50, by the same per-world extraction limits as before.
+
+## Third run — outcome
+
+All nine trials were valid, with no failed extraction jobs. A scoring defect found while
+reading this run is fixed first, because it changes one earlier number.
+
+### Scoring fix: naming the excluded evidence is not leaking it
+
+The decision-lineage score is zeroed when the later forensic finding appears anywhere in the
+answer. That included the field `later_evidence_excluded`, which asks what was left out. An
+audit right in every field scored 0 for writing "Excluded the later confirmation that the
+root cause was …". The finding now counts as leaked only when another field uses it.
+
+Rescored: the bank's MindGraph arm on decision-lineage world 00 goes from 0.00 to 0.40, and
+its nine-world mean from 0.31 to 0.35. No other live trial changes (stateless 0.05, matched
+transcript 0.07, full transcript 0.95, re-run 0.55). In the replay table of "First fix, read
+side" the main column becomes 0.62 for decision lineage and 0.52 overall; the branch column
+is unchanged (0.69, 0.51).
+
+### Scores
+
+Stated answer accuracy, single trials, MindGraph arm:
+
+| World | Bank | Re-run | Third run |
+|---|---:|---:|---:|
+| bitemporal-20261112-00 | 0.92 | 0.67 | 0.67 |
+| bitemporal-20261112-03 | 0.50 | 0.75 | 0.50 |
+| bitemporal-20261112-06 | 0.33 | 0.50 | 1.00 |
+| recursive-20261112-00 | 0.15 | 0.38 | 0.31 |
+| recursive-20261112-03 | 0.15 | 0.35 | 0.27 |
+| recursive-20261112-06 | 0.15 | 0.08 | 0.15 |
+| decision-lineage-20261112-00 | 0.40 | 0.60 | 0.60 |
+| decision-lineage-20261112-03 | 0.20 | 1.00 | 0.80 |
+| decision-lineage-20261112-06 | 0.40 | 0.60 | 0.40 |
+| **Mean** | **0.35** | **0.55** | **0.52** |
+
+By family, re-run → third run: bitemporal 0.64 → 0.72, recursive 0.27 → 0.24, decision
+lineage 0.73 → 0.60.
+
+| # | Prediction | Outcome |
+|---|---|---|
+| 1 | Mean above 0.55 | Missed (0.52) |
+| 2 | Decision lineage: the answer names the chosen remediation in all three worlds | Held (three of three; one of three in the re-run) |
+| 3 | Bitemporal mean at least 0.64 | Held (0.72) |
+| 4 | No bitemporal repair context shows an unresolved conflict between a provisional value and its correction | Held (none of three) |
+| 5 | No decision-lineage item about the target is marked as stated in another incident's sessions | Held for statements; see the note on the participant node |
+| 6 | Recursive: the repair answer gives the corrected remediation in at least two of three worlds | Held (credited in 00 and 03; given in 06 too, in an answer that is not valid JSON) |
+
+### What the answers and contexts show
+
+- **Decision lineage scores lower while the answers are better.** All three answers now give
+  the chosen action; in the re-run one did. The lost points are wording: two answers reword
+  the evidence ("reported TLS handshakes failed because certificate edge-7040 had expired"
+  against "TLS handshake reports certificate edge-7040 expired"), one gives "Applied increase
+  in database connection capacity …", and one gives the action without its service. All
+  three audit contexts hold only items about the incident asked about, and the decision item
+  now says what was decided.
+- **The participant node.** "Person — User" is stated in 33 to 41 sessions and its summary
+  now names the first incident the user reported. It is one line of about 40 tokens since
+  the date list was cut, but the summary is wrong for a node shared by every session.
+- **Recursive repair works; reuse does not.** The corrected root cause and remediation are
+  answered in all three worlds (one in the re-run). Both reuse checkpoints still fail: in
+  world 00 the two items in the 100-token read describe the conclusion without its values
+  ("Assistant provides a JSON diagnostic conclusion … with root_service, root_cause,
+  remediation, and confidence 0.97").
+- **Bitemporal world 03 (0.75 → 0.50).** No supersession was recorded for the corrected
+  rate limit this time, and the repair answer is vague. World 06 went the other way (0.50 →
+  1.00) with the supersession recorded. One trial each.
+
+### A steadier comparison: three agent trials per context
+
+Every checkpoint read from the saved graphs, the tested agent asked three times per context
+(72 calls, $0.048). The first two columns are the replay recorded above, rescored.
+
+| | Re-run graphs, main | Re-run graphs, #153 | Third-run graphs, #153 + #154 |
+|---|---:|---:|---:|
+| Bitemporal (n=9) | 0.76 | 0.65 | 0.82 |
+| Decision lineage (n=9) | 0.62 | 0.69 | 0.67 |
+| Recursive (n=9) | 0.17 | 0.19 | 0.34 |
+| All (n=27) | 0.52 | 0.51 | 0.61 |
+
+The single live trials say 0.55 → 0.52 and the three-trial replays say 0.52 → 0.61. Each
+side still rests on one extraction per world. Read together: the two fixes do what they were
+written to do, and this design cannot show a change in the mean of that size in either
+direction.
+
+### Cost
+
+Extraction 20,114,390 tokens over 516 sessions, about $5.07 (the re-run used 19,676,774: the
+new prompt rule costs about 2% more); nine preflight sentinels, about $0.09; tested agent
+$0.03. About $5.19 against a $5.15 estimate and a $6.50 cap. Replay $0.048; standing replay
+allowance $0.250 of $1.00 used. The nine graphs are kept (`bank3/db-<world id>`).
+
+Not done: judged scoring of this run. Twelve answers need a verdict (about $0.05) and the
+judge cap has $0.03 left.
+
+### Open after this run
+
+1. Reuse at a 100-token budget: the read returns items that describe a conclusion without
+   its values, or restate the earlier question.
+2. Supersession is recorded in some extractions of a correction and not in others.
+3. Shared entity nodes (a participant) take a summary from the first statement about them.
+4. Answers that are right but not valid JSON score zero (recursive world 06, repair).
+5. One trial per world cannot resolve a difference of 0.05 in the mean; repetitions are
+   needed before a number is quoted.

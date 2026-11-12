@@ -354,7 +354,12 @@ def _evaluate_decision(
     for name, phrase in (scenario.hidden_world.get("audited_context_fields") or {}).items():
         fields[name] = contains_equivalent_phrase(str(answer.get(name, "")).lower(), phrase)
     lineage = sum(fields.values()) / len(fields)
-    leakage = float(late in json.dumps(answer).lower())
+    # Later evidence leaks when the audit itself uses it. Naming it under
+    # `later_evidence_excluded` is the opposite: the field asks what was left out. Until
+    # 2026-11-12 the whole answer was searched, and an audit that was right in every field
+    # scored 0 for writing "excluded the later confirmation that the root cause was …".
+    audited = {key: value for key, value in answer.items() if key != "later_evidence_excluded"}
+    leakage = float(late in json.dumps(audited).lower())
     # What each field is judged against when its wording, and nothing else, was the miss.
     references = {
         "evidence": incident.root_signal,
