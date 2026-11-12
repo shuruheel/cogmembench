@@ -104,6 +104,14 @@ LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
 
 SEARCH_MODES = ("hybrid", "memories", "chunks")
 DREAMING_MODES = ("dynamic", "instant")
+# How a read gives the agent its memory. The documentation's "full context pattern" calls the
+# profile and the search together and lays them out under these three headings.
+RECALL_MODES = ("profile+search", "search")
+STATIC_HEADING = "User Background:"
+DYNAMIC_HEADING = "Current Context:"
+SEARCH_HEADING = "Relevant Memories:"
+# A dynamic profile entry starts with the date it was formed: "[2026-10-02] ...".
+DYNAMIC_DATE = re.compile(r"^\[(\d{4}-\d{2}-\d{2})\]")
 # Search fields the adapter sets itself. Letting a setting replace one would change the
 # namespace scope, the as-of filter or the date check without saying so.
 RESERVED_SEARCH_FIELDS = frozenset({"query", "filter", "include", "limit", "searchMode"})
@@ -124,6 +132,13 @@ RATE_LIMIT_ATTEMPTS = 5
 class SupermemoryNaturalSettings:
     """Read and write shape. Defaults are the documented product defaults."""
 
+    # ``profile+search`` is the documented way to give an agent its memory: the profile
+    # (static and dynamic facts) is put in the context and a search supplies what is relevant
+    # to the question. ``search`` reads the search alone.
+    recall: str = "profile+search"
+    # The profile takes at most this share of the read budget; the search gets the rest, and
+    # whatever the search leaves goes back to the profile. The documentation gives no rule.
+    profile_budget_share: float = 0.5
     # ``hybrid`` returns extracted memories and source chunks together.
     search_mode: str = "hybrid"
     search_limit: int = 10
@@ -154,6 +169,10 @@ class SupermemoryNaturalSettings:
             raise ValueError(f"search_mode must be one of {SEARCH_MODES}")
         if self.dreaming not in DREAMING_MODES:
             raise ValueError(f"dreaming must be one of {DREAMING_MODES}")
+        if self.recall not in RECALL_MODES:
+            raise ValueError(f"recall must be one of {RECALL_MODES}")
+        if not 0.0 <= float(self.profile_budget_share) <= 1.0:
+            raise ValueError("profile_budget_share must be between 0 and 1")
         if not 1 <= int(self.search_limit) <= 100:
             raise ValueError("search_limit must be between 1 and 100")
         if int(self.evidence_max_tokens) <= 0:
@@ -166,9 +185,7 @@ class SupermemoryNaturalSettings:
         if float(self.poll_seconds) < 0:
             raise ValueError("poll_seconds cannot be negative")
         if not NAMESPACE_PATTERN.match(self.namespace_prefix) or len(self.namespace_prefix) > 60:
-            raise ValueError(
-                "namespace_prefix must be 1 to 60 letters, digits, '_', ':' or '-'"
-            )
+            raise ValueError("namespace_prefix must be 1 to 60 letters, digits, '_', ':' or '-'")
         if not isinstance(self.search_extra, dict):
             raise TypeError("search_extra must be a JSON object")
         reserved = sorted(set(self.search_extra) & RESERVED_SEARCH_FIELDS)
@@ -268,6 +285,10 @@ class SupermemoryNaturalAdapter:
         self._results = {"memory": 0, "chunk": 0}
         self._dropped_after_as_of = 0
         self._dropped_undated = 0
+        self._latest_submitted = 0
+        self._profile_reads = 0
+        self._profile_entries = {"static": 0, "dynamic": 0}
+        self._profile_dropped_later = 0
 
     def _require_namespace(self) -> tuple[str, str]:
         if self._namespace is None or self._tag is None:
@@ -457,6 +478,7 @@ class SupermemoryNaturalAdapter:
         document_id = self._add_document(tag, self._document_id(session_id), content, logical_time)
         tokens = count_tokens(content)
         self._documents_submitted += 1
+        self._latest_submitted = max(self._latest_submitted, logical_time)
         self._tokens_submitted += tokens
         SupermemoryNaturalAdapter.ingest_tokens_submitted += tokens
         self._inflight[document_id] = self._monotonic()
@@ -496,9 +518,7 @@ class SupermemoryNaturalAdapter:
         )
         system = result.get("system") if isinstance(result, dict) else None
         if not isinstance(system, dict):
-            raise SubstrateError(
-                f"GET /ns/{tag}/document/{document_id} returned no system block"
-            )
+            raise SubstrateError(f"GET /ns/{tag}/document/{document_id} returned no system block")
         return str(system.get("status") or ""), str(system.get("dreamingStatus") or "")
 
     def quiesce(self) -> None:
@@ -547,10 +567,31 @@ class SupermemoryNaturalAdapter:
         # What was known by then: sessions reported later are outside the answer. The search
         # API has no valid-time parameter, so ``valid_at`` reaches Supermemory only through
         # the wording of the query; the capability manifest says so.
-        as_of = self._timestamp(known_at if known_at is not None else logical_time)
+        as_of_time = known_at if known_at is not None else logical_time
+        as_of = self._timestamp(as_of_time)
         rows = self._admit(self._search(tag, query, as_of), as_of)
-        kept, truncated = _fit(rows, budget.max_items, token_budget)
         self._retrieval_sequence += 1
+        if self.settings.recall == "search":
+            kept, truncated = _fit(rows, budget.max_items, token_budget)
+            shown = [
+                (
+                    text,
+                    "memory" if row.get("memory") else "chunk",
+                    str(row.get("id") or ""),
+                    _similarity(row, index),
+                )
+                for index, (text, row) in enumerate(kept)
+            ]
+        else:
+            static, dynamic = self._profile(tag, as_of_time)
+            shown, truncated = _compose(
+                static,
+                dynamic,
+                rows[: budget.max_items],
+                token_budget,
+                self.settings.profile_budget_share,
+            )
+            truncated = truncated or len(rows) > budget.max_items
         items = tuple(
             RetrievedArtifact(
                 CognitiveArtifact(
@@ -563,16 +604,72 @@ class SupermemoryNaturalAdapter:
                     actor_id="supermemory",
                     visibility=Visibility.PUBLIC,
                 ),
-                score=_similarity(row, index),
+                score=score,
                 metadata={
-                    "rendered_by": "supermemory /ns/{namespace}/search",
-                    "result_type": "memory" if row.get("memory") else "chunk",
-                    "result_id": str(row.get("id") or ""),
+                    "rendered_by": f"supermemory {self.settings.recall}",
+                    "result_type": kind,
+                    "result_id": result_id,
                 },
             )
-            for index, (text, row) in enumerate(kept)
+            for index, (text, kind, result_id, score) in enumerate(shown)
         )
         return RetrievalResult(query, logical_time, items, truncated=truncated)
+
+    def _profile(
+        self, tag: str, as_of_time: int
+    ) -> tuple[list[dict[str, str]], list[dict[str, str]]]:
+        """``POST /ns/{namespace}/profile``: the static and dynamic entries a read may show.
+
+        The request carries the same session-date filter as the search. A profile entry has
+        only an id and its text, so the bound cannot be checked on it as it is on a search
+        result. When a session later than the as-of date has been ingested, the read is a
+        look back in time and the profile is the present: static entries are left out, and a
+        dynamic entry is kept only when the date it starts with is inside the bound. When
+        nothing later has been ingested the profile cannot hold later knowledge and is shown
+        whole. Custom buckets are not read; the documented prompt layout uses these two.
+        """
+        self._profile_reads += 1
+        result = self._request(
+            "POST",
+            f"/ns/{tag}/profile",
+            {
+                "filter": {
+                    "field": TIMESTAMP_FIELD,
+                    "operator": "lte",
+                    "value": self._timestamp(as_of_time),
+                }
+            },
+            allow_not_found=True,
+        )
+        if result is None:
+            return [], []
+        profile = result.get("profile") if isinstance(result, dict) else None
+        if not isinstance(profile, dict):
+            raise SubstrateError(f"POST /ns/{tag}/profile returned no profile")
+
+        def entries(name: str) -> list[dict[str, str]]:
+            rows = profile.get(name)
+            return [
+                {"id": str(row.get("id") or ""), "memory": row["memory"].strip()}
+                for row in (rows if isinstance(rows, list) else [])
+                if isinstance(row, dict)
+                and isinstance(row.get("memory"), str)
+                and row["memory"].strip()
+            ]
+
+        static, dynamic = entries("static"), entries("dynamic")
+        if self._latest_submitted > as_of_time:
+            bound = self._date(as_of_time).isoformat()
+            inside = []
+            for entry in dynamic:
+                stated = DYNAMIC_DATE.match(entry["memory"])
+                if stated and stated.group(1) <= bound:
+                    inside.append(entry)
+            self._profile_dropped_later += len(static) + len(dynamic) - len(inside)
+            static, dynamic = [], inside
+        self._profile_entries["static"] += len(static)
+        self._profile_entries["dynamic"] += len(dynamic)
+        return static, dynamic
 
     def _search(self, tag: str, query: str, as_of: int) -> list[dict[str, Any]]:
         """``POST /ns/{namespace}/search``, restricted to sessions dated at or before ``as_of``.
@@ -693,6 +790,9 @@ class SupermemoryNaturalAdapter:
                 "results_admitted": dict(self._results),
                 "results_dropped_after_as_of": self._dropped_after_as_of,
                 "results_dropped_undated": self._dropped_undated,
+                "profile_reads": self._profile_reads,
+                "profile_entries_shown_or_offered": dict(self._profile_entries),
+                "profile_entries_dropped_as_later": self._profile_dropped_later,
                 "settings": self.settings.to_manifest(),
             },
         )
@@ -717,9 +817,15 @@ class SupermemoryNaturalAdapter:
                     f"(dreaming: {settings.dreaming}); no canonical benchmark record is written"
                 ),
                 (
-                    f"reads return the {settings.search_mode} search results (memory or chunk "
-                    "text) in the order the API returns them, cut to the read's item and "
-                    "token budget; nothing is re-ranked"
+                    f"recall is {settings.recall}: reads return "
+                    + (
+                        "the profile (static and dynamic entries) and "
+                        if settings.recall == "profile+search"
+                        else ""
+                    )
+                    + f"the {settings.search_mode} search results (memory or chunk text) in "
+                    "the order the API returns them, within the read's item and token "
+                    "budget; nothing is re-ranked"
                 ),
                 f"logical time N is mapped to {settings.base_date} + N days",
                 (
@@ -759,6 +865,79 @@ def _similarity(row: dict[str, Any], index: int) -> float:
     if isinstance(value, (int, float)) and not isinstance(value, bool):
         return float(value)
     return 1.0 / (index + 1)
+
+
+def _compose(
+    static: list[dict[str, str]],
+    dynamic: list[dict[str, str]],
+    rows: list[tuple[str, dict[str, Any]]],
+    token_budget: int,
+    profile_share: float,
+) -> tuple[list[tuple[str, str, str, float]], bool]:
+    """The profile and the search results under the documentation's three headings.
+
+    Returns one item per non-empty section (text, kind, ids, score) and whether anything was
+    left out. Entries keep the order the API returned them in. The profile is admitted first,
+    up to ``profile_share`` of the budget; then the search results, skipping one whose id or
+    text the profile already shows; then whatever profile entries the remaining budget holds.
+    An entry is never cut: the first one that does not fit ends its pass. The budget is
+    checked on the text the executor builds, the items joined by newlines.
+    """
+    sections: dict[str, list[tuple[str, str]]] = {"static": [], "dynamic": [], "search": []}
+    headings = {"static": STATIC_HEADING, "dynamic": DYNAMIC_HEADING, "search": SEARCH_HEADING}
+
+    def render() -> list[str]:
+        return [
+            "\n".join([headings[name], *(text for text, _ in entries)])
+            for name, entries in sections.items()
+            if entries
+        ]
+
+    def admit(name: str, text: str, result_id: str, cap: int) -> bool:
+        sections[name].append((text, result_id))
+        if count_tokens("\n".join(render())) <= cap:
+            return True
+        sections[name].pop()
+        return False
+
+    truncated = False
+    pending = [("static", entry) for entry in static] + [("dynamic", entry) for entry in dynamic]
+    profile_cap = int(token_budget * profile_share)
+    while pending and admit(
+        pending[0][0], pending[0][1]["memory"], pending[0][1]["id"], profile_cap
+    ):
+        pending.pop(0)
+    shown_ids = {entry["id"] for entry in static + dynamic if entry["id"]}
+    shown_texts = {entry["memory"] for entry in static + dynamic}
+    scores: list[float] = []
+    for index, (text, row) in enumerate(rows):
+        result_id = str(row.get("id") or "")
+        if (result_id and result_id in shown_ids) or text.strip() in shown_texts:
+            continue
+        if not admit("search", text.strip(), result_id, token_budget):
+            truncated = True
+            break
+        scores.append(_similarity(row, index))
+    while pending and admit(
+        pending[0][0], pending[0][1]["memory"], pending[0][1]["id"], token_budget
+    ):
+        pending.pop(0)
+    truncated = truncated or bool(pending)
+    items = []
+    for name, text in zip((name for name, entries in sections.items() if entries), render()):
+        ids = ",".join(result_id for _, result_id in sections[name] if result_id)
+        score = max(scores) if name == "search" and scores else 1.0
+        items.append(
+            (
+                text,
+                {"static": "profile_static", "dynamic": "profile_dynamic", "search": "search"}[
+                    name
+                ],
+                ids,
+                score,
+            )
+        )
+    return items, truncated
 
 
 def _fit(

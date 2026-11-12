@@ -380,9 +380,10 @@ were checked against a real one. No live extraction run has been made with it.
 
 `supermemory-natural` runs Supermemory (supermemory.ai) through the same contract as
 `mindgraph-natural`. Each session of public events is sent as one dated conversation document
-to `POST /ns/{namespace}/document`; each checkpoint reads `POST /ns/{namespace}/search` and
-shows the agent the memory and chunk texts in the order the API returned them, cut to the read
-budget. Nothing is re-ranked and no benchmark record is written.
+to `POST /ns/{namespace}/document`. Each checkpoint reads the profile
+(`POST /ns/{namespace}/profile`) and the search (`POST /ns/{namespace}/search`) and shows the
+agent both, in the order the API returned them, inside the read budget. Nothing is re-ranked
+and no benchmark record is written.
 
 **Status: implemented from the public API documentation as read on 2026-11-11, checked
 against it again on 2026-11-12, and tested against a fake transport only. No live call has
@@ -444,16 +445,29 @@ What to know before running it:
   applications for quality and cost, and `instant` for quickstarts, tests and any flow that
   reads right after an add. The choice should be frozen before a comparison run.
 - **Settings** are a JSON object in `COGMEMBENCH_SUPERMEMORY_NATURAL`, recorded in each row's
-  usage metadata: `search_mode` (`hybrid`), `search_limit` (10), `dreaming` (`dynamic`),
+  usage metadata: `recall` (`profile+search`), `profile_budget_share` (0.5),
+  `search_mode` (`hybrid`), `search_limit` (10), `dreaming` (`dynamic`),
   `evidence_max_tokens` (1200), `max_ingest_tokens`, `processing_timeout_seconds` (900),
   `reset_timeout_seconds` (120), `poll_seconds` (5), `base_date`, `namespace_prefix`
   (`sessions`, neutral on purpose: the service sees it) and `search_extra`, which is forwarded to the search verbatim (for example
   `{"rerank": "order"}`) and cannot replace the query, the filter or the limit.
-- The profile endpoint (`POST /ns/{namespace}/profile`) is not read. The documentation says
-  the profile should be injected into the agent context, with a search next to it when
-  query-ranked memories are needed, so search alone is not the documented way to give an
-  agent its memory. Which of the two is compared is the owner's decision. Usage is a lower bound: Supermemory reports no extraction
-  or embedding tokens, so only the adapter's write and read counts are known.
+- **Recall is profile plus search** (owner, 2026-11-12), the path the documentation gives for
+  an agent: the profile is put in the context and a search supplies what is relevant to the
+  question. The layout is the documentation's "full context pattern": `User Background:`
+  (static entries), `Current Context:` (dynamic entries), `Relevant Memories:` (search
+  results). `{"recall": "search"}` reads the search alone.
+  - Budget: the documentation gives no rule. The profile is admitted first, up to
+    `profile_budget_share` (0.5) of the read budget; then the search results, skipping one
+    the profile already shows; then whatever profile entries the rest of the budget holds. An
+    entry is never cut.
+  - Looking back in time: a profile entry has no date field, so the as-of bound cannot be
+    checked on it. When a session later than the as-of date has been ingested, static entries
+    are left out and a dynamic entry is kept only if the date it starts with is inside the
+    bound; the usage metadata counts them (`profile_entries_dropped_as_later`). When nothing
+    later has been ingested the profile is shown whole.
+  - Custom buckets are not read.
+- Usage is a lower bound: Supermemory reports no extraction or embedding tokens, so only the
+  adapter's write and read counts are known.
 
 ## Score natural-mode answers
 

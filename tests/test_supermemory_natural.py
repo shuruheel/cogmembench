@@ -83,6 +83,7 @@ class FakeSupermemory:
         result_metadata: bool = True,
         include_document: bool = True,
         missing_namespace_404: bool = False,
+        static_facts: tuple[str, ...] = (),
     ) -> None:
         self.polls_until_done = polls_until_done
         self.fail_content = fail_content
@@ -90,6 +91,7 @@ class FakeSupermemory:
         self.result_metadata = result_metadata
         self.include_document = include_document
         self.missing_namespace_404 = missing_namespace_404
+        self.static_facts = static_facts
         self.calls: list[tuple[str, str, Any]] = []
         self.namespaces: dict[str, dict[str, dict[str, Any]]] = {}
         self.deletes: list[str] = []
@@ -116,6 +118,9 @@ class FakeSupermemory:
             if method == "POST" and rest == "/search":
                 assert not query, "the search route accepts no query parameters"
                 return self._search(tag, body)
+            if method == "POST" and rest == "/profile":
+                assert not query, "the profile route accepts no query parameters"
+                return self._profile(tag, body or {})
             if method == "POST" and rest == "/list/documents":
                 assert query == "limit=1" and body == {}
                 return self._list(tag)
@@ -204,6 +209,39 @@ class FakeSupermemory:
         ]
         return {"documents": documents[:1], "chunks": [], "memories": []}
 
+    def _profile(self, tag: str, body: dict[str, Any]) -> dict[str, Any]:
+        """Static facts as configured; one dynamic entry per document, its last line, dated.
+
+        A dynamic entry carries the id of the memory it restates, so a search for the same
+        line returns a result the profile already shows.
+        """
+        assert set(body) <= {"filter", "buckets"}, f"undeclared profile fields: {set(body)}"
+        if tag not in self.namespaces and self.missing_namespace_404:
+            raise LookupError(tag)
+        assert not self.unfinished(tag), "profile read while a document was still processing"
+        bound = None
+        if "filter" in body and self.apply_filter:
+            predicate = body["filter"]
+            assert predicate["operator"] == "lte" and isinstance(predicate["value"], int)
+            bound = (predicate["field"], predicate["value"])
+        dynamic = []
+        for document_id, document in self.namespaces.get(tag, {}).items():
+            metadata = document.get("metadata", {})
+            if bound and not metadata.get(bound[0], float("inf")) <= bound[1]:
+                continue
+            last = len(document["lines"]) - 1
+            dynamic.append(
+                {
+                    "id": f"mem_{document_id}_{last}",
+                    "memory": f"[{document['date']}] " + document["lines"][last].split(": ", 1)[-1],
+                }
+            )
+        static = [
+            {"id": f"aggregated_{index}", "memory": fact}
+            for index, fact in enumerate(self.static_facts)
+        ]
+        return {"profile": {"static": static, "dynamic": dynamic, "buckets": {}}}
+
     def _search(self, tag: str, body: dict[str, Any]) -> dict[str, Any]:
         assert set(body) <= SEARCH_FIELDS, f"undeclared search fields: {set(body) - SEARCH_FIELDS}"
         assert isinstance(body["query"], str) and body["query"]
@@ -284,7 +322,9 @@ class Clock:
 
 
 def _adapter(server: FakeSupermemory, clock: Clock | None = None, **settings: Any):
+    """An adapter on the fake service. Reads are search only unless a test asks otherwise."""
     clock = clock or Clock()
+    settings.setdefault("recall", "search")
     return SupermemoryNaturalAdapter(
         settings=SupermemoryNaturalSettings(poll_seconds=0, **settings),
         transport=server,
@@ -986,3 +1026,120 @@ def test_the_cli_accepts_the_adapter_and_validates_it(monkeypatch, capsys) -> No
     printed = capsys.readouterr().out
     assert json.loads(printed)["contract"]["contract"] == "capture-only"
     assert "sm_test_key" not in printed
+
+
+# ── profile plus search ──────────────────────────────────────────────────────
+
+
+def _profiled(server: FakeSupermemory, **settings: Any):
+    return _adapter(server, recall="profile+search", search_mode="memories", **settings)
+
+
+def _profile_calls(server: FakeSupermemory) -> list[dict[str, Any]]:
+    return [body for _, path, body in server.calls if path.endswith("/profile")]
+
+
+def test_the_default_read_is_the_profile_and_the_search_under_the_documented_headings() -> None:
+    assert SupermemoryNaturalSettings().recall == "profile+search"
+    server = FakeSupermemory(static_facts=("Operates the gateway fleet",))
+    adapter = _profiled(server, search_extra={"threshold": 0})
+    adapter.reset("world")
+    adapter.observe(_event("s1", 3, "rate limit is 180 a minute"), 3)
+    adapter.observe(_event("s1", 3, "pager goes to team west"), 3)
+    adapter.close_session("s1", 3)
+
+    result = adapter.retrieve("rate limit", RetrievalBudget(8, 1200), 9)
+
+    assert _texts(result) == [
+        "User Background:\nOperates the gateway fleet",
+        "Current Context:\n[2030-01-04] pager goes to team west",
+        # The search also returned the pager line; the profile already shows that memory.
+        "Relevant Memories:\nrate limit is 180 a minute",
+    ]
+    assert [item.metadata["result_type"] for item in result.items] == [
+        "profile_static",
+        "profile_dynamic",
+        "search",
+    ]
+    assert not result.truncated
+    (call,) = _profile_calls(server)
+    assert call == {"filter": {"field": "session_timestamp", "operator": "lte", "value": adapter._timestamp(9)}}
+    usage = adapter.usage_report().metadata
+    assert usage["profile_reads"] == 1
+    assert usage["profile_entries_shown_or_offered"] == {"static": 1, "dynamic": 1}
+
+
+def test_the_profile_takes_its_share_and_gets_back_what_the_search_leaves() -> None:
+    facts = tuple(f"standing fact number {index} about the fleet" for index in range(6))
+    server = FakeSupermemory(static_facts=facts)
+    adapter = _profiled(server, search_extra={"threshold": 0})
+    adapter.reset("world")
+    for index in range(4):
+        adapter.observe(_event(f"s{index}", index + 1, f"metric {index} " + "normal " * 6), index + 1)
+        adapter.observe(_event(f"s{index}", index + 1, f"closing note {index}"), index + 1)
+        adapter.close_session(f"s{index}", index + 1)
+
+    tight = adapter.retrieve("metric", RetrievalBudget(8, 60), 20)
+
+    text = "\n".join(_texts(tight))
+    assert count_tokens(text) <= 60 and tight.truncated
+    background = next(item for item in _texts(tight) if item.startswith("User Background:"))
+    # Half the budget goes to the profile first; no entry is cut.
+    assert count_tokens(background) <= 30
+    assert all(line in ("User Background:", *facts) for line in background.split("\n"))
+    assert "Relevant Memories:\nmetric" in text
+
+    # With room for everything, every profile entry and every result is shown once.
+    roomy = adapter.retrieve("metric", RetrievalBudget(20, 1200), 21)
+    shown = "\n".join(_texts(roomy))
+    assert all(fact in shown for fact in facts) and not roomy.truncated
+    assert shown.count("closing note 0") == 1
+
+    # A search that returns little leaves its share to the profile.
+    quiet = _profiled(FakeSupermemory(static_facts=facts))
+    quiet.reset("world")
+    quiet.observe(_event("s1", 1, "nothing relevant here"), 1)
+    quiet.close_session("s1", 1)
+    result = quiet.retrieve("unmatched query words", RetrievalBudget(8, 60), 5)
+    assert count_tokens(_texts(result)[0]) > 30
+
+
+def test_a_look_back_in_time_shows_no_profile_entry_that_could_be_later() -> None:
+    server = FakeSupermemory(static_facts=("The limit is 310 a minute",), apply_filter=False)
+    adapter = _profiled(server, search_extra={"threshold": 0})
+    adapter.reset("world")
+    adapter.observe(_event("early", 10, "the limit is 180 a minute"), 10)
+    adapter.close_session("early", 10)
+
+    # Nothing later has been ingested: the profile cannot hold later knowledge.
+    present = adapter.retrieve("limit", RetrievalBudget(8, 1200), 12)
+    assert any(text.startswith("User Background:") for text in _texts(present))
+
+    adapter.observe(_event("late", 20, "correction: the limit is 310 a minute"), 20)
+    adapter.close_session("late", 20)
+    back = adapter.retrieve("limit", RetrievalBudget(8, 1200), 30, known_at=15)
+
+    shown = "\n".join(_texts(back))
+    assert "310" not in shown, shown
+    assert "User Background:" not in shown
+    assert "[2030-01-11] the limit is 180 a minute" in shown
+    # One static entry and the later dynamic entry were left out, and counted.
+    assert adapter.usage_report().metadata["profile_entries_dropped_as_later"] == 2
+
+    now = adapter.retrieve("limit", RetrievalBudget(8, 1200), 31)
+    assert "310" in "\n".join(_texts(now))
+
+
+def test_an_empty_or_missing_profile_leaves_the_search_alone() -> None:
+    server = FakeSupermemory(missing_namespace_404=True)
+    adapter = _profiled(server)
+    adapter.reset("world")
+
+    assert _texts(adapter.retrieve("anything", RetrievalBudget(8, 1200), 1)) == []
+
+
+def test_recall_settings_are_validated() -> None:
+    with pytest.raises(ValueError, match="recall"):
+        SupermemoryNaturalSettings(recall="profile")
+    with pytest.raises(ValueError, match="profile_budget_share"):
+        SupermemoryNaturalSettings(profile_budget_share=1.5)
