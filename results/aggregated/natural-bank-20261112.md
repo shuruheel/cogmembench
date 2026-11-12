@@ -82,3 +82,92 @@ is back above the 8 GB floor.
 Cost so far: extraction 6,552,438 tokens over 172 sessions, about $1.65; three preflight
 sentinels, about $0.03; tested agent $0.034. About $1.72 of the $6.50 cap. The three graphs
 are kept (`bank/db-<world id>` in the session scratchpad).
+
+## Outcome: all nine worlds
+
+The other six worlds ran one at a time after free disk recovered. All 36 trials were valid.
+Stated answer accuracy, single trials:
+
+| World | Stateless | Matched transcript | Full transcript | MindGraph |
+|---|---:|---:|---:|---:|
+| bitemporal-20261112-00 | 0.08 | 0.17 | 1.00 | 0.92 |
+| bitemporal-20261112-03 | 0.17 | 0.25 | 1.00 | 0.50 |
+| bitemporal-20261112-06 | 0.17 | 0.25 | 1.00 | 0.33 |
+| recursive-20261112-00 | 0.00 | 0.00 | 0.79 | 0.15 |
+| recursive-20261112-03 | 0.00 | 0.00 | 1.00 | 0.15 |
+| recursive-20261112-06 | 0.00 | 0.00 | 0.73 | 0.15 |
+| decision-lineage-20261112-00 | 0.00 | 0.00 | 0.80 | 0.00 |
+| decision-lineage-20261112-03 | 0.00 | 0.00 | 0.80 | 0.20 |
+| decision-lineage-20261112-06 | 0.00 | 0.00 | 0.80 | 0.40 |
+| **Mean** | **0.05** | **0.07** | **0.88** | **0.31** |
+
+MindGraph by family: bitemporal 0.58, decision lineage 0.20, recursive 0.15.
+
+| # | Prediction | Outcome |
+|---|---|---|
+| 1 | Full transcript at least 0.8 on every world | Missed on two recursive worlds (0.79, 0.73) |
+| 2 | Matched transcript below 0.4 on every world | Held (highest 0.25) |
+| 3 | MindGraph's mean above the matched transcript's and below the full transcript's | Held (0.31 against 0.07 and 0.88) |
+| 4 | MindGraph answers derive and repair correctly in at least two of three recursive worlds | Missed: none of the three |
+
+Reading the table:
+
+- The pressure does what it is for on all nine worlds: the budget-matched transcript is near
+  the stateless floor and the full transcript is near the ceiling.
+- MindGraph is above the matched transcript on every world and far below the full transcript
+  on eight of nine.
+- The second pressured canary's 0.50 on a recursive world did not carry over: the three
+  recursive worlds here score 0.15 each.
+- The full transcript's 0.79 is a wording miss (recorded above). Its 0.73 has not been read.
+- Decision lineage scores 0.80 for the full transcript on all three worlds: one field of five
+  is never credited. Not yet read.
+
+Cost: extraction 19,680,624 tokens over 516 sessions, about $4.96; nine preflight sentinels,
+about $0.09; tested agent $0.10. About $5.15 against a $5.20 estimate and a $6.50 cap. The nine
+graphs are kept (`bank/db-<world id>` in the session scratchpad).
+
+## First use of the bank: identifiers named in the question (rs #150)
+
+Reading the decision-lineage audit that scored 0.00: the question names
+`incident-20261212-00`; 91 candidates were retrieved, 26 of them naming that incident, ranked
+from 1st to 80th. Of the 31 direct items kept, 19 named only a sibling incident, and the
+target's decision, action and outcome were cut. rs #150 moves the items that name an
+identifier from the question (a token mixing letters and digits) to the front of the candidate
+pool before the cut.
+
+Method: every checkpoint of every bank world read from its saved graph through the benchmark's
+own adapter, as of the day before the checkpoint, with rs main `1b09fa0` and with #150; then
+the tested agent asked on each context and scored with the benchmark's evaluator. No
+extraction.
+
+| Family | main | rs #150 | Repetitions per world |
+|---|---:|---:|---:|
+| decision lineage | 0.58 | 0.72 | 8 |
+| recursive investigation | 0.15 | 0.23 | 3 |
+| bitemporal belief revision | 0.62 | 0.64 | 3 |
+
+Per world, #150 was higher on six, equal on three and lower on none (decision lineage at eight
+repetitions; at three, one decision-lineage world was lower). In the decision-lineage contexts
+the other incidents named fell from 7, 7 and 5 to 4, 1 and 1. A decision-lineage audit scores
+zero when it cites later evidence; that happened in 4 of 24 answers on main and 1 of 24 on
+#150, which is most of the spread between repetitions.
+
+Limits:
+
+- **A read of a saved graph is not the read the live run made.** Sessions ingested after a
+  checkpoint change what the same request returns. bitemporal-20261112-00 scored 0.92 live
+  and 0.42 read back from its saved graph on the same build: the repair checkpoint, right in
+  the live run, is wrong on both fields when read back. The comparison between builds is
+  paired on the same graph; the figures are not live scores.
+- Three worlds per family, three to eight answers per cell, one tested agent.
+
+Found while reading the saved graphs, not addressed:
+
+- **Two of three recursive worlds return nothing at the first reuse checkpoint.** Below the
+  server's 256-token minimum the adapter returns the top-ranked item lines that fit; when the
+  first line is longer than the 100-token budget the context is empty.
+- **Statements about different incidents are merged.** "Decision constraint… minimize user
+  impact" is one node "stated in 6 sessions" and attributed to the target incident.
+
+Replay cost: 165 agent calls, $0.124, the first use of the standing replay allowance of $1.00
+approved by the owner on 2026-11-11. Running total against the allowance: $0.124.
