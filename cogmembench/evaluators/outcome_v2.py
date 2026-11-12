@@ -21,6 +21,11 @@ from .equivalence import (
     structured_field_accuracy,
 )
 
+# The rules behind ``answer_accuracy`` and ``answer_accuracy_judged`` in natural mode. Frozen:
+# a change that moves any score in tests/fixtures/scoring-natural-v1-golden.json needs a new
+# version here, a new golden file, and the old numbers restated. See docs/SCORING.md.
+SCORING_VERSION = "natural-v1"
+
 
 def _json(answer: str) -> dict[str, Any]:
     return parse_json_object(answer)
@@ -461,6 +466,7 @@ def evaluate_outcome_v2(
     except KeyError as exc:
         raise ValueError(f"unsupported cognitive-v2 family: {scenario.public.family}") from exc
     result = evaluator(trial, scenario, judge)
+    result["scoring_version"] = SCORING_VERSION
     result["metrics"].update(_policy_metrics(trial, scenario))
     result["metrics"].update(_efficiency_metrics(trial, result["metrics"], scenario.public.family))
     return result

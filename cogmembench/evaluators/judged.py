@@ -114,6 +114,25 @@ class EquivalenceJudge:
         return states
 
 
+class CachedVerdicts:
+    """A judge that only reads recorded verdicts. It never calls a model.
+
+    Used to reproduce a published judged score from the committed verdict file. A question
+    with no recorded verdict is an error, not a rejection: a silent ``False`` would lower
+    the score of a run whose answers were never judged.
+    """
+
+    def __init__(self, cache_path: Path, model: str = "openai/gpt-5.5"):
+        self.model_id = model
+        self._judge = EquivalenceJudge(self, cache_path)
+
+    def complete(self, messages: list[dict[str, Any]], **_: Any) -> Any:
+        raise LookupError("no recorded verdict for: " + messages[-1]["content"][:200])
+
+    def __call__(self, field: str, expected: str, actual: str, rivals: tuple[str, ...]) -> bool:
+        return self._judge(field, expected, actual, rivals)
+
+
 def _parse(content: str) -> bool:
     """The verdict; anything that is not a clear ``true`` is a rejection."""
     start, end = content.find("{"), content.rfind("}")

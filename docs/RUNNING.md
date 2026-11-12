@@ -451,6 +451,19 @@ What to know before running it:
 - The profile endpoint is not read. Usage is a lower bound: Supermemory reports no extraction
   or embedding tokens, so only the adapter's write and read counts are known.
 
+## Score natural-mode answers
+
+The scoring rules are frozen as `natural-v1` and written down in [SCORING.md](SCORING.md).
+Every result carries `scoring_version`.
+
+```bash
+python -m cogmembench.evaluators.freeze          # the 54 committed trial scores, no model calls
+python -m cogmembench.evaluators.judged validate --pairs tests/fixtures/judge_pairs.jsonl   # paid
+```
+
+`tests/test_scoring_freeze.py` fails if a rule change moves a committed score. Change a rule
+only by the steps in SCORING.md, "Changing a rule".
+
 ## Prepare a publication candidate
 
 Publication candidates are canaried, checked against named development references, and audited

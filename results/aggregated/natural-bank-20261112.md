@@ -572,3 +572,13 @@ its deterministic drop was wording. Recursive falls (0.34 → 0.27), which is th
 checkpoints. The fixes moved where the points are, not how many.
 
 The owner decided to merge rs #153 and #154; both commits land on main through #153.
+
+## Scoring frozen as `natural-v1` (2026-11-12)
+
+The rules that produced every number above are frozen and written down in
+`docs/SCORING.md`. The nine worlds and the 54 raw trials of the three runs are committed
+(`scenarios/diagnostic/natural-bank-20261112`, `results/raw/natural-bank-20261112`), and
+`tests/test_scoring_freeze.py` rescoring them must reproduce
+`tests/fixtures/scoring-natural-v1-golden.json` exactly, judged scores from the recorded
+verdicts with no model call. The saved graphs are not committed; they are in the session
+scratchpad and do not survive a restart of the machine.
