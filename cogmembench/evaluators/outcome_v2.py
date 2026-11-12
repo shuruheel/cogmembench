@@ -47,9 +47,14 @@ def _stated_accuracy(
     scores: dict[str, float] = {}
     checks: dict[str, Any] = {}
     for checkpoint, expected in expected_answers.items():
-        scores[checkpoint], checks[checkpoint] = stated_field_accuracy(
-            answers.get(checkpoint, ""), expected, competitors
-        )
+        score, fields = stated_field_accuracy(answers.get(checkpoint, ""), expected, competitors)
+        # `basis` says where a conclusion came from, and the pressured questions state its two
+        # values. It counts only with the conclusion it describes: otherwise an arm that knows
+        # nothing is credited for repeating the question (2026-11-11: stateless scored 0.13).
+        if fields.get("basis") and not all(ok for key, ok in fields.items() if key != "basis"):
+            fields = {**fields, "basis": False}
+            score = sum(fields.values()) / len(fields)
+        scores[checkpoint], checks[checkpoint] = score, fields
     return scores, checks
 
 

@@ -158,3 +158,73 @@ and the answers improved all the same.
 
 Cost: 35 agent calls, $0.025. With the earlier replays ($0.061) that is $0.086 against the
 $0.10 replay cap approved on 2026-11-11. These calls were not individually pre-registered.
+
+## Second run: the corrected world on a build with rs #147 — pre-registration
+
+- World: `scenarios/diagnostic/natural-pressure-canary-20261111b.jsonl` (sha256
+  `708b2aeea0c5f41f…`): the same incident, generated after overlay #32. A read budget of
+  background (14 events) now sits between the forensic correction and the repair checkpoint,
+  and the reuse questions state the two `basis` values. 45 sessions, 3,513 observed tokens.
+- Arms, tested agent and extraction models as in the first run.
+- MindGraph: debug build of rs `9b33a92` (main `09ebf8f` with #143 and #146, plus the commit
+  of #147), binary sha256 `27d5ffde0629673b…`.
+- Run: `natural-canary-20261111j`.
+
+| # | Prediction |
+|---|---|
+| 1 | MindGraph answers the repair checkpoint correctly on service, cause and remediation |
+| 2 | MindGraph's stated answer accuracy is above the matched transcript's |
+| 3 | The matched transcript no longer answers repair: its 1,200 most recent tokens are background |
+| 4 | The full transcript still answers at least 0.8, and is credited for `basis` at both reuse checkpoints |
+
+Estimate: about $0.50 (45 sessions of extraction, a preflight sentinel, about 16 agent calls).
+Cap $0.65: extraction limit 2,200,000 tokens; the agent limit is set to $0.25 only because the
+runner checks each request against a conservative upper bound (expected agent spend: $0.03).
+
+## Second run: outcome
+
+All four arms were valid in `natural-canary-20261111j`.
+
+| # | Prediction | Outcome |
+|---|---|---|
+| 1 | MindGraph answers repair correctly on service, cause and remediation | Held, and the superseded conclusion too |
+| 2 | MindGraph's stated accuracy is above the matched transcript's | Held: 0.56 against 0.06 |
+| 3 | The matched transcript no longer answers repair | Held: it named a background service |
+| 4 | The full transcript answers at least 0.8 and is credited for `basis` | Held: 1.00 |
+
+| Arm | Stated | Strict |
+|---|---:|---:|
+| stateless | 0.13 | 0.13 |
+| matched transcript | 0.06 | 0.06 |
+| full transcript | 1.00 | 0.52 |
+| automatic (MindGraph) | 0.56 | 0.44 |
+
+MindGraph by checkpoint: derive correct on all three fields (`cache-473006`); repair correct
+on all four; both 100-token reuse checkpoints "unknown".
+
+What the run shows:
+
+- **The two 1,200-token checkpoints are now answered.** In the first run derive had the wrong
+  service and repair was "unknown". Between the runs: rs #147, and a world with more
+  background. One trial each, so the change is a lead, not a measurement.
+- **The 100-token reuse read rests on one item, and this time it was the wrong one.** Below
+  the server's 256-token minimum the adapter returns the top-ranked item lines. In the first
+  run that was the stored conclusion (61 tokens). Here it was the Event node for the incident
+  itself, "stated in 8 sessions", whose line used the whole 100 tokens.
+- **An "unknown" answer was stored and then outranked the repaired conclusion.** At the second
+  reuse checkpoint the two items returned both record that the assistant had answered
+  "unknown" at the first one. The correct repaired conclusion, stored one checkpoint earlier,
+  was not returned.
+- **`basis` is now guessable.** The stateless arm scored 0.13 by answering "stored conclusion"
+  and "revised conclusion" with every other field "unknown": the question names the value.
+  `basis` should count only when the conclusion it describes is right. Scoring is computed
+  after the run, so stored rows can be re-scored.
+
+Cost of the second run: extraction 1,576,846 input and 228,535 output tokens over 45 sessions,
+about $0.46 at the first run's cost per token; preflight about $0.01; tested agent $0.017 (17
+calls). About $0.48 against a $0.50 estimate and a $0.65 cap. The graph is kept
+(`canary-db-j`).
+
+Re-scored with the `basis` rule added afterwards (a `basis` counts only when the conclusion it
+describes is right), the second run reads: stateless 0.00, matched transcript 0.00, full
+transcript 1.00, MindGraph 0.50.

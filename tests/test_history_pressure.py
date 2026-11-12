@@ -314,6 +314,30 @@ def test_recursive_answer_accuracy_is_reachable_without_a_substrate(tmp_path: Pa
     assert metrics["task_success"] == pytest.approx(1 / 3)
 
 
+def test_basis_is_credited_only_with_the_conclusion_it_describes() -> None:
+    scenario = generate_recursive_investigation(42, variants=1, explicit_subjects=True)[0]
+    gold = scenario.evaluator.expected_answers
+
+    def trial(reuse: dict) -> dict:
+        answers = {key: json.dumps(value) for key, value in gold.items()}
+        answers["reuse"] = json.dumps(reuse)
+        return {"answers": answers, "retrievals": {}}
+
+    def reuse_checks(reuse: dict) -> dict:
+        return evaluate_outcome_v2(trial(reuse), scenario)["checks"]["stated"]["reuse"]
+
+    # Repeating the question's wording with nothing else right earns nothing.
+    echoed = {key: "unknown" for key in gold["reuse"]} | {"basis": "stored conclusion"}
+    assert not any(reuse_checks(echoed).values())
+    # With the conclusion right, the basis counts.
+    assert all(reuse_checks(dict(gold["reuse"])).values())
+    # One wrong field withholds the basis but not the other fields.
+    partial = dict(gold["reuse"]) | {"root_service": "unknown"}
+    checks = reuse_checks(partial)
+    assert checks["root_cause"] and checks["remediation"]
+    assert not checks["root_service"] and not checks["basis"]
+
+
 def test_decision_tiers_state_and_score_the_context_the_decision_rested_on() -> None:
     easy, medium, hard = generate_decision_lineage(42, variants=3, explicit_subjects=True)
 
