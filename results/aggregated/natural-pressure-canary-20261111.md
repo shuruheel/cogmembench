@@ -127,3 +127,34 @@ model failed and were retried; no job reported an error. Estimate: about $0.35; 
 
 The graph of run h is kept (`canary-db-h` in the session scratchpad) as the first saved graph
 for replay.
+
+## Follow-up: transcript windows from the sources of the top items — 2026-11-11
+
+The change named above was built as rs #147: transcript windows are admitted in the order of
+the highest-ranked item that cites each chunk as its source, instead of chunk-search order.
+Only chunks the search already returned are used.
+
+Offline check, no extraction: ten saved questions on four saved graphs (runs e, f, g and this
+run's h), build of rs main `09ebf8f` against #147, then the tested agent five times on each
+context that changed. The recursive questions were read as of the day before their
+checkpoint.
+
+| Question (graph) | Transcript windows | Agent, five answers |
+|---|---|---|
+| repair (h, pressured) | derive, reuse → derive, correction | service, cause and remediation correct: 0 of 5 → 5 of 5 |
+| repair (f) | derive, reuse → derive, correction | all three correct 5 of 5 (before: cause 5, service 1) |
+| derive (h, pressured) | shards 1, 2 → shards 1, 5 | root service correct: 1 of 5 → 4 of 5 |
+| derive (f) | shards 1, 2 → alert, shard 4 | root service correct: 0 of 5 → 2 of 5 |
+| repair (g, bitemporal) | 4 windows → 3 | both statements correct 5 of 5, as before |
+| five other bitemporal reads (e, g) | text identical | not replayed |
+
+"Before" for the two questions on graph f and the one on graph g comes from the earlier
+replays of the same contexts (`natural-canary-rerun-20261110.md`); the two on graph h were
+replayed on both builds here.
+
+Limits: two worlds, saved graphs, five answers per cell; no live run on #147. In both derive
+reads the window for shard 2, which the search had ranked high and no item cites, was dropped,
+and the answers improved all the same.
+
+Cost: 35 agent calls, $0.025. With the earlier replays ($0.061) that is $0.086 against the
+$0.10 replay cap approved on 2026-11-11. These calls were not individually pre-registered.
