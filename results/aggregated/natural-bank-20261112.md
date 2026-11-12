@@ -553,3 +553,22 @@ judge cap has $0.03 left.
 4. Answers that are right but not valid JSON score zero (recursive world 06, repair).
 5. One trial per world cannot resolve a difference of 0.05 in the mean; repetitions are
    needed before a number is quoted.
+
+## Judged scoring of the third run (2026-11-12)
+
+Owner: "let's merge the two and judge the new run." Same judge and prompt version. Twelve new
+verdicts (five accepted, seven refused), $0.045; judge total $0.264. Per-trial scores are in
+`results/aggregated/natural-bank-20261112-third-judged.json`.
+
+| Family | Re-run, deterministic | Re-run, judged | Third run, deterministic | Third run, judged |
+|---|---:|---:|---:|---:|
+| Bitemporal | 0.64 | 0.75 | 0.72 | 0.75 |
+| Recursive | 0.27 | 0.34 | 0.24 | 0.27 |
+| Decision lineage | 0.73 | 0.73 | 0.60 | 0.80 |
+| All nine | 0.55 | 0.61 | 0.52 | 0.61 |
+
+Under judged scoring the two runs have the same mean. Decision lineage rises (0.73 → 0.80):
+its deterministic drop was wording. Recursive falls (0.34 → 0.27), which is the reuse
+checkpoints. The fixes moved where the points are, not how many.
+
+The owner decided to merge rs #153 and #154; both commits land on main through #153.
