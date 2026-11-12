@@ -11,11 +11,12 @@ Nothing canonical is written, so the treatments that need canonical writes (agen
 capture, oracle capture) and the instrumented track (snapshot, audit export) are declared
 absent in the capability manifest and raise ``UnsupportedCapabilityError``.
 
-API basis. Every call follows the public Supermemory documentation as read on 2026-11-11. The
-documentation names v5 as the latest stable API (OpenAPI ``version: 5.0.0``) and has renamed
-the v3/v4 "container tag" to "namespace"; the values are the same and the namespace is part of
-the URL path. No request was made to the service while this adapter was written, and no live
-run has been made with it.
+API basis. Every call follows the public Supermemory documentation as read on 2026-11-11 and
+checked again, field by field, on 2026-11-12. The documentation's OpenAPI is ``version: 5.0.0``
+and has renamed the v3/v4 "container tag" to "namespace"; the values are the same and the
+namespace is part of the URL path. The request bodies of add and search reject unknown keys.
+No request was made to the service while this adapter was written, and no live run has been
+made with it.
 
     POST /ns/{namespace}/document  (API v5; add a document, ``date``, ``metadata``, ``dreaming``)
         https://supermemory.ai/docs/v5/api-reference/ingest/add-document
@@ -142,7 +143,9 @@ class SupermemoryNaturalSettings:
     poll_seconds: float = 5.0
     base_date: str = "2030-01-01"
     # The Supermemory namespace is "<namespace_prefix>-<hash of the benchmark namespace>".
-    namespace_prefix: str = "cogmembench"
+    # Neutral on purpose: the name is visible to the service, and it should not say what the
+    # documents are for.
+    namespace_prefix: str = "sessions"
     # Extra search fields, forwarded verbatim (for example {"rerank": "order"}).
     search_extra: dict[str, Any] = field(default_factory=dict)
 

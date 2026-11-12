@@ -405,7 +405,7 @@ def test_each_benchmark_namespace_gets_its_own_supermemory_namespace() -> None:
     assert "MAPLE-90" in in_second and "ORCHID-17" not in in_second
     tags = {_tag(first), _tag(second)}
     assert len(tags) == 2 and all(NAMESPACE.match(tag) for tag in tags)
-    assert all(tag.startswith("cogmembench-") for tag in tags)
+    assert all(tag.startswith("sessions-") for tag in tags)
     # Every request is scoped to one of the two namespaces; nothing is organization-wide.
     assert {path.split("/")[2].split("?")[0] for _, path, _ in server.calls} == tags
     # The mapping is repeatable, so a later run can find and delete what this one left.

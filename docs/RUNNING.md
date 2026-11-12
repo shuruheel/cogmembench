@@ -384,8 +384,9 @@ to `POST /ns/{namespace}/document`; each checkpoint reads `POST /ns/{namespace}/
 shows the agent the memory and chunk texts in the order the API returned them, cut to the read
 budget. Nothing is re-ranked and no benchmark record is written.
 
-**Status: implemented from the public API documentation as read on 2026-11-11 and tested
-against a fake transport only. No live call has been made.** The documentation pages each
+**Status: implemented from the public API documentation as read on 2026-11-11, checked
+against it again on 2026-11-12, and tested against a fake transport only. No live call has
+been made.** The documentation pages each
 call is based on are listed at the top of `cogmembench/substrate/supermemory_natural.py`. The
 adapter uses API v5, where the v3/v4 "container tag" is called a namespace and is part of the
 URL path.
@@ -421,7 +422,7 @@ What to know before running it:
 - **Isolation.** Each benchmark namespace maps to the Supermemory namespace
   `<namespace_prefix>-<hash>`. `reset` deletes it, then confirms that it lists no document and
   that a search returns nothing. No organization-wide call is made. The last trial's content
-  stays in its namespace after the run; delete the `cogmembench-*` namespaces afterwards.
+  stays in its namespace after the run; delete the `sessions-*` namespaces afterwards.
 - **Only `automatic-passive` is supported.** `agent-directed-active` and `oracle-passive` are
   recorded with `capability_absent: true`, as for `mindgraph-natural`.
 - **Time.** Logical time N is the date `base_date` + N days. The date is sent as the document
@@ -439,16 +440,19 @@ What to know before running it:
   `system.dreamingStatus` are both `done`, and raises after `processing_timeout_seconds`.
   `dreaming` defaults to `dynamic`, the product default, under which memories can take minutes
   to form. `{"dreaming": "instant"}` forms memories for each document on its own, finishes
-  sooner and bills one extra operation per document. The Supermemory documentation prefers
-  `dynamic` for memory quality and names `instant` as suitable for tests and benchmarking, so
-  the choice should be frozen before a comparison run.
+  sooner and bills one extra operation per document. The Supermemory documentation says to use `dynamic` in real
+  applications for quality and cost, and `instant` for quickstarts, tests and any flow that
+  reads right after an add. The choice should be frozen before a comparison run.
 - **Settings** are a JSON object in `COGMEMBENCH_SUPERMEMORY_NATURAL`, recorded in each row's
   usage metadata: `search_mode` (`hybrid`), `search_limit` (10), `dreaming` (`dynamic`),
   `evidence_max_tokens` (1200), `max_ingest_tokens`, `processing_timeout_seconds` (900),
   `reset_timeout_seconds` (120), `poll_seconds` (5), `base_date`, `namespace_prefix`
-  (`cogmembench`) and `search_extra`, which is forwarded to the search verbatim (for example
+  (`sessions`, neutral on purpose: the service sees it) and `search_extra`, which is forwarded to the search verbatim (for example
   `{"rerank": "order"}`) and cannot replace the query, the filter or the limit.
-- The profile endpoint is not read. Usage is a lower bound: Supermemory reports no extraction
+- The profile endpoint (`POST /ns/{namespace}/profile`) is not read. The documentation says
+  the profile should be injected into the agent context, with a search next to it when
+  query-ranked memories are needed, so search alone is not the documented way to give an
+  agent its memory. Which of the two is compared is the owner's decision. Usage is a lower bound: Supermemory reports no extraction
   or embedding tokens, so only the adapter's write and read counts are known.
 
 ## Score natural-mode answers
