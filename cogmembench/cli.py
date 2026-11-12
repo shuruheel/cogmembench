@@ -56,6 +56,7 @@ from .scenarios.schema import Scenario, load_jsonl, save_jsonl
 from .substrate import (
     AblationFeature,
     CogneeRecordStore,
+    ContentSearchAdapter,
     DeterministicHashEmbeddingProvider,
     FlatSubstrateAdapter,
     HybridSubstrateAdapter,
@@ -482,6 +483,8 @@ def cmd_validate_adapter_v2(args: argparse.Namespace) -> int:
         adapter = ReferenceSubstrateAdapter()
     elif args.adapter == "flat":
         adapter = FlatSubstrateAdapter()
+    elif args.adapter == "bm25-content":
+        adapter = ContentSearchAdapter()
     elif args.adapter == "summary":
         adapter = SummarySubstrateAdapter()
     elif args.adapter in {"vector", "hybrid"}:
@@ -889,6 +892,7 @@ def build_parser() -> argparse.ArgumentParser:
         choices=[
             "reference",
             "flat",
+            "bm25-content",
             "summary",
             "vector",
             "hybrid",
@@ -927,6 +931,7 @@ def build_parser() -> argparse.ArgumentParser:
         choices=[
             "reference",
             "flat",
+            "bm25-content",
             "summary",
             "vector",
             "hybrid",

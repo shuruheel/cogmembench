@@ -1143,3 +1143,58 @@ def test_recall_settings_are_validated() -> None:
         SupermemoryNaturalSettings(recall="profile")
     with pytest.raises(ValueError, match="profile_budget_share"):
         SupermemoryNaturalSettings(profile_budget_share=1.5)
+
+
+# ── a connection that stalls ─────────────────────────────────────────────────
+
+
+class Stalling(FakeSupermemory):
+    """Times out once on the first request whose path matches, before or after serving it."""
+
+    def __init__(self, method: str, suffix: str, *, served: bool = False) -> None:
+        super().__init__()
+        self.method, self.suffix, self.served = method, suffix, served
+        self.stalled = False
+        self.attempts: list[tuple[str, str]] = []
+
+    def request(self, method, path, body=None, *, allow_not_found=False):
+        self.attempts.append((method, path))
+        hit = not self.stalled and method == self.method and re.search(self.suffix, path)
+        if hit and "threshold" not in (body or {}):
+            self.stalled = True
+            if self.served:
+                super().request(method, path, body, allow_not_found=allow_not_found)
+            raise TimeoutError("The read operation timed out")
+        return super().request(method, path, body, allow_not_found=allow_not_found)
+
+
+def test_a_stalled_status_poll_or_read_is_repeated() -> None:
+    for method, suffix in (("GET", r"/document/[^/]+$"), ("POST", r"/search$"), ("POST", r"/profile$")):
+        server = Stalling(method, suffix)
+        adapter = _adapter(server, recall="profile+search")
+        adapter.reset("world")
+        adapter.observe(_event("s1", 2, "the pilot budget is 32k"), 2)
+        adapter.close_session("s1", 2)
+
+        result = adapter.retrieve("pilot budget", RetrievalBudget(8, 1200), 5)
+
+        assert "32k" in "\n".join(_texts(result)), (method, suffix)
+        assert server.stalled
+        assert adapter.usage_report().metadata["stalled_requests_repeated"] == 1
+
+
+@pytest.mark.parametrize("served", [True, False])
+def test_a_stalled_add_is_sent_again_only_if_it_did_not_arrive(served: bool) -> None:
+    server = Stalling("POST", r"/document$", served=served)
+    adapter = _adapter(server)
+    adapter.reset("world")
+    adapter.observe(_event("s1", 2, "the pilot budget is 32k"), 2)
+    adapter.close_session("s1", 2)
+
+    result = adapter.retrieve("pilot budget", RetrievalBudget(8, 1200), 5)
+
+    adds = [path for method, path in server.attempts if method == "POST" and path.endswith("/document")]
+    # The fake refuses a reused document id, so a blind repeat would have failed the test.
+    assert len(adds) == (1 if served else 2)
+    assert len(server.namespaces[_tag(adapter)]) == 1
+    assert "32k" in "\n".join(_texts(result))

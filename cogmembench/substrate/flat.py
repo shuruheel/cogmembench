@@ -3,6 +3,7 @@ from __future__ import annotations
 import math
 import re
 from collections import Counter
+from dataclasses import replace
 
 from ..telemetry.tokens import count_tokens
 from .adapter import (
@@ -146,4 +147,47 @@ class FlatSubstrateAdapter(ReferenceSubstrateAdapter):
             notes=("relations are stored as evaluator-visible metadata sidecars",),
             evidence_mode=EvidenceMode.MAPPED,
             retrieval_representation=RetrievalRepresentation.CANONICAL,
+        )
+
+
+class ContentSearchAdapter(FlatSubstrateAdapter):
+    """Keyword search over the text of what was said, and nothing else.
+
+    The control a memory system has to beat in natural mode: Okapi BM25 over each observed
+    event's own text, the best matches shown as plain text. It indexes and shows no
+    identifier, kind or time field, so nothing in the context says which event belongs to
+    which world or what role it plays, and it is not told the valid time a question asks
+    about. Like the natural adapters it honours only what was known by the read's as-of time.
+
+    Measured 2026-11-12 on the nine bank worlds, the canonical ``flat`` baseline scored 0.69
+    while showing artifact ids such as ``…:event:decision``; this adapter exists so that the
+    control cannot be answered from those ids.
+    """
+
+    def _retrieval_text(self, artifact: CognitiveArtifact) -> str:
+        return artifact.content
+
+    def retrieve(
+        self,
+        query: str,
+        budget: RetrievalBudget,
+        logical_time: int,
+        valid_at: int | None = None,
+        known_at: int | None = None,
+    ) -> RetrievalResult:
+        return super().retrieve(query, budget, logical_time, None, known_at)
+
+    def capability_manifest(self) -> CapabilityManifest:
+        return replace(
+            super().capability_manifest(),
+            adapter_name="bm25-content",
+            adapter_version="1.0.0",
+            notes=(
+                (
+                    "Okapi BM25 over the text of each observed event; the matches are shown "
+                    "as plain text, without identifiers, kinds or time fields"
+                ),
+                "valid_at is ignored; a read sees what was reported by its as-of time",
+            ),
+            retrieval_representation=RetrievalRepresentation.CONTENT,
         )

@@ -36,6 +36,7 @@ from ..substrate import (
     AblatedSubstrateAdapter,
     AblationFeature,
     CogneeRecordStore,
+    ContentSearchAdapter,
     DeterministicHashEmbeddingProvider,
     FlatSubstrateAdapter,
     HybridSubstrateAdapter,
@@ -258,6 +259,7 @@ class CognitiveV2Runner:
         if adapter not in {
             "reference",
             "flat",
+            "bm25-content",
             "summary",
             "vector",
             "hybrid",
@@ -370,6 +372,8 @@ class CognitiveV2Runner:
             return ReferenceSubstrateAdapter()
         if self.adapter_name == "flat":
             return FlatSubstrateAdapter()
+        if self.adapter_name == "bm25-content":
+            return ContentSearchAdapter()
         if self.adapter_name == "summary":
             return SummarySubstrateAdapter(summary_tokens=self.retrieval_tokens)
         if self.adapter_name == "vector":

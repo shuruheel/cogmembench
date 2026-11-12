@@ -582,3 +582,154 @@ The rules that produced every number above are frozen and written down in
 `tests/fixtures/scoring-natural-v1-golden.json` exactly, judged scores from the recorded
 verdicts with no model call. The saved graphs are not committed; they are in the session
 scratchpad and do not survive a restart of the machine.
+
+## First comparison system: Supermemory — pre-registration (2026-11-12)
+
+Owner decisions: test the documented recall path (profile plus search) under dynamic dreaming,
+the product default; the owner supplied the API key.
+
+- **System.** Supermemory API v5 through `supermemory-natural` (overlay main after #50).
+  Recall `profile+search`, search mode `hybrid`, limit 10, default threshold, no rerank, no
+  query rewriting, dreaming `dynamic`. Every other setting is the adapter default, which is
+  the documented product default.
+- **Design.** The same nine worlds, the Supermemory arm only, one trial per world, one world
+  at a time, each in its own namespace. Tested agent `openai/gpt-5.4-mini`. The control arms
+  do not depend on the memory system; the bank's figures stand.
+- **Scoring.** `natural-v1`, deterministic. Judged scoring needs new verdicts and is not part
+  of this registration.
+- **What the service is sent.** The worlds' synthetic session text, under namespaces named
+  `sessions-<hash>`. Nothing that names the benchmark or its owner.
+
+| # | Prediction |
+|---|---|
+| 1 | The live adapter validation passes: the sentinel is ingested and read back, the as-of bound holds, and reset leaves the namespace empty |
+| 2 | Supermemory's nine-world mean is above the matched transcript's 0.07 and below the full transcript's 0.95 |
+| 3 | Supermemory's mean is below MindGraph's 0.52 (third run). Written from the MindGraph side; on single trials only a gap of about 0.15 or more would mean anything |
+| 4 | No read fails on the processing timeout (900 s per document) |
+
+Also reported: time per world, search results dropped by the adapter's own date check, and
+profile entries left out of looks back in time.
+
+Cost: about 22,000 tokens of session text at the list price of $0.005 per 1,000 is about
+$0.11, plus operations; the adapter stops submitting at 8,000 tokens per world. Under $1 at
+Supermemory, inside the Free plan's monthly credit. Tested agent about $0.03, capped at $0.20
+per world.
+
+### Changes to the procedure before the run (2026-11-12)
+
+The first live calls, on two one-sentence documents, showed two things the registration above
+did not allow for.
+
+- A status poll hung for over a minute once. The adapter now repeats a stalled read and
+  checks before repeating a stalled add (commit `4c9c1d9`).
+- Dynamic dreaming took about 16 minutes for a single document: `status` was `done` within a
+  minute, `dreamingStatus` after 16, and the profile was empty until then. The adapter waits
+  for memories before every read, and each checkpoint's own session is ingested after it, so
+  a world with four checkpoints waits about five times.
+
+So, without changing what is measured: the processing timeout is 2,400 s instead of 900 s,
+the poll interval is 20 s instead of 5 s, and the nine worlds run at the same time, each in
+its own namespace, instead of one after another (about nine hours in sequence). Prediction 4
+now refers to the 2,400 s timeout.
+
+## First comparison system: Supermemory — outcome (2026-11-12)
+
+Nine valid trials. Raw rows are in `results/raw/natural-bank-20261112-comparison`.
+
+| World | Supermemory |
+|---|---:|
+| bitemporal-20261112-00 | 1.00 |
+| bitemporal-20261112-03 | 0.67 |
+| bitemporal-20261112-06 | 0.83 |
+| recursive-20261112-00 | 0.50 |
+| recursive-20261112-03 | 1.00 |
+| recursive-20261112-06 | 0.50 |
+| decision-lineage-20261112-00 | 0.80 |
+| decision-lineage-20261112-03 | 0.80 |
+| decision-lineage-20261112-06 | 0.40 |
+| **Mean** | **0.72** |
+
+By family: bitemporal 0.83, recursive 0.67, decision lineage 0.67.
+
+| # | Prediction | Outcome |
+|---|---|---|
+| 1 | The live adapter validation passes | Held: the validation each run starts with passed in all nine. A first stand-alone attempt had failed on a connection timeout |
+| 2 | Mean above 0.07 and below 0.95 | Held (0.72) |
+| 3 | Mean below MindGraph's 0.52 | Missed: Supermemory is 0.20 higher |
+| 4 | No read fails on the processing timeout | Held. Two trials failed first on connection timeouts, not on processing |
+
+What happened in the run:
+
+- **Two starts were lost before any trial.** Nine processes started together shared the one
+  namespace the adapter validation uses; they were stopped within two minutes, the namespace
+  was deleted, and each process was given its own namespace prefix.
+- **Two decision-lineage trials were invalid on the first pass** (`TimeoutError` while adding
+  documents) and were run again after the adapter was made to survive repeated stalls. The
+  invalid rows are kept in the session scratchpad, not in the table. Across the nine valid
+  trials 62 requests stalled and were repeated.
+- **Nothing was dropped for time.** The adapter's own date check removed no search result and
+  no profile entry: the service's metadata filter held, on the profile too.
+- **Time.** About 100 minutes of wall clock for nine worlds in parallel, nearly all of it
+  waiting for dynamic dreaming.
+
+What Supermemory returned:
+
+- Search results were mostly the sessions themselves: 159 chunk results against 59 memory
+  results over the nine worlds, and two decision-lineage reads returned chunks only.
+- The profile's dynamic entries are one-line dated notes, most recent first, for example
+  `[2030-02-05] Incident incident-20261112-03 conclusion: root_service=…; root_cause=…;
+  remediation=…`. In recursive world 03 that note alone filled the 100-token reuse reads and
+  all four checkpoints were answered. In world 00 the most recent notes were about another
+  incident and both reuse reads failed.
+
+Cost: 516 documents, 25,586 tokens of session text, about $0.13 at Supermemory's list price
+plus operations; tested agent $0.02.
+
+## The control this benchmark was missing: keyword search over what was said
+
+Supermemory's result is mostly retrieval of session text, so the same nine worlds were run
+through a control with no memory system: Okapi BM25 over the text of each observed event,
+the eight best matches shown as plain text (`bm25-content`, added for this; the older `flat`
+baseline shows artifact ids that name each event's role and scored 0.69).
+
+| Arm | Bitemporal | Recursive | Decision lineage | All |
+|---|---:|---:|---:|---:|
+| Stateless | 0.14 | 0.00 | 0.00 | 0.05 |
+| Transcript cut to the read budget | 0.22 | 0.00 | 0.00 | 0.07 |
+| MindGraph, third run | 0.72 | 0.24 | 0.60 | 0.52 |
+| Supermemory, profile plus search | 0.83 | 0.67 | 0.67 | 0.72 |
+| Keyword search over session text | 0.94 | 0.68 | 0.73 | 0.79 |
+| Full transcript | 1.00 | 0.84 | 1.00 | 0.95 |
+
+Deterministic `natural-v1`, one trial per world. The control used 50 to 690 tokens of each
+1,200-token budget.
+
+Reading it:
+
+- The control beats both memory systems. These nine worlds do not test memory beyond
+  finding the right sentences: every question names the identifier it is about, the worlds
+  hold 45 to 66 sessions of one or two sentences, and the answers are stated verbatim.
+- "Transcript cut to the read budget" keeps the most recent text and is not a meaningful
+  control. A memory system has to be compared with search over the same text.
+- Supermemory and the control are 0.07 apart, which on single trials is nothing.
+- MindGraph is 0.27 below the control while holding the same sessions.
+
+## Why MindGraph is below the control, measured on its own saved graphs
+
+No extraction; the third run's graphs, three agent trials per context (126 calls, $0.096).
+"Source text only" shows the best-matching transcript chunks from MindGraph's own search, in
+its order, whole, until the budget. "Half and half" gives those up to half the budget and
+MindGraph's own item rendering the rest.
+
+| Context | Bitemporal | Recursive | Decision lineage | All |
+|---|---:|---:|---:|---:|
+| MindGraph as it renders today | 0.82 | 0.34 | 0.67 | 0.61 |
+| Source text only | 0.90 | 0.52 | 0.93 | 0.78 |
+| Half source text, half items | 0.92 | 0.50 | 0.93 | 0.78 |
+
+MindGraph already finds the right sessions. It shows its extracted statements in their place:
+transcript windows get at most 30% of a budget and the adapter asks for five. The 100-token
+reads stay weak in every variant, because a whole session often does not fit.
+
+Standing replay allowance: $0.39 of $1.00 used (the two control runs, $0.04, are counted
+against it).

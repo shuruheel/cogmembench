@@ -60,6 +60,7 @@ import json
 import os
 import re
 import time
+import urllib.error
 import urllib.parse
 from collections.abc import Callable
 from dataclasses import dataclass, field, fields
@@ -126,6 +127,8 @@ TIMESTAMP_FIELD = "session_timestamp"
 EMPTINESS_PROBE = "any stored content"
 # The API key's documented default rate limit is 500 requests per minute, answered with 429.
 RATE_LIMIT_ATTEMPTS = 5
+# A request that stalls (a timeout or a dropped connection) is tried this many times.
+STALL_ATTEMPTS = 8
 
 
 @dataclass(frozen=True)
@@ -286,6 +289,7 @@ class SupermemoryNaturalAdapter:
         self._dropped_after_as_of = 0
         self._dropped_undated = 0
         self._latest_submitted = 0
+        self._stalled_requests = 0
         self._profile_reads = 0
         self._profile_entries = {"static": 0, "dynamic": 0}
         self._profile_dropped_later = 0
@@ -325,15 +329,30 @@ class SupermemoryNaturalAdapter:
     def _request(
         self, method: str, path: str, body: Any = None, *, allow_not_found: bool = False
     ) -> Any:
-        """One API request, repeated while the key's rate limit answers 429."""
-        for attempt in range(RATE_LIMIT_ATTEMPTS):
+        """One API request, repeated while the rate limit answers 429 or a read stalls.
+
+        A request that changes nothing (a status poll, a search, a profile read, a listing,
+        a delete of what is already gone) is repeated when the connection times out or drops:
+        on the first live call, 2026-11-12, one status poll hung for over a minute and the
+        next answered in 0.2 s. Adding a document is not repeated here; ``_add_document``
+        checks whether it arrived first.
+        """
+        repeatable = method in {"GET", "DELETE"} or not path.endswith("/document")
+        limited = stalled = 0
+        while True:
             try:
                 return self.http.request(method, path, body, allow_not_found=allow_not_found)
             except RuntimeError as exc:
-                if "HTTP 429" not in str(exc) or attempt == RATE_LIMIT_ATTEMPTS - 1:
+                limited += 1
+                if "HTTP 429" not in str(exc) or limited >= RATE_LIMIT_ATTEMPTS:
                     raise
-                self._sleep(max(self.settings.poll_seconds, 1.0) * (attempt + 1))
-        return None
+                self._sleep(max(self.settings.poll_seconds, 1.0) * limited)
+            except (TimeoutError, urllib.error.URLError, ConnectionError):
+                stalled += 1
+                if not repeatable or stalled >= STALL_ATTEMPTS:
+                    raise
+                self._stalled_requests += 1
+                self._sleep(max(self.settings.poll_seconds, 1.0) * stalled)
 
     # ── isolation ────────────────────────────────────────────────────────────
 
@@ -485,22 +504,38 @@ class SupermemoryNaturalAdapter:
 
     def _add_document(self, tag: str, document_id: str, content: str, logical_time: int) -> str:
         """``POST /ns/{namespace}/document``: one session transcript as one dated document."""
-        result = self._request(
-            "POST",
-            f"/ns/{tag}/document",
-            {
-                "content": content,
-                "id": document_id,
-                "date": self._date(logical_time).isoformat(),
-                "metadata": {
-                    "type": "conversation",
-                    DATE_FIELD: self._date(logical_time).isoformat(),
-                    TIMESTAMP_FIELD: self._timestamp(logical_time),
-                },
-                "supportingContext": self._context_note(),
-                "dreaming": self.settings.dreaming,
+        body = {
+            "content": content,
+            "id": document_id,
+            "date": self._date(logical_time).isoformat(),
+            "metadata": {
+                "type": "conversation",
+                DATE_FIELD: self._date(logical_time).isoformat(),
+                TIMESTAMP_FIELD: self._timestamp(logical_time),
             },
-        )
+            "supportingContext": self._context_note(),
+            "dreaming": self.settings.dreaming,
+        }
+        result = None
+        for attempt in range(STALL_ATTEMPTS):
+            try:
+                result = self._request("POST", f"/ns/{tag}/document", body)
+                break
+            except (TimeoutError, urllib.error.URLError, ConnectionError):
+                # The request may or may not have been accepted. A second add under the same
+                # id would append to the first, so look before sending it again. On the first
+                # live run, 2026-11-12, two worlds were lost to an add that stalled twice.
+                self._stalled_requests += 1
+                if attempt == STALL_ATTEMPTS - 1:
+                    raise
+                self._sleep(max(self.settings.poll_seconds, 1.0) * (attempt + 1))
+                found = self._request(
+                    "GET",
+                    f"/ns/{tag}/document/{urllib.parse.quote(document_id, safe='')}",
+                    allow_not_found=True,
+                )
+                if isinstance(found, dict) and found.get("id"):
+                    return str(found["id"])
         if not isinstance(result, dict) or not result.get("id"):
             raise SubstrateError(f"POST /ns/{tag}/document returned {str(result)[:300]}")
         return str(result["id"])
@@ -790,6 +825,7 @@ class SupermemoryNaturalAdapter:
                 "results_admitted": dict(self._results),
                 "results_dropped_after_as_of": self._dropped_after_as_of,
                 "results_dropped_undated": self._dropped_undated,
+                "stalled_requests_repeated": self._stalled_requests,
                 "profile_reads": self._profile_reads,
                 "profile_entries_shown_or_offered": dict(self._profile_entries),
                 "profile_entries_dropped_as_later": self._profile_dropped_later,

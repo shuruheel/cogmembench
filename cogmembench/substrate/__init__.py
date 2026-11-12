@@ -39,7 +39,7 @@ from .conditions import (
     RetrievalPolicy,
 )
 from .external import ExternalRecord, ExternalRecordStore, MappedJournalSubstrateAdapter
-from .flat import FlatSubstrateAdapter
+from .flat import ContentSearchAdapter, FlatSubstrateAdapter
 from .mindgraph_natural import MindGraphNaturalAdapter, NaturalSettings
 from .reference import ReferenceSubstrateAdapter
 from .rendering import render_canonical_artifact, render_retrieved_artifact
@@ -86,6 +86,7 @@ __all__ = [
     "EvidenceMode",
     "ExternalRecord",
     "ExternalRecordStore",
+    "ContentSearchAdapter",
     "FlatSubstrateAdapter",
     "HybridSubstrateAdapter",
     "IsolationError",
