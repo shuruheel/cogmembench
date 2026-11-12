@@ -119,8 +119,8 @@ Reading the table:
 - The second pressured canary's 0.50 on a recursive world did not carry over: the three
   recursive worlds here score 0.15 each.
 - The full transcript's 0.79 is a wording miss (recorded above). Its 0.73 has not been read.
-- Decision lineage scores 0.80 for the full transcript on all three worlds: one field of five
-  is never credited. Not yet read.
+- Decision lineage scores 0.80 for the full transcript on all three worlds, which is what one
+  of five fields never being credited would give. Not yet read.
 
 Cost: extraction 19,680,624 tokens over 516 sessions, about $4.96; nine preflight sentinels,
 about $0.09; tested agent $0.10. About $5.15 against a $5.20 estimate and a $6.50 cap. The nine
@@ -163,9 +163,17 @@ Limits:
 
 Found while reading the saved graphs, not addressed:
 
-- **Two of three recursive worlds return nothing at the first reuse checkpoint.** Below the
-  server's 256-token minimum the adapter returns the top-ranked item lines that fit; when the
-  first line is longer than the 100-token budget the context is empty.
+- **Read back from a saved graph, two of three recursive worlds return nothing at the first
+  reuse checkpoint.** This is an effect of the saved graph, not of the live runs, whose reuse
+  reads returned 41 to 93 tokens. The 100-token read asks the server for five nodes; under an
+  as-of date the server over-fetches three times that, and on the saved graph all 15
+  candidates were stated after the as-of date (later sessions restate the reuse question), so
+  none was admitted (`backfill_shortfall: 5`). The fixed over-fetch factor is too small for a
+  small as-of read of a graph that has grown; the same limit was noted for transcript windows
+  in rs #146. It lowers every recursive figure in the table above for both builds alike.
+- **In the live runs the first reuse read returned an item that was not the conclusion** (a
+  Concept about shard 4, a Flow, an Event), within budget. The stored conclusion was not the
+  top-ranked item for the reuse question in any of the three worlds.
 - **Statements about different incidents are merged.** "Decision constraint… minimize user
   impact" is one node "stated in 6 sessions" and attributed to the target incident.
 
