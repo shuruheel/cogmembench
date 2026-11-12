@@ -77,7 +77,11 @@ Recursive worlds ask their first question before the correction arrives, so thei
 goes between the last diagnostic shard and the derive checkpoint, and every later event moves
 by the same amount. Two more background events sit directly before each reuse checkpoint:
 those read under a 100-token budget, and without them the conclusion stored one message
-earlier is still the last thing in a transcript window. Unpressured, a recursive world holds
+earlier is still the last thing in a transcript window. A read budget of background also sits
+between the forensic correction and the repair checkpoint: the correction is one
+self-contained message, and in the 2026-11-11 pressured canary the budget-matched transcript
+answered repair from it. The reuse questions state the two values `basis` is scored against.
+Unpressured, a recursive world holds
 about 630 observed tokens, so the transcript controls hold all of it at the 1,200-token derive
 and repair checkpoints (in the 2026-11-10 canary both transcript arms answered 0.94 of it).
 

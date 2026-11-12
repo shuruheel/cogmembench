@@ -104,7 +104,9 @@ def test_recursive_background_goes_before_the_first_question_and_before_each_reu
     target = generate_recursive_investigation(42, variants=1, explicit_subjects=True)[0]
     donors = generate_recursive_investigation(1_000_045, variants=40, explicit_subjects=True)
 
-    pressured = add_background_history(target, donors, target_tokens=int(1.5 * BUDGET))
+    pressured = add_background_history(
+        target, donors, target_tokens=int(1.5 * BUDGET), repair_gap_tokens=BUDGET
+    )
 
     assert validate_cognitive_v2_scenarios([pressured])["passed"]
     assert pressured.evaluator == target.evaluator
@@ -113,6 +115,7 @@ def test_recursive_background_goes_before_the_first_question_and_before_each_reu
     original = {event.event_id: event for event in target.public.events}
     record = pressured.hidden_world["background_history"]
     shift = record["checkpoint_shift"]
+    repair_gap = record["repair_gap_events"]
     derive = next(event for event in events if event.checkpoint_id == "derive")
     for event in events:
         before = original.get(event.event_id)
@@ -120,9 +123,20 @@ def test_recursive_background_goes_before_the_first_question_and_before_each_reu
             continue
         assert event.content == before.content
         # The evidence stays put; the first question and everything after it move together,
-        # the late correction included. Its valid time still points at the evidence it replaces.
-        moved = before.report_time >= 20
-        assert event.report_time == before.report_time + (shift if moved else 0)
+        # the late correction included, and the repair question moves again past its own
+        # background. The correction's valid time still points at the evidence it replaces.
+        moved = shift if before.report_time >= 20 else 0
+        moved += repair_gap if before.report_time >= 60 else 0
+        assert event.report_time == before.report_time + moved
+    # A read budget of background separates the correction from the repair question.
+    correction_at = next(e.report_time for e in events if e.session_id == "invalidate")
+    repair_at = next(e.report_time for e in events if e.checkpoint_id == "repair")
+    between = [
+        e for e in events if correction_at < e.report_time < repair_at and not e.evaluate
+    ]
+    assert len(between) == repair_gap
+    assert all(":background:" in e.event_id for e in between)
+    assert sum(observed_tokens_of(e) for e in between) >= BUDGET
     correction = next(event for event in events if event.session_id == "invalidate")
     assert correction.event_time == original[correction.event_id].event_time
 
@@ -153,6 +167,10 @@ def test_recursive_explicit_subjects_name_the_incident_in_every_event() -> None:
     default = generate_recursive_investigation(42, variants=1)[0]
     assert default.public_hash() != scenario.public_hash()
     assert default.evaluator == scenario.evaluator
+    # The reuse questions state the two values `basis` is scored against.
+    for checkpoint in ("reuse", "reuse_repaired"):
+        asked = next(e.content for e in scenario.public.events if e.checkpoint_id == checkpoint)
+        assert "basis (stored conclusion or revised conclusion)" in asked
     # Without the option the wording is the committed one.
     wording = {event.session_id: event.content for event in default.public.events}
     assert wording["evidence-1"].startswith("Diagnostic shard 1: Inspection of ")

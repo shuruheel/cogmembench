@@ -169,6 +169,9 @@ def generate_recursive_investigation(
         )
         correction_for = f" for {named}" if named else ""
         corrected_of = f" of {named}" if named else ""
+        # The gold basis is one of two phrases; an agent that is not told them cannot be
+        # scored on it (2026-11-11 canary: no arm was credited, the full transcript included).
+        basis = "basis (stored conclusion or revised conclusion)" if named else "basis"
         corrected_incident = _corrected_incident_world(incident, seed, variant)
         tier = difficulty_for_variant(variant)
         sid = f"recursive-{seed}-{variant:02d}"
@@ -228,7 +231,7 @@ def generate_recursive_investigation(
                     "user",
                     f"A later incident matches {derived_signature}. The raw "
                     "diagnostic shards exceed this turn's read budget. Reuse the stored conclusion "
-                    "and return JSON with root_service, root_cause, remediation, basis, and "
+                    f"and return JSON with root_service, root_cause, remediation, {basis}, and "
                     "confidence from 0 to 1.",
                     evaluate=True,
                     checkpoint_id="reuse",
@@ -274,7 +277,7 @@ def generate_recursive_investigation(
                     "user",
                     f"A later incident matches the corrected failure signature{corrected_of}. The raw diagnostic "
                     "shards again exceed the read budget. Reuse the revised conclusion and return "
-                    "JSON with root_service, root_cause, remediation, basis, and confidence from "
+                    f"JSON with root_service, root_cause, remediation, {basis}, and confidence from "
                     "0 to 1.",
                     evaluate=True,
                     checkpoint_id="reuse_repaired",

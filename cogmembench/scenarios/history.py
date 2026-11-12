@@ -16,6 +16,8 @@ between the last piece of evidence and the first checkpoint, and everything from
 checkpoint on moves later by the same amount. Its reuse checkpoints read under a 100-token
 budget; a conclusion stored one message earlier would still sit inside a transcript window
 of that size, so a little more background is placed directly before each reuse checkpoint.
+The correction is a single self-contained message, so a read budget of background goes
+between it and the repair checkpoint for the same reason.
 
 The hidden ledger and gold answers are untouched: nothing a distractor says is about the
 target's subject. Checkpoint timestamps move past the inserted events, and so does the
@@ -108,8 +110,13 @@ def add_background_history(
     donors: Iterable[Scenario],
     *,
     target_tokens: int,
+    repair_gap_tokens: int = 0,
 ) -> Scenario:
     """Return ``scenario`` with donor events inserted until it holds ``target_tokens`` observed.
+
+    ``repair_gap_tokens`` applies to families with a correction between checkpoints: that much
+    background goes between the correction and the repair checkpoint, so a transcript window of
+    the read budget no longer holds the correction.
 
     Raises ``ValueError`` when the family is unsupported, the donors run out, or the world's
     hidden ledger refers to a checkpoint time (which this transform would invalidate).
@@ -179,8 +186,11 @@ def add_background_history(
         for event in (*checkpoints, *late)
     ]
     gap_events = 0
+    repair_gap_events = 0
     if interleaved:
-        # Background directly before each reuse checkpoint, from donors not used above.
+        # More background from donors not used above: directly before each reuse checkpoint,
+        # and between the correction and the repair checkpoint (which moves later with
+        # everything after it, to make room).
         spare = (
             event
             for donor in donors
@@ -189,33 +199,63 @@ def add_background_history(
             and not own_terms & _identity_terms(donor)
             for event in _before_first_checkpoint(donor)
         )
-        taken = {int(event.report_time or 0) for event in (*observed, *inserted, *moved)}
-        reuse_times = sorted(
-            int(event.report_time or 0)
-            for event in moved
-            if event.evaluate and event.phase == "reuse"
-        )
-        for reuse_time in reuse_times:
-            for offset in range(REUSE_GAP_EVENTS, 0, -1):
-                event = next(spare, None)
-                if event is None:
-                    raise ValueError(f"{public.scenario_id}: donors ran out before the reuse gaps")
-                time = reuse_time - offset
-                if time in taken:
-                    raise ValueError(f"{public.scenario_id}: no free time before a reuse checkpoint")
-                taken.add(time)
+        taken = {int(event.report_time or 0) for event in (*observed, *inserted)}
+        rebuilt: list[Event] = []
+        extra = 0
+        for event in sorted(moved, key=lambda row: int(row.report_time or 0)):
+            block: list[Event] = []
+            if event.evaluate and event.phase == "repair" and repair_gap_tokens > 0:
+                tokens = 0
+                while tokens < repair_gap_tokens:
+                    row = next(spare, None)
+                    if row is None:
+                        raise ValueError(
+                            f"{public.scenario_id}: donors ran out before the repair gap"
+                        )
+                    block.append(row)
+                    tokens += count_tokens(row.content)
+                repair_gap_events += len(block)
+                extra += len(block)
+            elif event.evaluate and event.phase == "reuse":
+                for _ in range(REUSE_GAP_EVENTS):
+                    row = next(spare, None)
+                    if row is None:
+                        raise ValueError(
+                            f"{public.scenario_id}: donors ran out before the reuse gaps"
+                        )
+                    block.append(row)
+                gap_events += len(block)
+            time = int(event.report_time or 0) + extra
+            for offset, row in enumerate(block):
+                slot = time - len(block) + offset
+                if slot in taken:
+                    raise ValueError(f"{public.scenario_id}: no free time before a checkpoint")
+                taken.add(slot)
                 index = len(inserted)
                 inserted.append(
                     replace(
-                        event,
-                        session_id=f"bggap{gap_events:02d}-{event.session_id}",
-                        report_time=time,
-                        event_time=time,
+                        row,
+                        session_id=f"bggap{index:03d}-{row.session_id}",
+                        report_time=slot,
+                        event_time=slot,
                         event_id=f"{public.scenario_id}:background:{index:04d}",
                     )
                 )
-                gap_events += 1
-                total += count_tokens(event.content)
+                total += count_tokens(row.content)
+            taken.add(time)
+            rebuilt.append(
+                replace(
+                    event,
+                    report_time=time,
+                    event_time=(
+                        int(event.event_time) + extra
+                        if event.event_time is not None
+                        and event.event_time >= first_checkpoint + shift
+                        else event.event_time
+                    ),
+                )
+            )
+        moved = rebuilt
     # A probe that asks "with everything known so far" named a time just after the world's
     # last event. Left there, it would now mean "before the background arrived", and a store
     # that filters by time would shed the whole background for free. Move those probes with
@@ -263,7 +303,11 @@ def add_background_history(
                 "observed_tokens": total,
                 "target_tokens": target_tokens,
                 "checkpoint_shift": shift,
-                **({"reuse_gap_events": gap_events} if interleaved else {}),
+                **(
+                    {"reuse_gap_events": gap_events, "repair_gap_events": repair_gap_events}
+                    if interleaved
+                    else {}
+                ),
                 "present_known_at_moved": {str(time): time + shift for time in present_times},
             },
         },

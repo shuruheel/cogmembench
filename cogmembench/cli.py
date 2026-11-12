@@ -158,7 +158,12 @@ def _with_background_history(
         pool = donors[family]
         start = scenario.public.variant % len(pool)
         result.append(
-            add_background_history(scenario, pool[start:] + pool[:start], target_tokens=target)
+            add_background_history(
+                scenario,
+                pool[start:] + pool[:start],
+                target_tokens=target,
+                repair_gap_tokens=read_budget_tokens,
+            )
         )
     return result
 
