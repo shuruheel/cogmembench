@@ -154,7 +154,46 @@ def _in_order(needle: list[str], haystack: list[str]) -> bool:
     return _first_match(needle, haystack) is not None
 
 
-def states_value(actual: Any, expected: Any, competitors: tuple[Any, ...] = ()) -> bool:
+ABSTENTIONS = frozenset({"unknown", "insufficient evidence", "unavailable", "none", "n a"})
+
+# A judge is asked only about a difference of wording: (field, expected, actual, rivals) -> bool.
+Judge = Any
+
+
+def _stated(actual: Any, expected: Any, competitors: tuple[Any, ...]) -> tuple[bool, str]:
+    """``states_value`` and why: the reason decides whether a judge may be consulted."""
+    if equivalent_value(actual, expected):
+        return True, "exact"
+    if not isinstance(expected, str):
+        return False, "strict"
+    if actual in ("", None) or normalize_text(actual) in ABSTENTIONS:
+        return False, "abstained"
+    wanted = _content_tokens(expected)
+    given = _content_tokens(actual)
+    if len(given) > 6 * len(wanted) + 10:
+        return False, "too_long"
+    start = _first_match(wanted, given)
+    if " or " in f" {' '.join(given)} ":
+        return False, "alternatives"
+    if start is not None and NEGATIONS & set(given[max(0, start - 2) : start]):
+        return False, "negated"
+    if any(
+        _in_order(rival, given)
+        for rival in (_content_tokens(value) for value in competitors if isinstance(value, str))
+        if rival != wanted and not _in_order(rival, wanted)
+    ):
+        return False, "rival"
+    return (True, "in_order") if start is not None else (False, "wording")
+
+
+def states_value(
+    actual: Any,
+    expected: Any,
+    competitors: tuple[Any, ...] = (),
+    *,
+    field: str = "",
+    judge: Judge | None = None,
+) -> bool:
     """Whether an answer field states the expected value, allowing surrounding wording.
 
     ``equivalent_value`` accepts only the gold phrase itself, so "poisoned cache entries in
@@ -167,34 +206,30 @@ def states_value(actual: Any, expected: Any, competitors: tuple[Any, ...] = ()) 
     - an answer that negates the value ("not 70 days") or offers alternatives ("X or Y");
     - an answer far longer than the gold phrase, which could contain it by pasting context;
     - non-string gold values, which keep the strict rule.
+
+    With a ``judge`` an answer rejected only because its words differ ("restart of
+    consumer-62" against "restart deadlocked queue consumer consumer-62") is put to the
+    judge. Every rejection listed above stays a rejection: the judge is never asked.
     """
-    if equivalent_value(actual, expected):
-        return True
-    if not isinstance(expected, str) or actual in ("", None):
-        return False
-    wanted = _content_tokens(expected)
-    given = _content_tokens(actual)
-    start = _first_match(wanted, given)
-    if start is None or len(given) > 6 * len(wanted) + 10:
-        return False
-    if NEGATIONS & set(given[max(0, start - 2) : start]) or " or " in f" {' '.join(given)} ":
-        return False
-    return not any(
-        _in_order(rival, given)
-        for rival in (_content_tokens(value) for value in competitors if isinstance(value, str))
-        if rival != wanted and not _in_order(rival, wanted)
-    )
+    stated, reason = _stated(actual, expected, competitors)
+    if stated or judge is None or reason != "wording":
+        return stated
+    rivals = tuple(value for value in competitors if isinstance(value, str) and value != expected)
+    return bool(judge(field, expected, str(actual), rivals))
 
 
 def stated_field_accuracy(
     answer: str,
     expected: dict[str, Any],
     competitors: dict[str, tuple[Any, ...]] | None = None,
+    judge: Judge | None = None,
 ) -> tuple[float, dict[str, bool]]:
     """``structured_field_accuracy`` under ``states_value``."""
     actual = parse_json_object(answer)
     checks = {
-        key: states_value(actual.get(key, ""), value, (competitors or {}).get(key, ()))
+        key: states_value(
+            actual.get(key, ""), value, (competitors or {}).get(key, ()), field=key, judge=judge
+        )
         for key, value in expected.items()
     }
     return (sum(checks.values()) / len(checks) if checks else 0.0), checks

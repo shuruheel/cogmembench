@@ -269,17 +269,19 @@ What the answers and contexts show:
   "restart of consumer-62" where the agent had said "restart deadlocked queue consumer
   consumer-62". The agent repeats the stored wording and the stated-answer rule does not credit
   it. The derive answer also names a different root service from the bank run's.
-- **Recursive, second reuse.** Unknown in all three worlds, as expected: the context holds
-  items about the earlier reuse, not the corrected conclusion.
-- **Bitemporal, world 00 (0.92 → 0.67).** The historical answer is now right. The repair answer
-  lost both fields: "Decision to schedule the Atlas 94034 launch review for May 2" is not
-  credited against "schedule the launch review for May 2" (wording), and what was preserved is
-  answered "unknown" (a real miss).
+- **Recursive, second reuse.** Unknown in all three worlds. The 100-token context holds items
+  about the earlier reuse, not the corrected conclusion. (Corrected 2026-11-12, see "Reading
+  the misses": in world 00 the graph does record that the corrected conclusion replaced the
+  stored one; in worlds 03 and 06 the repair answer itself was incomplete.)
+- **Bitemporal, world 00 (0.92 → 0.67).** One field changed: what was preserved is answered
+  "unknown", where the bank run answered "Europe remains unscheduled". A real miss.
+  (Corrected 2026-11-12: this bullet first blamed the wording of the other repair field,
+  which the stated-answer rule does credit.)
 
 Limits. One trial per world, and each world was extracted again, so a single world's change
 mixes the fixes with run-to-run variation in extraction and in the agent; the family means and
 the direction on seven of nine worlds are the evidence, not any one row. Two of the lower
-scores are partly wording that the stated-answer rule rejects.
+scores is partly wording that the stated-answer rule rejects (recursive world 06).
 
 Cost: extraction 19,676,774 tokens over 516 sessions, about $4.96; nine preflight sentinels,
 about $0.09; tested agent $0.03. About $5.07 against a $5.05 estimate and a $6.50 cap. The nine
@@ -290,5 +292,113 @@ Open after this run:
 1. Statements that name no identifier at all are still merged across incidents by label.
 2. The chosen action in a decision is not reliably in the audit context.
 3. A short read does not always rank the stored conclusion first (recursive world 00).
-4. Nothing records that a corrected conclusion replaces the stored one (second reuse).
+4. The second reuse does not return the corrected conclusion (restated 2026-11-12; the
+   first wording, "nothing records that a corrected conclusion replaces the stored one", was
+   wrong for world 00).
 5. The stated-answer rule rejects correct paraphrases; it needs judged equivalence.
+
+## Reading the misses (2026-11-12)
+
+Work on the five open items, on the saved graphs of the re-run (`bank2/db-<world id>`). No
+extraction was run.
+
+### Two statements above were wrong
+
+- "Nothing in the graph records that the corrected conclusion replaces the stored one." In
+  recursive world 00 it is recorded: the stored root-cause claim renders as `[superseded
+  2030-03-31 → Root cause is queue consumer deadlock on consumer-25]` and two corrected
+  claims are marked `[current]`. For the second-reuse question they rank 9th and 21st; the
+  100-token read holds two items, both restating the first reuse. In worlds 03 and 06 no
+  supersession is recorded, and the corrected conclusion that was stored is the agent's own
+  repair answer, which was incomplete (03: root cause only) or "unknown" (06).
+- "Bitemporal world 00 lost a repair field to wording." It did not; see the corrected bullet.
+
+### Scoring
+
+- **The decision field.** The decision-lineage rule required the target service inside
+  `decision`. The question asks for it under `action`. The full transcript answered "rotate
+  gateway certificate edge-7040" and was refused on all three worlds, which is the constant
+  0.80 noted earlier. An answer that names the chosen remediation and none of the rejected
+  alternatives now states the decision. Rescored, every arm:
+
+  | Arm | Before | After |
+  |---|---:|---:|
+  | Stateless | 0.05 | 0.05 |
+  | Matched transcript | 0.07 | 0.07 |
+  | Full transcript | 0.88 | 0.95 |
+  | MindGraph, bank | 0.31 | 0.31 |
+  | MindGraph, re-run | 0.55 | 0.55 |
+
+- **Paraphrases.** The full transcript's remaining misses (recursive 00 at 0.79, recursive
+  06 at 0.73) are all correct paraphrases: "Rotate/renew certificate edge-3299 on
+  gateway-fce076 …" against "rotate gateway certificate edge-3299"; "Deadlocked queue
+  consumer consumer-62 …" against "queue consumer deadlock in consumer-62". A judged scorer
+  is added (`evaluators/judged.py`): `answer_accuracy` stays deterministic and
+  `answer_accuracy_judged` is reported beside it. The judge is asked only when the rule
+  rejects an answer for its wording; abstention, negation, alternatives, a stated rival and
+  pasted context are still rejected without it. Twenty hand-labelled pairs
+  (`tests/fixtures/judge_pairs.jsonl`, labelled by the assistant, 11 taken from these runs)
+  validate a judge before its numbers are used. Not run yet: it needs paid calls.
+
+### What the saved graphs show
+
+- **The chosen action (decision lineage).** The graph holds it; the rendering dropped it. In
+  world 00 the items "Decision: rotate gateway certificate edge-7040 …" rank 16th and 22nd of
+  the 24 items naming the incident, and 28 of 40 items were omitted. Three things spent the
+  budget: a participant node listing 41 session dates (about 250 of 1,200 tokens); the rule
+  that covers each source sentence once, which put first items about other incidents ahead of
+  second items about this one; and three of five transcript windows about other incidents.
+- **Repair (recursive 03 and 06).** In world 06 the item carrying the corrected remediation
+  reads "The remediation catalog maps the corrected failure signature to promoting a healthy
+  search replica for shard 9". It does not name the incident and ranks 67th of 96. The
+  correction's transcript window ranked third and was cut for budget.
+- **First reuse (recursive 00).** The stored conclusion ranks 4th to 6th; the 100-token read
+  holds two items. No general ranking rule was found that would move it; left open.
+- **Statements that name nothing.** Same cause as the repair miss: the extractor writes a
+  statement without the thing it is about when an earlier sentence named it.
+
+### First fix, read side (rs branch `context-identifier-budget`, `fe36997`)
+
+For a question that names an identifier: transcript windows that name it come first; in the
+tight pass, items naming it are admitted before first items about other things; and a list
+of more than eight session dates shows its first four and last three.
+
+Both builds read every checkpoint of the nine saved graphs, and the tested agent answered
+each three times (108 calls, $0.078).
+
+| | main | this branch |
+|---|---:|---:|
+| Decision lineage: decision sentence in the context | 1 of 3 worlds | 3 of 3 |
+| Decision lineage: transcript windows about the incident asked | 4 of 13 | 15 of 15 |
+| Decision lineage: answers naming the chosen remediation | 3 of 9 | 9 of 9 |
+| Decision lineage, stated accuracy (n=9) | 0.53 | 0.69 |
+| Recursive (n=9) | 0.17 | 0.19 |
+| Bitemporal (n=9) | 0.76 | 0.65 |
+| All (n=27) | 0.49 | 0.51 |
+
+- Decision-lineage world 06 scores lower (0.60 → 0.47) although every answer now names the
+  chosen remediation: the answers give the action without its service, and two reword the
+  evidence ("reported … rising … was zero"), which the deterministic rule rejects.
+- Bitemporal world 03 is a real loss (0.75 → 0.50, three of three). The new ordering admits
+  a pair the graph marks as an unresolved contradiction (the provisional and the corrected
+  rate limit), the reader rule tells the agent to rely on neither, and it answers the repair
+  question "unknown". The pair is wrong in the graph: the source says "Retroactive
+  correction … the earlier report is superseded", and the write-time review saw only the two
+  summaries. The old rendering left the pair out for lack of budget.
+- Bitemporal world 06 (0.58 → 0.50) is one trial of three; both contexts hold the decision.
+
+So this branch is not merged on its own: it is held for the write-time fix below.
+
+### Second fix, write side (rs branch `extract-self-contained`, stacked on the first)
+
+- Every extraction pass is told to write nodes that stand on their own: the summary names
+  the thing the statement is about, and states the outcome when the text does (what a
+  decision chose, what a correction corrects).
+- The write-time claim review is shown the passage the newer statements came from, with the
+  rule that a stated correction is an update, not a contradiction.
+
+Unit-tested only. Both change what is written, so they are measured by a live run.
+
+### Cost
+
+Replay $0.078. Standing replay allowance: $0.202 of $1.00 used.

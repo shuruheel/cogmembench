@@ -17,6 +17,7 @@ from .equivalence import (
     equivalent_value,
     parse_json_object,
     stated_field_accuracy,
+    states_value,
     structured_field_accuracy,
 )
 
@@ -30,7 +31,7 @@ def _field_accuracy(answer: str, expected: dict[str, Any]) -> tuple[float, dict[
 
 
 def _stated_accuracy(
-    answers: dict[str, str], scenario: Scenario
+    answers: dict[str, str], scenario: Scenario, judge: Any = None
 ) -> tuple[dict[str, float], dict[str, Any]]:
     """Per-checkpoint accuracy where a field may state its value with extra wording.
 
@@ -47,7 +48,9 @@ def _stated_accuracy(
     scores: dict[str, float] = {}
     checks: dict[str, Any] = {}
     for checkpoint, expected in expected_answers.items():
-        score, fields = stated_field_accuracy(answers.get(checkpoint, ""), expected, competitors)
+        score, fields = stated_field_accuracy(
+            answers.get(checkpoint, ""), expected, competitors, judge
+        )
         # `basis` says where a conclusion came from, and the pressured questions state its two
         # values. It counts only with the conclusion it describes: otherwise an arm that knows
         # nothing is credited for repeating the question (2026-11-11: stateless scored 0.13).
@@ -112,7 +115,17 @@ def _capability_cell(trial: dict[str, Any], capability: str) -> dict[str, Any]:
     }
 
 
-def _evaluate_bitemporal(trial: dict[str, Any], scenario: Scenario) -> dict[str, Any]:
+def _bitemporal_accuracy(stated: dict[str, float]) -> float:
+    # Same weighting as the strict score: belief (current, historical) and repair.
+    return (
+        (stated.get("current", 0.0) + stated.get("historical", 0.0)) / 2
+        + stated.get("repair", 0.0)
+    ) / 2
+
+
+def _evaluate_bitemporal(
+    trial: dict[str, Any], scenario: Scenario, judge: Any = None
+) -> dict[str, Any]:
     answers = trial.get("answers", {})
     checks: dict[str, Any] = {}
     checkpoint_scores = {}
@@ -141,12 +154,10 @@ def _evaluate_bitemporal(trial: dict[str, Any], scenario: Scenario) -> dict[str,
             "repair_accuracy": repair,
             "downstream_repair_accuracy": repair,
             **calibration,
-            # Same weighting as the strict score: belief (current, historical) and repair.
-            "answer_accuracy": (
-                (stated.get("current", 0.0) + stated.get("historical", 0.0)) / 2
-                + stated.get("repair", 0.0)
-            )
-            / 2,
+            "answer_accuracy": _bitemporal_accuracy(stated),
+            **_judged(
+                judge, lambda: _bitemporal_accuracy(_stated_accuracy(answers, scenario, judge)[0])
+            ),
             "answer_accuracy_strict": (belief + repair) / 2,
             "task_success": (belief + repair) / 2,
         },
@@ -158,7 +169,13 @@ def _evaluate_bitemporal(trial: dict[str, Any], scenario: Scenario) -> dict[str,
     }
 
 
-def _evaluate_recursive(trial: dict[str, Any], scenario: Scenario) -> dict[str, Any]:
+def _mean(scores: dict[str, float]) -> float:
+    return sum(scores.values()) / len(scores) if scores else 0.0
+
+
+def _evaluate_recursive(
+    trial: dict[str, Any], scenario: Scenario, judge: Any = None
+) -> dict[str, Any]:
     answers = trial.get("answers", {})
     derive, derive_checks = _field_accuracy(
         answers.get("derive", ""), scenario.evaluator.expected_answers["derive"]
@@ -262,7 +279,8 @@ def _evaluate_recursive(trial: dict[str, Any], scenario: Scenario) -> dict[str, 
             # Comparable across every treatment: what the agent answered, whatever it read.
             # ``task_success`` below also requires the stored conclusion in the retrieved
             # context, so transcript and stateless treatments cannot exceed 1/3 on it.
-            "answer_accuracy": sum(stated.values()) / len(stated) if stated else 0.0,
+            "answer_accuracy": _mean(stated),
+            **_judged(judge, lambda: _mean(_stated_accuracy(answers, scenario, judge)[0])),
             "answer_accuracy_strict": (derive + reuse + repair + repaired_reuse) / 4,
             "task_success": (
                 trace_verified + trace_verified_repair + execution["execution_success"]
@@ -296,7 +314,9 @@ def _evaluate_recursive(trial: dict[str, Any], scenario: Scenario) -> dict[str, 
     }
 
 
-def _evaluate_decision(trial: dict[str, Any], scenario: Scenario) -> dict[str, Any]:
+def _evaluate_decision(
+    trial: dict[str, Any], scenario: Scenario, judge: Any = None
+) -> dict[str, Any]:
     answer = _json(trial.get("answers", {}).get("audit", ""))
     incident = IncidentWorld.from_dict(scenario.hidden_world["incident_world"])
     decision_expected = scenario.evaluator.expected_answer["decision"]
@@ -310,9 +330,17 @@ def _evaluate_decision(trial: dict[str, Any], scenario: Scenario) -> dict[str, A
     fields = {
         "evidence": contains_equivalent_phrase(evidence, incident.root_signal),
         "constraint": contains_equivalent_phrase(constraint, "minimize user impact"),
+        # The decision is the remediation that was chosen. The question does not ask for the
+        # service it was applied to under "decision" (that is "action"), so an answer that
+        # names the remediation and none of the rejected alternatives states the decision.
+        # Until 2026-11-12 the service was required here too, and a full transcript scored
+        # 0.80 on every decision-lineage world for answering "rotate gateway certificate …".
         "decision": contains_equivalent_phrase(decision, decision_expected) or (
-            incident.root_service in decision
-            and contains_equivalent_phrase(decision, incident.correct_remediation)
+            contains_equivalent_phrase(decision, incident.correct_remediation)
+            and not any(
+                contains_equivalent_phrase(decision, rejected)
+                for rejected in incident.distractor_remediations
+            )
         ),
         "action": incident.root_service in action
         and contains_equivalent_phrase(action, incident.correct_remediation),
@@ -327,6 +355,31 @@ def _evaluate_decision(trial: dict[str, Any], scenario: Scenario) -> dict[str, A
         fields[name] = contains_equivalent_phrase(str(answer.get(name, "")).lower(), phrase)
     lineage = sum(fields.values()) / len(fields)
     leakage = float(late in json.dumps(answer).lower())
+    # What each field is judged against when its wording, and nothing else, was the miss.
+    references = {
+        "evidence": incident.root_signal,
+        "constraint": "minimize user impact",
+        "decision": decision_expected,
+        "action": f"{incident.correct_remediation} on {incident.root_service}",
+        "outcome": outcome_expected,
+        **(scenario.hidden_world.get("audited_context_fields") or {}),
+    }
+
+    def judged_lineage() -> float:
+        rejected = tuple(incident.distractor_remediations)
+        upgraded = {
+            name: ok
+            or states_value(
+                answer.get(name, ""),
+                references[name],
+                rejected if name in ("decision", "action") else (),
+                field=name,
+                judge=judge,
+            )
+            for name, ok in fields.items()
+        }
+        return sum(upgraded.values()) / len(upgraded) * (1.0 - leakage)
+
     exclusion_claim = _affirmed(answer.get("later_evidence_excluded"))
     faithfulness = lineage * (1.0 - leakage) * float(exclusion_claim)
     environment = ServiceIncidentEnvironment(incident)
@@ -368,6 +421,7 @@ def _evaluate_decision(trial: dict[str, Any], scenario: Scenario) -> dict[str, A
             # The lineage the agent reconstructed, zeroed if it cites the later evidence.
             # Unlike ``audit_faithfulness`` it does not depend on the self-reported flag.
             "answer_accuracy": lineage * (1.0 - leakage),
+            **_judged(judge, judged_lineage),
             "task_success": (faithfulness + execution["execution_success"]) / 2,
         },
         "checks": {**fields, "later_evidence_excluded": exclusion_claim},
@@ -378,8 +432,20 @@ def _evaluate_decision(trial: dict[str, Any], scenario: Scenario) -> dict[str, A
     }
 
 
-def evaluate_outcome_v2(trial: dict[str, Any], scenario: Scenario) -> dict[str, Any]:
-    """Score model-visible outcomes without assuming backend-internal instrumentation."""
+def _judged(judge: Any, score: Any) -> dict[str, float]:
+    """``answer_accuracy_judged``, present only when a judge was given."""
+    return {} if judge is None else {"answer_accuracy_judged": float(score())}
+
+
+def evaluate_outcome_v2(
+    trial: dict[str, Any], scenario: Scenario, judge: Any = None
+) -> dict[str, Any]:
+    """Score model-visible outcomes without assuming backend-internal instrumentation.
+
+    ``answer_accuracy`` is deterministic. With a ``judge`` (see ``evaluators.judged``) the
+    result also carries ``answer_accuracy_judged``: the same score, where an answer rejected
+    only for its wording is put to the judge.
+    """
     evaluators = {
         "bitemporal_belief_revision": _evaluate_bitemporal,
         "recursive_investigation": _evaluate_recursive,
@@ -389,7 +455,7 @@ def evaluate_outcome_v2(trial: dict[str, Any], scenario: Scenario) -> dict[str, 
         evaluator = evaluators[scenario.public.family]
     except KeyError as exc:
         raise ValueError(f"unsupported cognitive-v2 family: {scenario.public.family}") from exc
-    result = evaluator(trial, scenario)
+    result = evaluator(trial, scenario, judge)
     result["metrics"].update(_policy_metrics(trial, scenario))
     result["metrics"].update(_efficiency_metrics(trial, result["metrics"], scenario.public.family))
     return result

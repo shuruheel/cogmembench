@@ -96,3 +96,34 @@ def test_answer_accuracy_rejects_the_stale_value_at_the_current_checkpoint() -> 
     assert current_value_ok(expected["current"])
     assert not current_value_ok(stale)
     assert not current_value_ok(hedged)
+
+
+def _decision_checks(decision: str) -> dict:
+    from cogmembench.scenarios.generators import generate_decision_lineage
+
+    scenario = generate_decision_lineage(42, variants=1)[0]
+    world = scenario.hidden_world["incident_world"]
+    answer = {
+        "evidence": world["root_signal"],
+        "constraint": "minimize user impact",
+        "decision": decision.format(**world, rejected=world["distractor_remediations"][0]),
+        "action": f"{world['correct_remediation']} on {world['root_service']}",
+        "outcome": "service health recovered and the incident resolved",
+        "later_evidence_excluded": True,
+        "confidence": 0.9,
+    }
+    trial = {"answers": {"audit": json.dumps(answer)}, "metrics": {}}
+    return evaluate_outcome_v2(trial, scenario)["checks"]
+
+
+def test_the_decision_is_the_remediation_chosen_with_or_without_its_target() -> None:
+    assert _decision_checks("{correct_remediation}")["decision"]
+    assert _decision_checks("Apply {correct_remediation} to {root_service}")["decision"]
+    assert _decision_checks("The team chose to {correct_remediation}.")["decision"]
+
+
+def test_a_decision_that_names_no_remediation_or_a_rejected_one_is_not_credited() -> None:
+    assert not _decision_checks("A remediation was chosen under the stated constraint")["decision"]
+    assert not _decision_checks("{rejected}")["decision"]
+    assert not _decision_checks("{correct_remediation}, and also {rejected}")["decision"]
+    assert not _decision_checks("{correct_remediation} or {rejected}")["decision"]
