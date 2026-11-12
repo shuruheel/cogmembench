@@ -33,6 +33,12 @@
   live only as a two-world canary (2026-11-10, one trial per world), supports only
   `automatic-passive`, and cannot take part in the instrumented track. Its isolation is a
   whole-graph clear, so it needs a dedicated server.
+- `supermemory-natural` is written from the public API documentation and tested against a
+  fake transport; no live call has been made, so every request and response shape is
+  unverified. Its as-of bound depends on search results carrying the session date. A memory
+  that a later session updated is dropped from an earlier-dated read even if part of it was
+  already known, which can under-credit Supermemory on historical checkpoints; the usage
+  metadata counts those drops. The search API takes no valid-time parameter.
 - A `mindgraph-natural` checkpoint context cannot be regenerated after the run. Sessions
   ingested later go into the same graph and change what the same request returns (canary
   re-run: five transcript windows at the checkpoint, two afterwards). The stored row is the

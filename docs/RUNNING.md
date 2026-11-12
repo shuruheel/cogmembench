@@ -376,6 +376,81 @@ What to know before running it:
 The adapter is tested against a fake server and its `/clear` and `/retrieve/context` requests
 were checked against a real one. No live extraction run has been made with it.
 
+## Run Supermemory in natural mode
+
+`supermemory-natural` runs Supermemory (supermemory.ai) through the same contract as
+`mindgraph-natural`. Each session of public events is sent as one dated conversation document
+to `POST /ns/{namespace}/document`; each checkpoint reads `POST /ns/{namespace}/search` and
+shows the agent the memory and chunk texts in the order the API returned them, cut to the read
+budget. Nothing is re-ranked and no benchmark record is written.
+
+**Status: implemented from the public API documentation as read on 2026-11-11 and tested
+against a fake transport only. No live call has been made.** The documentation pages each
+call is based on are listed at the top of `cogmembench/substrate/supermemory_natural.py`. The
+adapter uses API v5, where the v3/v4 "container tag" is called a namespace and is part of the
+URL path.
+
+```bash
+export SUPERMEMORY_API_KEY=...   # an organization owner or admin key, see below
+
+# Ingests one sentinel event. Checks ingestion, the as-of bound and reset before any run.
+cogmembench validate-adapter-v2 --adapter supermemory-natural --portability-audit
+
+cogmembench run-cognitive-v2 \
+  --scenarios scenarios/fixtures/cognitive-v2-pressure-42.jsonl \
+  --model strong-model --adapter supermemory-natural --operating-mode natural \
+  --conditions stateless,transcript,transcript-full,automatic-passive \
+  --max-inference-cost-usd 5 --run-id supermemory-natural-42
+```
+
+What to know before running it:
+
+- **Key.** `SUPERMEMORY_API_KEY` is required and is sent only as a bearer header; it is not
+  written to a manifest, a usage report or a result row. `reset` deletes the trial's namespace
+  with `DELETE /ns/{namespace}`, which the documentation restricts to an organization owner or
+  admin, so a namespace-scoped key is not enough. `SUPERMEMORY_BASE_URL` defaults to
+  `https://api.supermemory.ai`; any other address must be https or loopback.
+- **It costs ingestion spend at Supermemory, outside `--max-inference-cost-usd`.** The list
+  prices in the billing documentation on 2026-11-11 were 0.005 USD per 1,000 ingested text
+  tokens, 0.005 USD per 1,000 searches and 0.10 USD per 1,000 operations; the Free plan
+  includes 5 USD of credits a month. `validate-cognitive-v2` reports `observed_tokens` per
+  family; one pass ingests each world once. Set `max_ingest_tokens` on every live run: once
+  that many tokens of session text have been submitted (benchmark counter, not Supermemory's),
+  no further session is submitted and the remaining trials fail fast. An exhausted balance
+  answers HTTP 402 and fails the trial.
+- **Isolation.** Each benchmark namespace maps to the Supermemory namespace
+  `<namespace_prefix>-<hash>`. `reset` deletes it, then confirms that it lists no document and
+  that a search returns nothing. No organization-wide call is made. The last trial's content
+  stays in its namespace after the run; delete the `cogmembench-*` namespaces afterwards.
+- **Only `automatic-passive` is supported.** `agent-directed-active` and `oracle-passive` are
+  recorded with `capability_absent: true`, as for `mindgraph-natural`.
+- **Time.** Logical time N is the date `base_date` + N days. The date is sent as the document
+  `date` and as the numeric metadata field `session_timestamp`. A read sends the metadata
+  filter `session_timestamp lte <as-of date>`, where the as-of date is the checkpoint's
+  "knowledge available at time K" when it names one and the read's own time otherwise. The
+  adapter then checks every returned result again and drops one whose own or source-document
+  date is later, or that carries no date at all. The usage metadata counts both kinds of drop
+  (`results_dropped_after_as_of`, `results_dropped_undated`); a non-zero count means the
+  service's filter did not cover something and is worth reading before the scores. The search
+  API has no valid-time parameter, so `valid_at` reaches Supermemory only through the wording
+  of the question.
+- **Processing.** Ingestion is asynchronous. Before a read, and before the usage report, the
+  adapter polls `GET /ns/{namespace}/document/{id}` until `system.status` and
+  `system.dreamingStatus` are both `done`, and raises after `processing_timeout_seconds`.
+  `dreaming` defaults to `dynamic`, the product default, under which memories can take minutes
+  to form. `{"dreaming": "instant"}` forms memories for each document on its own, finishes
+  sooner and bills one extra operation per document. The Supermemory documentation prefers
+  `dynamic` for memory quality and names `instant` as suitable for tests and benchmarking, so
+  the choice should be frozen before a comparison run.
+- **Settings** are a JSON object in `COGMEMBENCH_SUPERMEMORY_NATURAL`, recorded in each row's
+  usage metadata: `search_mode` (`hybrid`), `search_limit` (10), `dreaming` (`dynamic`),
+  `evidence_max_tokens` (1200), `max_ingest_tokens`, `processing_timeout_seconds` (900),
+  `reset_timeout_seconds` (120), `poll_seconds` (5), `base_date`, `namespace_prefix`
+  (`cogmembench`) and `search_extra`, which is forwarded to the search verbatim (for example
+  `{"rerank": "order"}`) and cannot replace the query, the filter or the limit.
+- The profile endpoint is not read. Usage is a lower bound: Supermemory reports no extraction
+  or embedding tokens, so only the adapter's write and read counts are known.
+
 ## Prepare a publication candidate
 
 Publication candidates are canaried, checked against named development references, and audited

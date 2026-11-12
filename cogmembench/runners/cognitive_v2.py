@@ -46,6 +46,7 @@ from ..substrate import (
     MindGraphRecordStore,
     ReferenceSubstrateAdapter,
     SummarySubstrateAdapter,
+    SupermemoryNaturalAdapter,
     UnsupportedCapabilityError,
     VectorSubstrateAdapter,
     ZepCloudRecordStore,
@@ -263,6 +264,7 @@ class CognitiveV2Runner:
             "mindgraph-v2",
             "mindgraph-native-v2",
             "mindgraph-natural",
+            "supermemory-natural",
             "mem0-oss",
             "zep-cloud",
             "cognee",
@@ -390,6 +392,8 @@ class CognitiveV2Runner:
             )
         if self.adapter_name == "mindgraph-natural":
             return MindGraphNaturalAdapter.from_env()
+        if self.adapter_name == "supermemory-natural":
+            return SupermemoryNaturalAdapter.from_env()
         if self.adapter_name == "mem0-oss":
             return MappedJournalSubstrateAdapter(
                 Mem0OSSRecordStore(

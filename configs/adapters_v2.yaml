@@ -64,6 +64,18 @@ adapters:
     dedicated_server_env: COGMEMBENCH_MINDGRAPH_DEDICATED
     settings_env: COGMEMBENCH_MINDGRAPH_NATURAL
     supported_conditions: ["automatic-passive"]
+  supermemory-natural:
+    evidence_mode: native
+    clock_mode: mapped
+    base_url_env: SUPERMEMORY_BASE_URL
+    api_key_env: SUPERMEMORY_API_KEY
+    default_base_url: https://api.supermemory.ai
+    api_surface: v5-document+search-v1
+    retrieval: supermemory-search-hybrid
+    representation: extracted-memories-and-source-chunks
+    settings_env: COGMEMBENCH_SUPERMEMORY_NATURAL
+    supported_conditions: ["automatic-passive"]
+    live_validation: none-as-of-2026-11-11
   mem0-oss:
     evidence_mode: mapped
     clock_mode: mapped

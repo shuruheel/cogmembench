@@ -65,6 +65,7 @@ from .substrate import (
     MindGraphRecordStore,
     ReferenceSubstrateAdapter,
     SummarySubstrateAdapter,
+    SupermemoryNaturalAdapter,
     VectorSubstrateAdapter,
     ZepCloudRecordStore,
 )
@@ -533,6 +534,10 @@ def cmd_validate_adapter_v2(args: argparse.Namespace) -> int:
                 api_key=os.getenv("COGNEE_API_KEY"),
             )
         )
+    elif args.adapter == "supermemory-natural":
+        if not os.getenv("SUPERMEMORY_API_KEY", "").strip():
+            raise SystemExit("supermemory-natural validation requires SUPERMEMORY_API_KEY")
+        adapter = SupermemoryNaturalAdapter.from_env(base_url)
     else:
         api_key = os.getenv("ZEP_API_KEY")
         if not api_key:
@@ -889,6 +894,7 @@ def build_parser() -> argparse.ArgumentParser:
             "hybrid",
             "mindgraph-v2",
             "mindgraph-native-v2",
+            "supermemory-natural",
             "mem0-oss",
             "zep-cloud",
             "cognee",
@@ -927,6 +933,7 @@ def build_parser() -> argparse.ArgumentParser:
             "mindgraph-v2",
             "mindgraph-native-v2",
             "mindgraph-natural",
+            "supermemory-natural",
             "mem0-oss",
             "zep-cloud",
             "cognee",

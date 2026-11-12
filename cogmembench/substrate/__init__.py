@@ -53,6 +53,7 @@ from .schema import (
     TimeInterval,
     Visibility,
 )
+from .supermemory_natural import SupermemoryNaturalAdapter, SupermemoryNaturalSettings
 from .vendors import (
     CogneeRecordStore,
     Mem0OSSRecordStore,
@@ -104,6 +105,8 @@ __all__ = [
     "SubstrateAdapter",
     "SubstrateError",
     "SummarySubstrateAdapter",
+    "SupermemoryNaturalAdapter",
+    "SupermemoryNaturalSettings",
     "TimeInterval",
     "UnsupportedCapabilityError",
     "UsageFidelity",
