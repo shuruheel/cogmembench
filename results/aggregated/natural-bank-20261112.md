@@ -889,3 +889,26 @@ Reading it:
 Cost: extraction 20,109,911 tokens over 516 sessions, about $5.07; nine preflight sentinels,
 about $0.09; tested agent $0.03. About $5.19 against a $5.20 estimate and a $6.50 cap. The
 nine graphs are kept in the session scratchpad (`bank4/db-<world id>`).
+
+## With and without transcript windows, same graphs and renderer (2026-11-13)
+
+Asked by the owner: is there evidence of answer quality with and without source text? The
+fourth run's saved graphs, the merged renderer (rs #156), every checkpoint read with zero,
+five and twelve transcript windows requested, three agent trials per context (165 calls,
+$0.133). Nothing else differs.
+
+| Windows requested | Bitemporal | Recursive | Decision lineage | All (n=27) |
+|---|---:|---:|---:|---:|
+| 0 (what every MindGraph client sends today) | 0.60 | 0.30 | 0.56 | 0.49 |
+| 5 | 0.99 | 0.46 | 0.82 | 0.76 |
+| 12 | 0.94 | 0.46 | 0.89 | 0.76 |
+
+- Without windows a 1,200-token context held 15 to 19 items and two or three quoted source
+  lines: under a tight budget the per-item quotes are the first thing dropped.
+- Five and twelve windows score the same. The budget, not the number requested, decides how
+  many are shown.
+- This is evidence on worlds whose answers are stated verbatim in short sessions. It says
+  nothing about a budget large enough to show every item with its quote, or about questions
+  whose answer no single passage states.
+
+Standing replay allowance: $0.75 of $1.00 used.
