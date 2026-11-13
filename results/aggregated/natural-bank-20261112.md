@@ -733,3 +733,75 @@ reads stay weak in every variant, because a whole session often does not fit.
 
 Standing replay allowance: $0.39 of $1.00 used (the two control runs, $0.04, are counted
 against it).
+
+## The share of the budget given to source text, measured on the real server (2026-11-12)
+
+The simulation above was repeated with a server build that reads the share from a setting
+(`MINDGRAPH_CONTEXT_CHUNK_RESERVE`), the third run's saved graphs, twelve transcript windows
+requested, three agent trials per context (162 calls, $0.119).
+
+| Source-text share | Bitemporal | Recursive | Decision lineage | All |
+|---|---:|---:|---:|---:|
+| 30% (today's default) | 0.86 | 0.35 | 0.62 | 0.61 |
+| 50% | 0.81 | 0.41 | 0.82 | 0.68 |
+| 70% | 0.96 | 0.41 | 0.96 | 0.77 |
+
+Asking for twelve windows instead of five changes nothing at 30%: the share is what binds.
+The low bitemporal figure at 50% is one world whose repair context did not reach the decision
+session (0.42 in all three trials); at 70% it did. Recursive stays near 0.4 at every share
+because its two reuse reads are under 256 tokens and carry no transcript at all.
+
+A fixed share is a constant tuned on worlds where source text is enough, so it is not what is
+being built. The change in progress admits the windows first and lets an item step aside
+when a window already shows every sentence it was extracted from.
+
+Standing replay allowance: $0.51 of $1.00 used.
+
+## Source text first, without a fixed share (2026-11-12)
+
+The renderer change (rs branch `context-source-share`): transcript windows are admitted
+before the items; an item steps aside when the windows already show every sentence it was
+extracted from; and beyond the reserve a window is admitted when it costs no more than the
+items it replaces, up to 70% of the budget. Items that carry the graph's own judgment
+(current, superseded, a conflict) never step aside.
+
+Same saved graphs, twelve windows requested, default 30% reserve, three agent trials per
+context (72 calls, $0.049):
+
+| Rendering | Bitemporal | Recursive | Decision lineage | All |
+|---|---:|---:|---:|---:|
+| Today (30% share) | 0.86 | 0.35 | 0.62 | 0.61 |
+| Fixed 70% share | 0.96 | 0.41 | 0.96 | 0.77 |
+| Windows first, items step aside | 0.96 | 0.38 | 0.80 | 0.72 |
+
+Not yet run live. Recursive does not move: half its checkpoints are 100-token reads, which
+get no transcript at all, and that is a separate gap (Supermemory answers them from a short
+dated note, most recent first).
+
+## Hardening the worlds: a headroom gate and a first transform (2026-11-12)
+
+**The gate** (`validation/headroom.py`). A family tests memory only if the whole transcript
+answers it (ceiling at least 0.85) and keyword search over the sessions does not (control at
+most 0.40). The nine bank worlds fail it: ceiling 0.95, control 0.79.
+
+**Asking under a nickname** (`scenarios/history.add_subject_alias`). The first session about a
+world's subject also says what the team calls it, and every question uses that nickname. No
+event is added, no time moves, no gold answer changes. Answering takes two steps: from the
+nickname to the subject, then to what was said about it.
+
+The nine bank worlds with that transform, three arms, one trial each (27 trials, $0.06):
+
+| Family | Stateless | Keyword search | Full transcript | Headroom | Gate |
+|---|---:|---:|---:|---:|---|
+| Decision lineage | 0.00 | 0.27 | 1.00 | 0.73 | passes |
+| Bitemporal | 0.14 | 0.47 | 0.94 | 0.47 | fails on the control (0.40 allowed) |
+| Recursive | 0.00 | 0.61 | 0.58 | none | fails on both |
+
+- Decision lineage now leaves room for a memory system: keyword search falls from 0.73 to
+  0.27 and the full transcript stays at 1.00.
+- Bitemporal is close. The attribute a question names ("enterprise rate limit") is rare in
+  the background, so its words still find the sessions.
+- Recursive is not fixed by this: the full transcript itself falls from 0.84 to 0.58 when
+  the incident is asked about by nickname. Not yet read.
+
+Standing replay allowance: $0.62 of $1.00 used.

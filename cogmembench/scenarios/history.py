@@ -26,6 +26,7 @@ known-at time of any probe that asks about the present.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 from collections.abc import Iterable
@@ -352,3 +353,97 @@ def history_pressure_report(
         "transcript_lossless_scenarios": lossless,
         "passed": not lossless,
     }
+
+
+# ── asking about a subject by another name ───────────────────────────────────
+
+ALIAS_FIRST = (
+    "Amber", "Birch", "Cedar", "Dusk", "Ember", "Fern", "Granite", "Harbor", "Indigo", "Juniper",
+    "Kestrel", "Larch", "Maple", "North", "Ochre", "Pine", "Quartz", "River", "Slate", "Thistle",
+    "Umber", "Violet", "Willow", "Yarrow",
+)  # fmt: skip
+ALIAS_SECOND = (
+    "Anchor", "Beacon", "Canyon", "Delta", "Echo", "Forge", "Glacier", "Hollow", "Island", "Jetty",
+    "Keystone", "Lantern", "Meadow", "Narrows", "Orchard", "Passage", "Quarry", "Ridge", "Summit",
+    "Tundra", "Upland", "Valley", "Wharf", "Zenith",
+)  # fmt: skip
+INCIDENT = re.compile(r"incident-\d+-\d+")
+
+
+def subject_of(scenario: Scenario) -> str:
+    """The thing a world's questions are about, as the world names it.
+
+    Read from the world itself: the subject key of a temporal probe, or the incident its
+    first event names.
+    """
+    for probe in scenario.hidden_world.get("temporal_probes", ()):
+        subject = str(probe.get("subject_key", "")).split("::")[0].strip()
+        if subject:
+            return subject
+    for event in scenario.public.events:
+        found = INCIDENT.search(event.content)
+        if found:
+            return found.group(0)
+    raise ValueError(f"no subject found in world {scenario.public.scenario_id}")
+
+
+def add_subject_alias(scenario: Scenario) -> Scenario:
+    """Return ``scenario`` asked about under a nickname that only one sentence explains.
+
+    Why. In the first nine natural-mode worlds every question named its subject with the
+    identifier every relevant session also carried, so keyword search over the sessions
+    scored 0.79 with no memory at all (2026-11-12). Here the first session about the subject
+    also says what the team calls it, and every question uses that nickname. The facts
+    themselves still name the subject as before. Answering now takes two steps: from the
+    nickname to the subject, then from the subject to what was said about it. The whole
+    transcript still answers every question, and no gold answer changes.
+
+    No event is added and no time moves: one sentence is appended to an existing session
+    and the checkpoint questions are reworded.
+    """
+    public = scenario.public
+    entity = subject_of(scenario)
+    digest = hashlib.sha256(public.scenario_id.encode()).digest()
+    alias = (
+        f"{ALIAS_FIRST[digest[0] % len(ALIAS_FIRST)]} "
+        f"{ALIAS_SECOND[digest[1] % len(ALIAS_SECOND)]}"
+    )
+    quoted = f'"{alias}"'
+    introduced: str | None = None
+    events = []
+    for event in public.events:
+        if event.evaluate:
+            if entity not in event.content:
+                raise ValueError(
+                    f"checkpoint {event.checkpoint_id} of {public.scenario_id} does not name "
+                    f"its subject {entity!r}; it cannot be asked under another name"
+                )
+            events.append(replace(event, content=event.content.replace(entity, quoted)))
+        elif introduced is None and entity in event.content:
+            introduced = event.event_id
+            events.append(
+                replace(
+                    event,
+                    content=f"{event.content} The team refers to {entity} as {quoted}.",
+                )
+            )
+        else:
+            events.append(event)
+    if introduced is None:
+        raise ValueError(f"the subject {entity!r} is never named in an observed session")
+    return Scenario(
+        PublicScenario(
+            public.scenario_id,
+            public.family,
+            public.seed,
+            public.variant,
+            tuple(events),
+            public.max_agent_steps,
+            schema_version=public.schema_version,
+        ),
+        scenario.evaluator,
+        {
+            **scenario.hidden_world,
+            "subject_alias": {"entity": entity, "alias": alias, "introduced_in": introduced},
+        },
+    )
