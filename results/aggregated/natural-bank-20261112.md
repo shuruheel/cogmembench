@@ -805,3 +805,87 @@ The nine bank worlds with that transform, three arms, one trial each (27 trials,
   the incident is asked about by nickname. Not yet read.
 
 Standing replay allowance: $0.62 of $1.00 used.
+
+## Fourth run: source text first, live — pre-registration (2026-11-13)
+
+Owner: "Please run it for live confirmation."
+
+Build: debug build of rs `8508130` (main `913457e`, which holds #153 and #154, plus the
+renderer rule of rs #156), binary sha256 `67ae4a12386744aa…`. The adapter asks for twelve
+transcript windows instead of five (`chunk_limit: 12`); nothing else differs from the third
+run. Same nine worlds, MindGraph arm only, one repetition, one world at a time, each on its
+own throwaway server and database. Runs `bank4-20261113-<world id>`. Scoring `natural-v1`,
+deterministic.
+
+References on the same worlds, single live trials: MindGraph third run 0.52 (bitemporal
+0.72, recursive 0.24, decision lineage 0.60); Supermemory 0.72; keyword search 0.79. The
+saved-graph replay of this rule gave 0.72 over three trials per context.
+
+| # | Prediction |
+|---|---|
+| 1 | MindGraph's nine-world mean is at least 0.62 |
+| 2 | Bitemporal: the mean is at least 0.80 |
+| 3 | Decision lineage: the mean is at least 0.70 |
+| 4 | Every 1,200-token context holds at least as many transcript windows as the third run's context for the same checkpoint |
+
+No prediction is registered for recursive (its 100-token reads are unchanged) or against
+Supermemory or the keyword-search control: single trials do not resolve a gap of 0.1.
+
+Estimate: about $5.20 (extraction as in the third run, nine preflight sentinels, about $0.03
+of agent calls). Cap $6.50, by the same per-world extraction limits as before.
+
+## Fourth run: source text first, live — outcome (2026-11-13)
+
+All nine trials were valid, with no failed extraction jobs. Raw rows are in
+`results/raw/natural-bank-20261112-comparison` (`mindgraph-fourth-*`).
+
+| World | Third run | Fourth run |
+|---|---:|---:|
+| bitemporal-20261112-00 | 0.67 | 0.92 |
+| bitemporal-20261112-03 | 0.50 | 1.00 |
+| bitemporal-20261112-06 | 1.00 | 1.00 |
+| recursive-20261112-00 | 0.31 | 0.50 |
+| recursive-20261112-03 | 0.27 | 0.50 |
+| recursive-20261112-06 | 0.15 | 0.50 |
+| decision-lineage-20261112-00 | 0.60 | 1.00 |
+| decision-lineage-20261112-03 | 0.80 | 1.00 |
+| decision-lineage-20261112-06 | 0.40 | 0.80 |
+| **Mean** | **0.52** | **0.80** |
+
+Higher on eight worlds, equal on one, lower on none.
+
+| # | Prediction | Outcome |
+|---|---|---|
+| 1 | Mean at least 0.62 | Held (0.80) |
+| 2 | Bitemporal at least 0.80 | Held (0.97) |
+| 3 | Decision lineage at least 0.70 | Held (0.93) |
+| 4 | No 1,200-token context holds fewer transcript windows than in the third run | Held: 103 windows against 57 over the same 18 contexts, none with fewer |
+
+The table of arms, deterministic `natural-v1`, single live trials:
+
+| Arm | Bitemporal | Recursive | Decision lineage | All |
+|---|---:|---:|---:|---:|
+| Stateless | 0.14 | 0.00 | 0.00 | 0.05 |
+| Transcript cut to the read budget | 0.22 | 0.00 | 0.00 | 0.07 |
+| MindGraph, third run | 0.72 | 0.24 | 0.60 | 0.52 |
+| Supermemory, profile plus search | 0.83 | 0.67 | 0.67 | 0.72 |
+| Keyword search over session text | 0.94 | 0.68 | 0.73 | 0.79 |
+| MindGraph, fourth run | 0.97 | 0.50 | 0.93 | 0.80 |
+| Full transcript | 1.00 | 0.84 | 1.00 | 0.95 |
+
+Reading it:
+
+- MindGraph now matches the keyword-search control on these worlds (0.80 and 0.79) and is
+  above Supermemory's single run (0.72). None of these gaps is a result on one trial per
+  world, and the worlds themselves fail the headroom gate: they measure finding the right
+  sentences. What the run does show is that MindGraph no longer loses to a search over its
+  own stored text.
+- The change was in how the budget is split, not in what is retrieved or extracted.
+- Recursive is the family still behind (0.50 against 0.67 and 0.68). Its derive checkpoint is
+  right in all three worlds and repair in two; five of its six 100-token reuse reads fail.
+  Those reads carry no transcript, and the items they return describe a conclusion without
+  its values, or restate the earlier question.
+
+Cost: extraction 20,109,911 tokens over 516 sessions, about $5.07; nine preflight sentinels,
+about $0.09; tested agent $0.03. About $5.19 against a $5.20 estimate and a $6.50 cap. The
+nine graphs are kept in the session scratchpad (`bank4/db-<world id>`).
