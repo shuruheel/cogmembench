@@ -995,3 +995,70 @@ and the incident are one entity, and the read does not follow that to what was s
 
 Cost: MindGraph extraction 7,092,370 tokens, about $1.79, plus sentinels and $0.01 of agent
 calls, about $1.83; Supermemory a few cents at list price. Cap $2.50.
+
+## Why the nickname is not followed (2026-11-13)
+
+Owner: "Please continue with next steps." Read from the three saved nickname graphs, no
+extraction. The tested agent answered each context three times; agent cost $0.07, from the
+standing replay allowance. Rows, answers and contexts are in
+`results/raw/natural-bank-20261112-nickname/replay-20261113.json`.
+
+**The graph holds the link.** In worlds 00 and 06 the nickname is its own node with an edge
+to the incident's node; in world 03 there is no such edge and the incident's node carries the
+nickname in its summary. The incident's node has 53 to 65 neighbours in each graph, among
+them its decision, constraint, alternatives and outcome. (The saved graphs also hold what was
+written after the checkpoint, so these counts are upper bounds for the moment of the read.)
+
+**The read does not use it.** Each row is the mean of three answers on one world, read as the
+benchmark reads (1,200 tokens, twelve windows, as of the checkpoint).
+
+| Read | 00 | 03 | 06 | Mean |
+|---|---:|---:|---:|---:|
+| As the live run read | 0.20 | 0.20 | 0.20 | 0.20 |
+| Expansion reranker on (`rerank: true`, fused, alpha 4) | 0.20 | 0.20 | 0.13 | 0.18 |
+| Expansion 24 instead of 9 | 0.13 | 0.20 | 0.20 | 0.18 |
+| Reranker on and expansion 24 | 0.20 | 0.20 | 0.20 | 0.20 |
+| The incident's identifier added to the search query | 0.87 | 1.00 | 0.73 | 0.87 |
+| The identifier in place of the nickname in the search query | 0.87 | 0.60 | 0.73 | 0.73 |
+
+In the last two rows only the search query changed; the agent was asked the original
+question, which names only the nickname.
+
+- The reranker and a wider expansion change which items the JSON response holds (in world 00,
+  16 items naming the incident instead of 9) and leave the 1,200-token text byte for byte the
+  same in 11 of 12 reads. Items reached by expansion are admitted last, after the windows and
+  the directly matched items have used the budget.
+- Moving the incident's items forward within the candidates the nickname question fetches is
+  not enough. A prototype did exactly that (below); an earlier no-model check moved two to
+  four more of them into the 31 direct slots.
+- The search itself has to carry the identifier. With it, the windows and items are the
+  incident's own and the answer is found.
+
+**Can the server find the identifier?** Among the items a read as of the checkpoint returns,
+five to seven hold the quoted nickname, and every one of them names the incident's
+identifier; no other identifier is named by more than three.
+
+**A prototype that resolves the name inside the fetched pool does not work.** Built on rs
+main: a name the question quotes resolves to an identifier when at least two candidate items
+hold the name and two thirds of them name that identifier; the items naming it are then
+promoted as for an identifier the question gives.
+
+| World | Resolved | Score, three answers | Same build, name written so it is not detected |
+|---|---|---:|---:|
+| 00 | no | 0.20 | 0.20 |
+| 03 | no | 0.20 | 0.20 |
+| 06 | yes (27 of 96 candidates name the incident) | 0.13 | 0.20 |
+
+Two reasons, both about the design and not the worlds:
+
+1. The candidates are counted before the as-of filter (the filter runs after promotion), so
+   the saved graphs' later items are counted with the earlier ones: the audit session's own
+   "decision unknown" statements use the nickname and no identifier, and the two-thirds share
+   is not reached. A store in real use has the same shape: once a nickname exists, later
+   statements use it alone.
+2. Where it resolved, the windows became the incident's (evidence, outcome, the later
+   finding), and the session that states the decision was still not among the candidates,
+   because the search was made with the nickname.
+
+The prototype was not opened as a pull request. What the measurements point to is a lookup
+of the name before the search, and a search that then carries the identifier.
