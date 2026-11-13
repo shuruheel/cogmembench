@@ -912,3 +912,28 @@ $0.133). Nothing else differs.
   whose answer no single passage states.
 
 Standing replay allowance: $0.75 of $1.00 used.
+
+## Quotes on the items instead of transcript windows (2026-11-13)
+
+Asked by the owner: would the quoted source sentence each item already carries do the job,
+with no transcript search? A simulation on the same saved graphs: the server's items in rank
+order, each as its label line (with the graph's markers) and the sentence it was extracted
+from in place of the paraphrased summary, a sentence shown once, cut at 1,100 tokens to allow
+for the legend and closing rule. Three agent trials per context (72 calls, $0.047).
+
+| Context | Bitemporal | Recursive | Decision lineage | All (n=27) |
+|---|---:|---:|---:|---:|
+| Items, no source windows (today) | 0.60 | 0.30 | 0.56 | 0.49 |
+| Items with their quoted sentence, no windows | 0.81 | 0.33 | 0.67 | 0.60 |
+| Five transcript windows | 0.99 | 0.46 | 0.82 | 0.76 |
+| Twelve transcript windows | 0.94 | 0.46 | 0.89 | 0.76 |
+
+- Quotes recover about 40% of the gap (0.11 of 0.27) at no extra search.
+- They fall short because a quote is one sentence of one item. A 1,200-token context held 7
+  to 15 distinct sentences; the windows show whole sessions, including sentences no
+  top-ranked item quoted.
+- On the 100-token reads quotes did worse (0.03 against 0.17): the two items that fit spent
+  the budget on sentences that were not the conclusion.
+- It is a simulation, rendered outside the server.
+
+Standing replay allowance: $0.80 of $1.00 used.
