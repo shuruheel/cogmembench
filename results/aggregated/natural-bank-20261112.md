@@ -937,3 +937,61 @@ for the legend and closing rule. Three agent trials per context (72 calls, $0.04
 - It is a simulation, rendered outside the server.
 
 Standing replay allowance: $0.80 of $1.00 used.
+
+## Does a memory system help where keyword search fails? — pre-registration (2026-11-13)
+
+Owner: "Yes, please proceed with these next steps."
+
+The three decision-lineage worlds asked under a nickname are the first to pass the headroom
+gate: stateless 0.00, keyword search 0.27, full transcript 1.00 (single trials, recorded
+above). The nine nickname worlds are committed in
+`scenarios/diagnostic/natural-bank-20261112-nickname`. Answering takes two steps: the one
+session that says what the nickname means, then the sessions about that incident, which do
+not carry the nickname.
+
+Two systems on those three worlds, one trial each, scoring `natural-v1`, deterministic:
+
+- **MindGraph**: the fourth run's build and settings (rs `8508130`, twelve transcript windows
+  requested). Runs `nick-20261113-<world id>`.
+- **Supermemory**: as in its first run (API v5, profile plus search, dynamic dreaming).
+
+| # | Prediction |
+|---|---|
+| 1 | MindGraph's mean on the three worlds is below 0.50: it finds the session that explains the nickname and does not reach the incident's other sessions |
+| 2 | Supermemory's mean on the three worlds is below 0.50, for the same reason |
+| 3 | Neither system is below the keyword-search control's 0.27 by more than 0.10 |
+
+Three worlds and one trial each describe what the systems do; they do not rank them.
+
+Estimate: MindGraph about $1.85 (three worlds of extraction at about $0.60, sentinels, agent);
+Supermemory a few cents at list price. Cap $2.50.
+
+## Does a memory system help where keyword search fails? — outcome (2026-11-13)
+
+Six valid trials. Raw rows, with the three control arms from the gate run, are in
+`results/raw/natural-bank-20261112-nickname`.
+
+| World (decision lineage, asked under a nickname) | Keyword search | MindGraph | Supermemory | Full transcript |
+|---|---:|---:|---:|---:|
+| 00 | 0.40 | 0.60 | 0.00 | 1.00 |
+| 03 | 0.20 | 0.20 | 0.80 | 1.00 |
+| 06 | 0.20 | 0.20 | 0.20 | 1.00 |
+| **Mean** | **0.27** | **0.33** | **0.33** | **1.00** |
+
+| # | Prediction | Outcome |
+|---|---|---|
+| 1 | MindGraph below 0.50 | Held (0.33) |
+| 2 | Supermemory below 0.50 | Held (0.33) |
+| 3 | Neither more than 0.10 below the keyword-search control | Held |
+
+Neither system does the second step. Both find the session that explains the nickname, and
+the agent names the incident and its evidence from it. Of the 33 to 39 lines in each context,
+one to three name that incident; the rest are other incidents' decisions, constraints and
+outcomes, which match the question's words as well as the right ones do. With the same
+worlds asked by identifier, MindGraph scored 0.93 and Supermemory 0.67.
+
+For MindGraph this is the first measured failure of the thing a graph is for: the nickname
+and the incident are one entity, and the read does not follow that to what was said about it.
+
+Cost: MindGraph extraction 7,092,370 tokens, about $1.79, plus sentinels and $0.01 of agent
+calls, about $1.83; Supermemory a few cents at list price. Cap $2.50.
