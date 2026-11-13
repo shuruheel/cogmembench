@@ -1003,6 +1003,14 @@ extraction. The tested agent answered each context three times; agent cost $0.07
 standing replay allowance. Rows, answers and contexts are in
 `results/raw/natural-bank-20261112-nickname/replay-20261113.json`.
 
+**Correction, same day.** The numbers first written here were scored by the wrong copy of the
+evaluator: the replay scripts imported the package installed from the main checkout, which
+held rules older than `natural-v1` (it counted naming the excluded finding as a leak). Every
+saved answer was rescored under `natural-v1` and the tables below are the rescored ones. Four
+cells moved; the largest is the prototype on world 06 (0.13 to 0.40). Earlier replays in this
+record were checked the same way and did not move. The scripts now assert the scoring
+version.
+
 **The graph holds the link.** In worlds 00 and 06 the nickname is its own node with an edge
 to the incident's node; in world 03 there is no such edge and the incident's node carries the
 nickname in its summary. The incident's node has 53 to 65 neighbours in each graph, among
@@ -1015,11 +1023,11 @@ benchmark reads (1,200 tokens, twelve windows, as of the checkpoint).
 | Read | 00 | 03 | 06 | Mean |
 |---|---:|---:|---:|---:|
 | As the live run read | 0.20 | 0.20 | 0.20 | 0.20 |
-| Expansion reranker on (`rerank: true`, fused, alpha 4) | 0.20 | 0.20 | 0.13 | 0.18 |
+| Expansion reranker on (`rerank: true`, fused, alpha 4) | 0.20 | 0.20 | 0.20 | 0.20 |
 | Expansion 24 instead of 9 | 0.13 | 0.20 | 0.20 | 0.18 |
 | Reranker on and expansion 24 | 0.20 | 0.20 | 0.20 | 0.20 |
-| The incident's identifier added to the search query | 0.87 | 1.00 | 0.73 | 0.87 |
-| The identifier in place of the nickname in the search query | 0.87 | 0.60 | 0.73 | 0.73 |
+| The incident's identifier added to the search query | 0.87 | 1.00 | 0.80 | 0.89 |
+| The identifier in place of the nickname in the search query | 0.87 | 1.00 | 0.73 | 0.87 |
 
 In the last two rows only the search query changed; the agent was asked the original
 question, which names only the nickname.
@@ -1038,7 +1046,7 @@ question, which names only the nickname.
 five to seven hold the quoted nickname, and every one of them names the incident's
 identifier; no other identifier is named by more than three.
 
-**A prototype that resolves the name inside the fetched pool does not work.** Built on rs
+**A prototype that resolves the name inside the fetched pool is not enough.** Built on rs
 main: a name the question quotes resolves to an identifier when at least two candidate items
 hold the name and two thirds of them name that identifier; the items naming it are then
 promoted as for an identifier the question gives.
@@ -1047,7 +1055,7 @@ promoted as for an identifier the question gives.
 |---|---|---:|---:|
 | 00 | no | 0.20 | 0.20 |
 | 03 | no | 0.20 | 0.20 |
-| 06 | yes (27 of 96 candidates name the incident) | 0.13 | 0.20 |
+| 06 | yes (27 of 96 candidates name the incident) | 0.40 | 0.20 |
 
 Two reasons, both about the design and not the worlds:
 
@@ -1057,8 +1065,67 @@ Two reasons, both about the design and not the worlds:
    is not reached. A store in real use has the same shape: once a nickname exists, later
    statements use it alone.
 2. Where it resolved, the windows became the incident's (evidence, outcome, the later
-   finding), and the session that states the decision was still not among the candidates,
-   because the search was made with the nickname.
+   finding) and the score rose from 0.20 to 0.40. The session that states the decision was
+   still not among the candidates, because the search was made with the nickname.
 
 The prototype was not opened as a pull request. What the measurements point to is a lookup
 of the name before the search, and a search that then carries the identifier.
+
+## A subject leg, simulated (2026-11-13)
+
+Owner: "Measure it." The question: if the read resolved the question's name to a node and
+took what the graph links to that node, would it do better than a search that carries the
+identifier (0.89 above)? Simulated from outside the server on the same three saved graphs,
+scoring `natural-v1`, three answers per context, 1,200 tokens. Agent cost $0.05 (the
+allowance stands at $0.92 of $1.00). Rows are in the same replay file.
+
+How the simulation resolves and reads:
+
+1. **Resolve.** The quoted name is looked up in the alias table and by text search. The
+   subject is every entity-like node that existed at the live read and carries the name in
+   its label, its `identifiers` property or its summary.
+2. **Twins.** Nodes with the same type and label as a subject node are added (the write-time
+   resolver's exact-label rung).
+3. **Link.** The subject's direct neighbours as they stood at the live read, ranked by the
+   question (hybrid search rank).
+4. **Show.** Either the neighbours' summaries, or the source sessions they were extracted
+   from, ahead of the server's ordinary text read at 600 tokens.
+
+What the three graphs hold (which nodes existed is as of the live read; neighbour counts are
+from the saved graph):
+
+| World | Nodes that carry the nickname | The incident's nodes |
+|---|---|---|
+| 00 | A nickname node, linked to the incident; the incident's `identifiers.codename` | One, 53 neighbours |
+| 03 | The incident's `identifiers.alias` only (the alias-table node was written after the read) | One, 62 neighbours |
+| 06 | A nickname node, linked to one incident node | Three with the same label; the nickname is linked to one with 12 neighbours, and the decision hangs off another with 65 |
+
+| Read | 00 | 03 | 06 | Mean |
+|---|---:|---:|---:|---:|
+| As the live run read | 0.20 | 0.20 | 0.20 | 0.20 |
+| Identifier added to the search query | 0.87 | 1.00 | 0.80 | 0.89 |
+| Subject leg, summaries of the linked items, no twins | 0.67 | 0.73 | 0.00 | 0.47 |
+| Subject leg, summaries, with twins | 0.60 | 0.60 | 0.60 | 0.60 |
+| Subject leg, summaries only (no search text), with twins | 0.53 | 0.53 | 0.40 | 0.49 |
+| Subject leg, source sessions of the linked items, no twins | 1.00 | 1.00 | 0.20 | 0.73 |
+| Subject leg, source sessions, with twins | 1.00 | 1.00 | 0.73 | 0.91 |
+
+- **Following the graph to source text ties the identifier search** (0.91 and 0.89; three
+  worlds, three answers each, so the two are not told apart). In world 03 the leg returns
+  exactly the incident's six sessions and nothing else.
+- **The summaries of the linked items do worse than their source text** (0.60 against 0.91),
+  as the earlier window measurements found for the ordinary read. The linked items restate
+  one another (in world 06, four statements of the alias and six of the evidence) and
+  paraphrase the decision.
+- **The graph route depends on the write side having one node per thing.** World 06 has
+  three nodes for the incident. Without merging them the leg reaches one session and scores
+  0.20; the identifier search does not care how many nodes there are.
+- **These worlds cannot separate the two routes.** Every session about an incident repeats
+  its identifier, so a lexical search with the identifier finds them all. A world where the
+  sessions about a thing do not share a token with one another would.
+
+Limits: the leg was assembled by a script from API calls, without statement dates, with
+whole sessions for source text (these sessions are one or two sentences), and with "as it
+stood at the read" decided by node creation time against the live read's log time. The four
+variants were tried in the order listed, after the first two scored below the identifier
+search; the last is reported with the others, not instead of them.
