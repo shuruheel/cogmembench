@@ -1,0 +1,4 @@
+{"cap": 3000000, "kind": "config", "reserve": 1050000}
+{"bound": 25, "category": "embedding", "id": "call-0000", "kind": "reserve", "retry": false, "world": 2026111301}
+{"kind": "stop", "reason": "gateway dispatch failed; no further paid work"}
+{"kind": "stop", "reason": "gateway refusal or dispatch failure"}

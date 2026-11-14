@@ -24,6 +24,7 @@ from typing import Any
 
 from .subject_resolution import (
     ARMS,
+    CAP_MICRODOLLARS,
     HELDOUT_SEEDS,
     DEVELOPMENT_SEEDS,
     BUDGET,
@@ -87,7 +88,7 @@ def checked_manifest(path: Path) -> dict[str, Any]:
     m = json.loads(path.read_text())
     if SCORING_VERSION != "natural-v1":
         raise PreflightError("wrong scorer import")
-    if m.get("qualified") is not True or m.get("cap_microdollars") != 2250000:
+    if m.get("qualified") is not True or m.get("cap_microdollars") != CAP_MICRODOLLARS:
         raise PreflightError("candidate is not qualified under the authorized cap")
     if m.get("seeds") != list(HELDOUT_SEEDS) or m.get("settings") != SETTINGS:
         raise PreflightError("registered inputs changed")
@@ -98,6 +99,7 @@ def checked_manifest(path: Path) -> dict[str, Any]:
         "gateway_url",
         "local_token_env",
         "reader_temperature",
+        "reader_provider_preferences",
         "reader_context_limit",
         "provider",
     }
@@ -125,8 +127,9 @@ def checked_manifest(path: Path) -> dict[str, Any]:
         raise PreflightError("invalid frozen upstream provider")
     if not m["provider"].get("upstream_key_env") or not m["local_token_env"]:
         raise PreflightError("credential environment names required")
-    if (
-        not isinstance(m["reader_temperature"], (int, float))
+    if m["reader_temperature"] is not None and (
+        isinstance(m["reader_temperature"], bool)
+        or not isinstance(m["reader_temperature"], (int, float))
         or not 0 <= m["reader_temperature"] <= 2
     ):
         raise PreflightError("invalid frozen reader temperature")
@@ -135,6 +138,19 @@ def checked_manifest(path: Path) -> dict[str, Any]:
         or m["reader_context_limit"] < BUDGET + m["reader_max_output_tokens"] + 1024
     ):
         raise PreflightError("reader context limit is insufficient")
+    preferences = m["reader_provider_preferences"]
+    if (
+        not isinstance(preferences, dict)
+        or not {"only", "allow_fallbacks", "require_parameters"} <= set(preferences)
+        or set(preferences) - {"only", "allow_fallbacks", "require_parameters", "max_price", "ignore"}
+        or not isinstance(preferences["only"], list)
+        or len(preferences["only"]) != 1
+        or not isinstance(preferences["only"][0], str)
+        or not preferences["only"][0]
+        or preferences["allow_fallbacks"] is not False
+        or preferences["require_parameters"] is not True
+    ):
+        raise PreflightError("reader provider must be pinned without fallback")
     env = m["server_env"]
     required_env = {
         "MINDGRAPH_LLM_MODEL",
@@ -150,7 +166,19 @@ def checked_manifest(path: Path) -> dict[str, Any]:
         if key.startswith("MINDGRAPH_LLM_MODEL") or key == "MINDGRAPH_EMBEDDING_MODEL":
             if model not in m["provider_rates"]:
                 raise PreflightError("unpriced server model")
+    if m["provider_rates"][m["reader_model"]].get("provider_preferences") != preferences:
+        raise PreflightError("reader and gateway provider settings differ")
     for rate in m["provider_rates"].values():
+        routing = rate.get("provider_preferences", {})
+        if (
+            not routing.get("only")
+            or routing.get("allow_fallbacks") is not False
+            or routing.get("max_price") != {
+                "prompt": float(rate["input_per_million"]),
+                "completion": float(rate["output_per_million"]),
+            }
+        ):
+            raise PreflightError("provider routing lacks a frozen price ceiling")
         cost_bound(1, 1, rate["input_per_million"], rate["output_per_million"])
         if any(
             not isinstance(rate[k], int) or rate[k] < 0
@@ -256,7 +284,7 @@ def checked_manifest(path: Path) -> dict[str, Any]:
         + bounds["sentinel_microdollars"]
         + bounds["one_retry_microdollars"]
     )
-    if not 0 < reserve <= m["reserve_microdollars"] < 2250000:
+    if not 0 < reserve <= m["reserve_microdollars"] < CAP_MICRODOLLARS:
         raise PreflightError("answer/embedding/sentinel reserve is insufficient")
     capabilities = json.loads(
         subprocess.check_output(
@@ -843,6 +871,29 @@ def context_file(root: Path, seed: int, arm: str) -> Path:
     return d / (arm + ".json") if arm in {"K", "F"} else d / arm / "context.json"
 
 
+def answer_request(m: dict[str, Any], seed: int, context: str, question: str) -> dict[str, Any]:
+    messages = [
+        {"role": "system", "content": ANSWER_SYSTEM},
+        {
+            "role": "user",
+            "content": context
+            + "\n\nQuestion: "
+            + question,
+        },
+    ]
+    body = {
+        "_experiment_world": seed,
+        "_experiment_phase": "answer",
+        "model": m["reader_model"],
+        "messages": messages,
+        "provider": m["reader_provider_preferences"],
+        "max_tokens": m["reader_max_output_tokens"],
+    }
+    if m["reader_temperature"] is not None:
+        body["temperature"] = m["reader_temperature"]
+    return body
+
+
 def answer_all(m: dict[str, Any], root: Path) -> None:
     sealing = json.loads((root / "sealing-review.json").read_text())
     if sealing.get("verdict") != "READY" or sealing.get("candidate_sha") != m["candidate_sha"]:
@@ -897,23 +948,7 @@ def answer_all(m: dict[str, Any], root: Path) -> None:
         path = root / "answers" / f"{seed}-{arm}-{repeat}.json"
         public = json.loads((root / str(seed) / "public.json").read_text())
         artifact = json.loads(context_file(root, seed, arm).read_text())
-        messages = [
-            {"role": "system", "content": ANSWER_SYSTEM},
-            {
-                "role": "user",
-                "content": artifact["context_text"]
-                + "\n\nQuestion: "
-                + public["events"][-1]["content"],
-            },
-        ]
-        body = {
-            "_experiment_world": seed,
-            "_experiment_phase": "answer",
-            "model": m["reader_model"],
-            "messages": messages,
-            "temperature": m["reader_temperature"],
-            "max_tokens": m["reader_max_output_tokens"],
-        }
+        body = answer_request(m, seed, artifact["context_text"], public["events"][-1]["content"])
         # The gateway requires the per-world answer phase before dispatch. The stage
         # rejects a stale config rather than charging a different world's allowance.
         write_new(

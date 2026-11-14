@@ -1,0 +1,107 @@
+{
+  "rows": [
+    {
+      "path": "cogmembench/results/raw/natural-bank-20261112-nickname/mindgraph-decision-lineage-20261112-00.jsonl",
+      "sha256": "d266825126d40fbec40ac34f0a7b47e4c44bd57bab76386916405c8c15072492",
+      "writes": 61,
+      "priced_model_telemetry": {
+        "anthropic/claude-haiku-5.5": {
+          "completion_tokens": 216615,
+          "failed_requests": 0,
+          "prompt_tokens": 1436440,
+          "requests": 246,
+          "responses": 246,
+          "total_tokens": 1653055,
+          "usage_reported_responses": 246
+        },
+        "qwen/qwen3.6-plus": {
+          "completion_tokens": 51526,
+          "failed_requests": 0,
+          "prompt_tokens": 658822,
+          "requests": 61,
+          "responses": 61,
+          "total_tokens": 710348,
+          "usage_reported_responses": 61
+        }
+      },
+      "priced_qwen_haiku_cost_usd": 0.56654435,
+      "scaled_to_25_writes_usd": 0.2321903073770492,
+      "fidelity": "lower_bound"
+    },
+    {
+      "path": "cogmembench/results/raw/natural-bank-20261112-nickname/mindgraph-decision-lineage-20261112-03.jsonl",
+      "sha256": "c7ce87433b469c61ddfd7900317d769fcc148517f84dd6094ac9cc384cecfa2f",
+      "writes": 61,
+      "priced_model_telemetry": {
+        "anthropic/claude-haiku-5.5": {
+          "completion_tokens": 221114,
+          "failed_requests": 0,
+          "prompt_tokens": 1434679,
+          "requests": 246,
+          "responses": 246,
+          "total_tokens": 1655793,
+          "usage_reported_responses": 246
+        },
+        "openai/gpt-5.5": {
+          "completion_tokens": 122,
+          "failed_requests": 0,
+          "prompt_tokens": 3686,
+          "requests": 1,
+          "responses": 1,
+          "total_tokens": 3808,
+          "usage_reported_responses": 1
+        },
+        "qwen/qwen3.6-plus": {
+          "completion_tokens": 56005,
+          "failed_requests": 0,
+          "prompt_tokens": 657637,
+          "requests": 61,
+          "responses": 61,
+          "total_tokens": 713642,
+          "usage_reported_responses": 61
+        }
+      },
+      "priced_qwen_haiku_cost_usd": 0.576966675,
+      "scaled_to_25_writes_usd": 0.23646175204918032,
+      "fidelity": "lower_bound"
+    },
+    {
+      "path": "cogmembench/results/raw/natural-bank-20261112-nickname/mindgraph-decision-lineage-20261112-06.jsonl",
+      "sha256": "a0630e9cddb5b5c888c223ea05e56b4d50ffbc1fb13cc3e76ea58918b487edad",
+      "writes": 61,
+      "priced_model_telemetry": {
+        "anthropic/claude-haiku-5.5": {
+          "completion_tokens": 217940,
+          "failed_requests": 0,
+          "prompt_tokens": 1424014,
+          "requests": 245,
+          "responses": 245,
+          "total_tokens": 1641954,
+          "usage_reported_responses": 245
+        },
+        "qwen/qwen3.6-plus": {
+          "completion_tokens": 54222,
+          "failed_requests": 0,
+          "prompt_tokens": 659548,
+          "requests": 61,
+          "responses": 61,
+          "total_tokens": 713770,
+          "usage_reported_responses": 61
+        }
+      },
+      "priced_qwen_haiku_cost_usd": 0.5714573999999999,
+      "scaled_to_25_writes_usd": 0.23420385245901634,
+      "fidelity": "lower_bound"
+    }
+  ],
+  "heldout_write_count": 25,
+  "scaled_max_usd": 0.23646175204918032,
+  "planning_estimate_per_world_usd": 0.45,
+  "planning_estimate_total_usd": 1.35,
+  "maximum_next_reservation_usd": 0.147296,
+  "estimate_plus_reservation_per_world_usd": 0.597296,
+  "subcap_usd": 0.65,
+  "protected_reserve_usd": 1.05,
+  "total_estimate_plus_headroom_usd": 2.841888,
+  "limits": "Extrapolation from 61-write prior worlds to 25-write worlds, not a measured held-out cost. Telemetry is a lower bound and excludes embeddings/dedup; the 0.45 estimate is 90 percent above the scaled maximum 0.2365. One historical gpt-5.5 fallback is excluded because fallback is disabled here. No output limit was reduced. Hard guard still stops if actual costs do not fit."
+}

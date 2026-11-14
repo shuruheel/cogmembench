@@ -115,3 +115,15 @@ def test_answer_routing_metadata_is_not_sent_upstream(tmp_path):
     )
     assert all(not k.startswith("_experiment") for k in sent[0])
     assert g.ledger.totals() == {"answers_embeddings_sentinels": 3}
+
+
+def test_gateway_prices_and_bounds_include_frozen_provider_routing(tmp_path):
+    seen = []
+    g = gateway(tmp_path, lambda path, body: seen.append(body) or {
+        "usage": {"prompt_tokens": 1, "completion_tokens": 1}, "choices": []})
+    policy = {"only": ["fixture"], "allow_fallbacks": False,
+              "max_price": {"prompt": 1, "completion": 2}}
+    g.config["models"]["fixture"]["provider_preferences"] = policy
+    g.dispatch("/v1/chat/completions", {"model": "fixture", "max_tokens": 10,
+               "provider": {"allow_fallbacks": True}})
+    assert seen[0]["provider"] == policy

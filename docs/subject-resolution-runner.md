@@ -54,6 +54,11 @@ checkpoint only after its initial export; all subsequent inspection uses clones.
 
 ## Sealed execution
 
+The owner approved a **$3.00 all-in cap** on 2026-11-14. Execution reserves
+$1.05 for answers/embeddings/sentinels and permits at most $0.65 extraction per
+world. The reader omits temperature (`null`) and pins a provider without fallback.
+Each model has a routing price ceiling applied before its request is reserved.
+
 All stages except development require `--manifest`. A manifest with `qualified:false`
 or missing artifacts is refused. Prepare the manifest described by the protocol;
 do not manufacture a READY review to get past the guard. It binds:

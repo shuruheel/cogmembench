@@ -1,0 +1,330 @@
+[
+  {
+    "path": "/Users/shuruheel/Code/mindgraph/.worktrees/cmb/cogmembench/scenarios/diagnostic/natural-bank-20261112/bitemporal-20261112-00.jsonl",
+    "sha256": "7cd7e6c2ee07595e537b26f7a2d52393838b5d67b7814baf1e4f56052f304323"
+  },
+  {
+    "path": "/Users/shuruheel/Code/mindgraph/.worktrees/cmb/cogmembench/scenarios/diagnostic/natural-bank-20261112/bitemporal-20261112-03.jsonl",
+    "sha256": "628121a4c76f01bb9ed9683122746e610ab5de67b03697ab41edd051f6c070fd"
+  },
+  {
+    "path": "/Users/shuruheel/Code/mindgraph/.worktrees/cmb/cogmembench/scenarios/diagnostic/natural-bank-20261112/bitemporal-20261112-06.jsonl",
+    "sha256": "5030f1cb429b077d479249eb22a1857ae5a09c560efe7ffdac7f31229cb5e009"
+  },
+  {
+    "path": "/Users/shuruheel/Code/mindgraph/.worktrees/cmb/cogmembench/scenarios/diagnostic/natural-bank-20261112/decision-lineage-20261112-00.jsonl",
+    "sha256": "afb9039b54f61ba596ef475de3605d32adbddf67e4b35bed059545ee4eb850f1"
+  },
+  {
+    "path": "/Users/shuruheel/Code/mindgraph/.worktrees/cmb/cogmembench/scenarios/diagnostic/natural-bank-20261112/decision-lineage-20261112-03.jsonl",
+    "sha256": "c9cd5a690df8395ec8ca4874e43c4e021574179392c3c07ca4326aa8cebee3c7"
+  },
+  {
+    "path": "/Users/shuruheel/Code/mindgraph/.worktrees/cmb/cogmembench/scenarios/diagnostic/natural-bank-20261112/decision-lineage-20261112-06.jsonl",
+    "sha256": "ef23b6eecfbdd67cff9e58cad04ad5889e327f0c0bb557410872e432e9e626a3"
+  },
+  {
+    "path": "/Users/shuruheel/Code/mindgraph/.worktrees/cmb/cogmembench/scenarios/diagnostic/natural-bank-20261112/recursive-20261112-00.jsonl",
+    "sha256": "577fe37254c02185b2756a3bbb3fee3e0c2070b95bd0d8d298a90fdb78d32dd8"
+  },
+  {
+    "path": "/Users/shuruheel/Code/mindgraph/.worktrees/cmb/cogmembench/scenarios/diagnostic/natural-bank-20261112/recursive-20261112-03.jsonl",
+    "sha256": "6d592002cf345f5e28a5e960f06f109fdad1710e7bacfd067d15e580d84d319e"
+  },
+  {
+    "path": "/Users/shuruheel/Code/mindgraph/.worktrees/cmb/cogmembench/scenarios/diagnostic/natural-bank-20261112/recursive-20261112-06.jsonl",
+    "sha256": "1805b35792d0e3cafeac33e8bec39d1205665af5ba4d2c429479d0f5a4186e9a"
+  },
+  {
+    "path": "/Users/shuruheel/Code/mindgraph/.worktrees/cmb/cogmembench/scenarios/diagnostic/natural-bank-20261112-nickname/bitemporal-20261112-00.jsonl",
+    "sha256": "23b54d1a45700fdf61a5a64638396b907dd1535dccdb64ebecaea2cdc4a8e7ed"
+  },
+  {
+    "path": "/Users/shuruheel/Code/mindgraph/.worktrees/cmb/cogmembench/scenarios/diagnostic/natural-bank-20261112-nickname/bitemporal-20261112-03.jsonl",
+    "sha256": "2fa7fbcbfa50bd960b2c828dcd49c01eb5bdf7ccbfbe522ae07399689fdc222a"
+  },
+  {
+    "path": "/Users/shuruheel/Code/mindgraph/.worktrees/cmb/cogmembench/scenarios/diagnostic/natural-bank-20261112-nickname/bitemporal-20261112-06.jsonl",
+    "sha256": "387cd697857623a4fcac72d81bc301ea5409b3eb8653da1113e2ef50e7784b00"
+  },
+  {
+    "path": "/Users/shuruheel/Code/mindgraph/.worktrees/cmb/cogmembench/scenarios/diagnostic/natural-bank-20261112-nickname/decision-lineage-20261112-00.jsonl",
+    "sha256": "39a71289b418506e8c2bed154b673ee513649c5c4e114390fce7392249e55c0e"
+  },
+  {
+    "path": "/Users/shuruheel/Code/mindgraph/.worktrees/cmb/cogmembench/scenarios/diagnostic/natural-bank-20261112-nickname/decision-lineage-20261112-03.jsonl",
+    "sha256": "d7b97ce4a03590161ba04a932f512a7e6a0d913cef89dca2e45f85df595fe10a"
+  },
+  {
+    "path": "/Users/shuruheel/Code/mindgraph/.worktrees/cmb/cogmembench/scenarios/diagnostic/natural-bank-20261112-nickname/decision-lineage-20261112-06.jsonl",
+    "sha256": "ab3c46ddc4a57018deccd66f6b5be3736e05652b1cfc4b3638210eab6af64cc2"
+  },
+  {
+    "path": "/Users/shuruheel/Code/mindgraph/.worktrees/cmb/cogmembench/scenarios/diagnostic/natural-bank-20261112-nickname/recursive-20261112-00.jsonl",
+    "sha256": "5d5d20ce45af7e6b56072d1976d25ed8d2f77479453850531ad3244134ef87d9"
+  },
+  {
+    "path": "/Users/shuruheel/Code/mindgraph/.worktrees/cmb/cogmembench/scenarios/diagnostic/natural-bank-20261112-nickname/recursive-20261112-03.jsonl",
+    "sha256": "8093192001c5a96b7f1d2f8e11d8f90c6c937d89ee3b4d4f8029b1feb69cbb9a"
+  },
+  {
+    "path": "/Users/shuruheel/Code/mindgraph/.worktrees/cmb/cogmembench/scenarios/diagnostic/natural-bank-20261112-nickname/recursive-20261112-06.jsonl",
+    "sha256": "1d7b4e2acadc355e2bb8366f0f5540c91d06be56b4e62bda39eb0cca8d2e9f62"
+  },
+  {
+    "path": "/Users/shuruheel/Code/mindgraph/.worktrees/cmb/cogmembench/scenarios/diagnostic/natural-canary-20261110.jsonl",
+    "sha256": "0a7453cfb64348654e6f19559c4fcfdc7ba31ea0de19fa9f8de3637567095edf"
+  },
+  {
+    "path": "/Users/shuruheel/Code/mindgraph/.worktrees/cmb/cogmembench/scenarios/diagnostic/natural-pressure-canary-20261111.jsonl",
+    "sha256": "e97b738f4ce9d189c2e31d0de1a573003f513b29a545b5ee953f23cf31e634a4"
+  },
+  {
+    "path": "/Users/shuruheel/Code/mindgraph/.worktrees/cmb/cogmembench/scenarios/diagnostic/natural-pressure-canary-20261111b.jsonl",
+    "sha256": "708b2aeea0c5f41f4ef4785b95a8b2bdfb6c610118eb273880fd68f44ee3c8df"
+  },
+  {
+    "path": "/Users/shuruheel/Code/mindgraph/.worktrees/cmb/cogmembench/scenarios/diagnostic/recursive-ablation-20260828.jsonl",
+    "sha256": "a4d9bb1021ea0d4ed29cd4b8ff6a6194673942537b5a4a74fe0b670b88b9415c"
+  },
+  {
+    "path": "/Users/shuruheel/Code/mindgraph/.worktrees/cmb/cogmembench/scenarios/diagnostic/recursive-development-20260827.jsonl",
+    "sha256": "dc433c18bb06a1925a192570c32d521ba33a89e3415ed4e85890245d2ccc7d4a"
+  },
+  {
+    "path": "/Users/shuruheel/Code/mindgraph/.worktrees/cmb/cogmembench/scenarios/diagnostic/recursive-revision-20260831.jsonl",
+    "sha256": "e93e9829e641437cce1d59cd141c8af1a1fd71e92d73f6037440387f5e8e4e24"
+  },
+  {
+    "path": "/Users/shuruheel/Code/mindgraph/.worktrees/cmb/cogmembench/scenarios/diagnostic/recursive-selection-20260829.jsonl",
+    "sha256": "f8a9c190ae9df03f0b0f93c3220a4f88b7e669815ea36125de5d5ac48648d9ed"
+  },
+  {
+    "path": "/Users/shuruheel/Code/mindgraph/.worktrees/cmb/cogmembench/scenarios/fixtures/cognitive-v2-lite-42.jsonl",
+    "sha256": "856866d5ad5016114d5f5e7794895789bd32571ccb185c43d9543f505edc05ea"
+  },
+  {
+    "path": "/Users/shuruheel/Code/mindgraph/.worktrees/cmb/cogmembench/scenarios/fixtures/cognitive-v2-smoke-42.jsonl",
+    "sha256": "108e93acf85f40244fb30092a4896129787f09bd51333c82e7fb6b948ba50ebd"
+  },
+  {
+    "path": "/Users/shuruheel/Code/mindgraph/.worktrees/cmb/cogmembench/scenarios/fixtures/development-42-mvp-v1.jsonl",
+    "sha256": "479d4d4937df401ac87cae558fbe72856a1fb25230a3263f5831589e468ead78"
+  },
+  {
+    "path": "/Users/shuruheel/Code/mindgraph/.worktrees/cmb/cogmembench/scenarios/fixtures/development-42-mvp-v2-gate4.jsonl",
+    "sha256": "933642569382ce4687faa6f45534624e2fab7243a01629b88fd5a08fe653c657"
+  },
+  {
+    "path": "/Users/shuruheel/Code/mindgraph/.worktrees/cmb/cogmembench/scenarios/fixtures/development-42-mvp-v2-gate8.jsonl",
+    "sha256": "911b1733dca8fd2b03a3ae605e14147b6142585a460016ad800ba4dcd346dc05"
+  },
+  {
+    "path": "/Users/shuruheel/Code/mindgraph/.worktrees/cmb/cogmembench/scenarios/fixtures/development-42-mvp-v2.jsonl",
+    "sha256": "7d4f4b876e40cc09531b89bc1313a8d4332011656cec85c139b33072fe1125be"
+  },
+  {
+    "path": "/Users/shuruheel/Code/mindgraph/.worktrees/cmb/cogmembench/scenarios/fixtures/development-42.jsonl",
+    "sha256": "f0c12acdf7d8c67e052f36a3b8f8ea6622b34964457476203e1f9358fcdc6f28"
+  },
+  {
+    "path": "/Users/shuruheel/Code/mindgraph/.worktrees/cmb/cogmembench/scenarios/fixtures/smoke-42-v1.1.jsonl",
+    "sha256": "d292ba4a56a5d2762ed25e9c8007be3776d0c23439f498ce7939166b7d1f5383"
+  },
+  {
+    "path": "/Users/shuruheel/Code/mindgraph/.worktrees/cmb/cogmembench/scenarios/fixtures/smoke-42.jsonl",
+    "sha256": "544170f96bfb84902b8786a61c993f3976e21e6c1e42caf644ce2f40e912952c"
+  },
+  {
+    "path": "/Users/shuruheel/Code/mindgraph/cogmembench/scenarios/diagnostic/natural-canary-20261110.jsonl",
+    "sha256": "0a7453cfb64348654e6f19559c4fcfdc7ba31ea0de19fa9f8de3637567095edf"
+  },
+  {
+    "path": "/Users/shuruheel/Code/mindgraph/cogmembench/scenarios/diagnostic/recursive-ablation-20260828.jsonl",
+    "sha256": "a4d9bb1021ea0d4ed29cd4b8ff6a6194673942537b5a4a74fe0b670b88b9415c"
+  },
+  {
+    "path": "/Users/shuruheel/Code/mindgraph/cogmembench/scenarios/diagnostic/recursive-development-20260827.jsonl",
+    "sha256": "dc433c18bb06a1925a192570c32d521ba33a89e3415ed4e85890245d2ccc7d4a"
+  },
+  {
+    "path": "/Users/shuruheel/Code/mindgraph/cogmembench/scenarios/diagnostic/recursive-revision-20260831.jsonl",
+    "sha256": "e93e9829e641437cce1d59cd141c8af1a1fd71e92d73f6037440387f5e8e4e24"
+  },
+  {
+    "path": "/Users/shuruheel/Code/mindgraph/cogmembench/scenarios/diagnostic/recursive-selection-20260829.jsonl",
+    "sha256": "f8a9c190ae9df03f0b0f93c3220a4f88b7e669815ea36125de5d5ac48648d9ed"
+  },
+  {
+    "path": "/Users/shuruheel/Code/mindgraph/cogmembench/scenarios/fixtures/cognitive-v2-lite-42.jsonl",
+    "sha256": "856866d5ad5016114d5f5e7794895789bd32571ccb185c43d9543f505edc05ea"
+  },
+  {
+    "path": "/Users/shuruheel/Code/mindgraph/cogmembench/scenarios/fixtures/cognitive-v2-smoke-42.jsonl",
+    "sha256": "108e93acf85f40244fb30092a4896129787f09bd51333c82e7fb6b948ba50ebd"
+  },
+  {
+    "path": "/Users/shuruheel/Code/mindgraph/cogmembench/scenarios/fixtures/development-42-mvp-v1.jsonl",
+    "sha256": "479d4d4937df401ac87cae558fbe72856a1fb25230a3263f5831589e468ead78"
+  },
+  {
+    "path": "/Users/shuruheel/Code/mindgraph/cogmembench/scenarios/fixtures/development-42-mvp-v2-gate4.jsonl",
+    "sha256": "933642569382ce4687faa6f45534624e2fab7243a01629b88fd5a08fe653c657"
+  },
+  {
+    "path": "/Users/shuruheel/Code/mindgraph/cogmembench/scenarios/fixtures/development-42-mvp-v2-gate8.jsonl",
+    "sha256": "911b1733dca8fd2b03a3ae605e14147b6142585a460016ad800ba4dcd346dc05"
+  },
+  {
+    "path": "/Users/shuruheel/Code/mindgraph/cogmembench/scenarios/fixtures/development-42-mvp-v2.jsonl",
+    "sha256": "7d4f4b876e40cc09531b89bc1313a8d4332011656cec85c139b33072fe1125be"
+  },
+  {
+    "path": "/Users/shuruheel/Code/mindgraph/cogmembench/scenarios/fixtures/development-42.jsonl",
+    "sha256": "f0c12acdf7d8c67e052f36a3b8f8ea6622b34964457476203e1f9358fcdc6f28"
+  },
+  {
+    "path": "/Users/shuruheel/Code/mindgraph/cogmembench/scenarios/fixtures/smoke-42-v1.1.jsonl",
+    "sha256": "d292ba4a56a5d2762ed25e9c8007be3776d0c23439f498ce7939166b7d1f5383"
+  },
+  {
+    "path": "/Users/shuruheel/Code/mindgraph/cogmembench/scenarios/fixtures/smoke-42.jsonl",
+    "sha256": "544170f96bfb84902b8786a61c993f3976e21e6c1e42caf644ce2f40e912952c"
+  },
+  {
+    "path": "/private/tmp/claude-501/-Users-shuruheel-Code-mindgraph/7728a496-d99e-4665-aec2-2cb419bf9988/scratchpad/cmb/alias/bitemporal-20261112-00.jsonl",
+    "sha256": "23b54d1a45700fdf61a5a64638396b907dd1535dccdb64ebecaea2cdc4a8e7ed"
+  },
+  {
+    "path": "/private/tmp/claude-501/-Users-shuruheel-Code-mindgraph/7728a496-d99e-4665-aec2-2cb419bf9988/scratchpad/cmb/alias/bitemporal-20261112-03.jsonl",
+    "sha256": "2fa7fbcbfa50bd960b2c828dcd49c01eb5bdf7ccbfbe522ae07399689fdc222a"
+  },
+  {
+    "path": "/private/tmp/claude-501/-Users-shuruheel-Code-mindgraph/7728a496-d99e-4665-aec2-2cb419bf9988/scratchpad/cmb/alias/bitemporal-20261112-06.jsonl",
+    "sha256": "387cd697857623a4fcac72d81bc301ea5409b3eb8653da1113e2ef50e7784b00"
+  },
+  {
+    "path": "/private/tmp/claude-501/-Users-shuruheel-Code-mindgraph/7728a496-d99e-4665-aec2-2cb419bf9988/scratchpad/cmb/alias/decision-lineage-20261112-00.jsonl",
+    "sha256": "39a71289b418506e8c2bed154b673ee513649c5c4e114390fce7392249e55c0e"
+  },
+  {
+    "path": "/private/tmp/claude-501/-Users-shuruheel-Code-mindgraph/7728a496-d99e-4665-aec2-2cb419bf9988/scratchpad/cmb/alias/decision-lineage-20261112-03.jsonl",
+    "sha256": "d7b97ce4a03590161ba04a932f512a7e6a0d913cef89dca2e45f85df595fe10a"
+  },
+  {
+    "path": "/private/tmp/claude-501/-Users-shuruheel-Code-mindgraph/7728a496-d99e-4665-aec2-2cb419bf9988/scratchpad/cmb/alias/decision-lineage-20261112-06.jsonl",
+    "sha256": "ab3c46ddc4a57018deccd66f6b5be3736e05652b1cfc4b3638210eab6af64cc2"
+  },
+  {
+    "path": "/private/tmp/claude-501/-Users-shuruheel-Code-mindgraph/7728a496-d99e-4665-aec2-2cb419bf9988/scratchpad/cmb/alias/recursive-20261112-00.jsonl",
+    "sha256": "5d5d20ce45af7e6b56072d1976d25ed8d2f77479453850531ad3244134ef87d9"
+  },
+  {
+    "path": "/private/tmp/claude-501/-Users-shuruheel-Code-mindgraph/7728a496-d99e-4665-aec2-2cb419bf9988/scratchpad/cmb/alias/recursive-20261112-03.jsonl",
+    "sha256": "8093192001c5a96b7f1d2f8e11d8f90c6c937d89ee3b4d4f8029b1feb69cbb9a"
+  },
+  {
+    "path": "/private/tmp/claude-501/-Users-shuruheel-Code-mindgraph/7728a496-d99e-4665-aec2-2cb419bf9988/scratchpad/cmb/alias/recursive-20261112-06.jsonl",
+    "sha256": "1d7b4e2acadc355e2bb8366f0f5540c91d06be56b4e62bda39eb0cca8d2e9f62"
+  },
+  {
+    "path": "/private/tmp/claude-501/-Users-shuruheel-Code-mindgraph/7728a496-d99e-4665-aec2-2cb419bf9988/scratchpad/cmb/bank/all-20261112.jsonl",
+    "sha256": "22d64a41823eef18ad8ef97d7226c9208fff401b7359de18f0071a40d5d308ce"
+  },
+  {
+    "path": "/private/tmp/claude-501/-Users-shuruheel-Code-mindgraph/7728a496-d99e-4665-aec2-2cb419bf9988/scratchpad/cmb/bank/bitemporal-20261112-00.jsonl",
+    "sha256": "7cd7e6c2ee07595e537b26f7a2d52393838b5d67b7814baf1e4f56052f304323"
+  },
+  {
+    "path": "/private/tmp/claude-501/-Users-shuruheel-Code-mindgraph/7728a496-d99e-4665-aec2-2cb419bf9988/scratchpad/cmb/bank/bitemporal-20261112-03.jsonl",
+    "sha256": "628121a4c76f01bb9ed9683122746e610ab5de67b03697ab41edd051f6c070fd"
+  },
+  {
+    "path": "/private/tmp/claude-501/-Users-shuruheel-Code-mindgraph/7728a496-d99e-4665-aec2-2cb419bf9988/scratchpad/cmb/bank/bitemporal-20261112-06.jsonl",
+    "sha256": "5030f1cb429b077d479249eb22a1857ae5a09c560efe7ffdac7f31229cb5e009"
+  },
+  {
+    "path": "/private/tmp/claude-501/-Users-shuruheel-Code-mindgraph/7728a496-d99e-4665-aec2-2cb419bf9988/scratchpad/cmb/bank/decision-lineage-20261112-00.jsonl",
+    "sha256": "afb9039b54f61ba596ef475de3605d32adbddf67e4b35bed059545ee4eb850f1"
+  },
+  {
+    "path": "/private/tmp/claude-501/-Users-shuruheel-Code-mindgraph/7728a496-d99e-4665-aec2-2cb419bf9988/scratchpad/cmb/bank/decision-lineage-20261112-03.jsonl",
+    "sha256": "c9cd5a690df8395ec8ca4874e43c4e021574179392c3c07ca4326aa8cebee3c7"
+  },
+  {
+    "path": "/private/tmp/claude-501/-Users-shuruheel-Code-mindgraph/7728a496-d99e-4665-aec2-2cb419bf9988/scratchpad/cmb/bank/decision-lineage-20261112-06.jsonl",
+    "sha256": "ef23b6eecfbdd67cff9e58cad04ad5889e327f0c0bb557410872e432e9e626a3"
+  },
+  {
+    "path": "/private/tmp/claude-501/-Users-shuruheel-Code-mindgraph/7728a496-d99e-4665-aec2-2cb419bf9988/scratchpad/cmb/bank/recursive-20261112-00.jsonl",
+    "sha256": "577fe37254c02185b2756a3bbb3fee3e0c2070b95bd0d8d298a90fdb78d32dd8"
+  },
+  {
+    "path": "/private/tmp/claude-501/-Users-shuruheel-Code-mindgraph/7728a496-d99e-4665-aec2-2cb419bf9988/scratchpad/cmb/bank/recursive-20261112-03.jsonl",
+    "sha256": "6d592002cf345f5e28a5e960f06f109fdad1710e7bacfd067d15e580d84d319e"
+  },
+  {
+    "path": "/private/tmp/claude-501/-Users-shuruheel-Code-mindgraph/7728a496-d99e-4665-aec2-2cb419bf9988/scratchpad/cmb/bank/recursive-20261112-06.jsonl",
+    "sha256": "1805b35792d0e3cafeac33e8bec39d1205665af5ba4d2c429479d0f5a4186e9a"
+  },
+  {
+    "path": "/private/tmp/claude-501/-Users-shuruheel-Code-mindgraph/7728a496-d99e-4665-aec2-2cb419bf9988/scratchpad/cmb/canary-bitemporal.jsonl",
+    "sha256": "141c52dc0ed7efe4028aef9ebfd6fb137f3896c2fa42dab8f405dae4472541b4"
+  },
+  {
+    "path": "/private/tmp/claude-501/-Users-shuruheel-Code-mindgraph/7728a496-d99e-4665-aec2-2cb419bf9988/scratchpad/cmb/canary-pool.jsonl",
+    "sha256": "15a269c59b2daf0104dfc5b85fb78ab345205ef1f0aebb88e795c7d7afd6376e"
+  },
+  {
+    "path": "/private/tmp/claude-501/-Users-shuruheel-Code-mindgraph/7728a496-d99e-4665-aec2-2cb419bf9988/scratchpad/cmb/canary-recursive-pressure.jsonl",
+    "sha256": "e97b738f4ce9d189c2e31d0de1a573003f513b29a545b5ee953f23cf31e634a4"
+  },
+  {
+    "path": "/private/tmp/claude-501/-Users-shuruheel-Code-mindgraph/7728a496-d99e-4665-aec2-2cb419bf9988/scratchpad/cmb/canary-recursive-pressure2.jsonl",
+    "sha256": "708b2aeea0c5f41f4ef4785b95a8b2bdfb6c610118eb273880fd68f44ee3c8df"
+  },
+  {
+    "path": "/private/tmp/claude-501/-Users-shuruheel-Code-mindgraph/7728a496-d99e-4665-aec2-2cb419bf9988/scratchpad/cmb/canary-recursive.jsonl",
+    "sha256": "88006cb81e2dbd08f0181977f1d69338906b6fd17208c2b51b6520d6ca11e993"
+  },
+  {
+    "path": "/private/tmp/claude-501/-Users-shuruheel-Code-mindgraph/7728a496-d99e-4665-aec2-2cb419bf9988/scratchpad/cmb/canary.jsonl",
+    "sha256": "0a7453cfb64348654e6f19559c4fcfdc7ba31ea0de19fa9f8de3637567095edf"
+  },
+  {
+    "path": "/private/tmp/claude-501/-Users-shuruheel-Code-mindgraph/7728a496-d99e-4665-aec2-2cb419bf9988/scratchpad/cmb/dev-pressure2.jsonl",
+    "sha256": "82550d21d611c337569fc4a11377709220444b57b88884c7463a569738cb1db7"
+  },
+  {
+    "path": "/private/tmp/claude-501/-Users-shuruheel-Code-mindgraph/7728a496-d99e-4665-aec2-2cb419bf9988/scratchpad/cmb/dev-pressure3.jsonl",
+    "sha256": "26c343148b0a3343d60fb65db5edbaef8e4c174d9c472595c9248b0a83fbdef4"
+  },
+  {
+    "path": "/private/tmp/claude-501/-Users-shuruheel-Code-mindgraph/7728a496-d99e-4665-aec2-2cb419bf9988/scratchpad/cmb/lite-regen.jsonl",
+    "sha256": "856866d5ad5016114d5f5e7794895789bd32571ccb185c43d9543f505edc05ea"
+  },
+  {
+    "path": "/private/tmp/claude-501/-Users-shuruheel-Code-mindgraph/7728a496-d99e-4665-aec2-2cb419bf9988/scratchpad/cmb/pressure/base-default-42.jsonl",
+    "sha256": "7702815abfe74ac1e0ad8c6a41bbd9edc9e4ca5b1bcb3e76c892b32deb504ad5"
+  },
+  {
+    "path": "/private/tmp/claude-501/-Users-shuruheel-Code-mindgraph/7728a496-d99e-4665-aec2-2cb419bf9988/scratchpad/cmb/pressure/base-pressure-42.jsonl",
+    "sha256": "fbb80875bc6de47cb42fee6997218badbb2f67f93cbd8a147bbd424c8a71c0bc"
+  },
+  {
+    "path": "/private/tmp/claude-501/-Users-shuruheel-Code-mindgraph/7728a496-d99e-4665-aec2-2cb419bf9988/scratchpad/cmb/pressure/new-default-42.jsonl",
+    "sha256": "7702815abfe74ac1e0ad8c6a41bbd9edc9e4ca5b1bcb3e76c892b32deb504ad5"
+  },
+  {
+    "path": "/private/tmp/claude-501/-Users-shuruheel-Code-mindgraph/7728a496-d99e-4665-aec2-2cb419bf9988/scratchpad/cmb/pressure/pressure-42.jsonl",
+    "sha256": "ae18c710da11268e2248e227ae96d9682b3e2ee46efe3c5d7a61d242fb9c04b7"
+  },
+  {
+    "path": "/private/tmp/claude-501/-Users-shuruheel-Code-mindgraph/7728a496-d99e-4665-aec2-2cb419bf9988/scratchpad/cmb/pressure/pressure2-42.jsonl",
+    "sha256": "c62f574478524c4166918a1c389dcbc08618d4cf243e9b6aad94454535e48052"
+  },
+  {
+    "path": "/private/tmp/claude-501/-Users-shuruheel-Code-mindgraph/7728a496-d99e-4665-aec2-2cb419bf9988/scratchpad/cmb/smoke-regen.jsonl",
+    "sha256": "108e93acf85f40244fb30092a4896129787f09bd51333c82e7fb6b948ba50ebd"
+  }
+]

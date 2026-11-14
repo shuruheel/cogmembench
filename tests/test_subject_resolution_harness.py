@@ -85,7 +85,8 @@ def test_fixed_order_and_no_extra_answer_arms():
 
 
 def test_ledger_reserves_before_call_and_caps_each_world(tmp_path):
-    ledger = SpendLedger(tmp_path / "ledger.jsonl", reserve=300000)
+    ledger = SpendLedger(tmp_path / "ledger.jsonl", reserve=1050000)
+    assert ledger.cap == 3000000
     call = ledger.reserve_call("extraction", 600000, HELDOUT_SEEDS[0])
     assert ledger.totals()[f"extraction:{HELDOUT_SEEDS[0]}"] == 600000
     ledger.settle(call, 100000)

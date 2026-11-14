@@ -1,0 +1,157 @@
+{
+  "overlap": {
+    "causal_signatures": [
+      "correct_remediation:activate additional executors through balancing plan Ccatppszj",
+      "correct_remediation:cap attempt frequency with backoff scheme Demnjqepv",
+      "correct_remediation:deploy replacement trust bundle Ddsnmjope",
+      "correct_remediation:deploy replacement trust bundle Egkpuajzk",
+      "correct_remediation:install hydraulic stabilizer Ntthnzbbw",
+      "correct_remediation:load corrected forwarding table Jozypdtdo",
+      "correct_remediation:load corrected forwarding table Nlpurggtb",
+      "correct_remediation:load corrected forwarding table Tyxkakzks",
+      "correct_remediation:recover durable records from backup Ggaapqhno",
+      "correct_remediation:recover durable records from backup Ledhvxbjd",
+      "correct_remediation:recover durable records from backup Qkohluhkx",
+      "correct_remediation:reset temporal offset to reference Dtpbnntqx",
+      "root_service:cache-cb0f48",
+      "root_service:database-12c0f7",
+      "root_service:database-31fae7",
+      "root_service:database-5c0370",
+      "root_service:database-9cbff4",
+      "root_service:database-f3289d",
+      "root_service:gateway-370de9",
+      "root_service:gateway-3c0b70",
+      "root_service:gateway-95e70a",
+      "root_service:search-b15586",
+      "root_service:worker-27ba76",
+      "root_service:worker-5e010f",
+      "root_signal:diagnostic Zmgsakymv found clock skew invalidating signed requests",
+      "root_signal:log Hcmonuvtl recorded routing loops after a conflicting policy update",
+      "root_signal:log Xecthbpew recorded routing loops after a conflicting policy update",
+      "root_signal:log Xiawzxzck recorded routing loops after a conflicting policy update",
+      "root_signal:measurement Cmhtmnuix identified memory retention during retry storms",
+      "root_signal:probe Nibklzseq recorded queue saturation while worker capacity stayed idle",
+      "root_signal:sample Lasspkriv revealed corrupt checksum validation on replicated blocks",
+      "root_signal:sample Ogtvhnqkc revealed corrupt checksum validation on replicated blocks",
+      "root_signal:sample Yxjtaneru revealed corrupt checksum validation on replicated blocks",
+      "root_signal:sensor Lvutncgyh measured pressure oscillations above the safety limit",
+      "root_signal:trace Licimwhnz showed stale credentials rejected after certificate rotation",
+      "root_signal:trace Ueyclnieu showed stale credentials rejected after certificate rotation",
+      "world_id:incident-102664062651132-00",
+      "world_id:incident-104253776894677-00",
+      "world_id:incident-108345918734210-00",
+      "world_id:incident-119417122745958-00",
+      "world_id:incident-1780945136385-00",
+      "world_id:incident-195315601288772-00",
+      "world_id:incident-241186034138698-00",
+      "world_id:incident-247230668498605-00",
+      "world_id:incident-258812513990454-00",
+      "world_id:incident-3714324942571-00",
+      "world_id:incident-60252564953680-00",
+      "world_id:incident-84246355600755-00"
+    ],
+    "world_hashes": [
+      "5d1a96546a5960e4d741e0e89e4e35e9989b115f4d9af795401aa9a8dabba72f",
+      "642f1a5cafb0aa10a0fe7c56f2711ec70b98b902d080bcebf86e1511bf0d80e1",
+      "e5adcf6f4065dc4b8e29b478dfffa7f6c63031f52bd00dfd131a06818c6d3694"
+    ]
+  },
+  "worlds": [
+    {
+      "audit": {
+        "counts": {
+          "bridges_neutral": 285,
+          "distractors": 2581,
+          "target": 864,
+          "total": 3730
+        },
+        "oracle_sha256": "286960dfbaef435ccea02b8ac6706a50751a119d75ef94660947a211faf0f694",
+        "public_sha256": "5d1a96546a5960e4d741e0e89e4e35e9989b115f4d9af795401aa9a8dabba72f",
+        "stopwords": [
+          "a",
+          "an",
+          "and",
+          "as",
+          "at",
+          "by",
+          "for",
+          "in",
+          "is",
+          "of",
+          "on",
+          "or",
+          "the",
+          "to",
+          "was",
+          "with"
+        ],
+        "tokenizer": "\\w+|[^\\w\\s]"
+      },
+      "seed": 67101
+    },
+    {
+      "audit": {
+        "counts": {
+          "bridges_neutral": 285,
+          "distractors": 2572,
+          "target": 860,
+          "total": 3717
+        },
+        "oracle_sha256": "a0f05164e4d22be937770cf2fb2525feaba8d938119c163d78e2c0649d42b89c",
+        "public_sha256": "e5adcf6f4065dc4b8e29b478dfffa7f6c63031f52bd00dfd131a06818c6d3694",
+        "stopwords": [
+          "a",
+          "an",
+          "and",
+          "as",
+          "at",
+          "by",
+          "for",
+          "in",
+          "is",
+          "of",
+          "on",
+          "or",
+          "the",
+          "to",
+          "was",
+          "with"
+        ],
+        "tokenizer": "\\w+|[^\\w\\s]"
+      },
+      "seed": 67102
+    },
+    {
+      "audit": {
+        "counts": {
+          "bridges_neutral": 285,
+          "distractors": 2576,
+          "target": 859,
+          "total": 3720
+        },
+        "oracle_sha256": "0778902569473a3c96e35ae3bb6b8946f766e5b50e4c35180121af31dd7e8ccb",
+        "public_sha256": "642f1a5cafb0aa10a0fe7c56f2711ec70b98b902d080bcebf86e1511bf0d80e1",
+        "stopwords": [
+          "a",
+          "an",
+          "and",
+          "as",
+          "at",
+          "by",
+          "for",
+          "in",
+          "is",
+          "of",
+          "on",
+          "or",
+          "the",
+          "to",
+          "was",
+          "with"
+        ],
+        "tokenizer": "\\w+|[^\\w\\s]"
+      },
+      "seed": 67103
+    }
+  ]
+}

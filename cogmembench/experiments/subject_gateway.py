@@ -58,6 +58,10 @@ class MeteredGateway:
             rates = self.config["models"].get(model)
             if rates is None or body.get("stream") or body.get("n", 1) != 1:
                 raise PreflightError("unfrozen model or unbounded response")
+            # Frozen routing includes a price ceiling, so provider selection cannot
+            # invalidate the pre-dispatch bound. Account for this envelope too.
+            if "provider_preferences" in rates:
+                body["provider"] = rates["provider_preferences"]
             embedding = path.endswith("/embeddings")
             output = 0 if embedding else body.get("max_completion_tokens", body.get("max_tokens"))
             if (

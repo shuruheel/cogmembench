@@ -1,0 +1,23 @@
+{
+  "status": "STOPPED_BEFORE_GENERATION",
+  "reason": "First embedding connectivity sentinel raised HTTPError; local gateway returned400 and durably stopped the ledger",
+  "upstream_status": "Not retained by frozen gateway",
+  "upstream_error_body": "Not retained; root cause unverified",
+  "dispatches": 1,
+  "successful_settlements": 0,
+  "conservative_charge_microdollars": 25,
+  "actual_billed_cost": "unknown",
+  "approved_cap_microdollars": 3000000,
+  "worlds_generated": 0,
+  "worlds_extracted": 0,
+  "answers": 0,
+  "expected_answers": 72,
+  "heldout_efficacy": "NOT_MEASURED",
+  "retries": 0,
+  "saved_graph_replay_allowance_used_usd": 0.92,
+  "manifest_sha256": "8ab384df48c0da13e5e11465c8b4d4b65ffed91927f1bd752629043f9d8b47db",
+  "ledger_sha256": "aea927c9d7fc2e22d5e38d167cb4ea9cd22c01bc15d6393799bdfbc1275d993c",
+  "trace_sha256": "a5859dfa26ebd427bf9099ebd905268abf95c3f056bb0d425afef3c150c7d29d",
+  "candidate_sha": "1dfc90d949a92982e63ac80a838e6feac53068d6",
+  "protocol": "Zero transport retries; no regeneration or additional paid call after terminal stop"
+}

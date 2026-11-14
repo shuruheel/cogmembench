@@ -313,7 +313,7 @@ def test_complete_manifest_binds_actual_imports_tree_and_review(tmp_path):
     paths["renderer_audit"] = renderer
     manifest = {
         "qualified": True,
-        "cap_microdollars": 2250000,
+        "cap_microdollars": 3000000,
         "seeds": list(HELDOUT_SEEDS),
         "settings": runner.SETTINGS,
         "authorization_reference": "offline-fixture",
@@ -325,7 +325,8 @@ def test_complete_manifest_binds_actual_imports_tree_and_review(tmp_path):
         },
         "gateway_url": "http://127.0.0.1:18810",
         "local_token_env": "FIXTURE_TOKEN",
-        "reader_temperature": 0,
+        "reader_temperature": None,
+        "reader_provider_preferences": {"only": ["OpenAI"], "allow_fallbacks": False, "require_parameters": True, "max_price": {"prompt": 0.1, "completion": 0.2}},
         "reader_context_limit": 128000,
         "provider": {
             "upstream_url": "https://example.invalid",
@@ -353,6 +354,7 @@ def test_complete_manifest_binds_actual_imports_tree_and_review(tmp_path):
                 "max_output_tokens": 512,
                 "max_input_tokens": 100000,
                 "framing_token_allowance": 512,
+                "provider_preferences": {"only": ["OpenAI"], "allow_fallbacks": False, "require_parameters": True, "max_price": {"prompt": 0.1, "completion": 0.2}},
             }
         },
         "reader_model": "fixture",
@@ -391,3 +393,18 @@ def test_actual_renderer_capacity_rejects_underfill_and_overrun(tmp_path, monkey
             with pytest.raises(PreflightError, match="capacity"):
                 runner.audit_renderer_capacity("fixture", world, directory)
             assert (directory / "renderer-capacity.json").is_file()
+
+
+def test_reader_request_preserves_provider_and_omits_temperature():
+    from cogmembench.experiments.subject_runner import answer_request
+
+    settings = dict(reader_model="openai/gpt-5.4-mini", reader_max_output_tokens=1024,
+                    reader_temperature=None, reader_provider_preferences={
+                        "only": ["OpenAI"], "allow_fallbacks": False, "require_parameters": True})
+    body = answer_request(settings, 2026111301, "Source text", "Question")
+    assert "temperature" not in body
+    assert body["provider"] == settings["reader_provider_preferences"]
+    assert body["max_tokens"] == 1024
+    assert body["messages"][-1]["content"] == "Source text\n\nQuestion: Question"
+    settings["reader_temperature"] = 0
+    assert answer_request(settings, 2026111301, "S", "Q")["temperature"] == 0
