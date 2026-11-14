@@ -1,0 +1,29 @@
+{
+  "counts": {
+    "bridges_neutral": 285,
+    "distractors": 2578,
+    "target": 855,
+    "total": 3718
+  },
+  "oracle_sha256": "3c4f3374505788f64ba9072df28cc6e4cc24454f48914d5e9eccce9e0ef1b843",
+  "public_sha256": "2654370c91cd64b91fb615d3573def975fdf4e75129e992095a7c95b3f32641a",
+  "stopwords": [
+    "a",
+    "an",
+    "and",
+    "as",
+    "at",
+    "by",
+    "for",
+    "in",
+    "is",
+    "of",
+    "on",
+    "or",
+    "the",
+    "to",
+    "was",
+    "with"
+  ],
+  "tokenizer": "\\w+|[^\\w\\s]"
+}

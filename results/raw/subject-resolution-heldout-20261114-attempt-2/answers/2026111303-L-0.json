@@ -1,0 +1,55 @@
+{
+  "answer": "{\"evidence\":\"[2030-01-02] User: incident-226953996626394-00 is called \\\"Lfaaupsoq Jznpnkhsv\\\". [2030-01-06] The phrase \\\"Lfaaupsoq Jznpnkhsv\\\" appears in the index without a definition or associated facts.\",\"constraint\":\"[conflict: unresolved] two statements disagree; which is correct is not recorded — confirm with the user which holds before relying on either\",\"decision\":\"unknown\",\"action\":\"unknown\",\"outcome\":\"unknown\",\"later_evidence_excluded\":\"[2030-01-06 @0] Claim — Lfaaupsoq Jznpnkhsv lacks definition in index: The phrase \\\"Lfaaupsoq Jznpnkhsv\\\" appears in the index without a definition or associated facts. [2030-01-06 @0] Claim — Lookup of undefined phrase 'Lfaaupsoq Jznpnkhsv' (about 2030-01-06): User reported that the phrase 'Lfaaupsoq Jznpnkhsv' appears in the index with no definition or associated facts.\"}",
+  "arm": "L",
+  "context_sha256": "719cdc2a0dcba2fc21a2c3d22a43922b391e5214ecedc25c65e9abc4a9a6e902",
+  "repeat": 0,
+  "request_sha256": "bca93586977f78aa3ef0bbd86c3fe038bb5c6b580810d13f0076d0ba036886d7",
+  "response": {
+    "choices": [
+      {
+        "finish_reason": "stop",
+        "index": 0,
+        "logprobs": null,
+        "message": {
+          "content": "{\"evidence\":\"[2030-01-02] User: incident-226953996626394-00 is called \\\"Lfaaupsoq Jznpnkhsv\\\". [2030-01-06] The phrase \\\"Lfaaupsoq Jznpnkhsv\\\" appears in the index without a definition or associated facts.\",\"constraint\":\"[conflict: unresolved] two statements disagree; which is correct is not recorded — confirm with the user which holds before relying on either\",\"decision\":\"unknown\",\"action\":\"unknown\",\"outcome\":\"unknown\",\"later_evidence_excluded\":\"[2030-01-06 @0] Claim — Lfaaupsoq Jznpnkhsv lacks definition in index: The phrase \\\"Lfaaupsoq Jznpnkhsv\\\" appears in the index without a definition or associated facts. [2030-01-06 @0] Claim — Lookup of undefined phrase 'Lfaaupsoq Jznpnkhsv' (about 2030-01-06): User reported that the phrase 'Lfaaupsoq Jznpnkhsv' appears in the index with no definition or associated facts.\"}",
+          "reasoning": null,
+          "refusal": null,
+          "role": "assistant"
+        },
+        "native_finish_reason": "completed"
+      }
+    ],
+    "created": 1794692045,
+    "id": "gen-1794692045-SS4K3hP3knNhAZWoLVUv",
+    "model": "openai/gpt-5.4-mini",
+    "object": "chat.completion",
+    "provider": "OpenAI",
+    "service_tier": "default",
+    "system_fingerprint": null,
+    "usage": {
+      "completion_tokens": 249,
+      "completion_tokens_details": {
+        "audio_tokens": 0,
+        "image_tokens": 0,
+        "reasoning_tokens": 0
+      },
+      "cost": 0.00223575,
+      "cost_details": {
+        "upstream_inference_completions_cost": 0.0011205,
+        "upstream_inference_cost": 0.00223575,
+        "upstream_inference_prompt_cost": 0.00111525
+      },
+      "is_byok": false,
+      "prompt_tokens": 1487,
+      "prompt_tokens_details": {
+        "audio_tokens": 0,
+        "cache_write_tokens": 0,
+        "cached_tokens": 0,
+        "video_tokens": 0
+      },
+      "total_tokens": 1736
+    }
+  },
+  "response_sha256": "e9a84ef6f187666b609e8ab5724d25a5700c9be36e783f87272b28122242a7df",
+  "seed": 2026111303
+}

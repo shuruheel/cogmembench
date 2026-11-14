@@ -1,0 +1,88 @@
+{
+  "run_directory": "/Users/shuruheel/Code/mindgraph/.worktrees/cmb/cogmembench/results/raw/subject-resolution-heldout-20261114-attempt-2",
+  "ledger_path": "/Users/shuruheel/Code/mindgraph/.worktrees/cmb/cogmembench/results/raw/subject-resolution-heldout-20261114-attempt-2/spend.jsonl",
+  "models": {
+    "anthropic/claude-haiku-5.5": {
+      "framing_token_allowance": 1024,
+      "input_per_million": ".1",
+      "max_input_tokens": 60000,
+      "max_output_tokens": 65536,
+      "output_per_million": ".5",
+      "provider_preferences": {
+        "allow_fallbacks": false,
+        "max_price": {
+          "completion": 0.5,
+          "prompt": 0.1
+        },
+        "only": [
+          "anthropic"
+        ],
+        "require_parameters": false
+      }
+    },
+    "openai/gpt-5.4-mini": {
+      "framing_token_allowance": 1024,
+      "input_per_million": ".75",
+      "max_input_tokens": 60000,
+      "max_output_tokens": 1024,
+      "output_per_million": "4.5",
+      "provider_preferences": {
+        "allow_fallbacks": false,
+        "ignore": [
+          "openai/flex",
+          "openai/fast"
+        ],
+        "max_price": {
+          "completion": 4.5,
+          "prompt": 0.75
+        },
+        "only": [
+          "openai"
+        ],
+        "require_parameters": true
+      }
+    },
+    "openai/text-embedding-3-small": {
+      "framing_token_allowance": 1024,
+      "input_per_million": ".02",
+      "max_input_tokens": 60000,
+      "max_output_tokens": 0,
+      "output_per_million": "0",
+      "provider_preferences": {
+        "allow_fallbacks": false,
+        "max_price": {
+          "completion": 0.0,
+          "prompt": 0.02
+        },
+        "only": [
+          "openai"
+        ],
+        "require_parameters": false
+      }
+    },
+    "qwen/qwen3.6-plus": {
+      "framing_token_allowance": 1024,
+      "input_per_million": ".325",
+      "max_input_tokens": 60000,
+      "max_output_tokens": 65536,
+      "output_per_million": "1.95",
+      "provider_preferences": {
+        "allow_fallbacks": false,
+        "max_price": {
+          "completion": 1.95,
+          "prompt": 0.325
+        },
+        "only": [
+          "alibaba"
+        ],
+        "require_parameters": false
+      }
+    }
+  },
+  "reserve_microdollars": 1050000,
+  "upstream_url": "https://openrouter.ai/api",
+  "upstream_key_env": "OPENROUTER_API_KEY",
+  "local_token_env": "SUBJECT_LOCAL_TOKEN",
+  "phase": "read",
+  "world": 2026111301
+}

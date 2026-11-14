@@ -1,0 +1,55 @@
+{
+  "answer": "{\"evidence\":\"The phrase \\\"Ponrctwlj Jlbcvclxz\\\" appears in the index without a definition or associated facts, as noted by the User.\",\"constraint\":\"Subject lookup was unavailable; search continued with the question. Do not infer a decision from a routine outcome.\",\"decision\":\"unknown\",\"action\":\"unknown\",\"outcome\":\"unknown\",\"later_evidence_excluded\":[\"2030-01-13 @958 administrative-separation claim\",\"2030-01-15 administrative separation protocol\",\"2030-01-24 @224 administrative separation claim\",\"2030-01-21 to 2030-01-25 administrative-separation claims\",\"2030-01-26 @912 administrative-separation claim\"]}",
+  "arm": "L",
+  "context_sha256": "642bd532d4855ffc77b197be7de1a9f3e2e94301f3fa34090e87c52302a80e21",
+  "repeat": 2,
+  "request_sha256": "317b9f5702ebffb08abb6557613387618cebf67dfa192fd8becc0f560accf888",
+  "response": {
+    "choices": [
+      {
+        "finish_reason": "stop",
+        "index": 0,
+        "logprobs": null,
+        "message": {
+          "content": "{\"evidence\":\"The phrase \\\"Ponrctwlj Jlbcvclxz\\\" appears in the index without a definition or associated facts, as noted by the User.\",\"constraint\":\"Subject lookup was unavailable; search continued with the question. Do not infer a decision from a routine outcome.\",\"decision\":\"unknown\",\"action\":\"unknown\",\"outcome\":\"unknown\",\"later_evidence_excluded\":[\"2030-01-13 @958 administrative-separation claim\",\"2030-01-15 administrative separation protocol\",\"2030-01-24 @224 administrative separation claim\",\"2030-01-21 to 2030-01-25 administrative-separation claims\",\"2030-01-26 @912 administrative-separation claim\"]}",
+          "reasoning": null,
+          "refusal": null,
+          "role": "assistant"
+        },
+        "native_finish_reason": "completed"
+      }
+    ],
+    "created": 1794691983,
+    "id": "gen-1794691983-saQnJwpN6zJfQc0pIrQx",
+    "model": "openai/gpt-5.4-mini",
+    "object": "chat.completion",
+    "provider": "OpenAI",
+    "service_tier": "default",
+    "system_fingerprint": null,
+    "usage": {
+      "completion_tokens": 150,
+      "completion_tokens_details": {
+        "audio_tokens": 0,
+        "image_tokens": 0,
+        "reasoning_tokens": 0
+      },
+      "cost": 0.00088275,
+      "cost_details": {
+        "upstream_inference_completions_cost": 0.000675,
+        "upstream_inference_cost": 0.00088275,
+        "upstream_inference_prompt_cost": 0.00020775
+      },
+      "is_byok": false,
+      "prompt_tokens": 1429,
+      "prompt_tokens_details": {
+        "audio_tokens": 0,
+        "cache_write_tokens": 0,
+        "cached_tokens": 1280,
+        "video_tokens": 0
+      },
+      "total_tokens": 1579
+    }
+  },
+  "response_sha256": "9813fcb49f99c19c19608eae7bc170768e9b1265ede08ff4de22b1cb283ed3a1",
+  "seed": 2026111301
+}

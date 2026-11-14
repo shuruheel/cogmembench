@@ -1,0 +1,55 @@
+{
+  "answer": "{\"evidence\":[\"[2030-01-02] Claim — incident-277612104987365-00 is called Fsorxbbbw Gnjoftjej: The incident identified as incident-277612104987365-00 is referred to by the name Fsorxbbbw Gnjoftjej\",\"[2030-01-06 @0] Claim — Fsorxbbbw Gnjoftjej index entry lacks definition: The phrase \\\"Fsorxbbbw Gnjoftjej\\\" appears in the index without a definition or associated facts\"],\"constraint\":\"unknown\",\"decision\":\"unknown\",\"action\":\"unknown\",\"outcome\":\"The phrase \\\"Fsorxbbbw Gnjoftjej\\\" appears in the index without a definition or associated facts\",\"later_evidence_excluded\":[\"[2030-01-02] Claim — incident-277612104987365-00 is called Hxtmuzkxm: The incident identified as incident-277612104987365-00 is referred to by the name Hxtmuzkxm\",\"[2030-01-02] Claim — incident-277612104987365-00 is called Zvqjwxbgc: The incident identified as incident-277612104987365-00 is referred to by the name Zvqjwxbgc\",\"[2030-01-02] Claim — incident-277612104987365-00 is called Oharudbru: The incident identified as incident-277612104987365-00 is referred to by the name Oharudbru\",\"[2030-01-02] Claim — incident-277612104987365-00 is called Zauvvcrfv: The incident identified as incident-277612104987365-00 is referred to by the name Zauvvcrfv\",\"[2030-01-02] Claim — incident-277612104987365-00 is called Tpwhvvkee: The incident identified as incident-277612104987365-00 is referred to by the name Tpwhvvkee\"]}",
+  "arm": "G",
+  "context_sha256": "f31647812c53b557234a0f081b7fad1b40fda00afae7b94fabfa4b581a9d2c50",
+  "repeat": 0,
+  "request_sha256": "b4748ff5d226f9666f9e746cbcc3fb822e5d35c1b0d435a49d2b7117d039c5fe",
+  "response": {
+    "choices": [
+      {
+        "finish_reason": "stop",
+        "index": 0,
+        "logprobs": null,
+        "message": {
+          "content": "{\"evidence\":[\"[2030-01-02] Claim — incident-277612104987365-00 is called Fsorxbbbw Gnjoftjej: The incident identified as incident-277612104987365-00 is referred to by the name Fsorxbbbw Gnjoftjej\",\"[2030-01-06 @0] Claim — Fsorxbbbw Gnjoftjej index entry lacks definition: The phrase \\\"Fsorxbbbw Gnjoftjej\\\" appears in the index without a definition or associated facts\"],\"constraint\":\"unknown\",\"decision\":\"unknown\",\"action\":\"unknown\",\"outcome\":\"The phrase \\\"Fsorxbbbw Gnjoftjej\\\" appears in the index without a definition or associated facts\",\"later_evidence_excluded\":[\"[2030-01-02] Claim — incident-277612104987365-00 is called Hxtmuzkxm: The incident identified as incident-277612104987365-00 is referred to by the name Hxtmuzkxm\",\"[2030-01-02] Claim — incident-277612104987365-00 is called Zvqjwxbgc: The incident identified as incident-277612104987365-00 is referred to by the name Zvqjwxbgc\",\"[2030-01-02] Claim — incident-277612104987365-00 is called Oharudbru: The incident identified as incident-277612104987365-00 is referred to by the name Oharudbru\",\"[2030-01-02] Claim — incident-277612104987365-00 is called Zauvvcrfv: The incident identified as incident-277612104987365-00 is referred to by the name Zauvvcrfv\",\"[2030-01-02] Claim — incident-277612104987365-00 is called Tpwhvvkee: The incident identified as incident-277612104987365-00 is referred to by the name Tpwhvvkee\"]}",
+          "reasoning": null,
+          "refusal": null,
+          "role": "assistant"
+        },
+        "native_finish_reason": "completed"
+      }
+    ],
+    "created": 1794692017,
+    "id": "gen-1794692017-3xuNn4KKfnYI3TGQCPz6",
+    "model": "openai/gpt-5.4-mini",
+    "object": "chat.completion",
+    "provider": "OpenAI",
+    "service_tier": "default",
+    "system_fingerprint": null,
+    "usage": {
+      "completion_tokens": 418,
+      "completion_tokens_details": {
+        "audio_tokens": 0,
+        "image_tokens": 0,
+        "reasoning_tokens": 0
+      },
+      "cost": 0.0020505,
+      "cost_details": {
+        "upstream_inference_completions_cost": 0.001881,
+        "upstream_inference_cost": 0.0020505,
+        "upstream_inference_prompt_cost": 0.0001695
+      },
+      "is_byok": false,
+      "prompt_tokens": 1378,
+      "prompt_tokens_details": {
+        "audio_tokens": 0,
+        "cache_write_tokens": 0,
+        "cached_tokens": 1280,
+        "video_tokens": 0
+      },
+      "total_tokens": 1796
+    }
+  },
+  "response_sha256": "b5342ff54f38e25c9e056172382f053e2ff96f4dc798b7d6d412e2b3df7eb73c",
+  "seed": 2026111302
+}

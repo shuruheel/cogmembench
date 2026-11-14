@@ -1,0 +1,55 @@
+{
+  "answer": "{\n  \"evidence\": [\n    \"2023-01-02: User stated that incident-277612104987365-00 is called \\\"Fsorxbbbw Gnjoftjej\\\".\",\n    \"2023-01-06: User stated that the phrase \\\"Fsorxbbbw Gnjoftjej\\\" appears in the index without a definition or associated facts.\"\n  ],\n  \"constraint\": \"unknown\",\n  \"decision\": \"unknown\",\n  \"action\": \"unknown\",\n  \"outcome\": \"The phrase \\\"Fsorxbbbw Gnjoftjej\\\" appears in the index without a definition or associated facts.\",\n  \"later_evidence_excluded\": [\n    \"The record contains unresolved conflicting claims about incident-277612104987365-00 being called either \\\"Hxtmuzkxm\\\" or \\\"Fsorxbbbw Gnjoftjej\\\"; no resolution is recorded.\"\n  ]\n}",
+  "arm": "L",
+  "context_sha256": "f31647812c53b557234a0f081b7fad1b40fda00afae7b94fabfa4b581a9d2c50",
+  "repeat": 0,
+  "request_sha256": "b4748ff5d226f9666f9e746cbcc3fb822e5d35c1b0d435a49d2b7117d039c5fe",
+  "response": {
+    "choices": [
+      {
+        "finish_reason": "stop",
+        "index": 0,
+        "logprobs": null,
+        "message": {
+          "content": "{\n  \"evidence\": [\n    \"2023-01-02: User stated that incident-277612104987365-00 is called \\\"Fsorxbbbw Gnjoftjej\\\".\",\n    \"2023-01-06: User stated that the phrase \\\"Fsorxbbbw Gnjoftjej\\\" appears in the index without a definition or associated facts.\"\n  ],\n  \"constraint\": \"unknown\",\n  \"decision\": \"unknown\",\n  \"action\": \"unknown\",\n  \"outcome\": \"The phrase \\\"Fsorxbbbw Gnjoftjej\\\" appears in the index without a definition or associated facts.\",\n  \"later_evidence_excluded\": [\n    \"The record contains unresolved conflicting claims about incident-277612104987365-00 being called either \\\"Hxtmuzkxm\\\" or \\\"Fsorxbbbw Gnjoftjej\\\"; no resolution is recorded.\"\n  ]\n}",
+          "reasoning": null,
+          "refusal": null,
+          "role": "assistant"
+        },
+        "native_finish_reason": "completed"
+      }
+    ],
+    "created": 1794692010,
+    "id": "gen-1794692010-S369j95cSOwGc9gKTPlN",
+    "model": "openai/gpt-5.4-mini",
+    "object": "chat.completion",
+    "provider": "OpenAI",
+    "service_tier": "default",
+    "system_fingerprint": null,
+    "usage": {
+      "completion_tokens": 195,
+      "completion_tokens_details": {
+        "audio_tokens": 0,
+        "image_tokens": 0,
+        "reasoning_tokens": 0
+      },
+      "cost": 0.001047,
+      "cost_details": {
+        "upstream_inference_completions_cost": 0.0008775,
+        "upstream_inference_cost": 0.001047,
+        "upstream_inference_prompt_cost": 0.0001695
+      },
+      "is_byok": false,
+      "prompt_tokens": 1378,
+      "prompt_tokens_details": {
+        "audio_tokens": 0,
+        "cache_write_tokens": 0,
+        "cached_tokens": 1280,
+        "video_tokens": 0
+      },
+      "total_tokens": 1573
+    }
+  },
+  "response_sha256": "7fc493427cc15c2cb64880c1977b9114652b8207f719400d648a2b670d30fced",
+  "seed": 2026111302
+}

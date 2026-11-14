@@ -1,0 +1,178 @@
+{
+  "job": {
+    "created_at": 1794690066.845534,
+    "error": null,
+    "id": "4d7f5502-6007-49c8-bdf5-9dd57ae6318e",
+    "org_id": "",
+    "progress": {
+      "edges_created": 51,
+      "nodes_created": 11,
+      "processed_chunks": 1,
+      "total_chunks": 1
+    },
+    "result": {
+      "chunks_failed": 0,
+      "chunks_skipped": 0,
+      "document_uid": "3463bee6-8e29-44a0-a3e3-e6a0ebd33661",
+      "edges_created": 51,
+      "errors": [],
+      "layers": {
+        "action": {
+          "chunks_completed": 1,
+          "passes_failed": 0
+        },
+        "epistemic": {
+          "chunks_completed": 1,
+          "passes_failed": 0
+        },
+        "intent": {
+          "chunks_completed": 1,
+          "passes_failed": 0
+        },
+        "memory": {
+          "chunks_completed": 1,
+          "passes_failed": 0
+        },
+        "reality": {
+          "chunks_completed": 1,
+          "passes_failed": 0
+        }
+      },
+      "nodes_created": 11,
+      "passes_failed": 0,
+      "processing_status": "completed",
+      "provider_refusal": null,
+      "provider_telemetry": {
+        "embedding": {
+          "failed_requests": 0,
+          "model": "openai/text-embedding-3-small",
+          "output_vectors": 12,
+          "requests": 1,
+          "responses": 1,
+          "submitted_input_chars": 3432,
+          "submitted_input_items": 12,
+          "token_usage_available": false
+        },
+        "extraction": {
+          "by_model": {
+            "anthropic/claude-haiku-5.5": {
+              "completion_tokens": 1713,
+              "failed_requests": 0,
+              "prompt_tokens": 23772,
+              "requests": 4,
+              "responses": 4,
+              "total_tokens": 25485,
+              "usage_reported_responses": 4
+            },
+            "qwen/qwen3.6-plus": {
+              "completion_tokens": 3088,
+              "failed_requests": 0,
+              "prompt_tokens": 10835,
+              "requests": 1,
+              "responses": 1,
+              "total_tokens": 13923,
+              "usage_reported_responses": 1
+            }
+          },
+          "completion_tokens": 4801,
+          "failed_requests": 0,
+          "prompt_tokens": 34607,
+          "requests": 5,
+          "responses": 5,
+          "total_tokens": 39408,
+          "usage_reported_responses": 5
+        }
+      },
+      "status": "completed",
+      "timings": {
+        "chunks": {
+          "chunks": 1,
+          "embedding_ms_max": 612,
+          "embedding_ms_total": 612,
+          "extraction_ms_total": 65976,
+          "permit_wait_ms_max": 0,
+          "permit_wait_ms_total": 0,
+          "wall_ms_max": 66619,
+          "wall_ms_total": 66619
+        },
+        "chunks_persisted_at_ms": 66,
+        "document_permit_wait_ms": 0,
+        "extraction_finished_at_ms": 66686,
+        "passes": {
+          "by_layer": {
+            "action": {
+              "dedup_ms_total": 9,
+              "dedup_wait_ms_total": 0,
+              "failed_passes": 0,
+              "llm_ms_max": 2437,
+              "llm_ms_total": 2437,
+              "passes": 1,
+              "wall_ms_max": 60807,
+              "wall_ms_total": 60807,
+              "write_page_ms_max": 80,
+              "write_pages": 2,
+              "writes_ms_total": 137
+            },
+            "epistemic": {
+              "dedup_ms_total": 289,
+              "dedup_wait_ms_total": 0,
+              "failed_passes": 0,
+              "llm_ms_max": 60220,
+              "llm_ms_total": 60220,
+              "passes": 1,
+              "wall_ms_max": 61662,
+              "wall_ms_total": 61662,
+              "write_page_ms_max": 73,
+              "write_pages": 2,
+              "writes_ms_total": 150
+            },
+            "intent": {
+              "dedup_ms_total": 2,
+              "dedup_wait_ms_total": 0,
+              "failed_passes": 0,
+              "llm_ms_max": 6557,
+              "llm_ms_total": 6557,
+              "passes": 1,
+              "wall_ms_max": 6641,
+              "wall_ms_total": 6641,
+              "write_page_ms_max": 80,
+              "write_pages": 1,
+              "writes_ms_total": 80
+            },
+            "memory": {
+              "dedup_ms_total": 2,
+              "dedup_wait_ms_total": 0,
+              "failed_passes": 0,
+              "llm_ms_max": 4925,
+              "llm_ms_total": 4925,
+              "passes": 1,
+              "wall_ms_max": 5066,
+              "wall_ms_total": 5066,
+              "write_page_ms_max": 81,
+              "write_pages": 2,
+              "writes_ms_total": 138
+            },
+            "reality": {
+              "dedup_ms_total": 40,
+              "dedup_wait_ms_total": 0,
+              "failed_passes": 0,
+              "llm_ms_max": 3574,
+              "llm_ms_total": 3574,
+              "passes": 1,
+              "wall_ms_max": 4248,
+              "wall_ms_total": 4248,
+              "write_page_ms_max": 69,
+              "write_pages": 2,
+              "writes_ms_total": 125
+            }
+          }
+        },
+        "total_ms": 66686
+      },
+      "total_chunks": 1
+    },
+    "status": "completed",
+    "title": "Session Transcript: Session session-0cb10f86549b (logical time 9)"
+  },
+  "status": "completed"
+}

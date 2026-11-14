@@ -1,0 +1,53 @@
+{
+  "embedding_calls": null,
+  "fidelity": "lower_bound",
+  "input_tokens": 903675,
+  "metadata": {
+    "extraction_by_model": {
+      "anthropic/claude-haiku-5.5": {
+        "completion_tokens": 56193,
+        "failed_requests": 0,
+        "prompt_tokens": 632315,
+        "requests": 106,
+        "responses": 106,
+        "total_tokens": 688508,
+        "usage_reported_responses": 106
+      },
+      "qwen/qwen3.6-plus": {
+        "completion_tokens": 53995,
+        "failed_requests": 0,
+        "prompt_tokens": 271360,
+        "requests": 25,
+        "responses": 25,
+        "total_tokens": 325355,
+        "usage_reported_responses": 25
+      }
+    },
+    "jobs_with_errors": 2,
+    "sessions_deduplicated": 0,
+    "settings": {
+      "article_limit": 0,
+      "base_date": "2030-01-01",
+      "chunk_limit": 12,
+      "evidence_max_tokens": 1200,
+      "graph_expansion_limit": 9,
+      "job_timeout_seconds": 900.0,
+      "layers": null,
+      "max_extraction_tokens": null,
+      "node_limit": 40,
+      "poll_seconds": 1.0,
+      "recall_extra": {
+        "graph_max_depth": 2,
+        "rerank": false
+      },
+      "session_window": 1,
+      "strict_final_budget": true
+    }
+  },
+  "model_calls": 131,
+  "output_tokens": 110188,
+  "read_operations": 0,
+  "reason": "extraction tokens come from job telemetry; embedding calls, dedup review and storage are not reported by the server",
+  "storage_bytes": null,
+  "write_operations": 25
+}

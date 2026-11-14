@@ -1,0 +1,10 @@
+Waiting for native builds or disk headroom; no benchmark dispatch
+Waiting for native builds or disk headroom; no benchmark dispatch
+Waiting for native builds or disk headroom; no benchmark dispatch
+Waiting for native builds or disk headroom; no benchmark dispatch
+Build-free execution window acquired
+Traceback (most recent call last):
+  File "/Users/shuruheel/Code/mindgraph/.worktrees/cmb/cogmembench/results/raw/subject-resolution-heldout-20261114-attempt-2/execution-driver.py", line 28, in <module>
+    f=p.open('r+');fcntl.flock(f,fcntl.LOCK_EX|fcntl.LOCK_NB);locks.append(f)
+                   ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+BlockingIOError: [Errno 35] Resource temporarily unavailable

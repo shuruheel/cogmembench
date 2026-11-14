@@ -1,0 +1,11 @@
+{
+  "http_status": 401,
+  "source": "/Users/shuruheel/Code/mindgraph/cogmembench/.env",
+  "credential_accepted": false,
+  "error": {
+    "http_status": 401,
+    "error_code": 401,
+    "message": "User not found.",
+    "body_sha256": "6faf1b143addca514302d08060df34ba407457f06d73add7ca78af04a158c8f9"
+  }
+}

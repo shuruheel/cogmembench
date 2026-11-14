@@ -1,0 +1,18 @@
+{
+  "reason": "Inactive regenerable core-library outputs named by own build receipt and last written within own final-build interval; protected by Cargo lock",
+  "removed": [
+    {
+      "path": "/Users/shuruheel/Code/mindgraph/mindgraph-rs/target/debug/deps/libmindgraph-9b9d85b7178353a7.rlib",
+      "bytes": 77362712,
+      "sha256": "7824dfb293ebee13e12a63c818a2021ddeebfc6db71625997cb3da096f392457",
+      "modified_at": 1794673615.1851563
+    },
+    {
+      "path": "/Users/shuruheel/Code/mindgraph/mindgraph-rs/target/debug/deps/libmindgraph-9b9d85b7178353a7.rmeta",
+      "bytes": 17977630,
+      "sha256": "39c2a4351be890f13100c4ae9d497b85e33fe5fac820ae7fc9e483fd3e5a7591",
+      "modified_at": 1794673597.0001893
+    }
+  ],
+  "free_after": 1106796544
+}

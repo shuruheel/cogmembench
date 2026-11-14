@@ -1,0 +1,11 @@
+{
+  "reservation_id": "call-0000",
+  "category": "embedding",
+  "bound_microdollars": 75,
+  "new_dispatch": false,
+  "prior_stopped_run": 25,
+  "first_diagnostic": 25,
+  "successful_qualification_reserved": 25,
+  "successful_qualification_reported_usd": "0.0000001",
+  "reason": "Conservatively carry all three inference reservations; no additional $3 cap. Authentication-only GET calls dispatched no inference."
+}

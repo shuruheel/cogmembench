@@ -1,0 +1,461 @@
+{
+  "Lstar_complete": false,
+  "contrasts": {
+    "missing_bridge": {
+      "errors": [],
+      "passed": true
+    },
+    "missing_decision": {
+      "errors": [],
+      "passed": true
+    }
+  },
+  "coverage": {
+    "B": {
+      "complete_anchor_coverage": 0.0,
+      "complete_sources": [],
+      "required": [
+        "session-33642d6d8067",
+        "session-51c6605ca945",
+        "session-5b05d08c9fdf",
+        "session-851bdaefa756",
+        "session-94b37974c7db"
+      ],
+      "shown_sources": [
+        "session-6b13b705622e",
+        "session-a13a9f1c568a",
+        "session-af241ce1b3b8"
+      ],
+      "source_recall": 0.0,
+      "wrong_subject_sources": [
+        "session-af241ce1b3b8"
+      ]
+    },
+    "G": {
+      "complete_anchor_coverage": 0.0,
+      "complete_sources": [],
+      "required": [
+        "session-33642d6d8067",
+        "session-51c6605ca945",
+        "session-5b05d08c9fdf",
+        "session-851bdaefa756",
+        "session-94b37974c7db"
+      ],
+      "shown_sources": [
+        "session-6b13b705622e",
+        "session-a13a9f1c568a",
+        "session-af241ce1b3b8"
+      ],
+      "source_recall": 0.0,
+      "wrong_subject_sources": [
+        "session-af241ce1b3b8"
+      ]
+    },
+    "L": {
+      "complete_anchor_coverage": 0.0,
+      "complete_sources": [],
+      "required": [
+        "session-33642d6d8067",
+        "session-51c6605ca945",
+        "session-5b05d08c9fdf",
+        "session-851bdaefa756",
+        "session-94b37974c7db"
+      ],
+      "shown_sources": [
+        "session-6b13b705622e",
+        "session-a13a9f1c568a",
+        "session-af241ce1b3b8"
+      ],
+      "source_recall": 0.0,
+      "wrong_subject_sources": [
+        "session-af241ce1b3b8"
+      ]
+    },
+    "L*": {
+      "complete_anchor_coverage": 0.0,
+      "complete_sources": [],
+      "required": [
+        "session-33642d6d8067",
+        "session-51c6605ca945",
+        "session-5b05d08c9fdf",
+        "session-851bdaefa756",
+        "session-94b37974c7db"
+      ],
+      "shown_sources": [
+        "session-6b13b705622e",
+        "session-a13a9f1c568a",
+        "session-af241ce1b3b8"
+      ],
+      "source_recall": 0.0,
+      "wrong_subject_sources": [
+        "session-af241ce1b3b8"
+      ]
+    }
+  },
+  "duplicate_subject_nodes": 1,
+  "identity_violations": [],
+  "naming_health": [
+    {
+      "active_rows": 2,
+      "admitted_rows": 2,
+      "capped": false,
+      "complete": true,
+      "name_key": "database 434a6d",
+      "stale_unretired_rows": 0
+    },
+    {
+      "active_rows": 2,
+      "admitted_rows": 2,
+      "capped": false,
+      "complete": true,
+      "name_key": "database da25f8",
+      "stale_unretired_rows": 0
+    },
+    {
+      "active_rows": 1,
+      "admitted_rows": 1,
+      "capped": false,
+      "complete": true,
+      "name_key": "esiugsixz",
+      "stale_unretired_rows": 0
+    },
+    {
+      "active_rows": 1,
+      "admitted_rows": 1,
+      "capped": false,
+      "complete": true,
+      "name_key": "esrvhygkp",
+      "stale_unretired_rows": 0
+    },
+    {
+      "active_rows": 2,
+      "admitted_rows": 2,
+      "capped": false,
+      "complete": true,
+      "name_key": "gateway d098b5",
+      "stale_unretired_rows": 0
+    },
+    {
+      "active_rows": 1,
+      "admitted_rows": 1,
+      "capped": false,
+      "complete": true,
+      "name_key": "gkbwtggqr",
+      "stale_unretired_rows": 0
+    },
+    {
+      "active_rows": 1,
+      "admitted_rows": 1,
+      "capped": false,
+      "complete": true,
+      "name_key": "gkllsctyv",
+      "stale_unretired_rows": 0
+    },
+    {
+      "active_rows": 1,
+      "admitted_rows": 1,
+      "capped": false,
+      "complete": true,
+      "name_key": "grznvufco",
+      "stale_unretired_rows": 0
+    },
+    {
+      "active_rows": 1,
+      "admitted_rows": 1,
+      "capped": false,
+      "complete": true,
+      "name_key": "hfgeusxui",
+      "stale_unretired_rows": 0
+    },
+    {
+      "active_rows": 2,
+      "admitted_rows": 2,
+      "capped": false,
+      "complete": true,
+      "name_key": "hukuclktg",
+      "stale_unretired_rows": 0
+    },
+    {
+      "active_rows": 1,
+      "admitted_rows": 1,
+      "capped": false,
+      "complete": true,
+      "name_key": "hwgxkxuws",
+      "stale_unretired_rows": 0
+    },
+    {
+      "active_rows": 2,
+      "admitted_rows": 2,
+      "capped": false,
+      "complete": true,
+      "name_key": "incident 165696255142125 00",
+      "stale_unretired_rows": 0
+    },
+    {
+      "active_rows": 2,
+      "admitted_rows": 2,
+      "capped": false,
+      "complete": true,
+      "name_key": "incident 226953996626394 00",
+      "stale_unretired_rows": 0
+    },
+    {
+      "active_rows": 2,
+      "admitted_rows": 2,
+      "capped": false,
+      "complete": true,
+      "name_key": "incident 253679350344115 00",
+      "stale_unretired_rows": 0
+    },
+    {
+      "active_rows": 2,
+      "admitted_rows": 2,
+      "capped": false,
+      "complete": true,
+      "name_key": "incident 94732302897542 00",
+      "stale_unretired_rows": 0
+    },
+    {
+      "active_rows": 1,
+      "admitted_rows": 1,
+      "capped": false,
+      "complete": true,
+      "name_key": "ipfcjtepv",
+      "stale_unretired_rows": 0
+    },
+    {
+      "active_rows": 2,
+      "admitted_rows": 2,
+      "capped": false,
+      "complete": true,
+      "name_key": "jcrxtcpon",
+      "stale_unretired_rows": 0
+    },
+    {
+      "active_rows": 2,
+      "admitted_rows": 2,
+      "capped": false,
+      "complete": true,
+      "name_key": "jyfrixgur",
+      "stale_unretired_rows": 0
+    },
+    {
+      "active_rows": 1,
+      "admitted_rows": 1,
+      "capped": false,
+      "complete": true,
+      "name_key": "kvhbbuhkk",
+      "stale_unretired_rows": 0
+    },
+    {
+      "active_rows": 2,
+      "admitted_rows": 2,
+      "capped": false,
+      "complete": true,
+      "name_key": "lfaaupsoq jznpnkhsv",
+      "stale_unretired_rows": 0
+    },
+    {
+      "active_rows": 1,
+      "admitted_rows": 1,
+      "capped": false,
+      "complete": true,
+      "name_key": "minimize user impact",
+      "stale_unretired_rows": 0
+    },
+    {
+      "active_rows": 1,
+      "admitted_rows": 1,
+      "capped": false,
+      "complete": true,
+      "name_key": "mojpptknq",
+      "stale_unretired_rows": 0
+    },
+    {
+      "active_rows": 2,
+      "admitted_rows": 2,
+      "capped": false,
+      "complete": true,
+      "name_key": "mphroramf",
+      "stale_unretired_rows": 0
+    },
+    {
+      "active_rows": 1,
+      "admitted_rows": 1,
+      "capped": false,
+      "complete": true,
+      "name_key": "nefqmyiek",
+      "stale_unretired_rows": 0
+    },
+    {
+      "active_rows": 1,
+      "admitted_rows": 1,
+      "capped": false,
+      "complete": true,
+      "name_key": "pqajcdfys",
+      "stale_unretired_rows": 0
+    },
+    {
+      "active_rows": 1,
+      "admitted_rows": 1,
+      "capped": false,
+      "complete": true,
+      "name_key": "qexacnptc",
+      "stale_unretired_rows": 0
+    },
+    {
+      "active_rows": 1,
+      "admitted_rows": 1,
+      "capped": false,
+      "complete": true,
+      "name_key": "rurxatata",
+      "stale_unretired_rows": 0
+    },
+    {
+      "active_rows": 2,
+      "admitted_rows": 2,
+      "capped": false,
+      "complete": true,
+      "name_key": "search 539afe",
+      "stale_unretired_rows": 0
+    },
+    {
+      "active_rows": 1,
+      "admitted_rows": 1,
+      "capped": false,
+      "complete": true,
+      "name_key": "trtkbvaoz",
+      "stale_unretired_rows": 0
+    },
+    {
+      "active_rows": 1,
+      "admitted_rows": 1,
+      "capped": false,
+      "complete": true,
+      "name_key": "tsfrtlbmt fgwxivezk",
+      "stale_unretired_rows": 0
+    },
+    {
+      "active_rows": 1,
+      "admitted_rows": 1,
+      "capped": false,
+      "complete": true,
+      "name_key": "ujcgattsy",
+      "stale_unretired_rows": 0
+    },
+    {
+      "active_rows": 1,
+      "admitted_rows": 1,
+      "capped": false,
+      "complete": true,
+      "name_key": "user",
+      "stale_unretired_rows": 0
+    },
+    {
+      "active_rows": 1,
+      "admitted_rows": 1,
+      "capped": false,
+      "complete": true,
+      "name_key": "vezjbstar",
+      "stale_unretired_rows": 0
+    },
+    {
+      "active_rows": 2,
+      "admitted_rows": 2,
+      "capped": false,
+      "complete": true,
+      "name_key": "xkrarprvn",
+      "stale_unretired_rows": 0
+    },
+    {
+      "active_rows": 1,
+      "admitted_rows": 1,
+      "capped": false,
+      "complete": true,
+      "name_key": "xohlommqe",
+      "stale_unretired_rows": 0
+    },
+    {
+      "active_rows": 1,
+      "admitted_rows": 1,
+      "capped": false,
+      "complete": true,
+      "name_key": "yawoiuxtk miatvqtjl",
+      "stale_unretired_rows": 0
+    },
+    {
+      "active_rows": 1,
+      "admitted_rows": 1,
+      "capped": false,
+      "complete": true,
+      "name_key": "yylpffloq",
+      "stale_unretired_rows": 0
+    },
+    {
+      "active_rows": 1,
+      "admitted_rows": 1,
+      "capped": false,
+      "complete": true,
+      "name_key": "zhronjoip",
+      "stale_unretired_rows": 0
+    },
+    {
+      "active_rows": 1,
+      "admitted_rows": 1,
+      "capped": false,
+      "complete": true,
+      "name_key": "znvjvqcbl ihafjtcoa",
+      "stale_unretired_rows": 0
+    },
+    {
+      "active_rows": 1,
+      "admitted_rows": 1,
+      "capped": false,
+      "complete": true,
+      "name_key": "zqfqntbtd",
+      "stale_unretired_rows": 0
+    }
+  ],
+  "oracle_reachability": [
+    {
+      "required_fraction": 0.6,
+      "sources": [
+        "session-5b05d08c9fdf",
+        "session-851bdaefa756",
+        "session-94b37974c7db"
+      ],
+      "uid": "059c967f-df85-43a6-a2f7-e0d5a74f6715"
+    }
+  ],
+  "resolution": {
+    "B": {
+      "candidate_set_complete": false,
+      "reason": "unavailable",
+      "route": "none",
+      "status": "unresolved"
+    },
+    "G": {
+      "candidate_set_complete": false,
+      "reason": "unavailable",
+      "route": "none",
+      "status": "unresolved"
+    },
+    "L": {
+      "candidate_set_complete": false,
+      "reason": "unavailable",
+      "route": "none",
+      "status": "unresolved"
+    },
+    "L*": {
+      "candidate_set_complete": false,
+      "reason": "unavailable",
+      "route": "none",
+      "status": "unresolved"
+    }
+  },
+  "resolver_reachability": {
+    "required_fraction": 0,
+    "sources": [],
+    "uid": null
+  }
+}

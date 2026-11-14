@@ -1,0 +1,21 @@
+{
+  "http_status": 200,
+  "usage": {
+    "prompt_tokens": 5,
+    "total_tokens": 5,
+    "cost": 1e-07,
+    "is_byok": false,
+    "cost_details": {
+      "upstream_inference_cost": 1e-07,
+      "upstream_inference_prompt_cost": 1e-07,
+      "upstream_inference_completions_cost": 0
+    }
+  },
+  "model": "text-embedding-3-small",
+  "provider": "OpenAI",
+  "embedding_rows": 1,
+  "embedding_dimensions": [
+    1536
+  ],
+  "response_sha256": "9cb667923e56d51a4d214c6a17fe26744d130fc12d7422bc926a8f91136a99bb"
+}

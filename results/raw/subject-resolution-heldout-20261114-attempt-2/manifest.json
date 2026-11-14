@@ -1,0 +1,334 @@
+{
+  "artifacts": {
+    "binary": {
+      "path": "/private/tmp/subject-resolution-final-qualified/artifacts/mindgraph-server",
+      "sha256": "b30ce604aad2e0782bc23acdaf31fd8b75132c07828bf5e9d1e72be35f4d3523"
+    },
+    "candidate": {
+      "path": "/Users/shuruheel/Code/mindgraph/.worktrees/cmb/cogmembench/results/raw/subject-resolution-heldout-20261113/candidate.json",
+      "sha256": "dc46676cf39b529169a36c19ca71837f8cb15850895491215d0587b0d898a194"
+    },
+    "closure_report": {
+      "path": "/Users/shuruheel/Code/mindgraph/.worktrees/cmb/cogmembench/results/raw/subject-resolution-heldout-20261113/closure.md",
+      "sha256": "4a332758a0e84221c04b8e7ff93952094d42550c23ef4572496e6d02f4532b8e"
+    },
+    "development_audit": {
+      "path": "/Users/shuruheel/Code/mindgraph/.worktrees/cmb/cogmembench/results/raw/subject-resolution-heldout-20261113/development.json",
+      "sha256": "f6fa0c97d4c39443f665729cd35cd8d8754f969eccab178e1a2851acd5b71d3a"
+    },
+    "execution_driver": {
+      "path": "/Users/shuruheel/Code/mindgraph/.worktrees/cmb/cogmembench/results/raw/subject-resolution-heldout-20261114-attempt-2/execution-driver.py",
+      "sha256": "c775519b2bb0f762ce69ca977b398f15462ae81f09f19660b489661d7bd78402"
+    },
+    "extraction_headroom": {
+      "path": "/Users/shuruheel/Code/mindgraph/.worktrees/cmb/cogmembench/results/raw/subject-resolution-heldout-20261113/extraction-headroom.json",
+      "sha256": "3d21b8029024ba02df4e40c33cf619cfde6886e98536cb7d819d4bb9cdc80a7f"
+    },
+    "gateway": {
+      "path": "/Users/shuruheel/Code/mindgraph/.worktrees/cmb/cogmembench/cogmembench/experiments/subject_gateway.py",
+      "sha256": "57f8d4c7bd0e5bb0793508b607472b30a6482c233cb9e5e4d1f96df8ae012a20"
+    },
+    "generator": {
+      "path": "/Users/shuruheel/Code/mindgraph/.worktrees/cmb/cogmembench/cogmembench/experiments/subject_resolution.py",
+      "sha256": "4bb3ae2576c67ba3f3f384c2594e3a4126759700aba1f10e8a9e9b4d3202b714"
+    },
+    "harness": {
+      "path": "/Users/shuruheel/Code/mindgraph/.worktrees/cmb/cogmembench/cogmembench/experiments/subject_runner.py",
+      "sha256": "976b2aff4341ba42b3353378566c8fda160d9b57d12b37993d10971d1d058579"
+    },
+    "incident_generator": {
+      "path": "/Users/shuruheel/Code/mindgraph/.worktrees/cmb/cogmembench/cogmembench/environments/service_incident.py",
+      "sha256": "62035346a81c9ee191d3f8b9737d414299b60fe56dea3bb766c933e1958d5af7"
+    },
+    "independent_review": {
+      "path": "/Users/shuruheel/Code/mindgraph/.worktrees/cmb/cogmembench/results/raw/subject-resolution-heldout-20261113/execution-qualification.json",
+      "sha256": "fd11bdba8141e226ef52f47aeacd6c1d9d19b11ad2cdcdf3926f196314e421de"
+    },
+    "prior_causal_signatures": {
+      "path": "/Users/shuruheel/Code/mindgraph/.worktrees/cmb/cogmembench/results/raw/subject-resolution-heldout-20261113/prior-causal-signatures.json",
+      "sha256": "f8287d0a28928684368ffdec92e93b55eca6ebd5bcf115a977d743f85a2aaebf"
+    },
+    "prior_scratch_archive": {
+      "path": "/Users/shuruheel/Code/mindgraph/.worktrees/cmb/cogmembench/results/raw/subject-resolution-heldout-20261113/prior-scratch-scenarios.tar.gz",
+      "sha256": "71f4485766645b8649c4110b9cb0fc4d662d07e07f123b6176f0e6038067b566"
+    },
+    "protocol": {
+      "path": "/Users/shuruheel/Code/mindgraph/.worktrees/cmb/docs/plans/subject-resolution-heldout-2026-11-13.md",
+      "sha256": "646a9ddcae7cc6cb3e61e25bfb7d5bf7b4a21a1b5fa8f57d836f01ff40ff0d65"
+    },
+    "renderer_audit": {
+      "path": "/Users/shuruheel/Code/mindgraph/.worktrees/cmb/cogmembench/results/raw/subject-resolution-heldout-20261113/renderer-audit.json",
+      "sha256": "83fc6410f8b36790697e59a7b6032120f0f768c6e617c61592da8008844f1e2e"
+    },
+    "review_report": {
+      "path": "/Users/shuruheel/Code/mindgraph/.worktrees/cmb/cogmembench/results/raw/subject-resolution-heldout-20261113/review.md",
+      "sha256": "47021e03d72971f8557127845d454594d3146907f56895e5e57fdcfcc23ed34c"
+    },
+    "scorer": {
+      "path": "/Users/shuruheel/Code/mindgraph/.worktrees/cmb/cogmembench/cogmembench/evaluators/outcome_v2.py",
+      "sha256": "8aea2bc0e474fab8deffa66b6a5e7889c32bf7e81eebfd74120e3db4a8811aa4"
+    },
+    "sentinels": {
+      "path": "/Users/shuruheel/Code/mindgraph/.worktrees/cmb/cogmembench/results/raw/subject-resolution-heldout-20261114-attempt-2/sentinels.json",
+      "sha256": "f54f72e8b68dd254a20edced143d024b9f45bc89609eaba1c595fcee0e331af0"
+    },
+    "snapshot_binary": {
+      "path": "/private/tmp/subject-resolution-final-qualified/artifacts/subject_snapshot",
+      "sha256": "fcd4c16ddafe650806f354d2941bc1512eb934e76787cad687867dd2d029a7fb"
+    },
+    "tokenizer": {
+      "path": "/Users/shuruheel/Code/mindgraph/.worktrees/cmb/cogmembench/cogmembench/telemetry/tokens.py",
+      "sha256": "01c16905e6d08867ad6501cb522d6f9321dee85640573cc61d2947d0ddea76ab"
+    },
+    "attempt_addendum": {
+      "path": "/Users/shuruheel/Code/mindgraph/.worktrees/cmb/cogmembench/results/raw/subject-resolution-heldout-20261114-attempt-2/attempt-addendum.md",
+      "sha256": "098a4636f5d4ab9c649de385183e99a9c5030e5d99ea8bab549fe5323e59b34c"
+    },
+    "restart_review": {
+      "path": "/Users/shuruheel/Code/mindgraph/.worktrees/cmb/cogmembench/results/raw/subject-resolution-heldout-20261114-attempt-2/restart-review.md",
+      "sha256": "9d1456f456353197381f9fe4c9ce254620fcbef190a4534e2cb1a6704244116a"
+    },
+    "restart_triage": {
+      "path": "/Users/shuruheel/Code/mindgraph/.worktrees/cmb/cogmembench/results/raw/subject-resolution-heldout-20261114-attempt-2/restart-triage.md",
+      "sha256": "e7f709b5f0bd80b55696668e3d350bba460176cd6ba1718caadf5102e859a719"
+    },
+    "carry_forward": {
+      "path": "/Users/shuruheel/Code/mindgraph/.worktrees/cmb/cogmembench/results/raw/subject-resolution-heldout-20261114-attempt-2/budget-carry-forward.json",
+      "sha256": "11709587b0204cb8897d65fd02a19360e874596a6b7bfa271d79d59184d302b6"
+    },
+    "prior_attempt_manifest_json": {
+      "path": "/Users/shuruheel/Code/mindgraph/.worktrees/cmb/cogmembench/results/raw/subject-resolution-heldout-20261113/manifest.json",
+      "sha256": "8ab384df48c0da13e5e11465c8b4d4b65ffed91927f1bd752629043f9d8b47db"
+    },
+    "prior_attempt_terminal-status_json": {
+      "path": "/Users/shuruheel/Code/mindgraph/.worktrees/cmb/cogmembench/results/raw/subject-resolution-heldout-20261113/terminal-status.json",
+      "sha256": "1e8474ae0c047b317323cb7367775359e8ee4f8b13bb093796fa3f6295c2360a"
+    },
+    "prior_attempt_spend_jsonl": {
+      "path": "/Users/shuruheel/Code/mindgraph/.worktrees/cmb/cogmembench/results/raw/subject-resolution-heldout-20261113/spend.jsonl",
+      "sha256": "aea927c9d7fc2e22d5e38d167cb4ea9cd22c01bc15d6393799bdfbc1275d993c"
+    },
+    "prior_attempt_provider-trace_jsonl": {
+      "path": "/Users/shuruheel/Code/mindgraph/.worktrees/cmb/cogmembench/results/raw/subject-resolution-heldout-20261113/provider-trace.jsonl",
+      "sha256": "a5859dfa26ebd427bf9099ebd905268abf95c3f056bb0d425afef3c150c7d29d"
+    },
+    "credential_qualification_0": {
+      "path": "/Users/shuruheel/Code/mindgraph/.worktrees/cmb/cogmembench/results/raw/subject-resolution-heldout-20261114-attempt-2/credential-qualification/README.md",
+      "sha256": "3d009589b711169a62ddb123149aceaa537bc45435d49b9012ef938c4f4e2424"
+    },
+    "credential_qualification_2": {
+      "path": "/Users/shuruheel/Code/mindgraph/.worktrees/cmb/cogmembench/results/raw/subject-resolution-heldout-20261114-attempt-2/credential-qualification/authentication-only/authentication.json",
+      "sha256": "07c7be54da939860cc61b5c6cf5c5c59e4792f231ae02a9c757748715301a849"
+    },
+    "credential_qualification_3": {
+      "path": "/Users/shuruheel/Code/mindgraph/.worktrees/cmb/cogmembench/results/raw/subject-resolution-heldout-20261114-attempt-2/credential-qualification/authentication-only/format-check.json",
+      "sha256": "d46ca38dbc7370ebd38f98f55214a93906abbeb106cd2febdaa2d5bbbc100bf1"
+    },
+    "credential_qualification_4": {
+      "path": "/Users/shuruheel/Code/mindgraph/.worktrees/cmb/cogmembench/results/raw/subject-resolution-heldout-20261114-attempt-2/credential-qualification/authentication-only/source-locations.json",
+      "sha256": "6d8d9010db2bc3cc9be9449ec2b3cfeffd9de78466b07f2c5bc3a901a70ebb71"
+    },
+    "credential_qualification_5": {
+      "path": "/Users/shuruheel/Code/mindgraph/.worktrees/cmb/cogmembench/results/raw/subject-resolution-heldout-20261114-attempt-2/credential-qualification/authentication-only-probe.py",
+      "sha256": "c7e51091af37868627215c86f58edc66cc6016be481d040e9f2b4cac83c68759"
+    },
+    "credential_qualification_7": {
+      "path": "/Users/shuruheel/Code/mindgraph/.worktrees/cmb/cogmembench/results/raw/subject-resolution-heldout-20261114-attempt-2/credential-qualification/successful/authentication.json",
+      "sha256": "1fcb4d3f786dcff1d059f66c9800ecb6f9fb0fdcb92075f01a3c23b9df6e9e84"
+    },
+    "credential_qualification_8": {
+      "path": "/Users/shuruheel/Code/mindgraph/.worktrees/cmb/cogmembench/results/raw/subject-resolution-heldout-20261114-attempt-2/credential-qualification/successful/authorization.json",
+      "sha256": "af27f61da8102509c99ac4a079f768aef0abc3ce68273ae0f7ca5baa421da56c"
+    },
+    "credential_qualification_9": {
+      "path": "/Users/shuruheel/Code/mindgraph/.worktrees/cmb/cogmembench/results/raw/subject-resolution-heldout-20261114-attempt-2/credential-qualification/successful/embedding.json",
+      "sha256": "69f7b868f1ff45441be6dbba2de28ca15fb8ba8e0d7f6b8d069f543a2385f52c"
+    },
+    "credential_qualification_10": {
+      "path": "/Users/shuruheel/Code/mindgraph/.worktrees/cmb/cogmembench/results/raw/subject-resolution-heldout-20261114-attempt-2/credential-qualification/successful/reservation.json",
+      "sha256": "956fa193c1055528e725f9a1ebd20b2ca6d493fbd47a88c5f7155784786eea86"
+    },
+    "credential_qualification_11": {
+      "path": "/Users/shuruheel/Code/mindgraph/.worktrees/cmb/cogmembench/results/raw/subject-resolution-heldout-20261114-attempt-2/credential-qualification/successful-probe.py",
+      "sha256": "092b11f5c46ee963c0c91af082b3c5ea9aa587c48611aa8c16d4a2575cc8def4"
+    },
+    "restart_review_manifest": {
+      "path": "/Users/shuruheel/Code/mindgraph/.worktrees/cmb/cogmembench/results/raw/subject-resolution-heldout-20261114-attempt-2/restart-review-manifest.md",
+      "sha256": "bfc68a050f448d9f19922365f72ea215296ceb5ab8594771b6c6c77cf96d22db"
+    }
+  },
+  "authorization_reference": "Owner $3.00 cap; after stopped authentication diagnostic and credential update: Key updated. Please continue. Then: Try again now.",
+  "candidate_sha": "1dfc90d949a92982e63ac80a838e6feac53068d6",
+  "cap_microdollars": 3000000,
+  "execution_notes": {
+    "concurrency": 1,
+    "delivery_head": "4cc5fd2ec6aebdb9ab6abdbd08ad5e5adee234e6",
+    "engine_sha": "99a87cd80fd20f42ae1b7b343d28a14da000d14c",
+    "price_snapshot_date": "2026-11-14",
+    "prior_inventory_sha256": "710cd1349ca1c1de4b35cd21ccb084f063f554673a5337d91e67ff56933c872f",
+    "provider_version": "Frozen API model IDs; upstream weights are not immutable",
+    "sentinels": "Exactly three before held-out generation: embeddings, qwen JSON, reader JSON. Haiku route is not sentinel-tested.",
+    "transport_retries": 0
+  },
+  "gateway_url": "http://127.0.0.1:18810",
+  "ledger_path": "/Users/shuruheel/Code/mindgraph/.worktrees/cmb/cogmembench/results/raw/subject-resolution-heldout-20261114-attempt-2/spend.jsonl",
+  "local_token_env": "SUBJECT_LOCAL_TOKEN",
+  "protocol_sha": "646a9ddcae7cc6cb3e61e25bfb7d5bf7b4a21a1b5fa8f57d836f01ff40ff0d65",
+  "provider": {
+    "upstream_key_env": "OPENROUTER_API_KEY",
+    "upstream_url": "https://openrouter.ai/api"
+  },
+  "provider_rates": {
+    "anthropic/claude-haiku-5.5": {
+      "framing_token_allowance": 1024,
+      "input_per_million": ".1",
+      "max_input_tokens": 60000,
+      "max_output_tokens": 65536,
+      "output_per_million": ".5",
+      "provider_preferences": {
+        "allow_fallbacks": false,
+        "max_price": {
+          "completion": 0.5,
+          "prompt": 0.1
+        },
+        "only": [
+          "anthropic"
+        ],
+        "require_parameters": false
+      }
+    },
+    "openai/gpt-5.4-mini": {
+      "framing_token_allowance": 1024,
+      "input_per_million": ".75",
+      "max_input_tokens": 60000,
+      "max_output_tokens": 1024,
+      "output_per_million": "4.5",
+      "provider_preferences": {
+        "allow_fallbacks": false,
+        "ignore": [
+          "openai/flex",
+          "openai/fast"
+        ],
+        "max_price": {
+          "completion": 4.5,
+          "prompt": 0.75
+        },
+        "only": [
+          "openai"
+        ],
+        "require_parameters": true
+      }
+    },
+    "openai/text-embedding-3-small": {
+      "framing_token_allowance": 1024,
+      "input_per_million": ".02",
+      "max_input_tokens": 60000,
+      "max_output_tokens": 0,
+      "output_per_million": "0",
+      "provider_preferences": {
+        "allow_fallbacks": false,
+        "max_price": {
+          "completion": 0.0,
+          "prompt": 0.02
+        },
+        "only": [
+          "openai"
+        ],
+        "require_parameters": false
+      }
+    },
+    "qwen/qwen3.6-plus": {
+      "framing_token_allowance": 1024,
+      "input_per_million": ".325",
+      "max_input_tokens": 60000,
+      "max_output_tokens": 65536,
+      "output_per_million": "1.95",
+      "provider_preferences": {
+        "allow_fallbacks": false,
+        "max_price": {
+          "completion": 1.95,
+          "prompt": 0.325
+        },
+        "only": [
+          "alibaba"
+        ],
+        "require_parameters": false
+      }
+    }
+  },
+  "qualified": true,
+  "reader_context_limit": 400000,
+  "reader_max_output_tokens": 1024,
+  "reader_model": "openai/gpt-5.4-mini",
+  "reader_provider_preferences": {
+    "allow_fallbacks": false,
+    "ignore": [
+      "openai/flex",
+      "openai/fast"
+    ],
+    "max_price": {
+      "completion": 4.5,
+      "prompt": 0.75
+    },
+    "only": [
+      "openai"
+    ],
+    "require_parameters": true
+  },
+  "reader_temperature": null,
+  "reservation_bounds": {
+    "answer_calls": 72,
+    "filtered_input": 10000,
+    "full_context_calls": 9,
+    "full_input": 30000,
+    "one_retry_microdollars": 27108,
+    "query_embedding_microdollars": 5000,
+    "sentinel_calls": 3,
+    "sentinel_microdollars": 5000
+  },
+  "reserve_microdollars": 1050000,
+  "run_directory": "/Users/shuruheel/Code/mindgraph/.worktrees/cmb/cogmembench/results/raw/subject-resolution-heldout-20261114-attempt-2",
+  "runtime_tree_sha256": "110a801437346909f4ea7980caedc94a743f1a5a498b39a0701a8bb030f011d9",
+  "seeds": [
+    2026111301,
+    2026111302,
+    2026111303
+  ],
+  "server_env": {
+    "MINDGRAPH_BIBLIO_ENRICHMENT": "off",
+    "MINDGRAPH_EMBEDDING_MODEL": "openai/text-embedding-3-small",
+    "MINDGRAPH_LLM_MAX_OUTPUT_TOKENS": "65536",
+    "MINDGRAPH_LLM_MODEL": "qwen/qwen3.6-plus",
+    "MINDGRAPH_LLM_MODEL_ACTION": "anthropic/claude-haiku-5.5",
+    "MINDGRAPH_LLM_MODEL_EPISTEMIC": "qwen/qwen3.6-plus",
+    "MINDGRAPH_LLM_MODEL_INTENT": "anthropic/claude-haiku-5.5",
+    "MINDGRAPH_LLM_MODEL_MEMORY": "anthropic/claude-haiku-5.5",
+    "MINDGRAPH_LLM_MODEL_ONTOLOGY": "anthropic/claude-haiku-5.5",
+    "MINDGRAPH_LLM_MODEL_REALITY": "anthropic/claude-haiku-5.5",
+    "MINDGRAPH_LLM_REASONING": "off",
+    "MINDGRAPH_MAX_INGESTION_CHUNKS": "8",
+    "MINDGRAPH_WIKI_AUTOCOMPILE": "off",
+    "MINDGRAPH_WIKI_MAX_TOKENS": "8192"
+  },
+  "settings": {
+    "article_limit": 0,
+    "chunk_limit": 12,
+    "format": "text",
+    "graph_expansion_limit": 9,
+    "graph_max_depth": 2,
+    "include_graph": true,
+    "node_limit": 40,
+    "rerank": false
+  },
+  "budget_carry_forward": {
+    "reservation_id": "call-0000",
+    "category": "embedding",
+    "bound_microdollars": 75,
+    "new_dispatch": false,
+    "prior_stopped_run": 25,
+    "first_diagnostic": 25,
+    "successful_qualification_reserved": 25,
+    "successful_qualification_reported_usd": "0.0000001",
+    "reason": "Conservatively carry all three inference reservations; no additional $3 cap. Authentication-only GET calls dispatched no inference."
+  }
+}

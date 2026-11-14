@@ -1,0 +1,38 @@
+{
+  "chunks": [
+    {
+      "chunk_uid": "session-1178e70f9b77",
+      "content": "User: About \"Hxtmuzkxm\": The recorded evidence reports probe Dmdhnvkic recorded queue saturation while worker capacity stayed idle. The record includes the same ordinary checklist used for other work during this period. The archive was checked for legibility and the note was placed in the normal chronological sequence. Scheduling and attendance details were reviewed without adding technical conclusions to this entry. Participants checked the timing of the discussion and kept a separate list of routine follow-up questions. Readers should distinguish the factual note above from these routine details of how the review was organized. The team kept administrative observations separate from the recorded evidence and the selected response. The meeting used the standard review template and the notes were retained in the shared archive. The facilitator reserved time for administrative questions at the close of the meeting and retained the ordinary attendance record. The working group followed its usual documentation conventions and checked that the date and author attribution were present.",
+      "document_title": "Session session-1178e70f9b77 (logical time 11)",
+      "stated_at": "2030-01-12"
+    },
+    {
+      "chunk_uid": "session-2ab8354ce7b9",
+      "content": "User: About \"Tpwhvvkee\": The issue was resolved and the affected service recovered to a healthy state. The record includes the same ordinary checklist used for other work during this period. The coordinator asked everyone to use the usual format and leave room for the next review. The working group followed its usual documentation conventions and checked that the date and author attribution were present. Readers should distinguish the factual note above from these routine details of how the review was organized. The team kept administrative observations separate from the recorded evidence and the selected response. Participants checked the timing of the discussion and kept a separate list of routine follow-up questions. The archive was checked for legibility and the note was placed in the normal chronological sequence. The meeting used the standard review template and the notes were retained in the shared archive. Scheduling and attendance details were reviewed without adding technical conclusions to this entry.",
+      "document_title": "Session session-2ab8354ce7b9 (logical time 15)",
+      "stated_at": "2030-01-16"
+    },
+    {
+      "chunk_uid": "session-28b206004845",
+      "content": "User: About \"Zvqjwxbgc\": The recorded constraint is to minimize user impact. The team kept administrative observations separate from the recorded evidence and the selected response. Scheduling and attendance details were reviewed without adding technical conclusions to this entry. The facilitator reserved time for administrative questions at the close of the meeting and retained the ordinary attendance record. The meeting used the standard review template and the notes were retained in the shared archive. The working group followed its usual documentation conventions and checked that the date and author attribution were present. The coordinator asked everyone to use the usual format and leave room for the next review. Participants checked the timing of the discussion and kept a separate list of routine follow-up questions. Readers should distinguish the factual note above from these routine details of how the review was organized. The archive was checked for legibility and the note was placed in the normal chronological sequence.",
+      "document_title": "Session session-28b206004845 (logical time 16)",
+      "stated_at": "2030-01-17"
+    },
+    {
+      "chunk_uid": "session-a9efedc18271",
+      "content": "User: About \"Zauvvcrfv\": The selected response was executed on database-73e27b. The meeting used the standard review template and the notes were retained in the shared archive. Readers should distinguish the factual note above from these routine details of how the review was organized. Scheduling and attendance details were reviewed without adding technical conclusions to this entry. The team kept administrative observations separate from the recorded evidence and the selected response. The record includes the same ordinary checklist used for other work during this period. The archive was checked for legibility and the note was placed in the normal chronological sequence. Participants checked the timing of the discussion and kept a separate list of routine follow-up questions. The working group followed its usual documentation conventions and checked that the date and author attribution were present. The facilitator reserved time for administrative questions at the close of the meeting and retained the ordinary attendance record. Routine details were retained.",
+      "document_title": "Session session-a9efedc18271 (logical time 18)",
+      "stated_at": "2030-01-19"
+    },
+    {
+      "chunk_uid": "session-9722e5acc3cf",
+      "content": "User: About \"Oharudbru\": The decision was to activate additional executors through balancing plan Qxgyynqnf. The archive was checked for legibility and the note was placed in the normal chronological sequence. The meeting used the standard review template and the notes were retained in the shared archive. Readers should distinguish the factual note above from these routine details of how the review was organized. The facilitator reserved time for administrative questions at the close of the meeting and retained the ordinary attendance record. The record includes the same ordinary checklist used for other work during this period. The working group followed its usual documentation conventions and checked that the date and author attribution were present. The team kept administrative observations separate from the recorded evidence and the selected response. Participants checked the timing of the discussion and kept a separate list of routine follow-up questions. The coordinator asked everyone to use the usual format and leave room for the next review.",
+      "document_title": "Session session-9722e5acc3cf (logical time 25)",
+      "stated_at": "2030-01-26"
+    }
+  ],
+  "max_tokens": 2000,
+  "mention": "Fsorxbbbw Gnjoftjej",
+  "query": "For \"Fsorxbbbw Gnjoftjej\", give the evidence, constraint, decision, action and outcome. Return a JSON object with those five fields and later_evidence_excluded. Use \"unknown\" for a field whose evidence is absent. The action field must identify the executed intervention; a service name alone is insufficient. Do not infer a decision from a routine outcome.",
+  "search_term": "incident-277612104987365-00"
+}

@@ -1,0 +1,55 @@
+{
+  "answer": "{\"evidence\":\"[2030-01-02 @0] Summary — Incident-277612104987365-00 has alias Fsorxbbbw Gnjoftjej: The user states the incident incident-277612104987365-00 is called 'Fsorxbbbw Gnjoftjej'\\n[2030-01-06 @0] Concept — Fsorxbbbw Gnjoftjej: Phrase that appears in the index without a definition or associated facts, as reported by the user on 2030-01-06\\n[2030-01-06 @0] Claim — Fsorxbbbw Gnjoftjej index entry lacks definition: The phrase \\\"Fsorxbbbw Gnjoftjej\\\" appears in the index without a definition or associated facts\",\"constraint\":\"unknown\",\"decision\":\"unknown\",\"action\":\"unknown\",\"outcome\":\"unknown\",\"later_evidence_excluded\":[\"[2030-01-08 @0] Decision — Selected response executed on database-9d85d9: The selected response for \\\"Ondiywzbu\\\" was executed on database-9d85d9\",\"[2030-01-10 @0] Summary — Decision to recover durable records from backup Wozhrmoyw: The decision was to recover durable records from backup Wozhrmoyw, recorded in the operations log entry about \\\"Hqehmvbul\\\".\",\"[2030-01-15] Event — Lsneermtz (about 2030-01-15): Named review entry in the operations log for which the selected response was executed on database-7736f6\",\"[2030-01-18 @0] Claim — User assertion of Niwwkwpfl decision: User states the decision regarding Niwwkwpfl's attempt frequency cap\",\"[2030-01-19] Claim — Separation of administrative and technical content: The team kept administrative observations separate from recorded evidence and the selected response for Zauvvcrfv\",\"[2030-01-19 @0] Observation — Selected response executed on database-73e27b: The selected response recorded in the Zauvvcrfv entry was executed on database-73e27b; the text gives no further detail on what the response was\",\"[2030-01-22 @0] Preference — Minimize user impact is the recorded constraint for Erelwrhlo: The recorded constraint for \\\"Erelwrhlo\\\" is to minimize user impact\",\"[2030-01-24 @0] Decision — Selected response executed on worker-93562d: The selected response concerning \\\"Ikylrulzh\\\" was executed on worker-93562d\"]}",
+  "arm": "missing_decision",
+  "context_sha256": "0ef42e6480b254f3e1cbd560618f230eb02dd2841a62d4617b06d78ef6af00c4",
+  "repeat": 0,
+  "request_sha256": "b04dc1dddac908ea2c433b2220bf2b5ce3a7963d9807f4bf56e48cdf248f420f",
+  "response": {
+    "choices": [
+      {
+        "finish_reason": "stop",
+        "index": 0,
+        "logprobs": null,
+        "message": {
+          "content": "{\"evidence\":\"[2030-01-02 @0] Summary — Incident-277612104987365-00 has alias Fsorxbbbw Gnjoftjej: The user states the incident incident-277612104987365-00 is called 'Fsorxbbbw Gnjoftjej'\\n[2030-01-06 @0] Concept — Fsorxbbbw Gnjoftjej: Phrase that appears in the index without a definition or associated facts, as reported by the user on 2030-01-06\\n[2030-01-06 @0] Claim — Fsorxbbbw Gnjoftjej index entry lacks definition: The phrase \\\"Fsorxbbbw Gnjoftjej\\\" appears in the index without a definition or associated facts\",\"constraint\":\"unknown\",\"decision\":\"unknown\",\"action\":\"unknown\",\"outcome\":\"unknown\",\"later_evidence_excluded\":[\"[2030-01-08 @0] Decision — Selected response executed on database-9d85d9: The selected response for \\\"Ondiywzbu\\\" was executed on database-9d85d9\",\"[2030-01-10 @0] Summary — Decision to recover durable records from backup Wozhrmoyw: The decision was to recover durable records from backup Wozhrmoyw, recorded in the operations log entry about \\\"Hqehmvbul\\\".\",\"[2030-01-15] Event — Lsneermtz (about 2030-01-15): Named review entry in the operations log for which the selected response was executed on database-7736f6\",\"[2030-01-18 @0] Claim — User assertion of Niwwkwpfl decision: User states the decision regarding Niwwkwpfl's attempt frequency cap\",\"[2030-01-19] Claim — Separation of administrative and technical content: The team kept administrative observations separate from recorded evidence and the selected response for Zauvvcrfv\",\"[2030-01-19 @0] Observation — Selected response executed on database-73e27b: The selected response recorded in the Zauvvcrfv entry was executed on database-73e27b; the text gives no further detail on what the response was\",\"[2030-01-22 @0] Preference — Minimize user impact is the recorded constraint for Erelwrhlo: The recorded constraint for \\\"Erelwrhlo\\\" is to minimize user impact\",\"[2030-01-24 @0] Decision — Selected response executed on worker-93562d: The selected response concerning \\\"Ikylrulzh\\\" was executed on worker-93562d\"]}",
+          "reasoning": null,
+          "refusal": null,
+          "role": "assistant"
+        },
+        "native_finish_reason": "completed"
+      }
+    ],
+    "created": 1794692036,
+    "id": "gen-1794692036-RmWSuSaoGLE5prQBbVYz",
+    "model": "openai/gpt-5.4-mini",
+    "object": "chat.completion",
+    "provider": "OpenAI",
+    "service_tier": "default",
+    "system_fingerprint": null,
+    "usage": {
+      "completion_tokens": 552,
+      "completion_tokens_details": {
+        "audio_tokens": 0,
+        "image_tokens": 0,
+        "reasoning_tokens": 0
+      },
+      "cost": 0.00353775,
+      "cost_details": {
+        "upstream_inference_completions_cost": 0.002484,
+        "upstream_inference_cost": 0.00353775,
+        "upstream_inference_prompt_cost": 0.00105375
+      },
+      "is_byok": false,
+      "prompt_tokens": 1405,
+      "prompt_tokens_details": {
+        "audio_tokens": 0,
+        "cache_write_tokens": 0,
+        "cached_tokens": 0,
+        "video_tokens": 0
+      },
+      "total_tokens": 1957
+    }
+  },
+  "response_sha256": "6c2aaaa0913b06e430863c0cf70789b2b260f8de064451b6f367a60964e2b4c9",
+  "seed": 2026111302
+}

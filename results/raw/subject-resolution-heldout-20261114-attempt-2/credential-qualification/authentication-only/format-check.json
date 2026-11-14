@@ -1,0 +1,10 @@
+{
+  "single_definition": true,
+  "expected_prefix": true,
+  "nonempty_suffix": true,
+  "contains_whitespace": false,
+  "contains_quote": false,
+  "contains_variable_reference": false,
+  "contains_comment_marker": false,
+  "contains_non_ascii": false
+}
