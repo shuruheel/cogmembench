@@ -90,6 +90,8 @@ class NaturalSettings:
     chunk_limit: int = 5
     # Read budget when a checkpoint supplies none.
     evidence_max_tokens: int = 1200
+    # E0 exact-final-context procedure; off preserves historical adapter artifacts.
+    strict_final_budget: bool = False
     # Extraction layers to run; ``None`` runs the server default (all of them). Naming a
     # subset is the write-side layer ablation.
     layers: tuple[str, ...] | None = None
@@ -473,6 +475,14 @@ class MindGraphNaturalAdapter:
         known_at: int | None,
     ) -> tuple[list[str], bool]:
         """The server's own rendering, as every MindGraph surface shows it, within the budget."""
+        if self.settings.strict_final_budget:
+            from ..experiments.subject_resolution import strict_context
+            artifact = strict_context(
+                lambda maximum: self._context(query, maximum, logical_time, valid_at, known_at),
+                token_budget,
+            )
+            self.last_strict_context = artifact
+            return [artifact["context_text"]], bool(artifact["response"].get("truncated"))
         context = self._context(query, token_budget, logical_time, valid_at, known_at)
         if self._is_empty(context):
             return [], False
