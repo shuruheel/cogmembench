@@ -1,0 +1,17 @@
+{
+  "manifest_sha256": "843d61a93fe033fb78b2efd3cfa7ebb4ae9a38fc750cee5b900d849b7726dbc7",
+  "run_id": "aaad22c3-88f3-488e-90f5-97ad22ea5e58",
+  "run_directory": "/Users/shuruheel/Code/mindgraph/.worktrees/cmb/cogmembench/results/raw/subject-reader-development-20261114-v2",
+  "verdict": "READY",
+  "report_path": "/Users/shuruheel/Code/mindgraph/.worktrees/cmb/docs/evidence/subject-resolution-diagnosis-2026-11-14/review/closure/review.md",
+  "report_sha256": "5e388299a6e99328054a9b37f9fbd08432f01aff0aff8d86b565e5e210926aeb",
+  "workflow": "wf_6167c631-6df",
+  "reviewed_commit": "0e08c596f51426a78a8882ccd632e83897ab170c",
+  "protocol_review": "/Users/shuruheel/Code/mindgraph/.worktrees/cmb/docs/evidence/subject-resolution-diagnosis-2026-11-14/review/experiment-review.md",
+  "process_corrections": [
+    "C1: capture HEAD, clean package status and all package Python source hashes before run and report",
+    "C2: report hash and path distinct from authorization and review receipts",
+    "C3: record started.json hash in parent process record",
+    "C4: fail-closed interrupted bookkeeping cases accepted"
+  ]
+}

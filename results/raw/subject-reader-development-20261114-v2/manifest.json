@@ -1,0 +1,63 @@
+{
+  "run_id": "aaad22c3-88f3-488e-90f5-97ad22ea5e58",
+  "run_directory": "/Users/shuruheel/Code/mindgraph/.worktrees/cmb/cogmembench/results/raw/subject-reader-development-20261114-v2",
+  "kind": "exploratory development reader qualification",
+  "seeds": [
+    67101,
+    67102,
+    67103
+  ],
+  "cases": [
+    "full_original",
+    "full_linking",
+    "no_neutral_original",
+    "missing_bridge_linking",
+    "missing_decision_linking"
+  ],
+  "repeats": 3,
+  "calls": 45,
+  "hard_cap_microdollars": 1250000,
+  "total_dispatch_bound_microdollars": 1067379,
+  "protocol_sha256": "82f122c6e607063b2adf48d48e84ad6b0efc2ac33f4202be96aec4da30405389",
+  "runtime": {
+    "environments/__init__.py": "76d4c68e99efda93105b7e37389f603ca9fd8ad19ac4284524f50bd8a003a96b",
+    "environments/service_incident.py": "62035346a81c9ee191d3f8b9737d414299b60fe56dea3bb766c933e1958d5af7",
+    "evaluators/equivalence.py": "72b506572ba177f42ef2ee2c96b9e5d4638d1c4745430dbe5e8a815c73cbe02f",
+    "evaluators/outcome_v2.py": "8aea2bc0e474fab8deffa66b6a5e7889c32bf7e81eebfd74120e3db4a8811aa4",
+    "experiments/subject_reader_dev.py": "14ec79e6ff3e64763bd2bbb0d03745f13d28ada991c27617ebb708641e472d72",
+    "experiments/subject_resolution.py": "4bb3ae2576c67ba3f3f384c2594e3a4126759700aba1f10e8a9e9b4d3202b714",
+    "experiments/subject_runner.py": "976b2aff4341ba42b3353378566c8fda160d9b57d12b37993d10971d1d058579",
+    "scenarios/schema.py": "4f3991cc52046194695e7b576eb7a10478a3cb10331f97702dbe612de523a9c0",
+    "telemetry/tokens.py": "01c16905e6d08867ad6501cb522d6f9321dee85640573cc61d2947d0ddea76ab"
+  },
+  "artifacts": {
+    "67101.world.json": "2c127dbb590ad786df9e3ea29232913c96c4791efb7325fa22b11380a78bf1c1",
+    "67102.world.json": "1bd7621a05394b8a5498f0bdf7db5b8f19d99b7c0fe51bda900685eae6cf84f5",
+    "67103.world.json": "95c7d2b1e3f00198c5bfa8ee9208ba0de39c1ac95c55df2d4810fe3c21cf398e",
+    "requests.json": "dd68779a03d01f00ead388b244294ff88854f5b0196a0aa5487a5399b5aaff0f"
+  },
+  "model": "openai/gpt-5.4-mini",
+  "provider": {
+    "allow_fallbacks": false,
+    "ignore": [
+      "openai/flex",
+      "openai/fast"
+    ],
+    "max_price": {
+      "completion": 4.5,
+      "prompt": 0.75
+    },
+    "only": [
+      "openai"
+    ],
+    "require_parameters": true
+  },
+  "temperature": "omitted",
+  "max_output_tokens": 1024,
+  "framing_bound": 1024,
+  "scoring_version": "natural-v1",
+  "upstream": "https://openrouter.ai/api/v1/chat/completions",
+  "retries": 0,
+  "extraction_calls": 0,
+  "embedding_calls": 0
+}

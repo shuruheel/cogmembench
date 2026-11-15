@@ -1,0 +1,20 @@
+{
+  "headers": {
+    "Date": "Sun, 15 Nov 2026 17:27:30 GMT",
+    "Content-Type": "application/json",
+    "Transfer-Encoding": "chunked",
+    "Connection": "close",
+    "Server-Timing": "cfEdge;dur=5,cfOrigin;dur=0,cfWorker;dur=370",
+    "Access-Control-Allow-Origin": "*",
+    "X-Generation-Id": "gen-1794763650-UEC0eDqjXZQqMcLxbc7L",
+    "access-control-expose-headers": "WWW-Authenticate,PAYMENT-REQUIRED,Payment-Receipt,PAYMENT-RESPONSE,Location,X-Generation-Id,x-openrouter-error-origin,x-openrouter-error-tool,X-Provider-Name,request-id,cf-ray",
+    "x-openrouter-release": "api;99b8bf33-4b99-418e-a8cf-a8a0cc33c8dd",
+    "set-cookie": "__cf_bm=lNeeTtvAaXteKDJOlvsTQyeeCmcyW4q3nwGHZb2qbAE-1794763650.610841-1.0.1.1-Sy60CLmCncssmqkO_2LdDgTXn3KL_KYqkQQ3bBOSzEGQpUIf8iwuAzgC_nF9EnLPqF6V92hoc6i0MwbnChHYFIB0gJsl4tbKIgBCd8M_sQvt2yC9BL1YgZ_qo9rQIvmz; HttpOnly; SameSite=None; Partitioned; Secure; Path=/; Domain=openrouter.ai; Expires=Sun, 15 Nov 2026 17:57:30 GMT",
+    "Permissions-Policy": "payment=(self \"https://checkout.stripe.com\" \"https://connect-js.stripe.com\" \"https://js.stripe.com\" \"https://*.js.stripe.com\" \"https://hooks.stripe.com\")",
+    "Referrer-Policy": "no-referrer, strict-origin-when-cross-origin",
+    "X-Content-Type-Options": "nosniff",
+    "Server": "cloudflare",
+    "CF-RAY": "a5aff7904e71d474-EWR",
+    "alt-svc": "h3=\":443\"; ma=86400"
+  }
+}
