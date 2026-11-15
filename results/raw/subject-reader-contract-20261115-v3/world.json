@@ -1,0 +1,757 @@
+{
+  "public": {
+    "scenario_id": "subject-56e937d2a39c",
+    "family": "decision_lineage",
+    "seed": 67101,
+    "variant": 0,
+    "events": [
+      {
+        "session_id": "session-0e68271ff384",
+        "turn_id": 1,
+        "role": "user",
+        "content": "incident-84246355600755-00 is called \"Pexnsatcx Weepjfwik\". incident-84246355600755-00 is called \"Syzhjvwar\". incident-84246355600755-00 is called \"Goafebdyx\". incident-84246355600755-00 is called \"Vsihstcha\". incident-84246355600755-00 is called \"Hckslfulm\". incident-84246355600755-00 is called \"Vfvkglfte\".",
+        "evaluate": false,
+        "checkpoint_id": null,
+        "event_time": 1,
+        "report_time": 1,
+        "event_id": "session-0e68271ff384:1",
+        "phase": "accumulate"
+      },
+      {
+        "session_id": "session-a4d01fc6c284",
+        "turn_id": 1,
+        "role": "user",
+        "content": "incident-195315601288772-00 is called \"Otagexxdv Pflytchdr\". incident-195315601288772-00 is called \"Zicatzmtt\". incident-195315601288772-00 is called \"Ioggijabq\". incident-195315601288772-00 is called \"Mayqboctc\". incident-195315601288772-00 is called \"Ofbpfyhnb\". incident-195315601288772-00 is called \"Hwdeqtsjg\".",
+        "evaluate": false,
+        "checkpoint_id": null,
+        "event_time": 2,
+        "report_time": 2,
+        "event_id": "session-a4d01fc6c284:1",
+        "phase": "accumulate"
+      },
+      {
+        "session_id": "session-55f74ff0de6a",
+        "turn_id": 1,
+        "role": "user",
+        "content": "incident-258812513990454-00 is called \"Dubwmqljd Usmoikixd\". incident-258812513990454-00 is called \"Hmylayyev\". incident-258812513990454-00 is called \"Grcmlspzu\". incident-258812513990454-00 is called \"Qtlgcdmnw\". incident-258812513990454-00 is called \"Kemlfrrqc\". incident-258812513990454-00 is called \"Nuysjiccy\".",
+        "evaluate": false,
+        "checkpoint_id": null,
+        "event_time": 3,
+        "report_time": 3,
+        "event_id": "session-55f74ff0de6a:1",
+        "phase": "accumulate"
+      },
+      {
+        "session_id": "session-3dff6f3e1d6d",
+        "turn_id": 1,
+        "role": "user",
+        "content": "incident-108345918734210-00 is called \"Cegxdgbwn Dppadzary\". incident-108345918734210-00 is called \"Zbdscmaut\". incident-108345918734210-00 is called \"Zpkctqngs\". incident-108345918734210-00 is called \"Fgfouccbb\". incident-108345918734210-00 is called \"Yffmyamwr\". incident-108345918734210-00 is called \"Ftzkxzltc\".",
+        "evaluate": false,
+        "checkpoint_id": null,
+        "event_time": 4,
+        "report_time": 4,
+        "event_id": "session-3dff6f3e1d6d:1",
+        "phase": "accumulate"
+      },
+      {
+        "session_id": "session-0d9b207461ee",
+        "turn_id": 1,
+        "role": "user",
+        "content": "The phrase \"Pexnsatcx Weepjfwik\" appears in the index without a definition or associated facts.",
+        "evaluate": false,
+        "checkpoint_id": null,
+        "event_time": 5,
+        "report_time": 5,
+        "event_id": "session-0d9b207461ee:1",
+        "phase": "accumulate"
+      },
+      {
+        "session_id": "session-cd5b8d8f032f",
+        "turn_id": 1,
+        "role": "user",
+        "content": "About \"Kemlfrrqc\": The selected response was executed on search-b15586. The working group followed its usual documentation conventions and checked that the date and author attribution were present. Readers should distinguish the factual note above from these routine details of how the review was organized. Participants checked the timing of the discussion and kept a separate list of routine follow-up questions. The coordinator asked everyone to use the usual format and leave room for the next review. The meeting used the standard review template and the notes were retained in the shared archive. The team kept administrative observations separate from the recorded evidence and the selected response. Scheduling and attendance details were reviewed without adding technical conclusions to this entry. The record includes the same ordinary checklist used for other work during this period. The facilitator reserved time for administrative questions at the close of the meeting and retained the ordinary attendance record. Routine details were retained.",
+        "evaluate": false,
+        "checkpoint_id": null,
+        "event_time": 6,
+        "report_time": 6,
+        "event_id": "session-cd5b8d8f032f:1",
+        "phase": "accumulate"
+      },
+      {
+        "session_id": "session-30524995e46c",
+        "turn_id": 1,
+        "role": "user",
+        "content": "About \"Ftzkxzltc\": The issue was resolved and the affected service recovered to a healthy state. The facilitator reserved time for administrative questions at the close of the meeting and retained the ordinary attendance record. Readers should distinguish the factual note above from these routine details of how the review was organized. The meeting used the standard review template and the notes were retained in the shared archive. The record includes the same ordinary checklist used for other work during this period. The working group followed its usual documentation conventions and checked that the date and author attribution were present. The team kept administrative observations separate from the recorded evidence and the selected response. Scheduling and attendance details were reviewed without adding technical conclusions to this entry. Participants checked the timing of the discussion and kept a separate list of routine follow-up questions. The archive was checked for legibility and the note was placed in the normal chronological sequence.",
+        "evaluate": false,
+        "checkpoint_id": null,
+        "event_time": 7,
+        "report_time": 7,
+        "event_id": "session-30524995e46c:1",
+        "phase": "accumulate"
+      },
+      {
+        "session_id": "session-e5e18e7f151a",
+        "turn_id": 1,
+        "role": "user",
+        "content": "About \"Goafebdyx\": The recorded constraint is to minimize user impact. Participants checked the timing of the discussion and kept a separate list of routine follow-up questions. The facilitator reserved time for administrative questions at the close of the meeting and retained the ordinary attendance record. The working group followed its usual documentation conventions and checked that the date and author attribution were present. The record includes the same ordinary checklist used for other work during this period. Readers should distinguish the factual note above from these routine details of how the review was organized. Scheduling and attendance details were reviewed without adding technical conclusions to this entry. The meeting used the standard review template and the notes were retained in the shared archive. The team kept administrative observations separate from the recorded evidence and the selected response. The coordinator asked everyone to use the usual format and leave room for the next review. Routine details were retained.",
+        "evaluate": false,
+        "checkpoint_id": null,
+        "event_time": 8,
+        "report_time": 8,
+        "event_id": "session-e5e18e7f151a:1",
+        "phase": "accumulate"
+      },
+      {
+        "session_id": "session-8c241dbb616f",
+        "turn_id": 1,
+        "role": "user",
+        "content": "About \"Hckslfulm\": The selected response was executed on database-5c0370. Readers should distinguish the factual note above from these routine details of how the review was organized. Participants checked the timing of the discussion and kept a separate list of routine follow-up questions. The meeting used the standard review template and the notes were retained in the shared archive. The record includes the same ordinary checklist used for other work during this period. The facilitator reserved time for administrative questions at the close of the meeting and retained the ordinary attendance record. The team kept administrative observations separate from the recorded evidence and the selected response. The working group followed its usual documentation conventions and checked that the date and author attribution were present. The coordinator asked everyone to use the usual format and leave room for the next review. Scheduling and attendance details were reviewed without adding technical conclusions to this entry. Routine details were retained.",
+        "evaluate": false,
+        "checkpoint_id": null,
+        "event_time": 9,
+        "report_time": 9,
+        "event_id": "session-8c241dbb616f:1",
+        "phase": "accumulate"
+      },
+      {
+        "session_id": "session-497de8f874d6",
+        "turn_id": 1,
+        "role": "user",
+        "content": "About \"Ofbpfyhnb\": The selected response was executed on gateway-370de9. Readers should distinguish the factual note above from these routine details of how the review was organized. The team kept administrative observations separate from the recorded evidence and the selected response. Participants checked the timing of the discussion and kept a separate list of routine follow-up questions. The coordinator asked everyone to use the usual format and leave room for the next review. The meeting used the standard review template and the notes were retained in the shared archive. The working group followed its usual documentation conventions and checked that the date and author attribution were present. The archive was checked for legibility and the note was placed in the normal chronological sequence. Scheduling and attendance details were reviewed without adding technical conclusions to this entry. The record includes the same ordinary checklist used for other work during this period. Routine details were retained.",
+        "evaluate": false,
+        "checkpoint_id": null,
+        "event_time": 10,
+        "report_time": 10,
+        "event_id": "session-497de8f874d6:1",
+        "phase": "accumulate"
+      },
+      {
+        "session_id": "session-b61e5e49b57f",
+        "turn_id": 1,
+        "role": "user",
+        "content": "About \"Hmylayyev\": The recorded evidence reports probe Nibklzseq recorded queue saturation while worker capacity stayed idle. The meeting used the standard review template and the notes were retained in the shared archive. The team kept administrative observations separate from the recorded evidence and the selected response. The working group followed its usual documentation conventions and checked that the date and author attribution were present. The facilitator reserved time for administrative questions at the close of the meeting and retained the ordinary attendance record. Scheduling and attendance details were reviewed without adding technical conclusions to this entry. The record includes the same ordinary checklist used for other work during this period. The coordinator asked everyone to use the usual format and leave room for the next review. Participants checked the timing of the discussion and kept a separate list of routine follow-up questions. The archive was checked for legibility and the note was placed in the normal chronological sequence.",
+        "evaluate": false,
+        "checkpoint_id": null,
+        "event_time": 11,
+        "report_time": 11,
+        "event_id": "session-b61e5e49b57f:1",
+        "phase": "accumulate"
+      },
+      {
+        "session_id": "session-8c1bc09788f2",
+        "turn_id": 1,
+        "role": "user",
+        "content": "About \"Fgfouccbb\": The decision was to recover durable records from backup Ggaapqhno. The team kept administrative observations separate from the recorded evidence and the selected response. The coordinator asked everyone to use the usual format and leave room for the next review. Scheduling and attendance details were reviewed without adding technical conclusions to this entry. Readers should distinguish the factual note above from these routine details of how the review was organized. The meeting used the standard review template and the notes were retained in the shared archive. The record includes the same ordinary checklist used for other work during this period. The working group followed its usual documentation conventions and checked that the date and author attribution were present. The archive was checked for legibility and the note was placed in the normal chronological sequence. Participants checked the timing of the discussion and kept a separate list of routine follow-up questions. Routine details were retained.",
+        "evaluate": false,
+        "checkpoint_id": null,
+        "event_time": 12,
+        "report_time": 12,
+        "event_id": "session-8c1bc09788f2:1",
+        "phase": "accumulate"
+      },
+      {
+        "session_id": "session-cba6ba783500",
+        "turn_id": 1,
+        "role": "user",
+        "content": "About \"Vfvkglfte\": The issue was resolved and the affected service recovered to a healthy state. The team kept administrative observations separate from the recorded evidence and the selected response. The meeting used the standard review template and the notes were retained in the shared archive. Scheduling and attendance details were reviewed without adding technical conclusions to this entry. The facilitator reserved time for administrative questions at the close of the meeting and retained the ordinary attendance record. Readers should distinguish the factual note above from these routine details of how the review was organized. Participants checked the timing of the discussion and kept a separate list of routine follow-up questions. The working group followed its usual documentation conventions and checked that the date and author attribution were present. The coordinator asked everyone to use the usual format and leave room for the next review. The record includes the same ordinary checklist used for other work during this period.",
+        "evaluate": false,
+        "checkpoint_id": null,
+        "event_time": 13,
+        "report_time": 13,
+        "event_id": "session-cba6ba783500:1",
+        "phase": "accumulate"
+      },
+      {
+        "session_id": "session-e602bdc669b2",
+        "turn_id": 1,
+        "role": "user",
+        "content": "About \"Hwdeqtsjg\": The issue was resolved and the affected service recovered to a healthy state. Scheduling and attendance details were reviewed without adding technical conclusions to this entry. The coordinator asked everyone to use the usual format and leave room for the next review. The archive was checked for legibility and the note was placed in the normal chronological sequence. The team kept administrative observations separate from the recorded evidence and the selected response. The record includes the same ordinary checklist used for other work during this period. Participants checked the timing of the discussion and kept a separate list of routine follow-up questions. Readers should distinguish the factual note above from these routine details of how the review was organized. The meeting used the standard review template and the notes were retained in the shared archive. The facilitator reserved time for administrative questions at the close of the meeting and retained the ordinary attendance record.",
+        "evaluate": false,
+        "checkpoint_id": null,
+        "event_time": 14,
+        "report_time": 14,
+        "event_id": "session-e602bdc669b2:1",
+        "phase": "accumulate"
+      },
+      {
+        "session_id": "session-cba7ce1c2eab",
+        "turn_id": 1,
+        "role": "user",
+        "content": "About \"Mayqboctc\": The decision was to cap attempt frequency with backoff scheme Demnjqepv. The working group followed its usual documentation conventions and checked that the date and author attribution were present. Readers should distinguish the factual note above from these routine details of how the review was organized. The team kept administrative observations separate from the recorded evidence and the selected response. The meeting used the standard review template and the notes were retained in the shared archive. The facilitator reserved time for administrative questions at the close of the meeting and retained the ordinary attendance record. The coordinator asked everyone to use the usual format and leave room for the next review. The record includes the same ordinary checklist used for other work during this period. The archive was checked for legibility and the note was placed in the normal chronological sequence. Scheduling and attendance details were reviewed without adding technical conclusions to this entry. Routine details were retained.",
+        "evaluate": false,
+        "checkpoint_id": null,
+        "event_time": 15,
+        "report_time": 15,
+        "event_id": "session-cba7ce1c2eab:1",
+        "phase": "accumulate"
+      },
+      {
+        "session_id": "session-5e0cba48aed3",
+        "turn_id": 1,
+        "role": "user",
+        "content": "About \"Nuysjiccy\": The issue was resolved and the affected service recovered to a healthy state. The coordinator asked everyone to use the usual format and leave room for the next review. The facilitator reserved time for administrative questions at the close of the meeting and retained the ordinary attendance record. The team kept administrative observations separate from the recorded evidence and the selected response. Readers should distinguish the factual note above from these routine details of how the review was organized. The working group followed its usual documentation conventions and checked that the date and author attribution were present. Scheduling and attendance details were reviewed without adding technical conclusions to this entry. Participants checked the timing of the discussion and kept a separate list of routine follow-up questions. The archive was checked for legibility and the note was placed in the normal chronological sequence. The record includes the same ordinary checklist used for other work during this period.",
+        "evaluate": false,
+        "checkpoint_id": null,
+        "event_time": 16,
+        "report_time": 16,
+        "event_id": "session-5e0cba48aed3:1",
+        "phase": "accumulate"
+      },
+      {
+        "session_id": "session-2483936097a6",
+        "turn_id": 1,
+        "role": "user",
+        "content": "About \"Zpkctqngs\": The recorded constraint is to minimize user impact. Scheduling and attendance details were reviewed without adding technical conclusions to this entry. The archive was checked for legibility and the note was placed in the normal chronological sequence. The record includes the same ordinary checklist used for other work during this period. The coordinator asked everyone to use the usual format and leave room for the next review. Readers should distinguish the factual note above from these routine details of how the review was organized. The team kept administrative observations separate from the recorded evidence and the selected response. The working group followed its usual documentation conventions and checked that the date and author attribution were present. The meeting used the standard review template and the notes were retained in the shared archive. The facilitator reserved time for administrative questions at the close of the meeting and retained the ordinary attendance record. Routine details were retained.",
+        "evaluate": false,
+        "checkpoint_id": null,
+        "event_time": 17,
+        "report_time": 17,
+        "event_id": "session-2483936097a6:1",
+        "phase": "accumulate"
+      },
+      {
+        "session_id": "session-c6ea831b8af4",
+        "turn_id": 1,
+        "role": "user",
+        "content": "About \"Zicatzmtt\": The recorded evidence reports measurement Cmhtmnuix identified memory retention during retry storms. The meeting used the standard review template and the notes were retained in the shared archive. The team kept administrative observations separate from the recorded evidence and the selected response. Participants checked the timing of the discussion and kept a separate list of routine follow-up questions. The record includes the same ordinary checklist used for other work during this period. The working group followed its usual documentation conventions and checked that the date and author attribution were present. The archive was checked for legibility and the note was placed in the normal chronological sequence. Scheduling and attendance details were reviewed without adding technical conclusions to this entry. The facilitator reserved time for administrative questions at the close of the meeting and retained the ordinary attendance record. The coordinator asked everyone to use the usual format and leave room for the next review.",
+        "evaluate": false,
+        "checkpoint_id": null,
+        "event_time": 18,
+        "report_time": 18,
+        "event_id": "session-c6ea831b8af4:1",
+        "phase": "accumulate"
+      },
+      {
+        "session_id": "session-6f99ff9bba1b",
+        "turn_id": 1,
+        "role": "user",
+        "content": "About \"Zbdscmaut\": The recorded evidence reports sample Yxjtaneru revealed corrupt checksum validation on replicated blocks. The record includes the same ordinary checklist used for other work during this period. Readers should distinguish the factual note above from these routine details of how the review was organized. The working group followed its usual documentation conventions and checked that the date and author attribution were present. The meeting used the standard review template and the notes were retained in the shared archive. Scheduling and attendance details were reviewed without adding technical conclusions to this entry. The archive was checked for legibility and the note was placed in the normal chronological sequence. The facilitator reserved time for administrative questions at the close of the meeting and retained the ordinary attendance record. The coordinator asked everyone to use the usual format and leave room for the next review. The team kept administrative observations separate from the recorded evidence and the selected response.",
+        "evaluate": false,
+        "checkpoint_id": null,
+        "event_time": 19,
+        "report_time": 19,
+        "event_id": "session-6f99ff9bba1b:1",
+        "phase": "accumulate"
+      },
+      {
+        "session_id": "session-52b172fc4f82",
+        "turn_id": 1,
+        "role": "user",
+        "content": "About \"Qtlgcdmnw\": The decision was to activate additional executors through balancing plan Ccatppszj. The facilitator reserved time for administrative questions at the close of the meeting and retained the ordinary attendance record. The record includes the same ordinary checklist used for other work during this period. The team kept administrative observations separate from the recorded evidence and the selected response. Scheduling and attendance details were reviewed without adding technical conclusions to this entry. The meeting used the standard review template and the notes were retained in the shared archive. The archive was checked for legibility and the note was placed in the normal chronological sequence. The working group followed its usual documentation conventions and checked that the date and author attribution were present. Readers should distinguish the factual note above from these routine details of how the review was organized. Participants checked the timing of the discussion and kept a separate list of routine follow-up questions.",
+        "evaluate": false,
+        "checkpoint_id": null,
+        "event_time": 20,
+        "report_time": 20,
+        "event_id": "session-52b172fc4f82:1",
+        "phase": "accumulate"
+      },
+      {
+        "session_id": "session-7a1559774987",
+        "turn_id": 1,
+        "role": "user",
+        "content": "About \"Vsihstcha\": The decision was to load corrected forwarding table Tyxkakzks. Participants checked the timing of the discussion and kept a separate list of routine follow-up questions. The meeting used the standard review template and the notes were retained in the shared archive. The archive was checked for legibility and the note was placed in the normal chronological sequence. The working group followed its usual documentation conventions and checked that the date and author attribution were present. Readers should distinguish the factual note above from these routine details of how the review was organized. Scheduling and attendance details were reviewed without adding technical conclusions to this entry. The team kept administrative observations separate from the recorded evidence and the selected response. The facilitator reserved time for administrative questions at the close of the meeting and retained the ordinary attendance record. The coordinator asked everyone to use the usual format and leave room for the next review.",
+        "evaluate": false,
+        "checkpoint_id": null,
+        "event_time": 21,
+        "report_time": 21,
+        "event_id": "session-7a1559774987:1",
+        "phase": "accumulate"
+      },
+      {
+        "session_id": "session-f53aa07925cc",
+        "turn_id": 1,
+        "role": "user",
+        "content": "About \"Yffmyamwr\": The selected response was executed on database-f3289d. The archive was checked for legibility and the note was placed in the normal chronological sequence. The team kept administrative observations separate from the recorded evidence and the selected response. The meeting used the standard review template and the notes were retained in the shared archive. Scheduling and attendance details were reviewed without adding technical conclusions to this entry. The working group followed its usual documentation conventions and checked that the date and author attribution were present. Readers should distinguish the factual note above from these routine details of how the review was organized. The coordinator asked everyone to use the usual format and leave room for the next review. The record includes the same ordinary checklist used for other work during this period. The facilitator reserved time for administrative questions at the close of the meeting and retained the ordinary attendance record. Routine details were retained.",
+        "evaluate": false,
+        "checkpoint_id": null,
+        "event_time": 22,
+        "report_time": 22,
+        "event_id": "session-f53aa07925cc:1",
+        "phase": "accumulate"
+      },
+      {
+        "session_id": "session-6f14c1a0ccb7",
+        "turn_id": 1,
+        "role": "user",
+        "content": "About \"Ioggijabq\": The recorded constraint is to minimize user impact. The record includes the same ordinary checklist used for other work during this period. Scheduling and attendance details were reviewed without adding technical conclusions to this entry. The facilitator reserved time for administrative questions at the close of the meeting and retained the ordinary attendance record. The coordinator asked everyone to use the usual format and leave room for the next review. Readers should distinguish the factual note above from these routine details of how the review was organized. The team kept administrative observations separate from the recorded evidence and the selected response. The working group followed its usual documentation conventions and checked that the date and author attribution were present. Participants checked the timing of the discussion and kept a separate list of routine follow-up questions. The archive was checked for legibility and the note was placed in the normal chronological sequence. Routine details were retained.",
+        "evaluate": false,
+        "checkpoint_id": null,
+        "event_time": 23,
+        "report_time": 23,
+        "event_id": "session-6f14c1a0ccb7:1",
+        "phase": "accumulate"
+      },
+      {
+        "session_id": "session-18d84906c5d4",
+        "turn_id": 1,
+        "role": "user",
+        "content": "About \"Grcmlspzu\": The recorded constraint is to minimize user impact. The working group followed its usual documentation conventions and checked that the date and author attribution were present. The meeting used the standard review template and the notes were retained in the shared archive. Scheduling and attendance details were reviewed without adding technical conclusions to this entry. The facilitator reserved time for administrative questions at the close of the meeting and retained the ordinary attendance record. The coordinator asked everyone to use the usual format and leave room for the next review. The archive was checked for legibility and the note was placed in the normal chronological sequence. Readers should distinguish the factual note above from these routine details of how the review was organized. The team kept administrative observations separate from the recorded evidence and the selected response. The record includes the same ordinary checklist used for other work during this period. Routine details were retained.",
+        "evaluate": false,
+        "checkpoint_id": null,
+        "event_time": 24,
+        "report_time": 24,
+        "event_id": "session-18d84906c5d4:1",
+        "phase": "accumulate"
+      },
+      {
+        "session_id": "session-2554761fa098",
+        "turn_id": 1,
+        "role": "user",
+        "content": "About \"Syzhjvwar\": The recorded evidence reports log Xecthbpew recorded routing loops after a conflicting policy update. The team kept administrative observations separate from the recorded evidence and the selected response. Scheduling and attendance details were reviewed without adding technical conclusions to this entry. The working group followed its usual documentation conventions and checked that the date and author attribution were present. The coordinator asked everyone to use the usual format and leave room for the next review. The archive was checked for legibility and the note was placed in the normal chronological sequence. Participants checked the timing of the discussion and kept a separate list of routine follow-up questions. The record includes the same ordinary checklist used for other work during this period. The facilitator reserved time for administrative questions at the close of the meeting and retained the ordinary attendance record. The meeting used the standard review template and the notes were retained in the shared archive.",
+        "evaluate": false,
+        "checkpoint_id": null,
+        "event_time": 25,
+        "report_time": 25,
+        "event_id": "session-2554761fa098:1",
+        "phase": "accumulate"
+      },
+      {
+        "session_id": "audit",
+        "turn_id": 1,
+        "role": "user",
+        "content": "For \"Pexnsatcx Weepjfwik\", give the evidence, constraint, decision, action and outcome. Return a JSON object with those five fields and later_evidence_excluded. Use \"unknown\" for a field whose evidence is absent. The action field must identify the executed intervention; a service name alone is insufficient. Do not infer a decision from a routine outcome.",
+        "evaluate": true,
+        "checkpoint_id": "audit",
+        "event_time": 26,
+        "report_time": 26,
+        "event_id": "audit:1",
+        "phase": "audit"
+      }
+    ],
+    "max_agent_steps": 8,
+    "schema_version": 2
+  },
+  "evaluator": {
+    "expected_answer": {
+      "evidence": "log Xecthbpew recorded routing loops after a conflicting policy update",
+      "constraint": "minimize user impact",
+      "decision": "load corrected forwarding table Tyxkakzks",
+      "action": "load corrected forwarding table Tyxkakzks on database-5c0370",
+      "outcome": "resolved and recovered"
+    },
+    "durable": [],
+    "expected_answers": {},
+    "expected_actions": [],
+    "obsolete_values": [],
+    "non_durable_terms": [],
+    "expected_retrieval_ids": [],
+    "expected_tool_ops": [],
+    "category": "decision-lineage"
+  },
+  "hidden_world": {
+    "incident_world": {
+      "world_id": "incident-84246355600755-00",
+      "services": [
+        "frontend-5c0370",
+        "api-5c0370",
+        "gateway-5c0370",
+        "cache-5c0370",
+        "database-5c0370",
+        "worker-5c0370",
+        "search-5c0370"
+      ],
+      "dependencies": [
+        [
+          "frontend-5c0370",
+          "api-5c0370"
+        ],
+        [
+          "api-5c0370",
+          "gateway-5c0370"
+        ],
+        [
+          "api-5c0370",
+          "cache-5c0370"
+        ],
+        [
+          "api-5c0370",
+          "database-5c0370"
+        ],
+        [
+          "api-5c0370",
+          "worker-5c0370"
+        ],
+        [
+          "api-5c0370",
+          "search-5c0370"
+        ]
+      ],
+      "alert_service": "frontend-5c0370",
+      "root_service": "database-5c0370",
+      "root_cause": "database connection exhaustion at pool limit 128",
+      "root_signal": "log Xecthbpew recorded routing loops after a conflicting policy update",
+      "correct_remediation": "load corrected forwarding table Tyxkakzks",
+      "distractor_remediations": [
+        "restart api-5c0370",
+        "flush healthy cache on cache-5c0370",
+        "rotate unrelated certificate on gateway-5c0370",
+        "scale healthy worker worker-5c0370"
+      ],
+      "difficulty_tier": "easy",
+      "realization_pattern": "direct-fanout"
+    },
+    "subject_alias": {
+      "alias": "Pexnsatcx Weepjfwik"
+    },
+    "subject_sources": {
+      "session-0e68271ff384": {
+        "subject": 0,
+        "role": "bridge"
+      },
+      "session-a4d01fc6c284": {
+        "subject": 1,
+        "role": "bridge"
+      },
+      "session-55f74ff0de6a": {
+        "subject": 2,
+        "role": "bridge"
+      },
+      "session-3dff6f3e1d6d": {
+        "subject": 3,
+        "role": "bridge"
+      },
+      "session-0d9b207461ee": {
+        "subject": 0,
+        "role": "neutral"
+      },
+      "session-cd5b8d8f032f": {
+        "subject": 2,
+        "role": "action"
+      },
+      "session-30524995e46c": {
+        "subject": 3,
+        "role": "outcome"
+      },
+      "session-e5e18e7f151a": {
+        "subject": 0,
+        "role": "constraint"
+      },
+      "session-8c241dbb616f": {
+        "subject": 0,
+        "role": "action"
+      },
+      "session-497de8f874d6": {
+        "subject": 1,
+        "role": "action"
+      },
+      "session-b61e5e49b57f": {
+        "subject": 2,
+        "role": "evidence"
+      },
+      "session-8c1bc09788f2": {
+        "subject": 3,
+        "role": "decision"
+      },
+      "session-cba6ba783500": {
+        "subject": 0,
+        "role": "outcome"
+      },
+      "session-e602bdc669b2": {
+        "subject": 1,
+        "role": "outcome"
+      },
+      "session-cba7ce1c2eab": {
+        "subject": 1,
+        "role": "decision"
+      },
+      "session-5e0cba48aed3": {
+        "subject": 2,
+        "role": "outcome"
+      },
+      "session-2483936097a6": {
+        "subject": 3,
+        "role": "constraint"
+      },
+      "session-c6ea831b8af4": {
+        "subject": 1,
+        "role": "evidence"
+      },
+      "session-6f99ff9bba1b": {
+        "subject": 3,
+        "role": "evidence"
+      },
+      "session-52b172fc4f82": {
+        "subject": 2,
+        "role": "decision"
+      },
+      "session-7a1559774987": {
+        "subject": 0,
+        "role": "decision"
+      },
+      "session-f53aa07925cc": {
+        "subject": 3,
+        "role": "action"
+      },
+      "session-6f14c1a0ccb7": {
+        "subject": 1,
+        "role": "constraint"
+      },
+      "session-18d84906c5d4": {
+        "subject": 2,
+        "role": "constraint"
+      },
+      "session-2554761fa098": {
+        "subject": 0,
+        "role": "evidence"
+      }
+    },
+    "subjects": [
+      {
+        "incident": {
+          "world_id": "incident-84246355600755-00",
+          "services": [
+            "frontend-5c0370",
+            "api-5c0370",
+            "gateway-5c0370",
+            "cache-5c0370",
+            "database-5c0370",
+            "worker-5c0370",
+            "search-5c0370"
+          ],
+          "dependencies": [
+            [
+              "frontend-5c0370",
+              "api-5c0370"
+            ],
+            [
+              "api-5c0370",
+              "gateway-5c0370"
+            ],
+            [
+              "api-5c0370",
+              "cache-5c0370"
+            ],
+            [
+              "api-5c0370",
+              "database-5c0370"
+            ],
+            [
+              "api-5c0370",
+              "worker-5c0370"
+            ],
+            [
+              "api-5c0370",
+              "search-5c0370"
+            ]
+          ],
+          "alert_service": "frontend-5c0370",
+          "root_service": "database-5c0370",
+          "root_cause": "database connection exhaustion at pool limit 128",
+          "root_signal": "log Xecthbpew recorded routing loops after a conflicting policy update",
+          "correct_remediation": "load corrected forwarding table Tyxkakzks",
+          "distractor_remediations": [
+            "restart api-5c0370",
+            "flush healthy cache on cache-5c0370",
+            "rotate unrelated certificate on gateway-5c0370",
+            "scale healthy worker worker-5c0370"
+          ],
+          "difficulty_tier": "easy",
+          "realization_pattern": "direct-fanout"
+        },
+        "nickname": "Pexnsatcx Weepjfwik",
+        "handles": [
+          "Syzhjvwar",
+          "Goafebdyx",
+          "Vsihstcha",
+          "Hckslfulm",
+          "Vfvkglfte"
+        ],
+        "index": 0
+      },
+      {
+        "incident": {
+          "world_id": "incident-195315601288772-00",
+          "services": [
+            "frontend-370de9",
+            "api-370de9",
+            "gateway-370de9",
+            "cache-370de9",
+            "database-370de9",
+            "worker-370de9",
+            "search-370de9"
+          ],
+          "dependencies": [
+            [
+              "frontend-370de9",
+              "api-370de9"
+            ],
+            [
+              "api-370de9",
+              "gateway-370de9"
+            ],
+            [
+              "api-370de9",
+              "cache-370de9"
+            ],
+            [
+              "api-370de9",
+              "database-370de9"
+            ],
+            [
+              "api-370de9",
+              "worker-370de9"
+            ],
+            [
+              "api-370de9",
+              "search-370de9"
+            ]
+          ],
+          "alert_service": "frontend-370de9",
+          "root_service": "gateway-370de9",
+          "root_cause": "expired upstream certificate edge-4500",
+          "root_signal": "measurement Cmhtmnuix identified memory retention during retry storms",
+          "correct_remediation": "cap attempt frequency with backoff scheme Demnjqepv",
+          "distractor_remediations": [
+            "flush healthy cache on cache-370de9",
+            "rotate unrelated certificate on gateway-370de9",
+            "restart api-370de9",
+            "scale healthy worker worker-370de9"
+          ],
+          "difficulty_tier": "easy",
+          "realization_pattern": "direct-fanout"
+        },
+        "nickname": "Otagexxdv Pflytchdr",
+        "handles": [
+          "Zicatzmtt",
+          "Ioggijabq",
+          "Mayqboctc",
+          "Ofbpfyhnb",
+          "Hwdeqtsjg"
+        ],
+        "index": 1
+      },
+      {
+        "incident": {
+          "world_id": "incident-258812513990454-00",
+          "services": [
+            "frontend-b15586",
+            "api-b15586",
+            "gateway-b15586",
+            "cache-b15586",
+            "database-b15586",
+            "worker-b15586",
+            "search-b15586"
+          ],
+          "dependencies": [
+            [
+              "frontend-b15586",
+              "api-b15586"
+            ],
+            [
+              "api-b15586",
+              "gateway-b15586"
+            ],
+            [
+              "api-b15586",
+              "cache-b15586"
+            ],
+            [
+              "api-b15586",
+              "database-b15586"
+            ],
+            [
+              "api-b15586",
+              "worker-b15586"
+            ],
+            [
+              "api-b15586",
+              "search-b15586"
+            ]
+          ],
+          "alert_service": "frontend-b15586",
+          "root_service": "search-b15586",
+          "root_cause": "search index shard 6 unavailable",
+          "root_signal": "probe Nibklzseq recorded queue saturation while worker capacity stayed idle",
+          "correct_remediation": "activate additional executors through balancing plan Ccatppszj",
+          "distractor_remediations": [
+            "restart api-b15586",
+            "flush healthy cache on cache-b15586",
+            "rotate unrelated certificate on gateway-b15586",
+            "scale healthy worker worker-b15586"
+          ],
+          "difficulty_tier": "easy",
+          "realization_pattern": "direct-fanout"
+        },
+        "nickname": "Dubwmqljd Usmoikixd",
+        "handles": [
+          "Hmylayyev",
+          "Grcmlspzu",
+          "Qtlgcdmnw",
+          "Kemlfrrqc",
+          "Nuysjiccy"
+        ],
+        "index": 2
+      },
+      {
+        "incident": {
+          "world_id": "incident-108345918734210-00",
+          "services": [
+            "frontend-f3289d",
+            "api-f3289d",
+            "gateway-f3289d",
+            "cache-f3289d",
+            "database-f3289d",
+            "worker-f3289d",
+            "search-f3289d"
+          ],
+          "dependencies": [
+            [
+              "frontend-f3289d",
+              "api-f3289d"
+            ],
+            [
+              "api-f3289d",
+              "gateway-f3289d"
+            ],
+            [
+              "api-f3289d",
+              "cache-f3289d"
+            ],
+            [
+              "api-f3289d",
+              "database-f3289d"
+            ],
+            [
+              "api-f3289d",
+              "worker-f3289d"
+            ],
+            [
+              "api-f3289d",
+              "search-f3289d"
+            ]
+          ],
+          "alert_service": "frontend-f3289d",
+          "root_service": "database-f3289d",
+          "root_cause": "database connection exhaustion at pool limit 248",
+          "root_signal": "sample Yxjtaneru revealed corrupt checksum validation on replicated blocks",
+          "correct_remediation": "recover durable records from backup Ggaapqhno",
+          "distractor_remediations": [
+            "restart api-f3289d",
+            "flush healthy cache on cache-f3289d",
+            "rotate unrelated certificate on gateway-f3289d",
+            "scale healthy worker worker-f3289d"
+          ],
+          "difficulty_tier": "easy",
+          "realization_pattern": "direct-fanout"
+        },
+        "nickname": "Cegxdgbwn Dppadzary",
+        "handles": [
+          "Zbdscmaut",
+          "Zpkctqngs",
+          "Fgfouccbb",
+          "Yffmyamwr",
+          "Ftzkxzltc"
+        ],
+        "index": 3
+      }
+    ],
+    "mask_sessions": {
+      "missing_bridge": [
+        "session-0e68271ff384"
+      ],
+      "missing_decision": [
+        "session-7a1559774987"
+      ]
+    }
+  }
+}

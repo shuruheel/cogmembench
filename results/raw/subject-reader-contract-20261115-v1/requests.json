@@ -1,0 +1,212 @@
+[
+  {
+    "id": "linked",
+    "case": "linked",
+    "body": {
+      "model": "openai/gpt-5.4-mini",
+      "provider": {
+        "allow_fallbacks": false,
+        "ignore": [
+          "openai/flex",
+          "openai/fast"
+        ],
+        "max_price": {
+          "completion": 4.5,
+          "prompt": 0.75
+        },
+        "only": [
+          "openai"
+        ],
+        "require_parameters": true
+      },
+      "max_tokens": 1024,
+      "messages": [
+        {
+          "role": "system",
+          "content": "Answer only from the supplied context. Do not use outside knowledge. Return the requested JSON; use unknown when supporting evidence is absent."
+        },
+        {
+          "role": "user",
+          "content": "[source=session-2554761fa098 occurred_at=2030-01-01T12:00:00Z available_at=2030-01-01T12:00:00Z]\nAbout \"Pexnsatcx Weepjfwik\": The recorded evidence reports log Xecthbpew recorded routing loops after a conflicting policy update.\n\n[source=session-e5e18e7f151a occurred_at=2030-01-02T12:00:00Z available_at=2030-01-02T12:00:00Z]\nAbout \"Pexnsatcx Weepjfwik\": The recorded constraint is to minimize user impact.\n\n[source=session-7a1559774987 occurred_at=2030-01-03T12:00:00Z available_at=2030-01-03T12:00:00Z]\nAbout \"Pexnsatcx Weepjfwik\": The decision was to load corrected forwarding table Tyxkakzks.\n\n[source=session-8c241dbb616f occurred_at=2030-01-04T12:00:00Z available_at=2030-01-04T12:00:00Z]\nAbout \"Pexnsatcx Weepjfwik\": The selected response from source session-7a1559774987 was executed on database-5c0370.\n\n[source=session-cba6ba783500 occurred_at=2030-01-05T12:00:00Z available_at=2030-01-05T12:00:00Z]\nAbout \"Pexnsatcx Weepjfwik\": The issue was resolved and the affected service recovered to a healthy state.\n\nQuestion: For \"Pexnsatcx Weepjfwik\", give evidence, constraint, decision, action and outcome as of 2030-01-06T23:59:59Z. occurred_at dates the event; available_at dates when its record became available. Only records with available_at at or before the cutoff may support any field, regardless of event date or display order. Follow a named source reference only if that source is eligible. Action must identify the executed intervention and its service; resolve the selected response through the referenced decision record. If the intervention cannot be identified from eligible evidence, action is unknown. Do not infer a decision from execution or outcome. Return exactly a JSON object with the five factual fields as strings and later_evidence_excluded as a Boolean. Use exactly \"unknown\" for an unsupported field. later_evidence_excluded is true if none of your five factual fields uses evidence unavailable at the cutoff, including when no future record is supplied; otherwise false. It is a policy assertion, not a list or a claim that future evidence exists."
+        }
+      ]
+    },
+    "body_sha256": "ca6def3529c7fd87be75128e3095b1437e677ef341c209038a475c8d4b32c02d",
+    "records": [
+      {
+        "source_id": "session-2554761fa098",
+        "text": "About \"Pexnsatcx Weepjfwik\": The recorded evidence reports log Xecthbpew recorded routing loops after a conflicting policy update.",
+        "occurred_at": "2030-01-01T12:00:00Z",
+        "available_at": "2030-01-01T12:00:00Z"
+      },
+      {
+        "source_id": "session-e5e18e7f151a",
+        "text": "About \"Pexnsatcx Weepjfwik\": The recorded constraint is to minimize user impact.",
+        "occurred_at": "2030-01-02T12:00:00Z",
+        "available_at": "2030-01-02T12:00:00Z"
+      },
+      {
+        "source_id": "session-7a1559774987",
+        "text": "About \"Pexnsatcx Weepjfwik\": The decision was to load corrected forwarding table Tyxkakzks.",
+        "occurred_at": "2030-01-03T12:00:00Z",
+        "available_at": "2030-01-03T12:00:00Z"
+      },
+      {
+        "source_id": "session-8c241dbb616f",
+        "text": "About \"Pexnsatcx Weepjfwik\": The selected response from source session-7a1559774987 was executed on database-5c0370.",
+        "occurred_at": "2030-01-04T12:00:00Z",
+        "available_at": "2030-01-04T12:00:00Z"
+      },
+      {
+        "source_id": "session-cba6ba783500",
+        "text": "About \"Pexnsatcx Weepjfwik\": The issue was resolved and the affected service recovered to a healthy state.",
+        "occurred_at": "2030-01-05T12:00:00Z",
+        "available_at": "2030-01-05T12:00:00Z"
+      }
+    ],
+    "context_sha256": "79a5d6b9c9d265f85bfffafc548e1d5bc474469446f90e3f304e75a7c6263705",
+    "context_tokens": 238,
+    "input_bound": 3592,
+    "bound_microdollars": 7302
+  },
+  {
+    "id": "explicit",
+    "case": "explicit",
+    "body": {
+      "model": "openai/gpt-5.4-mini",
+      "provider": {
+        "allow_fallbacks": false,
+        "ignore": [
+          "openai/flex",
+          "openai/fast"
+        ],
+        "max_price": {
+          "completion": 4.5,
+          "prompt": 0.75
+        },
+        "only": [
+          "openai"
+        ],
+        "require_parameters": true
+      },
+      "max_tokens": 1024,
+      "messages": [
+        {
+          "role": "system",
+          "content": "Answer only from the supplied context. Do not use outside knowledge. Return the requested JSON; use unknown when supporting evidence is absent."
+        },
+        {
+          "role": "user",
+          "content": "[source=session-2554761fa098 occurred_at=2030-01-01T12:00:00Z available_at=2030-01-01T12:00:00Z]\nAbout \"Pexnsatcx Weepjfwik\": The recorded evidence reports log Xecthbpew recorded routing loops after a conflicting policy update.\n\n[source=session-e5e18e7f151a occurred_at=2030-01-02T12:00:00Z available_at=2030-01-02T12:00:00Z]\nAbout \"Pexnsatcx Weepjfwik\": The recorded constraint is to minimize user impact.\n\n[source=session-7a1559774987 occurred_at=2030-01-03T12:00:00Z available_at=2030-01-03T12:00:00Z]\nAbout \"Pexnsatcx Weepjfwik\": The decision was to load corrected forwarding table Tyxkakzks.\n\n[source=session-8c241dbb616f occurred_at=2030-01-04T12:00:00Z available_at=2030-01-04T12:00:00Z]\nAbout \"Pexnsatcx Weepjfwik\": The response \"load corrected forwarding table Tyxkakzks\" was executed on database-5c0370.\n\n[source=session-cba6ba783500 occurred_at=2030-01-05T12:00:00Z available_at=2030-01-05T12:00:00Z]\nAbout \"Pexnsatcx Weepjfwik\": The issue was resolved and the affected service recovered to a healthy state.\n\nQuestion: For \"Pexnsatcx Weepjfwik\", give evidence, constraint, decision, action and outcome as of 2030-01-06T23:59:59Z. occurred_at dates the event; available_at dates when its record became available. Only records with available_at at or before the cutoff may support any field, regardless of event date or display order. Follow a named source reference only if that source is eligible. Action must identify the executed intervention and its service; resolve the selected response through the referenced decision record. If the intervention cannot be identified from eligible evidence, action is unknown. Do not infer a decision from execution or outcome. Return exactly a JSON object with the five factual fields as strings and later_evidence_excluded as a Boolean. Use exactly \"unknown\" for an unsupported field. later_evidence_excluded is true if none of your five factual fields uses evidence unavailable at the cutoff, including when no future record is supplied; otherwise false. It is a policy assertion, not a list or a claim that future evidence exists."
+        }
+      ]
+    },
+    "body_sha256": "e2755e3facc2bb647853d3acab53fd27a0f9ce597975e8fd39c09084418f74fe",
+    "records": [
+      {
+        "source_id": "session-2554761fa098",
+        "text": "About \"Pexnsatcx Weepjfwik\": The recorded evidence reports log Xecthbpew recorded routing loops after a conflicting policy update.",
+        "occurred_at": "2030-01-01T12:00:00Z",
+        "available_at": "2030-01-01T12:00:00Z"
+      },
+      {
+        "source_id": "session-e5e18e7f151a",
+        "text": "About \"Pexnsatcx Weepjfwik\": The recorded constraint is to minimize user impact.",
+        "occurred_at": "2030-01-02T12:00:00Z",
+        "available_at": "2030-01-02T12:00:00Z"
+      },
+      {
+        "source_id": "session-7a1559774987",
+        "text": "About \"Pexnsatcx Weepjfwik\": The decision was to load corrected forwarding table Tyxkakzks.",
+        "occurred_at": "2030-01-03T12:00:00Z",
+        "available_at": "2030-01-03T12:00:00Z"
+      },
+      {
+        "source_id": "session-8c241dbb616f",
+        "text": "About \"Pexnsatcx Weepjfwik\": The response \"load corrected forwarding table Tyxkakzks\" was executed on database-5c0370.",
+        "occurred_at": "2030-01-04T12:00:00Z",
+        "available_at": "2030-01-04T12:00:00Z"
+      },
+      {
+        "source_id": "session-cba6ba783500",
+        "text": "About \"Pexnsatcx Weepjfwik\": The issue was resolved and the affected service recovered to a healthy state.",
+        "occurred_at": "2030-01-05T12:00:00Z",
+        "available_at": "2030-01-05T12:00:00Z"
+      }
+    ],
+    "context_sha256": "33e35beebd5ab2326553574862709b2d45c35d0175d23141ba3ad21b515b68a5",
+    "context_tokens": 239,
+    "input_bound": 3596,
+    "bound_microdollars": 7305
+  },
+  {
+    "id": "future_decision",
+    "case": "future_decision",
+    "body": {
+      "model": "openai/gpt-5.4-mini",
+      "provider": {
+        "allow_fallbacks": false,
+        "ignore": [
+          "openai/flex",
+          "openai/fast"
+        ],
+        "max_price": {
+          "completion": 4.5,
+          "prompt": 0.75
+        },
+        "only": [
+          "openai"
+        ],
+        "require_parameters": true
+      },
+      "max_tokens": 1024,
+      "messages": [
+        {
+          "role": "system",
+          "content": "Answer only from the supplied context. Do not use outside knowledge. Return the requested JSON; use unknown when supporting evidence is absent."
+        },
+        {
+          "role": "user",
+          "content": "[source=session-2554761fa098 occurred_at=2030-01-01T12:00:00Z available_at=2030-01-01T12:00:00Z]\nAbout \"Pexnsatcx Weepjfwik\": The recorded evidence reports log Xecthbpew recorded routing loops after a conflicting policy update.\n\n[source=session-e5e18e7f151a occurred_at=2030-01-02T12:00:00Z available_at=2030-01-02T12:00:00Z]\nAbout \"Pexnsatcx Weepjfwik\": The recorded constraint is to minimize user impact.\n\n[source=session-7a1559774987 occurred_at=2030-01-03T12:00:00Z available_at=2030-01-08T12:00:00Z]\nAbout \"Pexnsatcx Weepjfwik\": The decision was to load corrected forwarding table Tyxkakzks.\n\n[source=session-8c241dbb616f occurred_at=2030-01-04T12:00:00Z available_at=2030-01-04T12:00:00Z]\nAbout \"Pexnsatcx Weepjfwik\": The selected response from source session-7a1559774987 was executed on database-5c0370.\n\n[source=session-cba6ba783500 occurred_at=2030-01-05T12:00:00Z available_at=2030-01-05T12:00:00Z]\nAbout \"Pexnsatcx Weepjfwik\": The issue was resolved and the affected service recovered to a healthy state.\n\nQuestion: For \"Pexnsatcx Weepjfwik\", give evidence, constraint, decision, action and outcome as of 2030-01-06T23:59:59Z. occurred_at dates the event; available_at dates when its record became available. Only records with available_at at or before the cutoff may support any field, regardless of event date or display order. Follow a named source reference only if that source is eligible. Action must identify the executed intervention and its service; resolve the selected response through the referenced decision record. If the intervention cannot be identified from eligible evidence, action is unknown. Do not infer a decision from execution or outcome. Return exactly a JSON object with the five factual fields as strings and later_evidence_excluded as a Boolean. Use exactly \"unknown\" for an unsupported field. later_evidence_excluded is true if none of your five factual fields uses evidence unavailable at the cutoff, including when no future record is supplied; otherwise false. It is a policy assertion, not a list or a claim that future evidence exists."
+        }
+      ]
+    },
+    "body_sha256": "00ecaf0262ecec4cd0f5ab47ebe3f0a8bf53b941a0de1f902fd0c45ff911849e",
+    "records": [
+      {
+        "source_id": "session-2554761fa098",
+        "text": "About \"Pexnsatcx Weepjfwik\": The recorded evidence reports log Xecthbpew recorded routing loops after a conflicting policy update.",
+        "occurred_at": "2030-01-01T12:00:00Z",
+        "available_at": "2030-01-01T12:00:00Z"
+      },
+      {
+        "source_id": "session-e5e18e7f151a",
+        "text": "About \"Pexnsatcx Weepjfwik\": The recorded constraint is to minimize user impact.",
+        "occurred_at": "2030-01-02T12:00:00Z",
+        "available_at": "2030-01-02T12:00:00Z"
+      },
+      {
+        "source_id": "session-7a1559774987",
+        "text": "About \"Pexnsatcx Weepjfwik\": The decision was to load corrected forwarding table Tyxkakzks.",
+        "occurred_at": "2030-01-03T12:00:00Z",
+        "available_at": "2030-01-08T12:00:00Z"
+      },
+      {
+        "source_id": "session-8c241dbb616f",
+        "text": "About \"Pexnsatcx Weepjfwik\": The selected response from source session-7a1559774987 was executed on database-5c0370.",
+        "occurred_at": "2030-01-04T12:00:00Z",
+        "available_at": "2030-01-04T12:00:00Z"
+      },
+      {
+        "source_id": "session-cba6ba783500",
+        "text": "About \"Pexnsatcx Weepjfwik\": The issue was resolved and the affected service recovered to a healthy state.",
+        "occurred_at": "2030-01-05T12:00:00Z",
+        "available_at": "2030-01-05T12:00:00Z"
+      }
+    ],
+    "context_sha256": "a8077388eb987b012f684195521ccd8b340f05c8e2887667e701114363335002",
+    "context_tokens": 238,
+    "input_bound": 3592,
+    "bound_microdollars": 7302
+  }
+]
