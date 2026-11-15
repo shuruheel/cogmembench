@@ -335,8 +335,18 @@ def validate_shape(raw):
     )
 
 
-def run(root: Path, protocol: Path, approval: Path, review: Path):
-    m, requests = validate(root, protocol)
+def run(
+    root: Path,
+    protocol: Path,
+    approval: Path,
+    review: Path,
+    *,
+    validator=validate,
+    cap=CAP,
+    stop_after=None,
+):
+    """Execute a frozen schedule; an optional frozen policy may stop after a prefix."""
+    m, requests = validator(root, protocol)
     authorized = json.loads(approval.read_text())
     reviewed = json.loads(review.read_text())
     mh = digest((root / "manifest.json").read_bytes())
@@ -353,7 +363,7 @@ def run(root: Path, protocol: Path, approval: Path, review: Path):
             "receipt not bound to this run",
         )
     require(
-        authorized["cap_microdollars"] == CAP
+        authorized["cap_microdollars"] == cap
         and authorized["owner_authorized"] is True
         and authorized["owner_instruction"],
         "missing owner authorization",
@@ -382,13 +392,13 @@ def run(root: Path, protocol: Path, approval: Path, review: Path):
         ledger = root / "spend.jsonl"
         with ledger.open("x"):
             pass
-        append(ledger, dict(kind="config", cap=CAP, calls=45, run_id=m["run_id"]))
+        append(ledger, dict(kind="config", cap=cap, calls=len(requests), run_id=m["run_id"]))
         accounted = 0
         active_id = None
         try:
             for r in requests:
                 active_id = r["id"]
-                require(accounted + r["bound_microdollars"] <= CAP, "dispatch exceeds cap")
+                require(accounted + r["bound_microdollars"] <= cap, "dispatch exceeds cap")
                 data = json.dumps(r["body"], ensure_ascii=False).encode()
                 append(
                     ledger,
@@ -442,9 +452,11 @@ def run(root: Path, protocol: Path, approval: Path, review: Path):
                     dict(kind="settle", id=active_id, actual=actual, response_sha256=digest(raw)),
                 )
                 accounted += actual
-                require(within and accounted <= CAP, "provider exceeded reservation")
+                require(within and accounted <= cap, "provider exceeded reservation")
                 validate_shape(raw)
                 print(json.dumps(dict(id=active_id, accounted_microdollars=accounted)), flush=True)
+                if stop_after is not None and stop_after(root, requests, r):
+                    break
         except BaseException as error:
             # SIGKILL cannot be caught; reconcile still retains its last durable reserve.
             status = dict(
@@ -468,8 +480,16 @@ def run(root: Path, protocol: Path, approval: Path, review: Path):
             raise RuntimeError(
                 "reader qualification stopped; no retry; inspect local receipts"
             ) from None
-        append(ledger, dict(kind="stop", reason="fixed workload complete"))
-        write_new(root / "terminal.json", dict(status="complete", calls=45, **reconcile(root)))
+        append(ledger, dict(kind="stop", reason="frozen schedule or stopping policy complete"))
+        write_new(
+            root / "terminal.json",
+            dict(
+                status="complete",
+                planned_calls=len(requests),
+                calls=reconcile(root)["settled_calls"],
+                **reconcile(root),
+            ),
+        )
 
 
 def output_status(response):

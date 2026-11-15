@@ -1,0 +1,3 @@
+{"id": "direct-original", "accounted_microdollars": 622}
+{"id": "direct-cutoff", "accounted_microdollars": 1300}
+{"rows": [{"id": "direct-original", "valid": true, "accuracy": 0.8}, {"id": "direct-cutoff", "valid": true, "accuracy": 0.8}], "not_run": ["linked-original", "linked-cutoff", "distractors-original", "distractors-cutoff"], "accounting": {"reserved_calls": 2, "settled_calls": 2, "settled_microdollars": 1300, "retained_bounds": {}, "retained_microdollars": 0, "accounted_microdollars": 1300, "incomplete_trailing_row": false}}

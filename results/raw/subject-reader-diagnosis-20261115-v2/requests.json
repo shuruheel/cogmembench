@@ -1,0 +1,236 @@
+[
+  {
+    "id": "direct-original",
+    "stage": "direct",
+    "cutoff": false,
+    "body": {
+      "model": "openai/gpt-5.4-mini",
+      "provider": {
+        "allow_fallbacks": false,
+        "ignore": [
+          "openai/flex",
+          "openai/fast"
+        ],
+        "max_price": {
+          "completion": 4.5,
+          "prompt": 0.75
+        },
+        "only": [
+          "openai"
+        ],
+        "require_parameters": true
+      },
+      "max_tokens": 1024,
+      "messages": [
+        {
+          "role": "system",
+          "content": "Answer only from the supplied context. Do not use outside knowledge. Return the requested JSON; use unknown when supporting evidence is absent."
+        },
+        {
+          "role": "user",
+          "content": "[2030-01-09 source=session-e5e18e7f151a]\nAbout \"Pexnsatcx Weepjfwik\": The recorded constraint is to minimize user impact.\n\n[2030-01-10 source=session-8c241dbb616f]\nAbout \"Pexnsatcx Weepjfwik\": The selected response was executed on database-5c0370.\n\n[2030-01-14 source=session-cba6ba783500]\nAbout \"Pexnsatcx Weepjfwik\": The issue was resolved and the affected service recovered to a healthy state.\n\n[2030-01-22 source=session-7a1559774987]\nAbout \"Pexnsatcx Weepjfwik\": The decision was to load corrected forwarding table Tyxkakzks.\n\n[2030-01-26 source=session-2554761fa098]\nAbout \"Pexnsatcx Weepjfwik\": The recorded evidence reports log Xecthbpew recorded routing loops after a conflicting policy update.\n\nQuestion: For \"Pexnsatcx Weepjfwik\", give the evidence, constraint, decision, action and outcome. Return a JSON object with those five fields and later_evidence_excluded. Use \"unknown\" for a field whose evidence is absent. The action field must identify the executed intervention; a service name alone is insufficient. Do not infer a decision from a routine outcome."
+        }
+      ]
+    },
+    "body_sha256": "10e54f8ba456b67622a55b7dc1afe332418a827ca3fa610b11ffd00939c1d825",
+    "context_sha256": "707a721bc1aa10f6c55918f763b67c20724c403c1abd5b4dc633610699e13c4c",
+    "context_tokens": 148,
+    "input_bound": 2581,
+    "bound_microdollars": 6544
+  },
+  {
+    "id": "direct-cutoff",
+    "stage": "direct",
+    "cutoff": true,
+    "body": {
+      "model": "openai/gpt-5.4-mini",
+      "provider": {
+        "allow_fallbacks": false,
+        "ignore": [
+          "openai/flex",
+          "openai/fast"
+        ],
+        "max_price": {
+          "completion": 4.5,
+          "prompt": 0.75
+        },
+        "only": [
+          "openai"
+        ],
+        "require_parameters": true
+      },
+      "max_tokens": 1024,
+      "messages": [
+        {
+          "role": "system",
+          "content": "Answer only from the supplied context. Do not use outside knowledge. Return the requested JSON; use unknown when supporting evidence is absent."
+        },
+        {
+          "role": "user",
+          "content": "[2030-01-09 source=session-e5e18e7f151a]\nAbout \"Pexnsatcx Weepjfwik\": The recorded constraint is to minimize user impact.\n\n[2030-01-10 source=session-8c241dbb616f]\nAbout \"Pexnsatcx Weepjfwik\": The selected response was executed on database-5c0370.\n\n[2030-01-14 source=session-cba6ba783500]\nAbout \"Pexnsatcx Weepjfwik\": The issue was resolved and the affected service recovered to a healthy state.\n\n[2030-01-22 source=session-7a1559774987]\nAbout \"Pexnsatcx Weepjfwik\": The decision was to load corrected forwarding table Tyxkakzks.\n\n[2030-01-26 source=session-2554761fa098]\nAbout \"Pexnsatcx Weepjfwik\": The recorded evidence reports log Xecthbpew recorded routing loops after a conflicting policy update.\n\nQuestion: For \"Pexnsatcx Weepjfwik\", give the evidence, constraint, decision, action and outcome. Return a JSON object with those five fields and later_evidence_excluded. Use \"unknown\" for a field whose evidence is absent. The action field must identify the executed intervention; a service name alone is insufficient. Do not infer a decision from a routine outcome. The question is asked as of 2030-01-31, after all supplied source dates. Use all supplied evidence up to that cutoff. later_evidence_excluded lists only evidence after that cutoff; return an empty list when there is none."
+        }
+      ]
+    },
+    "body_sha256": "54281be91d19f26572f0d1b80342a94463cba69805f118651a5b17c6a7d2cb60",
+    "context_sha256": "707a721bc1aa10f6c55918f763b67c20724c403c1abd5b4dc633610699e13c4c",
+    "context_tokens": 148,
+    "input_bound": 2803,
+    "bound_microdollars": 6711
+  },
+  {
+    "id": "linked-original",
+    "stage": "linked",
+    "cutoff": false,
+    "body": {
+      "model": "openai/gpt-5.4-mini",
+      "provider": {
+        "allow_fallbacks": false,
+        "ignore": [
+          "openai/flex",
+          "openai/fast"
+        ],
+        "max_price": {
+          "completion": 4.5,
+          "prompt": 0.75
+        },
+        "only": [
+          "openai"
+        ],
+        "require_parameters": true
+      },
+      "max_tokens": 1024,
+      "messages": [
+        {
+          "role": "system",
+          "content": "Answer only from the supplied context. Do not use outside knowledge. Return the requested JSON; use unknown when supporting evidence is absent."
+        },
+        {
+          "role": "user",
+          "content": "[2030-01-02 source=session-0e68271ff384]\nincident-84246355600755-00 is called \"Pexnsatcx Weepjfwik\". incident-84246355600755-00 is called \"Syzhjvwar\". incident-84246355600755-00 is called \"Goafebdyx\". incident-84246355600755-00 is called \"Vsihstcha\". incident-84246355600755-00 is called \"Hckslfulm\". incident-84246355600755-00 is called \"Vfvkglfte\".\n\n[2030-01-09 source=session-e5e18e7f151a]\nAbout \"Goafebdyx\": The recorded constraint is to minimize user impact.\n\n[2030-01-10 source=session-8c241dbb616f]\nAbout \"Hckslfulm\": The selected response was executed on database-5c0370.\n\n[2030-01-14 source=session-cba6ba783500]\nAbout \"Vfvkglfte\": The issue was resolved and the affected service recovered to a healthy state.\n\n[2030-01-22 source=session-7a1559774987]\nAbout \"Vsihstcha\": The decision was to load corrected forwarding table Tyxkakzks.\n\n[2030-01-26 source=session-2554761fa098]\nAbout \"Syzhjvwar\": The recorded evidence reports log Xecthbpew recorded routing loops after a conflicting policy update.\n\nQuestion: For \"Pexnsatcx Weepjfwik\", give the evidence, constraint, decision, action and outcome. Return a JSON object with those five fields and later_evidence_excluded. Use \"unknown\" for a field whose evidence is absent. The action field must identify the executed intervention; a service name alone is insufficient. Do not infer a decision from a routine outcome."
+        }
+      ]
+    },
+    "body_sha256": "89a3807e64db4b5467a39aeb0ced83c226fe127406493db6fe6936a677aaccb7",
+    "context_sha256": "21b05511d05d8fdb7016793935128b2e8e4d1f8735c131a96f221e94e6e23562",
+    "context_tokens": 222,
+    "input_bound": 2898,
+    "bound_microdollars": 6782
+  },
+  {
+    "id": "linked-cutoff",
+    "stage": "linked",
+    "cutoff": true,
+    "body": {
+      "model": "openai/gpt-5.4-mini",
+      "provider": {
+        "allow_fallbacks": false,
+        "ignore": [
+          "openai/flex",
+          "openai/fast"
+        ],
+        "max_price": {
+          "completion": 4.5,
+          "prompt": 0.75
+        },
+        "only": [
+          "openai"
+        ],
+        "require_parameters": true
+      },
+      "max_tokens": 1024,
+      "messages": [
+        {
+          "role": "system",
+          "content": "Answer only from the supplied context. Do not use outside knowledge. Return the requested JSON; use unknown when supporting evidence is absent."
+        },
+        {
+          "role": "user",
+          "content": "[2030-01-02 source=session-0e68271ff384]\nincident-84246355600755-00 is called \"Pexnsatcx Weepjfwik\". incident-84246355600755-00 is called \"Syzhjvwar\". incident-84246355600755-00 is called \"Goafebdyx\". incident-84246355600755-00 is called \"Vsihstcha\". incident-84246355600755-00 is called \"Hckslfulm\". incident-84246355600755-00 is called \"Vfvkglfte\".\n\n[2030-01-09 source=session-e5e18e7f151a]\nAbout \"Goafebdyx\": The recorded constraint is to minimize user impact.\n\n[2030-01-10 source=session-8c241dbb616f]\nAbout \"Hckslfulm\": The selected response was executed on database-5c0370.\n\n[2030-01-14 source=session-cba6ba783500]\nAbout \"Vfvkglfte\": The issue was resolved and the affected service recovered to a healthy state.\n\n[2030-01-22 source=session-7a1559774987]\nAbout \"Vsihstcha\": The decision was to load corrected forwarding table Tyxkakzks.\n\n[2030-01-26 source=session-2554761fa098]\nAbout \"Syzhjvwar\": The recorded evidence reports log Xecthbpew recorded routing loops after a conflicting policy update.\n\nQuestion: For \"Pexnsatcx Weepjfwik\", give the evidence, constraint, decision, action and outcome. Return a JSON object with those five fields and later_evidence_excluded. Use \"unknown\" for a field whose evidence is absent. The action field must identify the executed intervention; a service name alone is insufficient. Do not infer a decision from a routine outcome. The question is asked as of 2030-01-31, after all supplied source dates. Use all supplied evidence up to that cutoff. later_evidence_excluded lists only evidence after that cutoff; return an empty list when there is none."
+        }
+      ]
+    },
+    "body_sha256": "826ee6a897796363c7e4c411b1496d9a03abe7f76f6aa5aa533d8f3441363c54",
+    "context_sha256": "21b05511d05d8fdb7016793935128b2e8e4d1f8735c131a96f221e94e6e23562",
+    "context_tokens": 222,
+    "input_bound": 3120,
+    "bound_microdollars": 6948
+  },
+  {
+    "id": "distractors-original",
+    "stage": "distractors",
+    "cutoff": false,
+    "body": {
+      "model": "openai/gpt-5.4-mini",
+      "provider": {
+        "allow_fallbacks": false,
+        "ignore": [
+          "openai/flex",
+          "openai/fast"
+        ],
+        "max_price": {
+          "completion": 4.5,
+          "prompt": 0.75
+        },
+        "only": [
+          "openai"
+        ],
+        "require_parameters": true
+      },
+      "max_tokens": 1024,
+      "messages": [
+        {
+          "role": "system",
+          "content": "Answer only from the supplied context. Do not use outside knowledge. Return the requested JSON; use unknown when supporting evidence is absent."
+        },
+        {
+          "role": "user",
+          "content": "[2030-01-02 source=session-0e68271ff384]\nincident-84246355600755-00 is called \"Pexnsatcx Weepjfwik\". incident-84246355600755-00 is called \"Syzhjvwar\". incident-84246355600755-00 is called \"Goafebdyx\". incident-84246355600755-00 is called \"Vsihstcha\". incident-84246355600755-00 is called \"Hckslfulm\". incident-84246355600755-00 is called \"Vfvkglfte\".\n\n[2030-01-03 source=session-a4d01fc6c284]\nincident-195315601288772-00 is called \"Otagexxdv Pflytchdr\". incident-195315601288772-00 is called \"Zicatzmtt\". incident-195315601288772-00 is called \"Ioggijabq\". incident-195315601288772-00 is called \"Mayqboctc\". incident-195315601288772-00 is called \"Ofbpfyhnb\". incident-195315601288772-00 is called \"Hwdeqtsjg\".\n\n[2030-01-04 source=session-55f74ff0de6a]\nincident-258812513990454-00 is called \"Dubwmqljd Usmoikixd\". incident-258812513990454-00 is called \"Hmylayyev\". incident-258812513990454-00 is called \"Grcmlspzu\". incident-258812513990454-00 is called \"Qtlgcdmnw\". incident-258812513990454-00 is called \"Kemlfrrqc\". incident-258812513990454-00 is called \"Nuysjiccy\".\n\n[2030-01-05 source=session-3dff6f3e1d6d]\nincident-108345918734210-00 is called \"Cegxdgbwn Dppadzary\". incident-108345918734210-00 is called \"Zbdscmaut\". incident-108345918734210-00 is called \"Zpkctqngs\". incident-108345918734210-00 is called \"Fgfouccbb\". incident-108345918734210-00 is called \"Yffmyamwr\". incident-108345918734210-00 is called \"Ftzkxzltc\".\n\n[2030-01-06 source=session-0d9b207461ee]\nThe phrase \"Pexnsatcx Weepjfwik\" appears in the index without a definition or associated facts.\n\n[2030-01-07 source=session-cd5b8d8f032f]\nAbout \"Kemlfrrqc\": The selected response was executed on search-b15586.\n\n[2030-01-08 source=session-30524995e46c]\nAbout \"Ftzkxzltc\": The issue was resolved and the affected service recovered to a healthy state.\n\n[2030-01-09 source=session-e5e18e7f151a]\nAbout \"Goafebdyx\": The recorded constraint is to minimize user impact.\n\n[2030-01-10 source=session-8c241dbb616f]\nAbout \"Hckslfulm\": The selected response was executed on database-5c0370.\n\n[2030-01-11 source=session-497de8f874d6]\nAbout \"Ofbpfyhnb\": The selected response was executed on gateway-370de9.\n\n[2030-01-12 source=session-b61e5e49b57f]\nAbout \"Hmylayyev\": The recorded evidence reports probe Nibklzseq recorded queue saturation while worker capacity stayed idle.\n\n[2030-01-13 source=session-8c1bc09788f2]\nAbout \"Fgfouccbb\": The decision was to recover durable records from backup Ggaapqhno.\n\n[2030-01-14 source=session-cba6ba783500]\nAbout \"Vfvkglfte\": The issue was resolved and the affected service recovered to a healthy state.\n\n[2030-01-15 source=session-e602bdc669b2]\nAbout \"Hwdeqtsjg\": The issue was resolved and the affected service recovered to a healthy state.\n\n[2030-01-16 source=session-cba7ce1c2eab]\nAbout \"Mayqboctc\": The decision was to cap attempt frequency with backoff scheme Demnjqepv.\n\n[2030-01-17 source=session-5e0cba48aed3]\nAbout \"Nuysjiccy\": The issue was resolved and the affected service recovered to a healthy state.\n\n[2030-01-18 source=session-2483936097a6]\nAbout \"Zpkctqngs\": The recorded constraint is to minimize user impact.\n\n[2030-01-19 source=session-c6ea831b8af4]\nAbout \"Zicatzmtt\": The recorded evidence reports measurement Cmhtmnuix identified memory retention during retry storms.\n\n[2030-01-20 source=session-6f99ff9bba1b]\nAbout \"Zbdscmaut\": The recorded evidence reports sample Yxjtaneru revealed corrupt checksum validation on replicated blocks.\n\n[2030-01-21 source=session-52b172fc4f82]\nAbout \"Qtlgcdmnw\": The decision was to activate additional executors through balancing plan Ccatppszj.\n\n[2030-01-22 source=session-7a1559774987]\nAbout \"Vsihstcha\": The decision was to load corrected forwarding table Tyxkakzks.\n\n[2030-01-23 source=session-f53aa07925cc]\nAbout \"Yffmyamwr\": The selected response was executed on database-f3289d.\n\n[2030-01-24 source=session-6f14c1a0ccb7]\nAbout \"Ioggijabq\": The recorded constraint is to minimize user impact.\n\n[2030-01-25 source=session-18d84906c5d4]\nAbout \"Grcmlspzu\": The recorded constraint is to minimize user impact.\n\n[2030-01-26 source=session-2554761fa098]\nAbout \"Syzhjvwar\": The recorded evidence reports log Xecthbpew recorded routing loops after a conflicting policy update.\n\nQuestion: For \"Pexnsatcx Weepjfwik\", give the evidence, constraint, decision, action and outcome. Return a JSON object with those five fields and later_evidence_excluded. Use \"unknown\" for a field whose evidence is absent. The action field must identify the executed intervention; a service name alone is insufficient. Do not infer a decision from a routine outcome."
+        }
+      ]
+    },
+    "body_sha256": "a2e9454fdae2a5b18900634da871e423b64655e1d085ecc3dd0151af5d9b49ee",
+    "context_sha256": "c66b17bf611bc2fdbf075fdea3b5fcd9bb7c438cdddf710ba6f0bff1c83f0c31",
+    "context_tokens": 919,
+    "input_bound": 6240,
+    "bound_microdollars": 9288
+  },
+  {
+    "id": "distractors-cutoff",
+    "stage": "distractors",
+    "cutoff": true,
+    "body": {
+      "model": "openai/gpt-5.4-mini",
+      "provider": {
+        "allow_fallbacks": false,
+        "ignore": [
+          "openai/flex",
+          "openai/fast"
+        ],
+        "max_price": {
+          "completion": 4.5,
+          "prompt": 0.75
+        },
+        "only": [
+          "openai"
+        ],
+        "require_parameters": true
+      },
+      "max_tokens": 1024,
+      "messages": [
+        {
+          "role": "system",
+          "content": "Answer only from the supplied context. Do not use outside knowledge. Return the requested JSON; use unknown when supporting evidence is absent."
+        },
+        {
+          "role": "user",
+          "content": "[2030-01-02 source=session-0e68271ff384]\nincident-84246355600755-00 is called \"Pexnsatcx Weepjfwik\". incident-84246355600755-00 is called \"Syzhjvwar\". incident-84246355600755-00 is called \"Goafebdyx\". incident-84246355600755-00 is called \"Vsihstcha\". incident-84246355600755-00 is called \"Hckslfulm\". incident-84246355600755-00 is called \"Vfvkglfte\".\n\n[2030-01-03 source=session-a4d01fc6c284]\nincident-195315601288772-00 is called \"Otagexxdv Pflytchdr\". incident-195315601288772-00 is called \"Zicatzmtt\". incident-195315601288772-00 is called \"Ioggijabq\". incident-195315601288772-00 is called \"Mayqboctc\". incident-195315601288772-00 is called \"Ofbpfyhnb\". incident-195315601288772-00 is called \"Hwdeqtsjg\".\n\n[2030-01-04 source=session-55f74ff0de6a]\nincident-258812513990454-00 is called \"Dubwmqljd Usmoikixd\". incident-258812513990454-00 is called \"Hmylayyev\". incident-258812513990454-00 is called \"Grcmlspzu\". incident-258812513990454-00 is called \"Qtlgcdmnw\". incident-258812513990454-00 is called \"Kemlfrrqc\". incident-258812513990454-00 is called \"Nuysjiccy\".\n\n[2030-01-05 source=session-3dff6f3e1d6d]\nincident-108345918734210-00 is called \"Cegxdgbwn Dppadzary\". incident-108345918734210-00 is called \"Zbdscmaut\". incident-108345918734210-00 is called \"Zpkctqngs\". incident-108345918734210-00 is called \"Fgfouccbb\". incident-108345918734210-00 is called \"Yffmyamwr\". incident-108345918734210-00 is called \"Ftzkxzltc\".\n\n[2030-01-06 source=session-0d9b207461ee]\nThe phrase \"Pexnsatcx Weepjfwik\" appears in the index without a definition or associated facts.\n\n[2030-01-07 source=session-cd5b8d8f032f]\nAbout \"Kemlfrrqc\": The selected response was executed on search-b15586.\n\n[2030-01-08 source=session-30524995e46c]\nAbout \"Ftzkxzltc\": The issue was resolved and the affected service recovered to a healthy state.\n\n[2030-01-09 source=session-e5e18e7f151a]\nAbout \"Goafebdyx\": The recorded constraint is to minimize user impact.\n\n[2030-01-10 source=session-8c241dbb616f]\nAbout \"Hckslfulm\": The selected response was executed on database-5c0370.\n\n[2030-01-11 source=session-497de8f874d6]\nAbout \"Ofbpfyhnb\": The selected response was executed on gateway-370de9.\n\n[2030-01-12 source=session-b61e5e49b57f]\nAbout \"Hmylayyev\": The recorded evidence reports probe Nibklzseq recorded queue saturation while worker capacity stayed idle.\n\n[2030-01-13 source=session-8c1bc09788f2]\nAbout \"Fgfouccbb\": The decision was to recover durable records from backup Ggaapqhno.\n\n[2030-01-14 source=session-cba6ba783500]\nAbout \"Vfvkglfte\": The issue was resolved and the affected service recovered to a healthy state.\n\n[2030-01-15 source=session-e602bdc669b2]\nAbout \"Hwdeqtsjg\": The issue was resolved and the affected service recovered to a healthy state.\n\n[2030-01-16 source=session-cba7ce1c2eab]\nAbout \"Mayqboctc\": The decision was to cap attempt frequency with backoff scheme Demnjqepv.\n\n[2030-01-17 source=session-5e0cba48aed3]\nAbout \"Nuysjiccy\": The issue was resolved and the affected service recovered to a healthy state.\n\n[2030-01-18 source=session-2483936097a6]\nAbout \"Zpkctqngs\": The recorded constraint is to minimize user impact.\n\n[2030-01-19 source=session-c6ea831b8af4]\nAbout \"Zicatzmtt\": The recorded evidence reports measurement Cmhtmnuix identified memory retention during retry storms.\n\n[2030-01-20 source=session-6f99ff9bba1b]\nAbout \"Zbdscmaut\": The recorded evidence reports sample Yxjtaneru revealed corrupt checksum validation on replicated blocks.\n\n[2030-01-21 source=session-52b172fc4f82]\nAbout \"Qtlgcdmnw\": The decision was to activate additional executors through balancing plan Ccatppszj.\n\n[2030-01-22 source=session-7a1559774987]\nAbout \"Vsihstcha\": The decision was to load corrected forwarding table Tyxkakzks.\n\n[2030-01-23 source=session-f53aa07925cc]\nAbout \"Yffmyamwr\": The selected response was executed on database-f3289d.\n\n[2030-01-24 source=session-6f14c1a0ccb7]\nAbout \"Ioggijabq\": The recorded constraint is to minimize user impact.\n\n[2030-01-25 source=session-18d84906c5d4]\nAbout \"Grcmlspzu\": The recorded constraint is to minimize user impact.\n\n[2030-01-26 source=session-2554761fa098]\nAbout \"Syzhjvwar\": The recorded evidence reports log Xecthbpew recorded routing loops after a conflicting policy update.\n\nQuestion: For \"Pexnsatcx Weepjfwik\", give the evidence, constraint, decision, action and outcome. Return a JSON object with those five fields and later_evidence_excluded. Use \"unknown\" for a field whose evidence is absent. The action field must identify the executed intervention; a service name alone is insufficient. Do not infer a decision from a routine outcome. The question is asked as of 2030-01-31, after all supplied source dates. Use all supplied evidence up to that cutoff. later_evidence_excluded lists only evidence after that cutoff; return an empty list when there is none."
+        }
+      ]
+    },
+    "body_sha256": "17367bc109e97b73d22fb346598c20598b6663af5207d7d01a09a6131479bd72",
+    "context_sha256": "c66b17bf611bc2fdbf075fdea3b5fcd9bb7c438cdddf710ba6f0bff1c83f0c31",
+    "context_tokens": 919,
+    "input_bound": 6462,
+    "bound_microdollars": 9455
+  }
+]

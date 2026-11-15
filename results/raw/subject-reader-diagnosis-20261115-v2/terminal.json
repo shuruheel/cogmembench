@@ -1,0 +1,12 @@
+{
+  "status": "complete",
+  "planned_calls": 6,
+  "calls": 2,
+  "reserved_calls": 2,
+  "settled_calls": 2,
+  "settled_microdollars": 1300,
+  "retained_bounds": {},
+  "retained_microdollars": 0,
+  "accounted_microdollars": 1300,
+  "incomplete_trailing_row": false
+}
