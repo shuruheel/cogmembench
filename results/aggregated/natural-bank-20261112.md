@@ -1129,3 +1129,57 @@ whole sessions for source text (these sessions are one or two sentences), and wi
 stood at the read" decided by node creation time against the live read's log time. The four
 variants were tried in the order listed, after the first two scored below the identifier
 search; the last is reported with the others, not instead of them.
+
+## RD1 acceptance: source text by default, field omitted — pre-registration (2026-11-15)
+
+Roadmap row RD1: rs #171 makes `chunk_limit` optional on `POST /retrieve/context`. With
+`MINDGRAPH_CONTEXT_SOURCE_DEFAULT=on`, a text read of at least 1,000 tokens that omits the field
+gets up to five source windows, sized for the budget (480 characters each at 1,200 tokens,
+against 2,000 for an explicit request); an explicit `0` opts out and an explicit N is used as
+given. The acceptance test: CogMemBench saved-graph replay with the field omitted at 1,200
+tokens scores at least 0.72 (0.49 with `0`).
+
+The saved graphs of the fourth run are gone (the scratch folder was cleared), so the nine worlds
+are extracted again and the replay is rewritten.
+
+- **Build.** Release build of rs `ecd5cc0` (main `336eca8`, which holds #171, plus #173, the
+  usage ledger) on mnestic v0.19.4, binary sha256 `407b9a18cec37192…`. Server settings:
+  `MINDGRAPH_CONTEXT_SOURCE_DEFAULT=on`, wiki autocompile and bibliographic enrichment off,
+  `MINDGRAPH_LLM_USAGE_LOG` per world. Extraction models as in every bank run (the published
+  BEAM-100K R5 block: Qwen 3.6 Plus on Epistemic and as the default, Haiku 5.5 on the other
+  layers and ontology, GPT-5.5 fallback, reasoning off, provider sort by throughput,
+  `text-embedding-3-small`).
+- **Machine.** Fly app `mindgraph-bench-rig` (4 vCPU, 8 GB), each world on its own server, port
+  and database under `/data/bank5/<world id>`, at most three at a time. The databases are kept.
+- **Worlds.** The committed nine (`scenarios/diagnostic/natural-bank-20261112`); public hashes
+  match the fourth run's rows.
+- **Live run.** MindGraph arm only (`mindgraph-natural`, `natural`, `automatic-passive`), tested
+  agent `openai/gpt-5.4-mini` (`strong-model`), one trial per world. Adapter settings as in the
+  fourth run except `chunk_limit: null` (the adapter now omits the field; rows record `null`).
+  Reads under the server's 256-token text minimum (the recursive 100-token reuse reads) still
+  send `chunk_limit: 0`, as in every earlier run. Runs `bank5-20261115-<world id>`. One recursive
+  world first as a smoke test.
+- **Replay** (`scripts/rd1-replay.py`). For each world, a server on its saved database (flag
+  `on`); the live executor and prompts, with ingestion disabled and no `/clear`; each world read
+  three ways (field omitted, explicit `0`, explicit `5`), three agent trials per arm, scored
+  `natural-v1` (deterministic). Each distinct read is then repeated five times with
+  `explain: true` to record `source_default.outcome`, windows shown, phase timings and
+  wall-clock latency, and its text is compared with the scored read's.
+
+| # | Prediction |
+|---|---|
+| 1 | **Gate.** The omitted-field arm's mean over the 27 trials (nine worlds, three trials) is at least 0.72 |
+| 2 | The explicit-`0` arm is within 0.10 of 0.49 |
+| 3 | The explicit-`5` arm is within 0.10 of 0.76 |
+| 4 | Every 1,200-token read reports `applied` when the field is omitted, `opted_out` with `0` and `explicit` with `5` |
+| 5 | p95 server time of a 1,200-token read with default windows is within 150 ms of the same read with `0` |
+
+No prediction for the live single trials; they are reported for reference.
+
+Cost. Estimate: extraction about $5.10 (the fourth run used 20.1M tokens over 516 sessions,
+$5.07), nine preflight sentinels about $0.09, live agent about $0.03, replay agent about $0.14
+(three arms, 54 calls each). Caps: $6.50 of extraction, enforced by the per-world limits used
+before (3.2M tokens bitemporal, 2.3M recursive, 3.0M decision lineage), and $0.75 of agent
+calls. Spend is measured from the OpenRouter balance before and after (usage $875.09 at the
+start) and from the server's usage ledger; the run stops if the balance falls by more than
+$7.50.
