@@ -87,7 +87,10 @@ class NaturalSettings:
     node_limit: int = 40
     graph_expansion_limit: int = 9
     article_limit: int = 0
-    chunk_limit: int = 5
+    # Transcript windows requested on block reads. ``None`` omits the field, so the server's
+    # own default decides (``MINDGRAPH_CONTEXT_SOURCE_DEFAULT``, rs #171); ``0`` opts out.
+    # Reads under the server's text minimum always send 0 (see ``_read_items``).
+    chunk_limit: int | None = 5
     # Read budget when a checkpoint supplies none.
     evidence_max_tokens: int = 1200
     # E0 exact-final-context procedure; off preserves historical adapter artifacts.
@@ -112,7 +115,10 @@ class NaturalSettings:
             if int(getattr(self, name)) <= 0:
                 raise ValueError(f"{name} must be positive")
         for name in ("graph_expansion_limit", "article_limit", "chunk_limit"):
-            if int(getattr(self, name)) < 0:
+            value = getattr(self, name)
+            if name == "chunk_limit" and value is None:
+                continue
+            if int(value) < 0:
                 raise ValueError(f"{name} cannot be negative")
         if self.layers is not None:
             unknown = sorted(set(self.layers) - set(LAYERS))
@@ -444,7 +450,6 @@ class MindGraphNaturalAdapter:
             "node_limit": settings.node_limit,
             "graph_expansion_limit": settings.graph_expansion_limit,
             "article_limit": settings.article_limit,
-            "chunk_limit": settings.chunk_limit,
             "include_graph": True,
             "format": "text",
             "max_tokens": max(int(max_tokens), SERVER_MIN_TEXT_TOKENS),
@@ -453,6 +458,8 @@ class MindGraphNaturalAdapter:
             **settings.recall_extra,
             **overrides,
         }
+        if settings.chunk_limit is not None and "chunk_limit" not in body:
+            body["chunk_limit"] = settings.chunk_limit
         if valid_at is not None:
             body["valid_at"] = self._date(valid_at)
         self._reads += 1

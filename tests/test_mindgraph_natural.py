@@ -120,7 +120,7 @@ class FakeMindGraph:
             f"[{occurred}] Observation — {turn}\n  · {occurred} \"{turn[:30]}\""
             for _, occurred, turn in sorted(nodes_rendered, key=lambda row: row[1])
         ]
-        if body["chunk_limit"]:
+        if body.get("chunk_limit"):
             lines += ["## Transcript"]
             lines += [f"[transcript · {occurred}]\n{turn}" for _, occurred, turn in nodes]
         lines += ["", READER_RULE]
@@ -270,6 +270,38 @@ def test_block_reads_stay_inside_the_benchmark_token_budget() -> None:
     budgets = [body["max_tokens"] for _, path, body in server.calls if path == "/retrieve/context"]
     assert budgets[0] == 300
     assert all(budget >= 256 for budget in budgets)
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [('{"chunk_limit": null}', "omitted"), ('{"chunk_limit": 0}', 0), ("{}", 5)],
+)
+def test_chunk_limit_null_omits_the_field_so_the_server_default_decides(raw, expected) -> None:
+    settings = NaturalSettings.from_json(raw)
+    server = FakeMindGraph()
+    adapter = MindGraphNaturalAdapter(
+        dedicated=True,
+        settings=NaturalSettings(**{**settings.to_manifest(), "poll_seconds": 0}),
+        transport=server,
+        sleep=lambda _seconds: None,
+    )
+    adapter.reset("world")
+    adapter.observe(_event("s1", 1, "root cause is expired certificate edge-9921"), 1)
+    adapter.close_session("s1", 2)
+
+    adapter.retrieve("root cause", RetrievalBudget(8, 1200), 5)
+    adapter.retrieve("root cause", RetrievalBudget(8, 100), 6)
+
+    block, *items = [body for _, path, body in server.calls if path == "/retrieve/context"]
+    if expected == "omitted":
+        assert "chunk_limit" not in block
+    else:
+        assert block["chunk_limit"] == expected
+    # Reads under the server's text minimum strip windows, so they always opt out explicitly.
+    assert items and all(body["chunk_limit"] == 0 for body in items)
+    # The setting is recorded in the row metadata as given (JSON null when omitted).
+    recorded = adapter.usage_report().metadata["settings"]["chunk_limit"]
+    assert recorded == (None if expected == "omitted" else expected)
 
 
 def test_a_budget_below_the_server_minimum_returns_only_top_ranked_item_lines() -> None:
