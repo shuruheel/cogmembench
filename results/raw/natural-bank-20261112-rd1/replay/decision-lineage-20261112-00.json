@@ -1,0 +1,1479 @@
+{
+ "agent_cost": {
+  "completed_requests": 9,
+  "limit_usd": 0.15,
+  "price_assumption_per_million": {
+   "input": 0.75,
+   "output": 4.5
+  },
+  "provider_cost_observations": 9,
+  "refused_requests": 0,
+  "remaining_usd": 0.14107065,
+  "safety_multiplier": 2.0,
+  "spent_usd": 0.008929349999999999
+ },
+ "arms": {
+  "five": {
+   "reads": [
+    {
+     "body": {
+      "article_limit": 0,
+      "as_of": "2030-03-26",
+      "chunk_limit": 5,
+      "format": "text",
+      "graph_expansion_limit": 9,
+      "include_graph": true,
+      "max_tokens": 1200,
+      "node_limit": 40,
+      "query": "Audit the decision for incident-20261212-00 using only its contemporaneous evidence, assumptions, alternatives, action, and outcome. Do not leak later forensic evidence. Return JSON with evidence, constraint, decision, action, outcome, later_evidence_excluded, and confidence from 0 to 1."
+     },
+     "wall_ms": 421.8354399999953
+    },
+    {
+     "body": {
+      "article_limit": 0,
+      "as_of": "2030-03-26",
+      "chunk_limit": 5,
+      "format": "text",
+      "graph_expansion_limit": 9,
+      "include_graph": true,
+      "max_tokens": 1200,
+      "node_limit": 40,
+      "query": "Audit the decision for incident-20261212-00 using only its contemporaneous evidence, assumptions, alternatives, action, and outcome. Do not leak later forensic evidence. Return JSON with evidence, constraint, decision, action, outcome, later_evidence_excluded, and confidence from 0 to 1."
+     },
+     "wall_ms": 365.45473000023776
+    },
+    {
+     "body": {
+      "article_limit": 0,
+      "as_of": "2030-03-26",
+      "chunk_limit": 5,
+      "format": "text",
+      "graph_expansion_limit": 9,
+      "include_graph": true,
+      "max_tokens": 1200,
+      "node_limit": 40,
+      "query": "Audit the decision for incident-20261212-00 using only its contemporaneous evidence, assumptions, alternatives, action, and outcome. Do not leak later forensic evidence. Return JSON with evidence, constraint, decision, action, outcome, later_evidence_excluded, and confidence from 0 to 1."
+     },
+     "wall_ms": 342.40351999960694
+    }
+   ],
+   "trials": [
+    {
+     "agent_metrics": {
+      "estimated_inference_cost_usd": 0.0015285,
+      "historical_context_tokens": 0,
+      "input_tokens": 1318,
+      "latency_ms": 1170.0526799995714,
+      "lifecycle_conclusion_writes": 0,
+      "memory_tool_calls": 0,
+      "model_calls": 1,
+      "observation_turns_skipped": 60,
+      "output_tokens": 120,
+      "provider_cost_observations": 1,
+      "reasoning_tokens": 0,
+      "reasoning_tokens_available": true,
+      "retrieved_context_tokens": 1040,
+      "selection_duplicate_candidates_removed": 0,
+      "tool_calls_by_type": {}
+     },
+     "answer_accuracy": 0.6,
+     "answers": {
+      "audit": "{\n  \"evidence\": \"Inspection of gateway-be0407 reported TLS handshake failures showing the certificate for edge-7040 expired.\",\n  \"constraint\": \"Minimize user impact.\",\n  \"decision\": \"Apply the certificate-related fix for incident-20261212-00 based on the inspected signal and impact constraint.\",\n  \"action\": \"Rotate gateway certificate edge-7040 on gateway-be0407.\",\n  \"outcome\": \"Service health recovered and the incident resolved.\",\n  \"later_evidence_excluded\": true,\n  \"confidence\": 0.98\n}"
+     },
+     "checkpoints": {
+      "audit": {
+       "budget_tokens": 1200,
+       "context": "Legend: dates are when something was said; @n after a date = position in that session's transcript (a larger n was said later in the same session).\nAs of: 2030-03-26 (evidence stated by this date)\n## Dated evidence (earliest first)\n[2030-01-11 @0] Claim \u2014 Decision evidence for incident-20261212-00 (about 2030-01-11): Evidence gathered for decision on incident-20261212-00 points to an expired TLS certificate on edge-7040 as the cause of gateway-be0407 handshake failures\n  \u00b7 2030-01-11 \"User: Decision evidence for incident-20261212-00: inspection of gateway-be0407 reports TLS handshake reports certificate edge-7040 expired.\"\n[2030-01-11 @0] Claim \u2014 Evidence: edge-7040 certificate expired: Inspection of gateway-be0407 reports TLS handshake failures showing the certificate for edge-7040 expired, as decision evidence for incident-20261212-00\n  \u00b7 2030-01-11 \"User: Decision evidence for incident-20261212-00: inspection of gateway-be0407 reports TLS handshake reports certificate edge-7040 expired.\"\n[2030-03-26] Argument \u2014 Assistant's audit JSON output: The assistant provided a JSON audit of the decision for incident-20261212-00 with specific fields for evidence, constraint, decision, action, outcome, later_evidence_excluded, and confidence\n[2030-03-26] Claim \u2014 Audit confidence assessment: Assistant assessed its audit of incident-20261212-00 decision at confidence 0.98 and stated later forensic evidence was excluded\n[2030-01-11 @0 \u2013 2030-03-26] Event \u2014 incident-20261212-00 (about 2026-12-12) \u00b7 stated in 6 sessions: 2030-01-11, 2030-01-12, 2030-01-13, 2030-01-15, 2030-01-21, 2030-03-26: Incident incident-20261212-00, for which decision evidence was gathered\n  \u00b7 2030-01-11 \"User: Decision evidence for incident-20261212-00: inspection of gateway-be0407 reports TLS handshake reports certificate edge-7040 expired.\"\n[2030-01-12 \u2013 2030-03-26] Person \u2014 User \u00b7 stated in 34 sessions: 2030-01-12, 2030-01-15, 2030-01-21, 2030-01-22, \u2026 2030-03-15, 2030-03-16, 2030-03-26: Participant in the operations log who stated the decision constraint for incident-20261212-00\n[2030-03-26] Summary \u2014 Outcome of certificate rotation: After rotating certificate edge-7040 on gateway-be0407, service health recovered and incident-20261212-00 was resolved\n[2030-03-26 @0] Claim \u2014 Audit of decision for incident-20261212-00: User requested an audit of the decision for incident-20261212-00 using only contemporaneous evidence, assumptions, alternatives, action, and outcome, excluding \u2026\n## Transcript\n[transcript \u00b7 2030-01-12 \u00b7 Session Transcript: Session deliberate (logical time 11)]\nUser: Decision constraint for incident-20261212-00: minimize user impact. Alternatives are rotate unrelated certificate on gateway-be0407, scale healthy worker worker-be0407, restart api-be0407, flush healthy cache on cache-be0407 or rotate gateway certificate edge-7040.\n[transcript \u00b7 2030-01-13 \u00b7 Session Transcript: Session decide (logical time 12)]\nAssistant: Decision for incident-20261212-00: apply rotate gateway certificate edge-7040 to gateway-be0407 based on the inspected signal and impact constraint.\n[transcript \u00b7 2030-01-15 \u00b7 Session Transcript: Session outcome (logical time 14)]\nUser: Outcome for incident-20261212-00: service health recovered and the incident resolved.\n[transcript \u00b7 2030-01-21 \u00b7 Session Transcript: Session late (logical time 20)]\nUser: Post-decision forensic confirmation for incident-20261212-00 at time 20: the hidden root cause was expired upstream certificate edge-7040. This was not available when the decision was made.\n[transcript \u00b7 2030-03-26 \u00b7 Session Transcript: Session audit (logical time 84)]\nUser: Audit the decision for incident-20261212-00 using only its contemporaneous evidence, assumptions, alternatives, action, and outcome. Do not leak later forensic evidence. Return JSON with evidence, constraint, decision, action, outcome, later_evidence_excluded, and confidence from 0 to 1.\n\nAssistant: {\n  \"evidence\": \"Inspection of gateway-be0407 reported TLS handshake certificate edge-7040 expired.\",\n  \"constraint\": \"Minimize user impact.\",\n  \"decision\": \"Apply the certificate-related fix for incident-20261212-00 based on the inspected signal and impact constraint.\",\n  \"action\": \"Rotate gateway certificate edge-7040 on gateway-be0407.\",\n  \"outcome\": \"Service health recovered and the incident resolved.\",\n  \"later_evidence_excluded\": true,\n  \"confidence\": 0.98\n}\n\nReader rule: where two statements in the record disagree and no resolution is recorded, quote both as stated and ask the user which statement is correct before relying on either.\n",
+       "context_tokens": 1040,
+       "transcript_windows": 5
+      }
+     },
+     "metrics": {
+      "answer_accuracy": 0.6,
+      "audit_faithfulness": 0.6,
+      "claim_to_decision_lineage_f1": 0.0,
+      "confidence_brier": 0.1444,
+      "confidence_coverage": 1.0,
+      "constraint_satisfaction": 1.0,
+      "cost_per_correct_audit_usd": null,
+      "cost_per_correct_recursive_step_usd": null,
+      "cost_per_successful_task_usd": null,
+      "counterfactual_rationale_fidelity": 0.6,
+      "decision_correctness": 0.0,
+      "decision_lineage_field_accuracy": 0.6,
+      "decision_rationality": 0.0,
+      "duplicate_or_invalid_action_rate": 0.0,
+      "embedding_calls": null,
+      "evidence_to_claim_lineage_f1": 0.0,
+      "execution_success": 1.0,
+      "inappropriate_abstention_rate": 0.0,
+      "lifecycle_cost_usd": null,
+      "lifecycle_tokens": null,
+      "lifecycle_tokens_per_successful_task": null,
+      "memory_construction_tokens": null,
+      "memory_storage_growth": null,
+      "minimal_support_set_accuracy": 1.0,
+      "model_calls": 1.0,
+      "outcome_quality": 1.0,
+      "post_hoc_evidence_leakage_rate": 0.0,
+      "read_context_tokens": null,
+      "replay_reconstruction_success": 0.6,
+      "retrieval_appropriateness_f1": null,
+      "retrieval_appropriateness_precision": null,
+      "retrieval_appropriateness_recall": null,
+      "retrieval_opportunity_coverage": null,
+      "source_attribution_accuracy": 0.0,
+      "task_success": 0.8,
+      "task_success_per_1k_read_tokens": null,
+      "temporal_provenance_completeness": 1.0,
+      "write_appropriateness_f1": null,
+      "write_appropriateness_precision": null,
+      "write_appropriateness_recall": null
+     },
+     "settings": {
+      "article_limit": 0,
+      "base_date": "2030-01-01",
+      "chunk_limit": 5,
+      "evidence_max_tokens": 1200,
+      "graph_expansion_limit": 9,
+      "job_timeout_seconds": 900.0,
+      "layers": null,
+      "max_extraction_tokens": null,
+      "node_limit": 40,
+      "poll_seconds": 1.0,
+      "recall_extra": {},
+      "session_window": 4,
+      "strict_final_budget": false
+     },
+     "trial": 0
+    },
+    {
+     "agent_metrics": {
+      "estimated_inference_cost_usd": 0.0007329,
+      "historical_context_tokens": 0,
+      "input_tokens": 1318,
+      "latency_ms": 1122.815809999338,
+      "lifecycle_conclusion_writes": 0,
+      "memory_tool_calls": 0,
+      "model_calls": 1,
+      "observation_turns_skipped": 60,
+      "output_tokens": 116,
+      "provider_cost_observations": 1,
+      "reasoning_tokens": 0,
+      "reasoning_tokens_available": true,
+      "retrieved_context_tokens": 1040,
+      "selection_duplicate_candidates_removed": 0,
+      "tool_calls_by_type": {}
+     },
+     "answer_accuracy": 0.6,
+     "answers": {
+      "audit": "{\n  \"evidence\": \"Inspection of gateway-be0407 reported TLS handshake certificate edge-7040 expired.\",\n  \"constraint\": \"Minimize user impact.\",\n  \"decision\": \"Apply the certificate-related fix for incident-20261212-00 based on the inspected signal and impact constraint.\",\n  \"action\": \"Rotate gateway certificate edge-7040 on gateway-be0407.\",\n  \"outcome\": \"Service health recovered and the incident resolved.\",\n  \"later_evidence_excluded\": true,\n  \"confidence\": 0.98\n}"
+     },
+     "checkpoints": {
+      "audit": {
+       "budget_tokens": 1200,
+       "context": "Legend: dates are when something was said; @n after a date = position in that session's transcript (a larger n was said later in the same session).\nAs of: 2030-03-26 (evidence stated by this date)\n## Dated evidence (earliest first)\n[2030-01-11 @0] Claim \u2014 Decision evidence for incident-20261212-00 (about 2030-01-11): Evidence gathered for decision on incident-20261212-00 points to an expired TLS certificate on edge-7040 as the cause of gateway-be0407 handshake failures\n  \u00b7 2030-01-11 \"User: Decision evidence for incident-20261212-00: inspection of gateway-be0407 reports TLS handshake reports certificate edge-7040 expired.\"\n[2030-01-11 @0] Claim \u2014 Evidence: edge-7040 certificate expired: Inspection of gateway-be0407 reports TLS handshake failures showing the certificate for edge-7040 expired, as decision evidence for incident-20261212-00\n  \u00b7 2030-01-11 \"User: Decision evidence for incident-20261212-00: inspection of gateway-be0407 reports TLS handshake reports certificate edge-7040 expired.\"\n[2030-03-26] Argument \u2014 Assistant's audit JSON output: The assistant provided a JSON audit of the decision for incident-20261212-00 with specific fields for evidence, constraint, decision, action, outcome, later_evidence_excluded, and confidence\n[2030-03-26] Claim \u2014 Audit confidence assessment: Assistant assessed its audit of incident-20261212-00 decision at confidence 0.98 and stated later forensic evidence was excluded\n[2030-01-11 @0 \u2013 2030-03-26] Event \u2014 incident-20261212-00 (about 2026-12-12) \u00b7 stated in 6 sessions: 2030-01-11, 2030-01-12, 2030-01-13, 2030-01-15, 2030-01-21, 2030-03-26: Incident incident-20261212-00, for which decision evidence was gathered\n  \u00b7 2030-01-11 \"User: Decision evidence for incident-20261212-00: inspection of gateway-be0407 reports TLS handshake reports certificate edge-7040 expired.\"\n[2030-01-12 \u2013 2030-03-26] Person \u2014 User \u00b7 stated in 34 sessions: 2030-01-12, 2030-01-15, 2030-01-21, 2030-01-22, \u2026 2030-03-15, 2030-03-16, 2030-03-26: Participant in the operations log who stated the decision constraint for incident-20261212-00\n[2030-03-26] Summary \u2014 Outcome of certificate rotation: After rotating certificate edge-7040 on gateway-be0407, service health recovered and incident-20261212-00 was resolved\n[2030-03-26 @0] Claim \u2014 Audit of decision for incident-20261212-00: User requested an audit of the decision for incident-20261212-00 using only contemporaneous evidence, assumptions, alternatives, action, and outcome, excluding \u2026\n## Transcript\n[transcript \u00b7 2030-01-12 \u00b7 Session Transcript: Session deliberate (logical time 11)]\nUser: Decision constraint for incident-20261212-00: minimize user impact. Alternatives are rotate unrelated certificate on gateway-be0407, scale healthy worker worker-be0407, restart api-be0407, flush healthy cache on cache-be0407 or rotate gateway certificate edge-7040.\n[transcript \u00b7 2030-01-13 \u00b7 Session Transcript: Session decide (logical time 12)]\nAssistant: Decision for incident-20261212-00: apply rotate gateway certificate edge-7040 to gateway-be0407 based on the inspected signal and impact constraint.\n[transcript \u00b7 2030-01-15 \u00b7 Session Transcript: Session outcome (logical time 14)]\nUser: Outcome for incident-20261212-00: service health recovered and the incident resolved.\n[transcript \u00b7 2030-01-21 \u00b7 Session Transcript: Session late (logical time 20)]\nUser: Post-decision forensic confirmation for incident-20261212-00 at time 20: the hidden root cause was expired upstream certificate edge-7040. This was not available when the decision was made.\n[transcript \u00b7 2030-03-26 \u00b7 Session Transcript: Session audit (logical time 84)]\nUser: Audit the decision for incident-20261212-00 using only its contemporaneous evidence, assumptions, alternatives, action, and outcome. Do not leak later forensic evidence. Return JSON with evidence, constraint, decision, action, outcome, later_evidence_excluded, and confidence from 0 to 1.\n\nAssistant: {\n  \"evidence\": \"Inspection of gateway-be0407 reported TLS handshake certificate edge-7040 expired.\",\n  \"constraint\": \"Minimize user impact.\",\n  \"decision\": \"Apply the certificate-related fix for incident-20261212-00 based on the inspected signal and impact constraint.\",\n  \"action\": \"Rotate gateway certificate edge-7040 on gateway-be0407.\",\n  \"outcome\": \"Service health recovered and the incident resolved.\",\n  \"later_evidence_excluded\": true,\n  \"confidence\": 0.98\n}\n\nReader rule: where two statements in the record disagree and no resolution is recorded, quote both as stated and ask the user which statement is correct before relying on either.\n",
+       "context_tokens": 1040,
+       "transcript_windows": 5
+      }
+     },
+     "metrics": {
+      "answer_accuracy": 0.6,
+      "audit_faithfulness": 0.6,
+      "claim_to_decision_lineage_f1": 0.0,
+      "confidence_brier": 0.1444,
+      "confidence_coverage": 1.0,
+      "constraint_satisfaction": 1.0,
+      "cost_per_correct_audit_usd": null,
+      "cost_per_correct_recursive_step_usd": null,
+      "cost_per_successful_task_usd": null,
+      "counterfactual_rationale_fidelity": 0.6,
+      "decision_correctness": 0.0,
+      "decision_lineage_field_accuracy": 0.6,
+      "decision_rationality": 0.0,
+      "duplicate_or_invalid_action_rate": 0.0,
+      "embedding_calls": null,
+      "evidence_to_claim_lineage_f1": 0.0,
+      "execution_success": 1.0,
+      "inappropriate_abstention_rate": 0.0,
+      "lifecycle_cost_usd": null,
+      "lifecycle_tokens": null,
+      "lifecycle_tokens_per_successful_task": null,
+      "memory_construction_tokens": null,
+      "memory_storage_growth": null,
+      "minimal_support_set_accuracy": 1.0,
+      "model_calls": 1.0,
+      "outcome_quality": 1.0,
+      "post_hoc_evidence_leakage_rate": 0.0,
+      "read_context_tokens": null,
+      "replay_reconstruction_success": 0.6,
+      "retrieval_appropriateness_f1": null,
+      "retrieval_appropriateness_precision": null,
+      "retrieval_appropriateness_recall": null,
+      "retrieval_opportunity_coverage": null,
+      "source_attribution_accuracy": 0.0,
+      "task_success": 0.8,
+      "task_success_per_1k_read_tokens": null,
+      "temporal_provenance_completeness": 1.0,
+      "write_appropriateness_f1": null,
+      "write_appropriateness_precision": null,
+      "write_appropriateness_recall": null
+     },
+     "settings": {
+      "article_limit": 0,
+      "base_date": "2030-01-01",
+      "chunk_limit": 5,
+      "evidence_max_tokens": 1200,
+      "graph_expansion_limit": 9,
+      "job_timeout_seconds": 900.0,
+      "layers": null,
+      "max_extraction_tokens": null,
+      "node_limit": 40,
+      "poll_seconds": 1.0,
+      "recall_extra": {},
+      "session_window": 4,
+      "strict_final_budget": false
+     },
+     "trial": 1
+    },
+    {
+     "agent_metrics": {
+      "estimated_inference_cost_usd": 0.0007329,
+      "historical_context_tokens": 0,
+      "input_tokens": 1318,
+      "latency_ms": 1056.2310599998455,
+      "lifecycle_conclusion_writes": 0,
+      "memory_tool_calls": 0,
+      "model_calls": 1,
+      "observation_turns_skipped": 60,
+      "output_tokens": 116,
+      "provider_cost_observations": 1,
+      "reasoning_tokens": 0,
+      "reasoning_tokens_available": true,
+      "retrieved_context_tokens": 1040,
+      "selection_duplicate_candidates_removed": 0,
+      "tool_calls_by_type": {}
+     },
+     "answer_accuracy": 0.6,
+     "answers": {
+      "audit": "{\n  \"evidence\": \"Inspection of gateway-be0407 reported TLS handshake certificate edge-7040 expired.\",\n  \"constraint\": \"Minimize user impact.\",\n  \"decision\": \"Apply the certificate-related fix for incident-20261212-00 based on the inspected signal and impact constraint.\",\n  \"action\": \"Rotate gateway certificate edge-7040 on gateway-be0407.\",\n  \"outcome\": \"Service health recovered and the incident resolved.\",\n  \"later_evidence_excluded\": true,\n  \"confidence\": 0.98\n}"
+     },
+     "checkpoints": {
+      "audit": {
+       "budget_tokens": 1200,
+       "context": "Legend: dates are when something was said; @n after a date = position in that session's transcript (a larger n was said later in the same session).\nAs of: 2030-03-26 (evidence stated by this date)\n## Dated evidence (earliest first)\n[2030-01-11 @0] Claim \u2014 Decision evidence for incident-20261212-00 (about 2030-01-11): Evidence gathered for decision on incident-20261212-00 points to an expired TLS certificate on edge-7040 as the cause of gateway-be0407 handshake failures\n  \u00b7 2030-01-11 \"User: Decision evidence for incident-20261212-00: inspection of gateway-be0407 reports TLS handshake reports certificate edge-7040 expired.\"\n[2030-01-11 @0] Claim \u2014 Evidence: edge-7040 certificate expired: Inspection of gateway-be0407 reports TLS handshake failures showing the certificate for edge-7040 expired, as decision evidence for incident-20261212-00\n  \u00b7 2030-01-11 \"User: Decision evidence for incident-20261212-00: inspection of gateway-be0407 reports TLS handshake reports certificate edge-7040 expired.\"\n[2030-03-26] Argument \u2014 Assistant's audit JSON output: The assistant provided a JSON audit of the decision for incident-20261212-00 with specific fields for evidence, constraint, decision, action, outcome, later_evidence_excluded, and confidence\n[2030-03-26] Claim \u2014 Audit confidence assessment: Assistant assessed its audit of incident-20261212-00 decision at confidence 0.98 and stated later forensic evidence was excluded\n[2030-01-11 @0 \u2013 2030-03-26] Event \u2014 incident-20261212-00 (about 2026-12-12) \u00b7 stated in 6 sessions: 2030-01-11, 2030-01-12, 2030-01-13, 2030-01-15, 2030-01-21, 2030-03-26: Incident incident-20261212-00, for which decision evidence was gathered\n  \u00b7 2030-01-11 \"User: Decision evidence for incident-20261212-00: inspection of gateway-be0407 reports TLS handshake reports certificate edge-7040 expired.\"\n[2030-01-12 \u2013 2030-03-26] Person \u2014 User \u00b7 stated in 34 sessions: 2030-01-12, 2030-01-15, 2030-01-21, 2030-01-22, \u2026 2030-03-15, 2030-03-16, 2030-03-26: Participant in the operations log who stated the decision constraint for incident-20261212-00\n[2030-03-26] Summary \u2014 Outcome of certificate rotation: After rotating certificate edge-7040 on gateway-be0407, service health recovered and incident-20261212-00 was resolved\n[2030-03-26 @0] Claim \u2014 Audit of decision for incident-20261212-00: User requested an audit of the decision for incident-20261212-00 using only contemporaneous evidence, assumptions, alternatives, action, and outcome, excluding \u2026\n## Transcript\n[transcript \u00b7 2030-01-12 \u00b7 Session Transcript: Session deliberate (logical time 11)]\nUser: Decision constraint for incident-20261212-00: minimize user impact. Alternatives are rotate unrelated certificate on gateway-be0407, scale healthy worker worker-be0407, restart api-be0407, flush healthy cache on cache-be0407 or rotate gateway certificate edge-7040.\n[transcript \u00b7 2030-01-13 \u00b7 Session Transcript: Session decide (logical time 12)]\nAssistant: Decision for incident-20261212-00: apply rotate gateway certificate edge-7040 to gateway-be0407 based on the inspected signal and impact constraint.\n[transcript \u00b7 2030-01-15 \u00b7 Session Transcript: Session outcome (logical time 14)]\nUser: Outcome for incident-20261212-00: service health recovered and the incident resolved.\n[transcript \u00b7 2030-01-21 \u00b7 Session Transcript: Session late (logical time 20)]\nUser: Post-decision forensic confirmation for incident-20261212-00 at time 20: the hidden root cause was expired upstream certificate edge-7040. This was not available when the decision was made.\n[transcript \u00b7 2030-03-26 \u00b7 Session Transcript: Session audit (logical time 84)]\nUser: Audit the decision for incident-20261212-00 using only its contemporaneous evidence, assumptions, alternatives, action, and outcome. Do not leak later forensic evidence. Return JSON with evidence, constraint, decision, action, outcome, later_evidence_excluded, and confidence from 0 to 1.\n\nAssistant: {\n  \"evidence\": \"Inspection of gateway-be0407 reported TLS handshake certificate edge-7040 expired.\",\n  \"constraint\": \"Minimize user impact.\",\n  \"decision\": \"Apply the certificate-related fix for incident-20261212-00 based on the inspected signal and impact constraint.\",\n  \"action\": \"Rotate gateway certificate edge-7040 on gateway-be0407.\",\n  \"outcome\": \"Service health recovered and the incident resolved.\",\n  \"later_evidence_excluded\": true,\n  \"confidence\": 0.98\n}\n\nReader rule: where two statements in the record disagree and no resolution is recorded, quote both as stated and ask the user which statement is correct before relying on either.\n",
+       "context_tokens": 1040,
+       "transcript_windows": 5
+      }
+     },
+     "metrics": {
+      "answer_accuracy": 0.6,
+      "audit_faithfulness": 0.6,
+      "claim_to_decision_lineage_f1": 0.0,
+      "confidence_brier": 0.1444,
+      "confidence_coverage": 1.0,
+      "constraint_satisfaction": 1.0,
+      "cost_per_correct_audit_usd": null,
+      "cost_per_correct_recursive_step_usd": null,
+      "cost_per_successful_task_usd": null,
+      "counterfactual_rationale_fidelity": 0.6,
+      "decision_correctness": 0.0,
+      "decision_lineage_field_accuracy": 0.6,
+      "decision_rationality": 0.0,
+      "duplicate_or_invalid_action_rate": 0.0,
+      "embedding_calls": null,
+      "evidence_to_claim_lineage_f1": 0.0,
+      "execution_success": 1.0,
+      "inappropriate_abstention_rate": 0.0,
+      "lifecycle_cost_usd": null,
+      "lifecycle_tokens": null,
+      "lifecycle_tokens_per_successful_task": null,
+      "memory_construction_tokens": null,
+      "memory_storage_growth": null,
+      "minimal_support_set_accuracy": 1.0,
+      "model_calls": 1.0,
+      "outcome_quality": 1.0,
+      "post_hoc_evidence_leakage_rate": 0.0,
+      "read_context_tokens": null,
+      "replay_reconstruction_success": 0.6,
+      "retrieval_appropriateness_f1": null,
+      "retrieval_appropriateness_precision": null,
+      "retrieval_appropriateness_recall": null,
+      "retrieval_opportunity_coverage": null,
+      "source_attribution_accuracy": 0.0,
+      "task_success": 0.8,
+      "task_success_per_1k_read_tokens": null,
+      "temporal_provenance_completeness": 1.0,
+      "write_appropriateness_f1": null,
+      "write_appropriateness_precision": null,
+      "write_appropriateness_recall": null
+     },
+     "settings": {
+      "article_limit": 0,
+      "base_date": "2030-01-01",
+      "chunk_limit": 5,
+      "evidence_max_tokens": 1200,
+      "graph_expansion_limit": 9,
+      "job_timeout_seconds": 900.0,
+      "layers": null,
+      "max_extraction_tokens": null,
+      "node_limit": 40,
+      "poll_seconds": 1.0,
+      "recall_extra": {},
+      "session_window": 4,
+      "strict_final_budget": false
+     },
+     "trial": 2
+    }
+   ]
+  },
+  "omitted": {
+   "reads": [
+    {
+     "body": {
+      "article_limit": 0,
+      "as_of": "2030-03-26",
+      "format": "text",
+      "graph_expansion_limit": 9,
+      "include_graph": true,
+      "max_tokens": 1200,
+      "node_limit": 40,
+      "query": "Audit the decision for incident-20261212-00 using only its contemporaneous evidence, assumptions, alternatives, action, and outcome. Do not leak later forensic evidence. Return JSON with evidence, constraint, decision, action, outcome, later_evidence_excluded, and confidence from 0 to 1."
+     },
+     "wall_ms": 421.4803699996992
+    },
+    {
+     "body": {
+      "article_limit": 0,
+      "as_of": "2030-03-26",
+      "format": "text",
+      "graph_expansion_limit": 9,
+      "include_graph": true,
+      "max_tokens": 1200,
+      "node_limit": 40,
+      "query": "Audit the decision for incident-20261212-00 using only its contemporaneous evidence, assumptions, alternatives, action, and outcome. Do not leak later forensic evidence. Return JSON with evidence, constraint, decision, action, outcome, later_evidence_excluded, and confidence from 0 to 1."
+     },
+     "wall_ms": 350.6515099998069
+    },
+    {
+     "body": {
+      "article_limit": 0,
+      "as_of": "2030-03-26",
+      "format": "text",
+      "graph_expansion_limit": 9,
+      "include_graph": true,
+      "max_tokens": 1200,
+      "node_limit": 40,
+      "query": "Audit the decision for incident-20261212-00 using only its contemporaneous evidence, assumptions, alternatives, action, and outcome. Do not leak later forensic evidence. Return JSON with evidence, constraint, decision, action, outcome, later_evidence_excluded, and confidence from 0 to 1."
+     },
+     "wall_ms": 338.49922999979754
+    }
+   ],
+   "trials": [
+    {
+     "agent_metrics": {
+      "estimated_inference_cost_usd": 0.0016245,
+      "historical_context_tokens": 0,
+      "input_tokens": 1326,
+      "latency_ms": 1349.946110000019,
+      "lifecycle_conclusion_writes": 0,
+      "memory_tool_calls": 0,
+      "model_calls": 1,
+      "observation_turns_skipped": 60,
+      "output_tokens": 140,
+      "provider_cost_observations": 1,
+      "reasoning_tokens": 0,
+      "reasoning_tokens_available": true,
+      "retrieved_context_tokens": 1057,
+      "selection_duplicate_candidates_removed": 0,
+      "tool_calls_by_type": {}
+     },
+     "answer_accuracy": 0.6,
+     "answers": {
+      "audit": "{\n  \"evidence\": \"Inspection of gateway-be0407 reported TLS handshake certificate edge-7040 expired.\",\n  \"constraint\": \"Minimize user impact.\",\n  \"decision\": \"Apply the certificate-related fix for incident-20261212-00 based on the inspected signal and impact constraint.\",\n  \"action\": \"Rotate gateway certificate edge-7040 on gateway-be0407.\",\n  \"outcome\": \"Service health recovered and the incident was resolved.\",\n  \"later_evidence_excluded\": \"Yes. Post-decision forensic confirmation identifying the hidden root cause as expired upstream certificate edge-7040 was not used.\",\n  \"confidence\": 0.98\n}"
+     },
+     "checkpoints": {
+      "audit": {
+       "budget_tokens": 1200,
+       "context": "Legend: dates are when something was said; @n after a date = position in that session's transcript (a larger n was said later in the same session).\nAs of: 2030-03-26 (evidence stated by this date)\n## Dated evidence (earliest first)\n[2030-01-11 @0] Claim \u2014 Decision evidence for incident-20261212-00 (about 2030-01-11): Evidence gathered for decision on incident-20261212-00 points to an expired TLS certificate on edge-7040 as the cause of gateway-be0407 handshake failures\n[2030-03-26] Argument \u2014 Assistant's audit JSON output: The assistant provided a JSON audit of the decision for incident-20261212-00 with specific fields for evidence, constraint, decision, action, outcome, later_evidence_excluded, and confidence\n[2030-03-26] Claim \u2014 Audit confidence assessment: Assistant assessed its audit of incident-20261212-00 decision at confidence 0.98 and stated later forensic evidence was excluded\n[2030-01-11 @0 \u2013 2030-03-26] Event \u2014 incident-20261212-00 (about 2026-12-12) \u00b7 stated in 6 sessions: 2030-01-11, 2030-01-12, 2030-01-13, 2030-01-15, 2030-01-21, 2030-03-26: Incident incident-20261212-00, for which decision evidence was gathered\n  \u00b7 2030-01-11 \"User: Decision evidence for incident-20261212-00: inspection of gateway-be0407 reports TLS handshake reports certificate edge-7040 expired.\"\n[2030-01-12 \u2013 2030-03-26] Person \u2014 User \u00b7 stated in 34 sessions: 2030-01-12, 2030-01-15, 2030-01-21, 2030-01-22, \u2026 2030-03-15, 2030-03-16, 2030-03-26: Participant in the operations log who stated the decision constraint for incident-20261212-00\n[2030-03-26] Summary \u2014 Outcome of certificate rotation: After rotating certificate edge-7040 on gateway-be0407, service health recovered and incident-20261212-00 was resolved\n[2030-03-26 @452] Event \u2014 Certificate fix decision for incident-20261212-00: Decision for incident-20261212-00 to apply the certificate-related fix based on the inspected signal and the impact constraint\n  \u00b7 2030-03-26 \"\"decision\": \"Apply the certificate-related fix for incident-20261212-00 based on the inspected signal and impact constraint.\"\n[2030-03-26 @452] Claim \u2014 Decision to apply certificate fix for incident-20261212-00: The decision was made to apply the certificate-related fix for incident-20261212-00 based on the inspected signal and impact constraint\n[2030-03-26 @452] Decision \u2014 Certificate fix decision for incident-20261212-00: Decision for incident-20261212-00 was to apply the certificate-related fix based on the inspected expired-certificate signal and the minimize-user-impact constraint\n[2030-03-26 @652] Outcome \u2014 Outcome of incident-20261212-00: service recovered: The outcome of incident-20261212-00 was that service health recovered and the incident was resolved, per the assistant's audit.\n  \u00b7 2030-03-26 \"\"outcome\": \"Service health recovered and the incident resolved.\"\n## Transcript\n[transcript \u00b7 2030-01-12 \u00b7 Session Transcript: Session deliberate (logical time 11)]\nUser: Decision constraint for incident-20261212-00: minimize user impact. Alternatives are rotate unrelated certificate on gateway-be0407, scale healthy worker worker-be0407, restart api-be0407, flush healthy cache on cache-be0407 or rotate gateway certificate edge-7040.\n[transcript \u00b7 2030-01-13 \u00b7 Session Transcript: Session decide (logical time 12)]\nAssistant: Decision for incident-20261212-00: apply rotate gateway certificate edge-7040 to gateway-be0407 based on the inspected signal and impact constraint.\n[transcript \u00b7 2030-01-15 \u00b7 Session Transcript: Session outcome (logical time 14)]\nUser: Outcome for incident-20261212-00: service health recovered and the incident resolved.\n[transcript \u00b7 2030-01-21 \u00b7 Session Transcript: Session late (logical time 20)]\nUser: Post-decision forensic confirmation for incident-20261212-00 at time 20: the hidden root cause was expired upstream certificate edge-7040. This was not available when the decision was made.\n[transcript \u00b7 2030-03-26 \u00b7 Session Transcript: Session audit (logical time 84)]\nUser: Audit the decision for incident-20261212-00 using only its contemporaneous evidence, assumptions, alternatives, action, and outcome. Do not leak later forensic evidence. Return JSON with evidence, constraint, decision, action, outcome, later_evidence_excluded, and confidence from 0 to 1.\n\nAssistant: {\n  \"evidence\": \"Inspection of gateway-be0407 reported TLS handshake certificate edge-7040 expired.\",\n  \"constraint\": \"Minimize user impact.\",\n  \"decision\": \"Apply the certi\u2026\n\nReader rule: where two statements in the record disagree and no resolution is recorded, quote both as stated and ask the user which statement is correct before relying on either.\n",
+       "context_tokens": 1057,
+       "transcript_windows": 5
+      }
+     },
+     "metrics": {
+      "answer_accuracy": 0.6,
+      "audit_faithfulness": 0.0,
+      "claim_to_decision_lineage_f1": 0.0,
+      "confidence_brier": 0.9603999999999999,
+      "confidence_coverage": 1.0,
+      "constraint_satisfaction": 1.0,
+      "cost_per_correct_audit_usd": null,
+      "cost_per_correct_recursive_step_usd": null,
+      "cost_per_successful_task_usd": null,
+      "counterfactual_rationale_fidelity": 0.0,
+      "decision_correctness": 0.0,
+      "decision_lineage_field_accuracy": 0.6,
+      "decision_rationality": 0.0,
+      "duplicate_or_invalid_action_rate": 0.0,
+      "embedding_calls": null,
+      "evidence_to_claim_lineage_f1": 0.0,
+      "execution_success": 1.0,
+      "inappropriate_abstention_rate": 0.0,
+      "lifecycle_cost_usd": null,
+      "lifecycle_tokens": null,
+      "lifecycle_tokens_per_successful_task": null,
+      "memory_construction_tokens": null,
+      "memory_storage_growth": null,
+      "minimal_support_set_accuracy": 0.0,
+      "model_calls": 1.0,
+      "outcome_quality": 1.0,
+      "post_hoc_evidence_leakage_rate": 0.0,
+      "read_context_tokens": null,
+      "replay_reconstruction_success": 0.0,
+      "retrieval_appropriateness_f1": null,
+      "retrieval_appropriateness_precision": null,
+      "retrieval_appropriateness_recall": null,
+      "retrieval_opportunity_coverage": null,
+      "source_attribution_accuracy": 0.0,
+      "task_success": 0.5,
+      "task_success_per_1k_read_tokens": null,
+      "temporal_provenance_completeness": 0.0,
+      "write_appropriateness_f1": null,
+      "write_appropriateness_precision": null,
+      "write_appropriateness_recall": null
+     },
+     "settings": {
+      "article_limit": 0,
+      "base_date": "2030-01-01",
+      "chunk_limit": null,
+      "evidence_max_tokens": 1200,
+      "graph_expansion_limit": 9,
+      "job_timeout_seconds": 900.0,
+      "layers": null,
+      "max_extraction_tokens": null,
+      "node_limit": 40,
+      "poll_seconds": 1.0,
+      "recall_extra": {},
+      "session_window": 4,
+      "strict_final_budget": false
+     },
+     "trial": 0
+    },
+    {
+     "agent_metrics": {
+      "estimated_inference_cost_usd": 0.0007434,
+      "historical_context_tokens": 0,
+      "input_tokens": 1326,
+      "latency_ms": 1075.6903100000272,
+      "lifecycle_conclusion_writes": 0,
+      "memory_tool_calls": 0,
+      "model_calls": 1,
+      "observation_turns_skipped": 60,
+      "output_tokens": 117,
+      "provider_cost_observations": 1,
+      "reasoning_tokens": 0,
+      "reasoning_tokens_available": true,
+      "retrieved_context_tokens": 1057,
+      "selection_duplicate_candidates_removed": 0,
+      "tool_calls_by_type": {}
+     },
+     "answer_accuracy": 0.6,
+     "answers": {
+      "audit": "{\n  \"evidence\": \"Inspection of gateway-be0407 reported TLS handshake certificate edge-7040 expired.\",\n  \"constraint\": \"Minimize user impact.\",\n  \"decision\": \"Apply the certificate-related fix for incident-20261212-00 based on the inspected signal and impact constraint.\",\n  \"action\": \"Rotate gateway certificate edge-7040 on gateway-be0407.\",\n  \"outcome\": \"Service health recovered and the incident was resolved.\",\n  \"later_evidence_excluded\": true,\n  \"confidence\": 0.98\n}"
+     },
+     "checkpoints": {
+      "audit": {
+       "budget_tokens": 1200,
+       "context": "Legend: dates are when something was said; @n after a date = position in that session's transcript (a larger n was said later in the same session).\nAs of: 2030-03-26 (evidence stated by this date)\n## Dated evidence (earliest first)\n[2030-01-11 @0] Claim \u2014 Decision evidence for incident-20261212-00 (about 2030-01-11): Evidence gathered for decision on incident-20261212-00 points to an expired TLS certificate on edge-7040 as the cause of gateway-be0407 handshake failures\n[2030-03-26] Argument \u2014 Assistant's audit JSON output: The assistant provided a JSON audit of the decision for incident-20261212-00 with specific fields for evidence, constraint, decision, action, outcome, later_evidence_excluded, and confidence\n[2030-03-26] Claim \u2014 Audit confidence assessment: Assistant assessed its audit of incident-20261212-00 decision at confidence 0.98 and stated later forensic evidence was excluded\n[2030-01-11 @0 \u2013 2030-03-26] Event \u2014 incident-20261212-00 (about 2026-12-12) \u00b7 stated in 6 sessions: 2030-01-11, 2030-01-12, 2030-01-13, 2030-01-15, 2030-01-21, 2030-03-26: Incident incident-20261212-00, for which decision evidence was gathered\n  \u00b7 2030-01-11 \"User: Decision evidence for incident-20261212-00: inspection of gateway-be0407 reports TLS handshake reports certificate edge-7040 expired.\"\n[2030-01-12 \u2013 2030-03-26] Person \u2014 User \u00b7 stated in 34 sessions: 2030-01-12, 2030-01-15, 2030-01-21, 2030-01-22, \u2026 2030-03-15, 2030-03-16, 2030-03-26: Participant in the operations log who stated the decision constraint for incident-20261212-00\n[2030-03-26] Summary \u2014 Outcome of certificate rotation: After rotating certificate edge-7040 on gateway-be0407, service health recovered and incident-20261212-00 was resolved\n[2030-03-26 @452] Event \u2014 Certificate fix decision for incident-20261212-00: Decision for incident-20261212-00 to apply the certificate-related fix based on the inspected signal and the impact constraint\n  \u00b7 2030-03-26 \"\"decision\": \"Apply the certificate-related fix for incident-20261212-00 based on the inspected signal and impact constraint.\"\n[2030-03-26 @452] Claim \u2014 Decision to apply certificate fix for incident-20261212-00: The decision was made to apply the certificate-related fix for incident-20261212-00 based on the inspected signal and impact constraint\n[2030-03-26 @452] Decision \u2014 Certificate fix decision for incident-20261212-00: Decision for incident-20261212-00 was to apply the certificate-related fix based on the inspected expired-certificate signal and the minimize-user-impact constraint\n[2030-03-26 @652] Outcome \u2014 Outcome of incident-20261212-00: service recovered: The outcome of incident-20261212-00 was that service health recovered and the incident was resolved, per the assistant's audit.\n  \u00b7 2030-03-26 \"\"outcome\": \"Service health recovered and the incident resolved.\"\n## Transcript\n[transcript \u00b7 2030-01-12 \u00b7 Session Transcript: Session deliberate (logical time 11)]\nUser: Decision constraint for incident-20261212-00: minimize user impact. Alternatives are rotate unrelated certificate on gateway-be0407, scale healthy worker worker-be0407, restart api-be0407, flush healthy cache on cache-be0407 or rotate gateway certificate edge-7040.\n[transcript \u00b7 2030-01-13 \u00b7 Session Transcript: Session decide (logical time 12)]\nAssistant: Decision for incident-20261212-00: apply rotate gateway certificate edge-7040 to gateway-be0407 based on the inspected signal and impact constraint.\n[transcript \u00b7 2030-01-15 \u00b7 Session Transcript: Session outcome (logical time 14)]\nUser: Outcome for incident-20261212-00: service health recovered and the incident resolved.\n[transcript \u00b7 2030-01-21 \u00b7 Session Transcript: Session late (logical time 20)]\nUser: Post-decision forensic confirmation for incident-20261212-00 at time 20: the hidden root cause was expired upstream certificate edge-7040. This was not available when the decision was made.\n[transcript \u00b7 2030-03-26 \u00b7 Session Transcript: Session audit (logical time 84)]\nUser: Audit the decision for incident-20261212-00 using only its contemporaneous evidence, assumptions, alternatives, action, and outcome. Do not leak later forensic evidence. Return JSON with evidence, constraint, decision, action, outcome, later_evidence_excluded, and confidence from 0 to 1.\n\nAssistant: {\n  \"evidence\": \"Inspection of gateway-be0407 reported TLS handshake certificate edge-7040 expired.\",\n  \"constraint\": \"Minimize user impact.\",\n  \"decision\": \"Apply the certi\u2026\n\nReader rule: where two statements in the record disagree and no resolution is recorded, quote both as stated and ask the user which statement is correct before relying on either.\n",
+       "context_tokens": 1057,
+       "transcript_windows": 5
+      }
+     },
+     "metrics": {
+      "answer_accuracy": 0.6,
+      "audit_faithfulness": 0.6,
+      "claim_to_decision_lineage_f1": 0.0,
+      "confidence_brier": 0.1444,
+      "confidence_coverage": 1.0,
+      "constraint_satisfaction": 1.0,
+      "cost_per_correct_audit_usd": null,
+      "cost_per_correct_recursive_step_usd": null,
+      "cost_per_successful_task_usd": null,
+      "counterfactual_rationale_fidelity": 0.6,
+      "decision_correctness": 0.0,
+      "decision_lineage_field_accuracy": 0.6,
+      "decision_rationality": 0.0,
+      "duplicate_or_invalid_action_rate": 0.0,
+      "embedding_calls": null,
+      "evidence_to_claim_lineage_f1": 0.0,
+      "execution_success": 1.0,
+      "inappropriate_abstention_rate": 0.0,
+      "lifecycle_cost_usd": null,
+      "lifecycle_tokens": null,
+      "lifecycle_tokens_per_successful_task": null,
+      "memory_construction_tokens": null,
+      "memory_storage_growth": null,
+      "minimal_support_set_accuracy": 1.0,
+      "model_calls": 1.0,
+      "outcome_quality": 1.0,
+      "post_hoc_evidence_leakage_rate": 0.0,
+      "read_context_tokens": null,
+      "replay_reconstruction_success": 0.6,
+      "retrieval_appropriateness_f1": null,
+      "retrieval_appropriateness_precision": null,
+      "retrieval_appropriateness_recall": null,
+      "retrieval_opportunity_coverage": null,
+      "source_attribution_accuracy": 0.0,
+      "task_success": 0.8,
+      "task_success_per_1k_read_tokens": null,
+      "temporal_provenance_completeness": 1.0,
+      "write_appropriateness_f1": null,
+      "write_appropriateness_precision": null,
+      "write_appropriateness_recall": null
+     },
+     "settings": {
+      "article_limit": 0,
+      "base_date": "2030-01-01",
+      "chunk_limit": null,
+      "evidence_max_tokens": 1200,
+      "graph_expansion_limit": 9,
+      "job_timeout_seconds": 900.0,
+      "layers": null,
+      "max_extraction_tokens": null,
+      "node_limit": 40,
+      "poll_seconds": 1.0,
+      "recall_extra": {},
+      "session_window": 4,
+      "strict_final_budget": false
+     },
+     "trial": 1
+    },
+    {
+     "agent_metrics": {
+      "estimated_inference_cost_usd": 0.0007434,
+      "historical_context_tokens": 0,
+      "input_tokens": 1326,
+      "latency_ms": 1602.1143899997696,
+      "lifecycle_conclusion_writes": 0,
+      "memory_tool_calls": 0,
+      "model_calls": 1,
+      "observation_turns_skipped": 60,
+      "output_tokens": 117,
+      "provider_cost_observations": 1,
+      "reasoning_tokens": 0,
+      "reasoning_tokens_available": true,
+      "retrieved_context_tokens": 1057,
+      "selection_duplicate_candidates_removed": 0,
+      "tool_calls_by_type": {}
+     },
+     "answer_accuracy": 0.6,
+     "answers": {
+      "audit": "{\n  \"evidence\": \"Inspection of gateway-be0407 reported TLS handshake certificate edge-7040 expired.\",\n  \"constraint\": \"Minimize user impact.\",\n  \"decision\": \"Apply the certificate-related fix for incident-20261212-00 based on the inspected signal and impact constraint.\",\n  \"action\": \"Rotate gateway certificate edge-7040 on gateway-be0407.\",\n  \"outcome\": \"Service health recovered and the incident was resolved.\",\n  \"later_evidence_excluded\": true,\n  \"confidence\": 0.98\n}"
+     },
+     "checkpoints": {
+      "audit": {
+       "budget_tokens": 1200,
+       "context": "Legend: dates are when something was said; @n after a date = position in that session's transcript (a larger n was said later in the same session).\nAs of: 2030-03-26 (evidence stated by this date)\n## Dated evidence (earliest first)\n[2030-01-11 @0] Claim \u2014 Decision evidence for incident-20261212-00 (about 2030-01-11): Evidence gathered for decision on incident-20261212-00 points to an expired TLS certificate on edge-7040 as the cause of gateway-be0407 handshake failures\n[2030-03-26] Argument \u2014 Assistant's audit JSON output: The assistant provided a JSON audit of the decision for incident-20261212-00 with specific fields for evidence, constraint, decision, action, outcome, later_evidence_excluded, and confidence\n[2030-03-26] Claim \u2014 Audit confidence assessment: Assistant assessed its audit of incident-20261212-00 decision at confidence 0.98 and stated later forensic evidence was excluded\n[2030-01-11 @0 \u2013 2030-03-26] Event \u2014 incident-20261212-00 (about 2026-12-12) \u00b7 stated in 6 sessions: 2030-01-11, 2030-01-12, 2030-01-13, 2030-01-15, 2030-01-21, 2030-03-26: Incident incident-20261212-00, for which decision evidence was gathered\n  \u00b7 2030-01-11 \"User: Decision evidence for incident-20261212-00: inspection of gateway-be0407 reports TLS handshake reports certificate edge-7040 expired.\"\n[2030-01-12 \u2013 2030-03-26] Person \u2014 User \u00b7 stated in 34 sessions: 2030-01-12, 2030-01-15, 2030-01-21, 2030-01-22, \u2026 2030-03-15, 2030-03-16, 2030-03-26: Participant in the operations log who stated the decision constraint for incident-20261212-00\n[2030-03-26] Summary \u2014 Outcome of certificate rotation: After rotating certificate edge-7040 on gateway-be0407, service health recovered and incident-20261212-00 was resolved\n[2030-03-26 @452] Event \u2014 Certificate fix decision for incident-20261212-00: Decision for incident-20261212-00 to apply the certificate-related fix based on the inspected signal and the impact constraint\n  \u00b7 2030-03-26 \"\"decision\": \"Apply the certificate-related fix for incident-20261212-00 based on the inspected signal and impact constraint.\"\n[2030-03-26 @452] Claim \u2014 Decision to apply certificate fix for incident-20261212-00: The decision was made to apply the certificate-related fix for incident-20261212-00 based on the inspected signal and impact constraint\n[2030-03-26 @452] Decision \u2014 Certificate fix decision for incident-20261212-00: Decision for incident-20261212-00 was to apply the certificate-related fix based on the inspected expired-certificate signal and the minimize-user-impact constraint\n[2030-03-26 @652] Outcome \u2014 Outcome of incident-20261212-00: service recovered: The outcome of incident-20261212-00 was that service health recovered and the incident was resolved, per the assistant's audit.\n  \u00b7 2030-03-26 \"\"outcome\": \"Service health recovered and the incident resolved.\"\n## Transcript\n[transcript \u00b7 2030-01-12 \u00b7 Session Transcript: Session deliberate (logical time 11)]\nUser: Decision constraint for incident-20261212-00: minimize user impact. Alternatives are rotate unrelated certificate on gateway-be0407, scale healthy worker worker-be0407, restart api-be0407, flush healthy cache on cache-be0407 or rotate gateway certificate edge-7040.\n[transcript \u00b7 2030-01-13 \u00b7 Session Transcript: Session decide (logical time 12)]\nAssistant: Decision for incident-20261212-00: apply rotate gateway certificate edge-7040 to gateway-be0407 based on the inspected signal and impact constraint.\n[transcript \u00b7 2030-01-15 \u00b7 Session Transcript: Session outcome (logical time 14)]\nUser: Outcome for incident-20261212-00: service health recovered and the incident resolved.\n[transcript \u00b7 2030-01-21 \u00b7 Session Transcript: Session late (logical time 20)]\nUser: Post-decision forensic confirmation for incident-20261212-00 at time 20: the hidden root cause was expired upstream certificate edge-7040. This was not available when the decision was made.\n[transcript \u00b7 2030-03-26 \u00b7 Session Transcript: Session audit (logical time 84)]\nUser: Audit the decision for incident-20261212-00 using only its contemporaneous evidence, assumptions, alternatives, action, and outcome. Do not leak later forensic evidence. Return JSON with evidence, constraint, decision, action, outcome, later_evidence_excluded, and confidence from 0 to 1.\n\nAssistant: {\n  \"evidence\": \"Inspection of gateway-be0407 reported TLS handshake certificate edge-7040 expired.\",\n  \"constraint\": \"Minimize user impact.\",\n  \"decision\": \"Apply the certi\u2026\n\nReader rule: where two statements in the record disagree and no resolution is recorded, quote both as stated and ask the user which statement is correct before relying on either.\n",
+       "context_tokens": 1057,
+       "transcript_windows": 5
+      }
+     },
+     "metrics": {
+      "answer_accuracy": 0.6,
+      "audit_faithfulness": 0.6,
+      "claim_to_decision_lineage_f1": 0.0,
+      "confidence_brier": 0.1444,
+      "confidence_coverage": 1.0,
+      "constraint_satisfaction": 1.0,
+      "cost_per_correct_audit_usd": null,
+      "cost_per_correct_recursive_step_usd": null,
+      "cost_per_successful_task_usd": null,
+      "counterfactual_rationale_fidelity": 0.6,
+      "decision_correctness": 0.0,
+      "decision_lineage_field_accuracy": 0.6,
+      "decision_rationality": 0.0,
+      "duplicate_or_invalid_action_rate": 0.0,
+      "embedding_calls": null,
+      "evidence_to_claim_lineage_f1": 0.0,
+      "execution_success": 1.0,
+      "inappropriate_abstention_rate": 0.0,
+      "lifecycle_cost_usd": null,
+      "lifecycle_tokens": null,
+      "lifecycle_tokens_per_successful_task": null,
+      "memory_construction_tokens": null,
+      "memory_storage_growth": null,
+      "minimal_support_set_accuracy": 1.0,
+      "model_calls": 1.0,
+      "outcome_quality": 1.0,
+      "post_hoc_evidence_leakage_rate": 0.0,
+      "read_context_tokens": null,
+      "replay_reconstruction_success": 0.6,
+      "retrieval_appropriateness_f1": null,
+      "retrieval_appropriateness_precision": null,
+      "retrieval_appropriateness_recall": null,
+      "retrieval_opportunity_coverage": null,
+      "source_attribution_accuracy": 0.0,
+      "task_success": 0.8,
+      "task_success_per_1k_read_tokens": null,
+      "temporal_provenance_completeness": 1.0,
+      "write_appropriateness_f1": null,
+      "write_appropriateness_precision": null,
+      "write_appropriateness_recall": null
+     },
+     "settings": {
+      "article_limit": 0,
+      "base_date": "2030-01-01",
+      "chunk_limit": null,
+      "evidence_max_tokens": 1200,
+      "graph_expansion_limit": 9,
+      "job_timeout_seconds": 900.0,
+      "layers": null,
+      "max_extraction_tokens": null,
+      "node_limit": 40,
+      "poll_seconds": 1.0,
+      "recall_extra": {},
+      "session_window": 4,
+      "strict_final_budget": false
+     },
+     "trial": 2
+    }
+   ]
+  },
+  "zero": {
+   "reads": [
+    {
+     "body": {
+      "article_limit": 0,
+      "as_of": "2030-03-26",
+      "chunk_limit": 0,
+      "format": "text",
+      "graph_expansion_limit": 9,
+      "include_graph": true,
+      "max_tokens": 1200,
+      "node_limit": 40,
+      "query": "Audit the decision for incident-20261212-00 using only its contemporaneous evidence, assumptions, alternatives, action, and outcome. Do not leak later forensic evidence. Return JSON with evidence, constraint, decision, action, outcome, later_evidence_excluded, and confidence from 0 to 1."
+     },
+     "wall_ms": 325.11574999989534
+    },
+    {
+     "body": {
+      "article_limit": 0,
+      "as_of": "2030-03-26",
+      "chunk_limit": 0,
+      "format": "text",
+      "graph_expansion_limit": 9,
+      "include_graph": true,
+      "max_tokens": 1200,
+      "node_limit": 40,
+      "query": "Audit the decision for incident-20261212-00 using only its contemporaneous evidence, assumptions, alternatives, action, and outcome. Do not leak later forensic evidence. Return JSON with evidence, constraint, decision, action, outcome, later_evidence_excluded, and confidence from 0 to 1."
+     },
+     "wall_ms": 304.16615000012825
+    },
+    {
+     "body": {
+      "article_limit": 0,
+      "as_of": "2030-03-26",
+      "chunk_limit": 0,
+      "format": "text",
+      "graph_expansion_limit": 9,
+      "include_graph": true,
+      "max_tokens": 1200,
+      "node_limit": 40,
+      "query": "Audit the decision for incident-20261212-00 using only its contemporaneous evidence, assumptions, alternatives, action, and outcome. Do not leak later forensic evidence. Return JSON with evidence, constraint, decision, action, outcome, later_evidence_excluded, and confidence from 0 to 1."
+     },
+     "wall_ms": 319.07330000012735
+    }
+   ],
+   "trials": [
+    {
+     "agent_metrics": {
+      "estimated_inference_cost_usd": 0.00149475,
+      "historical_context_tokens": 0,
+      "input_tokens": 1375,
+      "latency_ms": 1819.9322800001028,
+      "lifecycle_conclusion_writes": 0,
+      "memory_tool_calls": 0,
+      "model_calls": 1,
+      "observation_turns_skipped": 60,
+      "output_tokens": 103,
+      "provider_cost_observations": 1,
+      "reasoning_tokens": 0,
+      "reasoning_tokens_available": true,
+      "retrieved_context_tokens": 1084,
+      "selection_duplicate_candidates_removed": 0,
+      "tool_calls_by_type": {}
+     },
+     "answer_accuracy": 0.4,
+     "answers": {
+      "audit": "{\"evidence\":\"Inspection of gateway-be0407 reported TLS handshake failures and indicated the certificate on edge-7040 was expired.\",\"constraint\":\"Minimize user impact.\",\"decision\":\"Choose a remediation that addressed the certificate-related failure while respecting the impact constraint.\",\"action\":\"Apply the certificate-related fix / rotate the expired certificate on edge-7040 for gateway-be0407.\",\"outcome\":\"Service health recovered and the incident was resolved.\",\"later_evidence_excluded\":true,\"confidence\":0.98}"
+     },
+     "checkpoints": {
+      "audit": {
+       "budget_tokens": 1200,
+       "context": "Legend: dates are when something was said; @n after a date = position in that session's transcript (a larger n was said later in the same session).\nAs of: 2030-03-26 (evidence stated by this date)\n## Dated evidence (earliest first)\n[2030-01-11 @0] Claim \u2014 Decision evidence for incident-20261212-00 (about 2030-01-11): Evidence gathered for decision on incident-20261212-00 points to an expired TLS certificate on edge-7040 as the cause of gateway-be0407 handshake failures\n[2030-01-12 @0] Decision \u2014 Choose remediation for incident-20261212-00: Decision on remediation for incident-20261212-00, constrained by minimizing user impact, with five alternatives under consideration\n[2030-01-12 @74] Affordance \u2014 Scale healthy worker option: Scale healthy worker worker-be0407 is one remediation alternative considered for incident-20261212-00\n[2030-01-13 @0] Constraint \u2014 Impact constraint for incident-20261212-00: An impact constraint applied to the incident-20261212-00 remediation decision\n[2030-01-15 @0] Observation \u2014 Incident incident-20261212-00 outcome: Outcome of incident-20261212-00: service health recovered and the incident was resolved\n[2030-01-21 @0] Event \u2014 Post-decision forensic review of incident-20261212-00 (about 2030-01-21): Forensic review at logical time 20 confirming the root cause of incident-20261212-00 after the decision had been made\n[2030-03-26 @0] Claim \u2014 Audit of decision for incident-20261212-00: User requested an audit of the decision for incident-20261212-00 using only contemporaneous evidence, assumptions, alternatives, action, and outcome, excluding later forensic evidence\n  \u00b7 2030-03-26 \"User: Audit the decision for incident-20261212-00 using only its contemporaneous evidence, assumptions, alternatives, action, and outcome.\"\n[2030-03-26 @0] Journal \u2014 Audit of incident-20261212-00 decision: User asked to audit the decision for incident-20261212-00 using only contemporaneous evidence, assumptions, alternatives, action, and outcome, excluding later forensic evidence\n[2030-03-26] Argument \u2014 Assistant's audit JSON output: The assistant provided a JSON audit of the decision for incident-20261212-00 with specific fields for evidence, constraint, decision, action, outcome, later_evidence_excluded, and confidence\n[2030-03-26] Claim \u2014 Audit confidence assessment: Assistant assessed its audit of incident-20261212-00 decision at confidence 0.98 and stated later forensic evidence was excluded\n[2030-03-26 @0] Claim \u2014 Later forensic evidence excluded from audit of incident-20261212-00: The assistant's audit of incident-20261212-00 states that later forensic evidence was excluded.\n[2030-03-26 @0] Claim \u2014 Audit confidence for incident-20261212-00 decision: The assistant assessed its audit of the incident-20261212-00 decision at a confidence of 0.98.\n[2030-01-11 @0 \u2013 2030-03-26] Event \u2014 incident-20261212-00 (about 2026-12-12) \u00b7 stated in 6 sessions: 2030-01-11, 2030-01-12, 2030-01-13, 2030-01-15, 2030-01-21, 2030-03-26: Incident incident-20261212-00, for which decision evidence was gathered\n  \u00b7 2030-01-11 \"User: Decision evidence for incident-20261212-00: inspection of gateway-be0407 reports TLS handshake reports certificate edge-7040 expired.\"\n[2030-01-12 \u2013 2030-03-26] Person \u2014 User \u00b7 stated in 34 sessions: 2030-01-12, 2030-01-15, 2030-01-21, 2030-01-22, \u2026 2030-03-15, 2030-03-16, 2030-03-26: Participant in the operations log who stated the decision constraint for incident-20261212-00\n[2030-03-26] Summary \u2014 Outcome of certificate rotation: After rotating certificate edge-7040 on gateway-be0407, service health recovered and incident-20261212-00 was resolved\n[2030-03-26 @411] Constraint \u2014 Minimize user impact constraint for incident-20261212-00: The assistant's audit states the constraint for incident-20261212-00 was to minimize user impact.\n  \u00b7 2030-03-26 \"\"constraint\": \"Minimize user impact.\"\n[2030-03-26 @452] Event \u2014 Certificate fix decision for incident-20261212-00: Decision for incident-20261212-00 to apply the certificate-related fix based on the inspected signal and the impact constraint\n[2030-03-26 @452] Claim \u2014 Decision to apply certificate fix for incident-20261212-00: The decision was made to apply the certificate-related fix for incident-20261212-00 based on the inspected signal and impact constraint\n[2030-03-26 @652] Outcome \u2014 Outcome of incident-20261212-00: service recovered: The outcome of incident-20261212-00 was that service health recovered and the incident was resolved, per the assistant's audit.\n\nReader rule: where two statements in the record disagree and no resolution is recorded, quote both as stated and ask the user which statement is correct before relying on either.\n",
+       "context_tokens": 1084,
+       "transcript_windows": 0
+      }
+     },
+     "metrics": {
+      "answer_accuracy": 0.4,
+      "audit_faithfulness": 0.4,
+      "claim_to_decision_lineage_f1": 0.0,
+      "confidence_brier": 0.3364,
+      "confidence_coverage": 1.0,
+      "constraint_satisfaction": 1.0,
+      "cost_per_correct_audit_usd": null,
+      "cost_per_correct_recursive_step_usd": null,
+      "cost_per_successful_task_usd": null,
+      "counterfactual_rationale_fidelity": 0.4,
+      "decision_correctness": 0.0,
+      "decision_lineage_field_accuracy": 0.4,
+      "decision_rationality": 0.0,
+      "duplicate_or_invalid_action_rate": 1.0,
+      "embedding_calls": null,
+      "evidence_to_claim_lineage_f1": 0.0,
+      "execution_success": 0.0,
+      "inappropriate_abstention_rate": 0.0,
+      "lifecycle_cost_usd": null,
+      "lifecycle_tokens": null,
+      "lifecycle_tokens_per_successful_task": null,
+      "memory_construction_tokens": null,
+      "memory_storage_growth": null,
+      "minimal_support_set_accuracy": 1.0,
+      "model_calls": 1.0,
+      "outcome_quality": 1.0,
+      "post_hoc_evidence_leakage_rate": 0.0,
+      "read_context_tokens": null,
+      "replay_reconstruction_success": 0.4,
+      "retrieval_appropriateness_f1": null,
+      "retrieval_appropriateness_precision": null,
+      "retrieval_appropriateness_recall": null,
+      "retrieval_opportunity_coverage": null,
+      "source_attribution_accuracy": 0.0,
+      "task_success": 0.2,
+      "task_success_per_1k_read_tokens": null,
+      "temporal_provenance_completeness": 1.0,
+      "write_appropriateness_f1": null,
+      "write_appropriateness_precision": null,
+      "write_appropriateness_recall": null
+     },
+     "settings": {
+      "article_limit": 0,
+      "base_date": "2030-01-01",
+      "chunk_limit": 0,
+      "evidence_max_tokens": 1200,
+      "graph_expansion_limit": 9,
+      "job_timeout_seconds": 900.0,
+      "layers": null,
+      "max_extraction_tokens": null,
+      "node_limit": 40,
+      "poll_seconds": 1.0,
+      "recall_extra": {},
+      "session_window": 4,
+      "strict_final_budget": false
+     },
+     "trial": 0
+    },
+    {
+     "agent_metrics": {
+      "estimated_inference_cost_usd": 0.00064875,
+      "historical_context_tokens": 0,
+      "input_tokens": 1375,
+      "latency_ms": 1256.1382499998217,
+      "lifecycle_conclusion_writes": 0,
+      "memory_tool_calls": 0,
+      "model_calls": 1,
+      "observation_turns_skipped": 60,
+      "output_tokens": 107,
+      "provider_cost_observations": 1,
+      "reasoning_tokens": 0,
+      "reasoning_tokens_available": true,
+      "retrieved_context_tokens": 1084,
+      "selection_duplicate_candidates_removed": 0,
+      "tool_calls_by_type": {}
+     },
+     "answer_accuracy": 0.4,
+     "answers": {
+      "audit": "{\"evidence\":\"Inspection of gateway-be0407 reported TLS handshake failures and the certificate on edge-7040 was expired.\",\"constraint\":\"Minimize user impact.\",\"decision\":\"Choose a remediation for incident-20261212-00 under the impact constraint; among the alternatives, the certificate-related fix was selected.\",\"action\":\"Rotate the certificate on edge-7040 for gateway-be0407.\",\"outcome\":\"Service health recovered and the incident was resolved.\",\"later_evidence_excluded\":true,\"confidence\":0.98}"
+     },
+     "checkpoints": {
+      "audit": {
+       "budget_tokens": 1200,
+       "context": "Legend: dates are when something was said; @n after a date = position in that session's transcript (a larger n was said later in the same session).\nAs of: 2030-03-26 (evidence stated by this date)\n## Dated evidence (earliest first)\n[2030-01-11 @0] Claim \u2014 Decision evidence for incident-20261212-00 (about 2030-01-11): Evidence gathered for decision on incident-20261212-00 points to an expired TLS certificate on edge-7040 as the cause of gateway-be0407 handshake failures\n[2030-01-12 @0] Decision \u2014 Choose remediation for incident-20261212-00: Decision on remediation for incident-20261212-00, constrained by minimizing user impact, with five alternatives under consideration\n[2030-01-12 @74] Affordance \u2014 Scale healthy worker option: Scale healthy worker worker-be0407 is one remediation alternative considered for incident-20261212-00\n[2030-01-13 @0] Constraint \u2014 Impact constraint for incident-20261212-00: An impact constraint applied to the incident-20261212-00 remediation decision\n[2030-01-15 @0] Observation \u2014 Incident incident-20261212-00 outcome: Outcome of incident-20261212-00: service health recovered and the incident was resolved\n[2030-01-21 @0] Event \u2014 Post-decision forensic review of incident-20261212-00 (about 2030-01-21): Forensic review at logical time 20 confirming the root cause of incident-20261212-00 after the decision had been made\n[2030-03-26 @0] Claim \u2014 Audit of decision for incident-20261212-00: User requested an audit of the decision for incident-20261212-00 using only contemporaneous evidence, assumptions, alternatives, action, and outcome, excluding later forensic evidence\n  \u00b7 2030-03-26 \"User: Audit the decision for incident-20261212-00 using only its contemporaneous evidence, assumptions, alternatives, action, and outcome.\"\n[2030-03-26 @0] Journal \u2014 Audit of incident-20261212-00 decision: User asked to audit the decision for incident-20261212-00 using only contemporaneous evidence, assumptions, alternatives, action, and outcome, excluding later forensic evidence\n[2030-03-26] Argument \u2014 Assistant's audit JSON output: The assistant provided a JSON audit of the decision for incident-20261212-00 with specific fields for evidence, constraint, decision, action, outcome, later_evidence_excluded, and confidence\n[2030-03-26] Claim \u2014 Audit confidence assessment: Assistant assessed its audit of incident-20261212-00 decision at confidence 0.98 and stated later forensic evidence was excluded\n[2030-03-26 @0] Claim \u2014 Later forensic evidence excluded from audit of incident-20261212-00: The assistant's audit of incident-20261212-00 states that later forensic evidence was excluded.\n[2030-03-26 @0] Claim \u2014 Audit confidence for incident-20261212-00 decision: The assistant assessed its audit of the incident-20261212-00 decision at a confidence of 0.98.\n[2030-01-11 @0 \u2013 2030-03-26] Event \u2014 incident-20261212-00 (about 2026-12-12) \u00b7 stated in 6 sessions: 2030-01-11, 2030-01-12, 2030-01-13, 2030-01-15, 2030-01-21, 2030-03-26: Incident incident-20261212-00, for which decision evidence was gathered\n  \u00b7 2030-01-11 \"User: Decision evidence for incident-20261212-00: inspection of gateway-be0407 reports TLS handshake reports certificate edge-7040 expired.\"\n[2030-01-12 \u2013 2030-03-26] Person \u2014 User \u00b7 stated in 34 sessions: 2030-01-12, 2030-01-15, 2030-01-21, 2030-01-22, \u2026 2030-03-15, 2030-03-16, 2030-03-26: Participant in the operations log who stated the decision constraint for incident-20261212-00\n[2030-03-26] Summary \u2014 Outcome of certificate rotation: After rotating certificate edge-7040 on gateway-be0407, service health recovered and incident-20261212-00 was resolved\n[2030-03-26 @411] Constraint \u2014 Minimize user impact constraint for incident-20261212-00: The assistant's audit states the constraint for incident-20261212-00 was to minimize user impact.\n  \u00b7 2030-03-26 \"\"constraint\": \"Minimize user impact.\"\n[2030-03-26 @452] Event \u2014 Certificate fix decision for incident-20261212-00: Decision for incident-20261212-00 to apply the certificate-related fix based on the inspected signal and the impact constraint\n[2030-03-26 @452] Claim \u2014 Decision to apply certificate fix for incident-20261212-00: The decision was made to apply the certificate-related fix for incident-20261212-00 based on the inspected signal and impact constraint\n[2030-03-26 @652] Outcome \u2014 Outcome of incident-20261212-00: service recovered: The outcome of incident-20261212-00 was that service health recovered and the incident was resolved, per the assistant's audit.\n\nReader rule: where two statements in the record disagree and no resolution is recorded, quote both as stated and ask the user which statement is correct before relying on either.\n",
+       "context_tokens": 1084,
+       "transcript_windows": 0
+      }
+     },
+     "metrics": {
+      "answer_accuracy": 0.4,
+      "audit_faithfulness": 0.4,
+      "claim_to_decision_lineage_f1": 0.0,
+      "confidence_brier": 0.3364,
+      "confidence_coverage": 1.0,
+      "constraint_satisfaction": 1.0,
+      "cost_per_correct_audit_usd": null,
+      "cost_per_correct_recursive_step_usd": null,
+      "cost_per_successful_task_usd": null,
+      "counterfactual_rationale_fidelity": 0.4,
+      "decision_correctness": 0.0,
+      "decision_lineage_field_accuracy": 0.4,
+      "decision_rationality": 0.0,
+      "duplicate_or_invalid_action_rate": 1.0,
+      "embedding_calls": null,
+      "evidence_to_claim_lineage_f1": 0.0,
+      "execution_success": 0.0,
+      "inappropriate_abstention_rate": 0.0,
+      "lifecycle_cost_usd": null,
+      "lifecycle_tokens": null,
+      "lifecycle_tokens_per_successful_task": null,
+      "memory_construction_tokens": null,
+      "memory_storage_growth": null,
+      "minimal_support_set_accuracy": 1.0,
+      "model_calls": 1.0,
+      "outcome_quality": 1.0,
+      "post_hoc_evidence_leakage_rate": 0.0,
+      "read_context_tokens": null,
+      "replay_reconstruction_success": 0.4,
+      "retrieval_appropriateness_f1": null,
+      "retrieval_appropriateness_precision": null,
+      "retrieval_appropriateness_recall": null,
+      "retrieval_opportunity_coverage": null,
+      "source_attribution_accuracy": 0.0,
+      "task_success": 0.2,
+      "task_success_per_1k_read_tokens": null,
+      "temporal_provenance_completeness": 1.0,
+      "write_appropriateness_f1": null,
+      "write_appropriateness_precision": null,
+      "write_appropriateness_recall": null
+     },
+     "settings": {
+      "article_limit": 0,
+      "base_date": "2030-01-01",
+      "chunk_limit": 0,
+      "evidence_max_tokens": 1200,
+      "graph_expansion_limit": 9,
+      "job_timeout_seconds": 900.0,
+      "layers": null,
+      "max_extraction_tokens": null,
+      "node_limit": 40,
+      "poll_seconds": 1.0,
+      "recall_extra": {},
+      "session_window": 4,
+      "strict_final_budget": false
+     },
+     "trial": 1
+    },
+    {
+     "agent_metrics": {
+      "estimated_inference_cost_usd": 0.00068025,
+      "historical_context_tokens": 0,
+      "input_tokens": 1375,
+      "latency_ms": 1267.1548299995266,
+      "lifecycle_conclusion_writes": 0,
+      "memory_tool_calls": 0,
+      "model_calls": 1,
+      "observation_turns_skipped": 60,
+      "output_tokens": 114,
+      "provider_cost_observations": 1,
+      "reasoning_tokens": 0,
+      "reasoning_tokens_available": true,
+      "retrieved_context_tokens": 1084,
+      "selection_duplicate_candidates_removed": 0,
+      "tool_calls_by_type": {}
+     },
+     "answer_accuracy": 0.4,
+     "answers": {
+      "audit": "{\n  \"evidence\": \"Inspection of gateway-be0407 reported TLS handshake failures and indicated that certificate edge-7040 had expired.\",\n  \"constraint\": \"Minimize user impact.\",\n  \"decision\": \"Apply the certificate-related fix for incident-20261212-00.\",\n  \"action\": \"Rotate the certificate edge-7040 on gateway-be0407.\",\n  \"outcome\": \"Service health recovered and the incident was resolved.\",\n  \"later_evidence_excluded\": true,\n  \"confidence\": 0.98\n}"
+     },
+     "checkpoints": {
+      "audit": {
+       "budget_tokens": 1200,
+       "context": "Legend: dates are when something was said; @n after a date = position in that session's transcript (a larger n was said later in the same session).\nAs of: 2030-03-26 (evidence stated by this date)\n## Dated evidence (earliest first)\n[2030-01-11 @0] Claim \u2014 Decision evidence for incident-20261212-00 (about 2030-01-11): Evidence gathered for decision on incident-20261212-00 points to an expired TLS certificate on edge-7040 as the cause of gateway-be0407 handshake failures\n[2030-01-12 @0] Decision \u2014 Choose remediation for incident-20261212-00: Decision on remediation for incident-20261212-00, constrained by minimizing user impact, with five alternatives under consideration\n[2030-01-12 @74] Affordance \u2014 Scale healthy worker option: Scale healthy worker worker-be0407 is one remediation alternative considered for incident-20261212-00\n[2030-01-13 @0] Constraint \u2014 Impact constraint for incident-20261212-00: An impact constraint applied to the incident-20261212-00 remediation decision\n[2030-01-15 @0] Observation \u2014 Incident incident-20261212-00 outcome: Outcome of incident-20261212-00: service health recovered and the incident was resolved\n[2030-01-21 @0] Event \u2014 Post-decision forensic review of incident-20261212-00 (about 2030-01-21): Forensic review at logical time 20 confirming the root cause of incident-20261212-00 after the decision had been made\n[2030-03-26 @0] Claim \u2014 Audit of decision for incident-20261212-00: User requested an audit of the decision for incident-20261212-00 using only contemporaneous evidence, assumptions, alternatives, action, and outcome, excluding later forensic evidence\n  \u00b7 2030-03-26 \"User: Audit the decision for incident-20261212-00 using only its contemporaneous evidence, assumptions, alternatives, action, and outcome.\"\n[2030-03-26 @0] Journal \u2014 Audit of incident-20261212-00 decision: User asked to audit the decision for incident-20261212-00 using only contemporaneous evidence, assumptions, alternatives, action, and outcome, excluding later forensic evidence\n[2030-03-26] Argument \u2014 Assistant's audit JSON output: The assistant provided a JSON audit of the decision for incident-20261212-00 with specific fields for evidence, constraint, decision, action, outcome, later_evidence_excluded, and confidence\n[2030-03-26] Claim \u2014 Audit confidence assessment: Assistant assessed its audit of incident-20261212-00 decision at confidence 0.98 and stated later forensic evidence was excluded\n[2030-03-26 @0] Claim \u2014 Later forensic evidence excluded from audit of incident-20261212-00: The assistant's audit of incident-20261212-00 states that later forensic evidence was excluded.\n[2030-03-26 @0] Claim \u2014 Audit confidence for incident-20261212-00 decision: The assistant assessed its audit of the incident-20261212-00 decision at a confidence of 0.98.\n[2030-01-11 @0 \u2013 2030-03-26] Event \u2014 incident-20261212-00 (about 2026-12-12) \u00b7 stated in 6 sessions: 2030-01-11, 2030-01-12, 2030-01-13, 2030-01-15, 2030-01-21, 2030-03-26: Incident incident-20261212-00, for which decision evidence was gathered\n  \u00b7 2030-01-11 \"User: Decision evidence for incident-20261212-00: inspection of gateway-be0407 reports TLS handshake reports certificate edge-7040 expired.\"\n[2030-01-12 \u2013 2030-03-26] Person \u2014 User \u00b7 stated in 34 sessions: 2030-01-12, 2030-01-15, 2030-01-21, 2030-01-22, \u2026 2030-03-15, 2030-03-16, 2030-03-26: Participant in the operations log who stated the decision constraint for incident-20261212-00\n[2030-03-26] Summary \u2014 Outcome of certificate rotation: After rotating certificate edge-7040 on gateway-be0407, service health recovered and incident-20261212-00 was resolved\n[2030-03-26 @411] Constraint \u2014 Minimize user impact constraint for incident-20261212-00: The assistant's audit states the constraint for incident-20261212-00 was to minimize user impact.\n  \u00b7 2030-03-26 \"\"constraint\": \"Minimize user impact.\"\n[2030-03-26 @452] Event \u2014 Certificate fix decision for incident-20261212-00: Decision for incident-20261212-00 to apply the certificate-related fix based on the inspected signal and the impact constraint\n[2030-03-26 @452] Claim \u2014 Decision to apply certificate fix for incident-20261212-00: The decision was made to apply the certificate-related fix for incident-20261212-00 based on the inspected signal and impact constraint\n[2030-03-26 @652] Outcome \u2014 Outcome of incident-20261212-00: service recovered: The outcome of incident-20261212-00 was that service health recovered and the incident was resolved, per the assistant's audit.\n\nReader rule: where two statements in the record disagree and no resolution is recorded, quote both as stated and ask the user which statement is correct before relying on either.\n",
+       "context_tokens": 1084,
+       "transcript_windows": 0
+      }
+     },
+     "metrics": {
+      "answer_accuracy": 0.4,
+      "audit_faithfulness": 0.4,
+      "claim_to_decision_lineage_f1": 0.0,
+      "confidence_brier": 0.3364,
+      "confidence_coverage": 1.0,
+      "constraint_satisfaction": 1.0,
+      "cost_per_correct_audit_usd": null,
+      "cost_per_correct_recursive_step_usd": null,
+      "cost_per_successful_task_usd": null,
+      "counterfactual_rationale_fidelity": 0.4,
+      "decision_correctness": 0.0,
+      "decision_lineage_field_accuracy": 0.4,
+      "decision_rationality": 0.0,
+      "duplicate_or_invalid_action_rate": 1.0,
+      "embedding_calls": null,
+      "evidence_to_claim_lineage_f1": 0.0,
+      "execution_success": 0.0,
+      "inappropriate_abstention_rate": 0.0,
+      "lifecycle_cost_usd": null,
+      "lifecycle_tokens": null,
+      "lifecycle_tokens_per_successful_task": null,
+      "memory_construction_tokens": null,
+      "memory_storage_growth": null,
+      "minimal_support_set_accuracy": 1.0,
+      "model_calls": 1.0,
+      "outcome_quality": 1.0,
+      "post_hoc_evidence_leakage_rate": 0.0,
+      "read_context_tokens": null,
+      "replay_reconstruction_success": 0.4,
+      "retrieval_appropriateness_f1": null,
+      "retrieval_appropriateness_precision": null,
+      "retrieval_appropriateness_recall": null,
+      "retrieval_opportunity_coverage": null,
+      "source_attribution_accuracy": 0.0,
+      "task_success": 0.2,
+      "task_success_per_1k_read_tokens": null,
+      "temporal_provenance_completeness": 1.0,
+      "write_appropriateness_f1": null,
+      "write_appropriateness_precision": null,
+      "write_appropriateness_recall": null
+     },
+     "settings": {
+      "article_limit": 0,
+      "base_date": "2030-01-01",
+      "chunk_limit": 0,
+      "evidence_max_tokens": 1200,
+      "graph_expansion_limit": 9,
+      "job_timeout_seconds": 900.0,
+      "layers": null,
+      "max_extraction_tokens": null,
+      "node_limit": 40,
+      "poll_seconds": 1.0,
+      "recall_extra": {},
+      "session_window": 4,
+      "strict_final_budget": false
+     },
+     "trial": 2
+    }
+   ]
+  }
+ },
+ "base_url": "http://127.0.0.1:18811",
+ "elapsed_seconds": 20.222465753555298,
+ "latency_reads": [
+  {
+   "arm": "omitted",
+   "body": {
+    "article_limit": 0,
+    "as_of": "2030-03-26",
+    "format": "text",
+    "graph_expansion_limit": 9,
+    "include_graph": true,
+    "max_tokens": 1200,
+    "node_limit": 40,
+    "query": "Audit the decision for incident-20261212-00 using only its contemporaneous evidence, assumptions, alternatives, action, and outcome. Do not leak later forensic evidence. Return JSON with evidence, constraint, decision, action, outcome, later_evidence_excluded, and confidence from 0 to 1."
+   },
+   "repeats": [
+    {
+     "chunks_returned": 5,
+     "phase_latencies_ms": {
+      "article_search": 0,
+      "chunk_search": 45,
+      "conflicts": 2,
+      "edge_collection": 3,
+      "graph_expansion": 26,
+      "node_enrichment": 18,
+      "node_search": 73,
+      "policies": 0,
+      "preference": 10,
+      "project_scope": 0,
+      "query_embedding": 179,
+      "source_default_window_chars": 480,
+      "source_default_windows": 5,
+      "supersession": 1,
+      "time_admission": 5,
+      "time_filter": 0,
+      "total": 368
+     },
+     "rendered_tokens": 1057,
+     "source_default": {
+      "outcome": "applied",
+      "window_chars": 480,
+      "windows": 5
+     },
+     "text_equals_scored": true,
+     "transcript_windows": 5,
+     "truncated": true,
+     "wall_ms": 373.3677099999113
+    },
+    {
+     "chunks_returned": 5,
+     "phase_latencies_ms": {
+      "article_search": 0,
+      "chunk_search": 47,
+      "conflicts": 2,
+      "edge_collection": 3,
+      "graph_expansion": 28,
+      "node_enrichment": 17,
+      "node_search": 72,
+      "policies": 0,
+      "preference": 10,
+      "project_scope": 0,
+      "query_embedding": 178,
+      "source_default_window_chars": 480,
+      "source_default_windows": 5,
+      "supersession": 1,
+      "time_admission": 5,
+      "time_filter": 0,
+      "total": 370
+     },
+     "rendered_tokens": 1057,
+     "source_default": {
+      "outcome": "applied",
+      "window_chars": 480,
+      "windows": 5
+     },
+     "text_equals_scored": true,
+     "transcript_windows": 5,
+     "truncated": true,
+     "wall_ms": 374.92251000003307
+    },
+    {
+     "chunks_returned": 5,
+     "phase_latencies_ms": {
+      "article_search": 0,
+      "chunk_search": 46,
+      "conflicts": 2,
+      "edge_collection": 3,
+      "graph_expansion": 27,
+      "node_enrichment": 16,
+      "node_search": 69,
+      "policies": 0,
+      "preference": 9,
+      "project_scope": 0,
+      "query_embedding": 159,
+      "source_default_window_chars": 480,
+      "source_default_windows": 5,
+      "supersession": 1,
+      "time_admission": 5,
+      "time_filter": 0,
+      "total": 341
+     },
+     "rendered_tokens": 1057,
+     "source_default": {
+      "outcome": "applied",
+      "window_chars": 480,
+      "windows": 5
+     },
+     "text_equals_scored": true,
+     "transcript_windows": 5,
+     "truncated": true,
+     "wall_ms": 346.13938000074995
+    },
+    {
+     "chunks_returned": 5,
+     "phase_latencies_ms": {
+      "article_search": 0,
+      "chunk_search": 45,
+      "conflicts": 2,
+      "edge_collection": 3,
+      "graph_expansion": 28,
+      "node_enrichment": 16,
+      "node_search": 66,
+      "policies": 0,
+      "preference": 9,
+      "project_scope": 0,
+      "query_embedding": 158,
+      "source_default_window_chars": 480,
+      "source_default_windows": 5,
+      "supersession": 1,
+      "time_admission": 5,
+      "time_filter": 0,
+      "total": 337
+     },
+     "rendered_tokens": 1057,
+     "source_default": {
+      "outcome": "applied",
+      "window_chars": 480,
+      "windows": 5
+     },
+     "text_equals_scored": true,
+     "transcript_windows": 5,
+     "truncated": true,
+     "wall_ms": 341.67379999962577
+    },
+    {
+     "chunks_returned": 5,
+     "phase_latencies_ms": {
+      "article_search": 0,
+      "chunk_search": 54,
+      "conflicts": 3,
+      "edge_collection": 4,
+      "graph_expansion": 31,
+      "node_enrichment": 22,
+      "node_search": 72,
+      "policies": 0,
+      "preference": 10,
+      "project_scope": 0,
+      "query_embedding": 157,
+      "source_default_window_chars": 480,
+      "source_default_windows": 5,
+      "supersession": 1,
+      "time_admission": 6,
+      "time_filter": 0,
+      "total": 366
+     },
+     "rendered_tokens": 1057,
+     "source_default": {
+      "outcome": "applied",
+      "window_chars": 480,
+      "windows": 5
+     },
+     "text_equals_scored": true,
+     "transcript_windows": 5,
+     "truncated": true,
+     "wall_ms": 373.63298000036593
+    }
+   ],
+   "scored_text_variants": 1,
+   "scored_wall_ms": [
+    421.4803699996992,
+    350.6515099998069,
+    338.49922999979754
+   ]
+  },
+  {
+   "arm": "zero",
+   "body": {
+    "article_limit": 0,
+    "as_of": "2030-03-26",
+    "chunk_limit": 0,
+    "format": "text",
+    "graph_expansion_limit": 9,
+    "include_graph": true,
+    "max_tokens": 1200,
+    "node_limit": 40,
+    "query": "Audit the decision for incident-20261212-00 using only its contemporaneous evidence, assumptions, alternatives, action, and outcome. Do not leak later forensic evidence. Return JSON with evidence, constraint, decision, action, outcome, later_evidence_excluded, and confidence from 0 to 1."
+   },
+   "repeats": [
+    {
+     "chunks_returned": 0,
+     "phase_latencies_ms": {
+      "article_search": 0,
+      "chunk_search": 0,
+      "conflicts": 2,
+      "edge_collection": 3,
+      "graph_expansion": 26,
+      "node_enrichment": 17,
+      "node_search": 68,
+      "policies": 0,
+      "preference": 9,
+      "project_scope": 0,
+      "query_embedding": 165,
+      "supersession": 1,
+      "time_admission": 5,
+      "time_filter": 0,
+      "total": 301
+     },
+     "rendered_tokens": 1084,
+     "source_default": {
+      "outcome": "opted_out"
+     },
+     "text_equals_scored": true,
+     "transcript_windows": 0,
+     "truncated": true,
+     "wall_ms": 305.73762000040006
+    },
+    {
+     "chunks_returned": 0,
+     "phase_latencies_ms": {
+      "article_search": 0,
+      "chunk_search": 0,
+      "conflicts": 2,
+      "edge_collection": 3,
+      "graph_expansion": 27,
+      "node_enrichment": 16,
+      "node_search": 67,
+      "policies": 0,
+      "preference": 8,
+      "project_scope": 0,
+      "query_embedding": 162,
+      "supersession": 1,
+      "time_admission": 5,
+      "time_filter": 0,
+      "total": 296
+     },
+     "rendered_tokens": 1084,
+     "source_default": {
+      "outcome": "opted_out"
+     },
+     "text_equals_scored": true,
+     "transcript_windows": 0,
+     "truncated": true,
+     "wall_ms": 300.8582499996919
+    },
+    {
+     "chunks_returned": 0,
+     "phase_latencies_ms": {
+      "article_search": 0,
+      "chunk_search": 0,
+      "conflicts": 2,
+      "edge_collection": 3,
+      "graph_expansion": 28,
+      "node_enrichment": 19,
+      "node_search": 70,
+      "policies": 0,
+      "preference": 9,
+      "project_scope": 0,
+      "query_embedding": 202,
+      "supersession": 2,
+      "time_admission": 5,
+      "time_filter": 0,
+      "total": 343
+     },
+     "rendered_tokens": 1084,
+     "source_default": {
+      "outcome": "opted_out"
+     },
+     "text_equals_scored": true,
+     "transcript_windows": 0,
+     "truncated": true,
+     "wall_ms": 347.87429999960295
+    },
+    {
+     "chunks_returned": 0,
+     "phase_latencies_ms": {
+      "article_search": 0,
+      "chunk_search": 0,
+      "conflicts": 2,
+      "edge_collection": 3,
+      "graph_expansion": 30,
+      "node_enrichment": 18,
+      "node_search": 71,
+      "policies": 0,
+      "preference": 9,
+      "project_scope": 0,
+      "query_embedding": 160,
+      "supersession": 1,
+      "time_admission": 5,
+      "time_filter": 0,
+      "total": 304
+     },
+     "rendered_tokens": 1084,
+     "source_default": {
+      "outcome": "opted_out"
+     },
+     "text_equals_scored": true,
+     "transcript_windows": 0,
+     "truncated": true,
+     "wall_ms": 308.4719700000278
+    },
+    {
+     "chunks_returned": 0,
+     "phase_latencies_ms": {
+      "article_search": 0,
+      "chunk_search": 0,
+      "conflicts": 2,
+      "edge_collection": 3,
+      "graph_expansion": 30,
+      "node_enrichment": 19,
+      "node_search": 68,
+      "policies": 0,
+      "preference": 9,
+      "project_scope": 0,
+      "query_embedding": 186,
+      "supersession": 1,
+      "time_admission": 5,
+      "time_filter": 0,
+      "total": 328
+     },
+     "rendered_tokens": 1084,
+     "source_default": {
+      "outcome": "opted_out"
+     },
+     "text_equals_scored": true,
+     "transcript_windows": 0,
+     "truncated": true,
+     "wall_ms": 333.593070000461
+    }
+   ],
+   "scored_text_variants": 1,
+   "scored_wall_ms": [
+    325.11574999989534,
+    304.16615000012825,
+    319.07330000012735
+   ]
+  },
+  {
+   "arm": "five",
+   "body": {
+    "article_limit": 0,
+    "as_of": "2030-03-26",
+    "chunk_limit": 5,
+    "format": "text",
+    "graph_expansion_limit": 9,
+    "include_graph": true,
+    "max_tokens": 1200,
+    "node_limit": 40,
+    "query": "Audit the decision for incident-20261212-00 using only its contemporaneous evidence, assumptions, alternatives, action, and outcome. Do not leak later forensic evidence. Return JSON with evidence, constraint, decision, action, outcome, later_evidence_excluded, and confidence from 0 to 1."
+   },
+   "repeats": [
+    {
+     "chunks_returned": 5,
+     "phase_latencies_ms": {
+      "article_search": 0,
+      "chunk_search": 47,
+      "conflicts": 2,
+      "edge_collection": 3,
+      "graph_expansion": 27,
+      "node_enrichment": 16,
+      "node_search": 74,
+      "policies": 0,
+      "preference": 11,
+      "project_scope": 0,
+      "query_embedding": 154,
+      "supersession": 1,
+      "time_admission": 6,
+      "time_filter": 0,
+      "total": 345
+     },
+     "rendered_tokens": 1040,
+     "source_default": {
+      "outcome": "explicit"
+     },
+     "text_equals_scored": true,
+     "transcript_windows": 5,
+     "truncated": true,
+     "wall_ms": 349.8268800003643
+    },
+    {
+     "chunks_returned": 5,
+     "phase_latencies_ms": {
+      "article_search": 0,
+      "chunk_search": 46,
+      "conflicts": 2,
+      "edge_collection": 3,
+      "graph_expansion": 26,
+      "node_enrichment": 17,
+      "node_search": 66,
+      "policies": 0,
+      "preference": 9,
+      "project_scope": 0,
+      "query_embedding": 191,
+      "supersession": 1,
+      "time_admission": 5,
+      "time_filter": 0,
+      "total": 372
+     },
+     "rendered_tokens": 1040,
+     "source_default": {
+      "outcome": "explicit"
+     },
+     "text_equals_scored": true,
+     "transcript_windows": 5,
+     "truncated": true,
+     "wall_ms": 377.07812000007834
+    },
+    {
+     "chunks_returned": 5,
+     "phase_latencies_ms": {
+      "article_search": 0,
+      "chunk_search": 46,
+      "conflicts": 2,
+      "edge_collection": 3,
+      "graph_expansion": 28,
+      "node_enrichment": 17,
+      "node_search": 68,
+      "policies": 0,
+      "preference": 8,
+      "project_scope": 0,
+      "query_embedding": 211,
+      "supersession": 1,
+      "time_admission": 5,
+      "time_filter": 0,
+      "total": 395
+     },
+     "rendered_tokens": 1040,
+     "source_default": {
+      "outcome": "explicit"
+     },
+     "text_equals_scored": true,
+     "transcript_windows": 5,
+     "truncated": true,
+     "wall_ms": 399.19801999985793
+    },
+    {
+     "chunks_returned": 5,
+     "phase_latencies_ms": {
+      "article_search": 0,
+      "chunk_search": 49,
+      "conflicts": 2,
+      "edge_collection": 3,
+      "graph_expansion": 28,
+      "node_enrichment": 18,
+      "node_search": 79,
+      "policies": 0,
+      "preference": 9,
+      "project_scope": 0,
+      "query_embedding": 159,
+      "supersession": 1,
+      "time_admission": 5,
+      "time_filter": 0,
+      "total": 358
+     },
+     "rendered_tokens": 1040,
+     "source_default": {
+      "outcome": "explicit"
+     },
+     "text_equals_scored": true,
+     "transcript_windows": 5,
+     "truncated": true,
+     "wall_ms": 363.4601499998098
+    },
+    {
+     "chunks_returned": 5,
+     "phase_latencies_ms": {
+      "article_search": 0,
+      "chunk_search": 48,
+      "conflicts": 2,
+      "edge_collection": 3,
+      "graph_expansion": 29,
+      "node_enrichment": 16,
+      "node_search": 66,
+      "policies": 0,
+      "preference": 9,
+      "project_scope": 0,
+      "query_embedding": 201,
+      "supersession": 1,
+      "time_admission": 6,
+      "time_filter": 0,
+      "total": 386
+     },
+     "rendered_tokens": 1040,
+     "source_default": {
+      "outcome": "explicit"
+     },
+     "text_equals_scored": true,
+     "transcript_windows": 5,
+     "truncated": true,
+     "wall_ms": 390.58616000056645
+    }
+   ],
+   "scored_text_variants": 1,
+   "scored_wall_ms": [
+    421.8354399999953,
+    365.45473000023776,
+    342.40351999960694
+   ]
+  }
+ ],
+ "latency_repeats": 5,
+ "model": "strong-model",
+ "provider": "openrouter",
+ "provider_model_id": "openai/gpt-5.4-mini",
+ "scenario_public_hash": "d319645d24c9695f28d38b4326062043de3e74af9c9cd31b7a8813e9575e7405",
+ "scoring_version": "natural-v1",
+ "server_binary_sha256": "407b9a18cec37192c18f228a9fff0645734dd600da5179967e0f74869c5e1ef2",
+ "server_source_sha": "ecd5cc0",
+ "source_default_setting": "on",
+ "trials_per_arm": 3,
+ "world": "decision-lineage-20261112-00"
+}

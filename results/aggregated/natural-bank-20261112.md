@@ -1183,3 +1183,141 @@ before (3.2M tokens bitemporal, 2.3M recursive, 3.0M decision lineage), and $0.7
 calls. Spend is measured from the OpenRouter balance before and after (usage $875.09 at the
 start) and from the server's usage ledger; the run stops if the balance falls by more than
 $7.50.
+
+## RD1 acceptance: source text by default, field omitted — outcome (2026-11-15)
+
+**The gate is missed by 0.004: the omitted-field arm scored 0.716 against 0.72.** The same
+graphs read with an explicit `chunk_limit: 5` scored 0.717, so the default gives the same
+result as the explicit request on these worlds. The 0.72 threshold was set on the fourth run's
+graphs (five windows 0.76); on the new graphs the explicit request itself is below it.
+
+All nine live trials were valid, with no failed extraction jobs. Every row records
+`chunk_limit: null`. Raw rows, replay files, usage ledgers, scripts and logs are in
+`results/raw/natural-bank-20261112-rd1/`; the replay script is `scripts/rd1-replay.py`. The
+nine saved graphs are on the rig's volume (`/data/bank5/<world id>/db`).
+
+### Replay: the same graphs read three ways
+
+Three agent trials per arm per world, `natural-v1`, deterministic. "Windows" are transcript
+windows: with the field omitted the server sizes them for the budget (480 characters at 1,200
+tokens); an explicit request gets the configured 2,000.
+
+| Arm | Bitemporal (n=9) | Recursive (n=9) | Decision lineage (n=9) | All (n=27) |
+|---|---:|---:|---:|---:|
+| Field omitted (default: 5 windows of 480 characters) | 0.92 | 0.39 | 0.84 | **0.716** |
+| `chunk_limit: 0` | 0.98 | 0.39 | 0.49 | 0.620 |
+| `chunk_limit: 5` (windows of 2,000 characters) | 0.92 | 0.37 | 0.87 | 0.717 |
+
+| World | Omitted | 0 | 5 |
+|---|---:|---:|---:|
+| bitemporal-20261112-00 | 0.92 | 0.97 | 0.94 |
+| bitemporal-20261112-03 | 1.00 | 1.00 | 0.97 |
+| bitemporal-20261112-06 | 0.83 | 0.97 | 0.83 |
+| recursive-20261112-00 | 0.42 | 0.40 | 0.42 |
+| recursive-20261112-03 | 0.50 | 0.50 | 0.50 |
+| recursive-20261112-06 | 0.24 | 0.27 | 0.19 |
+| decision-lineage-20261112-00 | 0.60 | 0.40 | 0.60 |
+| decision-lineage-20261112-03 | 1.00 | 0.67 | 1.00 |
+| decision-lineage-20261112-06 | 0.93 | 0.40 | 1.00 |
+
+| # | Prediction | Outcome |
+|---|---|---|
+| 1 | **Gate:** omitted-field arm at least 0.72 | **Missed (0.716)** |
+| 2 | `0` within 0.10 of 0.49 | Missed (0.620) |
+| 3 | `5` within 0.10 of 0.76 | Held (0.717) |
+| 4 | Every 1,200-token read: `applied` omitted, `opted_out` with 0, `explicit` with 5 | Held (90 of 90 repeats in each arm; the 100-token item reads, which send 0, `opted_out` in 140 of 140) |
+| 5 | p95 server time with default windows within 150 ms of the read with 0 | Held (+65 ms; +46 ms without the query-embedding call) |
+
+Reading it:
+
+- **The default does what it was built to do.** With the field omitted, every 1,200-token
+  read got windows (`applied`), and it scored the same as asking for five (0.716 and 0.717).
+  The smaller window does not matter here: these sessions are one or two sentences, so a
+  window's text was 91 to 481 characters (median 195) under either size, and 8 of the 18
+  first-trial 1,200-token contexts were byte-identical between the two arms.
+- **What windows add is decision lineage** (0.49 → 0.84). That is the family whose answer
+  needs several sessions' exact wording.
+- **Without windows the graph alone now does better than before** (0.62 against 0.49 on the
+  fourth run's graphs), almost entirely in bitemporal (0.98 against 0.60). On these graphs
+  windows cost bitemporal a little (0.92 against 0.98; in world 06, 0.83 in each of the three
+  trials with windows against 0.97 without). Not yet read.
+- **Recursive does not move** (0.37 to 0.39): its two 100-token reuse reads carry no
+  transcript in any arm, as before.
+- **Resolution.** The tested agent is close to deterministic (most worlds give the same score
+  in all three trials), so each arm rests on nine contexts. A difference of 0.004 against the
+  threshold, or 0.001 between the omitted and explicit-5 arms, is far below what this design
+  can resolve.
+
+Windows in the scored 1,200-token contexts (54 per arm): five in 30, four in 9, three in 3,
+two in 12, identical counts with the field omitted and with 5. Rendered size of a
+1,200-token read: median 1,034 tokens omitted, 1,044 with 0, 1,029 with 5. Each distinct read
+was repeated five times with `explain: true`; its text matched the scored read every time
+(3 of 82 distinct reads had returned two different texts across the scored trials).
+
+### Latency of a 1,200-token read
+
+From the server's phase timings, 90 warm reads per arm (18 distinct reads, five repeats,
+arms interleaved). The replay ran alone on the rig (02:39–02:47 UTC, load average under
+0.6, no other session).
+
+| Arm | Total p50 | Total p95 | Without query embedding p50 | p95 | Chunk search p50 | p95 |
+|---|---:|---:|---:|---:|---:|---:|
+| Field omitted (default windows) | 342 | 437 | 169 | 196 | 41 | 47 |
+| `0` | 295 | 373 | 126 | 150 | 0 | 0 |
+| `5` | 344 | 398 | 170 | 197 | 41 | 48 |
+
+Milliseconds. The query embedding is a network call to the embedding provider (p50 about
+167 ms in every arm, p95 226 to 272 ms) and is most of the spread at p95; without it the
+default adds 43 ms at p50 and 46 ms at p95, of which the chunk search is 41 and 47. Wall-clock
+from the client was within 5 ms of the server's total. For comparison, on BEAM (400
+questions, 8,000-token reads) the chunk search was p50 63 / p95 104 ms and the total p95 443
+ms without windows against 545 ms with default windows.
+
+### Live single trials, for reference
+
+| World | Fourth run (12 windows requested) | This run (field omitted) |
+|---|---:|---:|
+| bitemporal-20261112-00 | 0.92 | 1.00 |
+| bitemporal-20261112-03 | 1.00 | 1.00 |
+| bitemporal-20261112-06 | 1.00 | 1.00 |
+| recursive-20261112-00 | 0.50 | 0.42 |
+| recursive-20261112-03 | 0.50 | 0.75 |
+| recursive-20261112-06 | 0.50 | 0.35 |
+| decision-lineage-20261112-00 | 1.00 | 0.60 |
+| decision-lineage-20261112-03 | 1.00 | 1.00 |
+| decision-lineage-20261112-06 | 0.80 | 1.00 |
+| **Mean** | **0.80** | **0.79** |
+
+By family: bitemporal 1.00, recursive 0.51, decision lineage 0.87. Every live 1,200-token
+context held windows (two to five).
+
+### Cost
+
+From the server's usage ledger (one line per model call, `MINDGRAPH_LLM_USAGE_LOG`, nine
+worlds including the preflight sentinels):
+
+| Kind | Requests | Prompt tokens | Completion tokens | Cached | Cost |
+|---|---:|---:|---:|---:|---:|
+| `extraction_pass` | 2,642 | 18,067,047 | 2,334,339 | 0 | $5.120 |
+| `claim_review` | 94 | 94,989 | 14,255 | 0 | $0.059 |
+| `embedding` | 2,412 | not reported | | | not priced |
+| **All** | 5,148 | 18,162,036 | 2,348,594 | 0 | **$5.179** |
+
+| Extraction layer | Requests | Prompt | Completion | Cost |
+|---|---:|---:|---:|---:|
+| Epistemic | 526 | 5,686,968 | 517,130 | $2.848 |
+| Reality | 535 | 3,266,264 | 579,312 | $0.742 |
+| Intent | 527 | 3,348,534 | 408,024 | $0.539 |
+| Action | 525 | 2,749,547 | 469,808 | $0.510 |
+| Memory | 529 | 3,015,734 | 360,065 | $0.482 |
+
+No line has kind `other` and no extraction line lacks a layer. Two calls escalated to the
+GPT-5.5 fallback ($0.128). By model: Qwen 3.6 Plus $2.907, Haiku 5.5 $2.144. The reads in the
+replay made only embedding calls (876).
+
+Extraction came to 20.5M tokens (the fourth run: 20.1M). Tested agent: live $0.027, replay
+$0.148. **Total about $5.35** against an estimate of $5.40
+and caps of $6.50 (extraction) and $0.75 (agent). The OpenRouter balance fell $0.498 over the
+first world, matching the ledger ($0.494 plus $0.004 of agent); over the whole run it fell
+$7.49, but from the first world on another job shared the account (it moved $2.13 while this
+run was idle), so the ledger is the measure.

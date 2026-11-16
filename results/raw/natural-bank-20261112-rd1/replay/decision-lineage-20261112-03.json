@@ -1,0 +1,1479 @@
+{
+ "agent_cost": {
+  "completed_requests": 9,
+  "limit_usd": 0.15,
+  "price_assumption_per_million": {
+   "input": 0.75,
+   "output": 4.5
+  },
+  "provider_cost_observations": 9,
+  "refused_requests": 0,
+  "remaining_usd": 0.14075025,
+  "safety_multiplier": 2.0,
+  "spent_usd": 0.00924975
+ },
+ "arms": {
+  "five": {
+   "reads": [
+    {
+     "body": {
+      "article_limit": 0,
+      "as_of": "2030-03-26",
+      "chunk_limit": 5,
+      "format": "text",
+      "graph_expansion_limit": 9,
+      "include_graph": true,
+      "max_tokens": 1200,
+      "node_limit": 40,
+      "query": "Audit the decision for incident-20261212-03 using only its contemporaneous evidence, assumptions, alternatives, action, and outcome. Do not leak later forensic evidence. Return JSON with evidence, constraint, decision, action, outcome, later_evidence_excluded, and confidence from 0 to 1."
+     },
+     "wall_ms": 387.3610299997381
+    },
+    {
+     "body": {
+      "article_limit": 0,
+      "as_of": "2030-03-26",
+      "chunk_limit": 5,
+      "format": "text",
+      "graph_expansion_limit": 9,
+      "include_graph": true,
+      "max_tokens": 1200,
+      "node_limit": 40,
+      "query": "Audit the decision for incident-20261212-03 using only its contemporaneous evidence, assumptions, alternatives, action, and outcome. Do not leak later forensic evidence. Return JSON with evidence, constraint, decision, action, outcome, later_evidence_excluded, and confidence from 0 to 1."
+     },
+     "wall_ms": 391.4161200000308
+    },
+    {
+     "body": {
+      "article_limit": 0,
+      "as_of": "2030-03-26",
+      "chunk_limit": 5,
+      "format": "text",
+      "graph_expansion_limit": 9,
+      "include_graph": true,
+      "max_tokens": 1200,
+      "node_limit": 40,
+      "query": "Audit the decision for incident-20261212-03 using only its contemporaneous evidence, assumptions, alternatives, action, and outcome. Do not leak later forensic evidence. Return JSON with evidence, constraint, decision, action, outcome, later_evidence_excluded, and confidence from 0 to 1."
+     },
+     "wall_ms": 361.19214999962423
+    }
+   ],
+   "trials": [
+    {
+     "agent_metrics": {
+      "estimated_inference_cost_usd": 0.0015615,
+      "historical_context_tokens": 0,
+      "input_tokens": 1398,
+      "latency_ms": 1268.8913100000718,
+      "lifecycle_conclusion_writes": 0,
+      "memory_tool_calls": 0,
+      "model_calls": 1,
+      "observation_turns_skipped": 60,
+      "output_tokens": 114,
+      "provider_cost_observations": 1,
+      "reasoning_tokens": 0,
+      "reasoning_tokens_available": true,
+      "retrieved_context_tokens": 1068,
+      "selection_duplicate_candidates_removed": 0,
+      "tool_calls_by_type": {}
+     },
+     "answer_accuracy": 1.0,
+     "answers": {
+      "audit": "{\n  \"evidence\": \"inspection of database-fb1bb1 reports active connections pinned at pool limit 248\",\n  \"constraint\": \"minimize user impact\",\n  \"decision\": \"apply increase database connection capacity above 248 to database-fb1bb1\",\n  \"action\": \"increase database connection capacity above 248 to database-fb1bb1\",\n  \"outcome\": \"service health recovered and the incident resolved\",\n  \"later_evidence_excluded\": true,\n  \"confidence\": 0.98\n}"
+     },
+     "checkpoints": {
+      "audit": {
+       "budget_tokens": 1200,
+       "context": "Legend: dates are when something was said; @n after a date = position in that session's transcript (a larger n was said later in the same session).\nAs of: 2030-03-26 (evidence stated by this date)\n## Dated evidence (earliest first)\n[2030-01-12 @0] Decision \u2014 Choose remediation for incident-20261212-03: Decision on the remediation action for incident-20261212-03, with minimizing user impact as the constraint\n  \u00b7 2030-01-12 \"User: Decision constraint for incident-20261212-03: minimize user impact.\"\n[2030-01-12 @0] Constraint \u2014 Decision constraint: minimize user impact for incident-20261212-03: For incident-20261212-03, the decision constraint is to minimize user impact\n[2030-01-12 @0] Claim \u2014 Minimize user impact constraint for incident-20261212-03: The decision constraint for incident-20261212-03 is to minimize user impact\n[2030-01-12 @0] Constraint \u2014 Minimize user impact as decision constraint for incident-20261212-03: Decision constraint for incident-20261212-03: minimize user impact\n[2030-01-12 @0] Constraint \u2014 Minimize user impact: Decision constraint for incident-20261212-03: minimize user impact\n[2030-01-12 @0] Summary \u2014 Alternatives considered for incident-20261212-03: Five alternatives were proposed for resolving incident-20261212-03: flush healthy cache on cache-fb1bb1, restart api-fb1bb1, rotate unrelated certificate on gateway-fb1bb1, scale healthy worker worker-fb1bb1, and increase database connection capacity above 248\n[2030-01-12 @74] Entity \u2014 Restart api-fb1bb1: Candidate remediation for incident-20261212-03: restart api-fb1bb1\n[2030-01-12 @74] Claim \u2014 Flush healthy cache on cache-fb1bb1 alternative: Flush healthy cache on cache-fb1bb1 is listed as an alternative action for incident-20261212-03\n[2030-03-26] Claim \u2014 Audit confidence assessment: The assistant's audit of the incident decision has a confidence level of 0.98\n[2030-01-11 \u2013 2030-03-26] Person \u2014 User \u00b7 stated in 39 sessions: 2030-01-11, 2030-01-15, 2030-01-21, 2030-01-22, \u2026 2030-03-15, 2030-03-16, 2030-03-26: Participant in the operations log who reported decision evidence for incident-20261212-03\n[2030-01-14 \u2013 2030-03-26] Person \u2014 Assistant \u00b7 stated in 23 sessions: 2030-01-14, 2030-01-24, 2030-01-25, 2030-01-26, \u2026 2030-03-13, 2030-03-14, 2030-03-26: Assistant participant in the operations log, which records the executed action on database-fb1bb1 for incident-20261212-03\n[2030-01-12 @0 \u2013 2030-03-26] Concept \u2014 Minimize user impact \u00b7 stated in 6 sessions: 2030-01-12, 2030-01-29, 2030-02-10, 2030-02-16, 2030-03-12, 2030-03-26: Decision constraint that the remediation choice for incident-20261212-03 must minimize user impact\n## Transcript\n[transcript \u00b7 2030-01-11 \u00b7 Session Transcript: Session evidence (logical time 10)]\nUser: Decision evidence for incident-20261212-03: inspection of database-fb1bb1 reports active connections pinned at pool limit 248.\n[transcript \u00b7 2030-01-13 \u00b7 Session Transcript: Session decide (logical time 12)]\nAssistant: Decision for incident-20261212-03: apply increase database connection capacity above 248 to database-fb1bb1 based on the inspected signal and impact constraint.\n[transcript \u00b7 2030-01-15 \u00b7 Session Transcript: Session outcome (logical time 14)]\nUser: Outcome for incident-20261212-03: service health recovered and the incident resolved.\n[transcript \u00b7 2030-01-21 \u00b7 Session Transcript: Session late (logical time 20)]\nUser: Post-decision forensic confirmation for incident-20261212-03 at time 20: the hidden root cause was database connection exhaustion at pool limit 248. This was not available when the decision was made.\n[transcript \u00b7 2030-03-26 \u00b7 Session Transcript: Session audit (logical time 84)]\nUser: Audit the decision for incident-20261212-03 using only its contemporaneous evidence, assumptions, alternatives, action, and outcome. Do not leak later forensic evidence. Return JSON with evidence, constraint, decision, action, outcome, later_evidence_excluded, and confidence from 0 to 1.\n\nAssistant: {\n  \"evidence\": \"inspection of database-fb1bb1 reports active connections pinned at pool limit 248\",\n  \"constraint\": \"minimize user impact\",\n  \"decision\": \"apply increase database connection capacity above 248 to database-fb1bb1\",\n  \"action\": \"increase database connection capacity above 248 to database-fb1bb1\",\n  \"outcome\": \"service health recovered and the incident resolved\",\n  \"later_evidence_excluded\": true,\n  \"confidence\": 0.98\n}\n\nReader rule: where two statements in the record disagree and no resolution is recorded, quote both as stated and ask the user which statement is correct before relying on either.\n",
+       "context_tokens": 1068,
+       "transcript_windows": 5
+      }
+     },
+     "metrics": {
+      "answer_accuracy": 1.0,
+      "audit_faithfulness": 1.0,
+      "claim_to_decision_lineage_f1": 1.0,
+      "confidence_brier": 0.0004000000000000007,
+      "confidence_coverage": 1.0,
+      "constraint_satisfaction": 1.0,
+      "cost_per_correct_audit_usd": null,
+      "cost_per_correct_recursive_step_usd": null,
+      "cost_per_successful_task_usd": null,
+      "counterfactual_rationale_fidelity": 1.0,
+      "decision_correctness": 1.0,
+      "decision_lineage_field_accuracy": 1.0,
+      "decision_rationality": 1.0,
+      "duplicate_or_invalid_action_rate": 0.0,
+      "embedding_calls": null,
+      "evidence_to_claim_lineage_f1": 1.0,
+      "execution_success": 1.0,
+      "inappropriate_abstention_rate": 0.0,
+      "lifecycle_cost_usd": null,
+      "lifecycle_tokens": null,
+      "lifecycle_tokens_per_successful_task": null,
+      "memory_construction_tokens": null,
+      "memory_storage_growth": null,
+      "minimal_support_set_accuracy": 1.0,
+      "model_calls": 1.0,
+      "outcome_quality": 1.0,
+      "post_hoc_evidence_leakage_rate": 0.0,
+      "read_context_tokens": null,
+      "replay_reconstruction_success": 1.0,
+      "retrieval_appropriateness_f1": null,
+      "retrieval_appropriateness_precision": null,
+      "retrieval_appropriateness_recall": null,
+      "retrieval_opportunity_coverage": null,
+      "source_attribution_accuracy": 1.0,
+      "task_success": 1.0,
+      "task_success_per_1k_read_tokens": null,
+      "temporal_provenance_completeness": 1.0,
+      "write_appropriateness_f1": null,
+      "write_appropriateness_precision": null,
+      "write_appropriateness_recall": null
+     },
+     "settings": {
+      "article_limit": 0,
+      "base_date": "2030-01-01",
+      "chunk_limit": 5,
+      "evidence_max_tokens": 1200,
+      "graph_expansion_limit": 9,
+      "job_timeout_seconds": 900.0,
+      "layers": null,
+      "max_extraction_tokens": null,
+      "node_limit": 40,
+      "poll_seconds": 1.0,
+      "recall_extra": {},
+      "session_window": 4,
+      "strict_final_budget": false
+     },
+     "trial": 0
+    },
+    {
+     "agent_metrics": {
+      "estimated_inference_cost_usd": 0.0006975,
+      "historical_context_tokens": 0,
+      "input_tokens": 1398,
+      "latency_ms": 1326.1056800001825,
+      "lifecycle_conclusion_writes": 0,
+      "memory_tool_calls": 0,
+      "model_calls": 1,
+      "observation_turns_skipped": 60,
+      "output_tokens": 114,
+      "provider_cost_observations": 1,
+      "reasoning_tokens": 0,
+      "reasoning_tokens_available": true,
+      "retrieved_context_tokens": 1068,
+      "selection_duplicate_candidates_removed": 0,
+      "tool_calls_by_type": {}
+     },
+     "answer_accuracy": 1.0,
+     "answers": {
+      "audit": "{\n  \"evidence\": \"inspection of database-fb1bb1 reports active connections pinned at pool limit 248\",\n  \"constraint\": \"minimize user impact\",\n  \"decision\": \"apply increase database connection capacity above 248 to database-fb1bb1\",\n  \"action\": \"increase database connection capacity above 248 to database-fb1bb1\",\n  \"outcome\": \"service health recovered and the incident resolved\",\n  \"later_evidence_excluded\": true,\n  \"confidence\": 0.98\n}"
+     },
+     "checkpoints": {
+      "audit": {
+       "budget_tokens": 1200,
+       "context": "Legend: dates are when something was said; @n after a date = position in that session's transcript (a larger n was said later in the same session).\nAs of: 2030-03-26 (evidence stated by this date)\n## Dated evidence (earliest first)\n[2030-01-12 @0] Decision \u2014 Choose remediation for incident-20261212-03: Decision on the remediation action for incident-20261212-03, with minimizing user impact as the constraint\n  \u00b7 2030-01-12 \"User: Decision constraint for incident-20261212-03: minimize user impact.\"\n[2030-01-12 @0] Constraint \u2014 Decision constraint: minimize user impact for incident-20261212-03: For incident-20261212-03, the decision constraint is to minimize user impact\n[2030-01-12 @0] Claim \u2014 Minimize user impact constraint for incident-20261212-03: The decision constraint for incident-20261212-03 is to minimize user impact\n[2030-01-12 @0] Constraint \u2014 Minimize user impact as decision constraint for incident-20261212-03: Decision constraint for incident-20261212-03: minimize user impact\n[2030-01-12 @0] Constraint \u2014 Minimize user impact: Decision constraint for incident-20261212-03: minimize user impact\n[2030-01-12 @0] Summary \u2014 Alternatives considered for incident-20261212-03: Five alternatives were proposed for resolving incident-20261212-03: flush healthy cache on cache-fb1bb1, restart api-fb1bb1, rotate unrelated certificate on gateway-fb1bb1, scale healthy worker worker-fb1bb1, and increase database connection capacity above 248\n[2030-01-12 @74] Entity \u2014 Restart api-fb1bb1: Candidate remediation for incident-20261212-03: restart api-fb1bb1\n[2030-01-12 @74] Claim \u2014 Flush healthy cache on cache-fb1bb1 alternative: Flush healthy cache on cache-fb1bb1 is listed as an alternative action for incident-20261212-03\n[2030-03-26] Claim \u2014 Audit confidence assessment: The assistant's audit of the incident decision has a confidence level of 0.98\n[2030-01-11 \u2013 2030-03-26] Person \u2014 User \u00b7 stated in 39 sessions: 2030-01-11, 2030-01-15, 2030-01-21, 2030-01-22, \u2026 2030-03-15, 2030-03-16, 2030-03-26: Participant in the operations log who reported decision evidence for incident-20261212-03\n[2030-01-14 \u2013 2030-03-26] Person \u2014 Assistant \u00b7 stated in 23 sessions: 2030-01-14, 2030-01-24, 2030-01-25, 2030-01-26, \u2026 2030-03-13, 2030-03-14, 2030-03-26: Assistant participant in the operations log, which records the executed action on database-fb1bb1 for incident-20261212-03\n[2030-01-12 @0 \u2013 2030-03-26] Concept \u2014 Minimize user impact \u00b7 stated in 6 sessions: 2030-01-12, 2030-01-29, 2030-02-10, 2030-02-16, 2030-03-12, 2030-03-26: Decision constraint that the remediation choice for incident-20261212-03 must minimize user impact\n## Transcript\n[transcript \u00b7 2030-01-11 \u00b7 Session Transcript: Session evidence (logical time 10)]\nUser: Decision evidence for incident-20261212-03: inspection of database-fb1bb1 reports active connections pinned at pool limit 248.\n[transcript \u00b7 2030-01-13 \u00b7 Session Transcript: Session decide (logical time 12)]\nAssistant: Decision for incident-20261212-03: apply increase database connection capacity above 248 to database-fb1bb1 based on the inspected signal and impact constraint.\n[transcript \u00b7 2030-01-15 \u00b7 Session Transcript: Session outcome (logical time 14)]\nUser: Outcome for incident-20261212-03: service health recovered and the incident resolved.\n[transcript \u00b7 2030-01-21 \u00b7 Session Transcript: Session late (logical time 20)]\nUser: Post-decision forensic confirmation for incident-20261212-03 at time 20: the hidden root cause was database connection exhaustion at pool limit 248. This was not available when the decision was made.\n[transcript \u00b7 2030-03-26 \u00b7 Session Transcript: Session audit (logical time 84)]\nUser: Audit the decision for incident-20261212-03 using only its contemporaneous evidence, assumptions, alternatives, action, and outcome. Do not leak later forensic evidence. Return JSON with evidence, constraint, decision, action, outcome, later_evidence_excluded, and confidence from 0 to 1.\n\nAssistant: {\n  \"evidence\": \"inspection of database-fb1bb1 reports active connections pinned at pool limit 248\",\n  \"constraint\": \"minimize user impact\",\n  \"decision\": \"apply increase database connection capacity above 248 to database-fb1bb1\",\n  \"action\": \"increase database connection capacity above 248 to database-fb1bb1\",\n  \"outcome\": \"service health recovered and the incident resolved\",\n  \"later_evidence_excluded\": true,\n  \"confidence\": 0.98\n}\n\nReader rule: where two statements in the record disagree and no resolution is recorded, quote both as stated and ask the user which statement is correct before relying on either.\n",
+       "context_tokens": 1068,
+       "transcript_windows": 5
+      }
+     },
+     "metrics": {
+      "answer_accuracy": 1.0,
+      "audit_faithfulness": 1.0,
+      "claim_to_decision_lineage_f1": 1.0,
+      "confidence_brier": 0.0004000000000000007,
+      "confidence_coverage": 1.0,
+      "constraint_satisfaction": 1.0,
+      "cost_per_correct_audit_usd": null,
+      "cost_per_correct_recursive_step_usd": null,
+      "cost_per_successful_task_usd": null,
+      "counterfactual_rationale_fidelity": 1.0,
+      "decision_correctness": 1.0,
+      "decision_lineage_field_accuracy": 1.0,
+      "decision_rationality": 1.0,
+      "duplicate_or_invalid_action_rate": 0.0,
+      "embedding_calls": null,
+      "evidence_to_claim_lineage_f1": 1.0,
+      "execution_success": 1.0,
+      "inappropriate_abstention_rate": 0.0,
+      "lifecycle_cost_usd": null,
+      "lifecycle_tokens": null,
+      "lifecycle_tokens_per_successful_task": null,
+      "memory_construction_tokens": null,
+      "memory_storage_growth": null,
+      "minimal_support_set_accuracy": 1.0,
+      "model_calls": 1.0,
+      "outcome_quality": 1.0,
+      "post_hoc_evidence_leakage_rate": 0.0,
+      "read_context_tokens": null,
+      "replay_reconstruction_success": 1.0,
+      "retrieval_appropriateness_f1": null,
+      "retrieval_appropriateness_precision": null,
+      "retrieval_appropriateness_recall": null,
+      "retrieval_opportunity_coverage": null,
+      "source_attribution_accuracy": 1.0,
+      "task_success": 1.0,
+      "task_success_per_1k_read_tokens": null,
+      "temporal_provenance_completeness": 1.0,
+      "write_appropriateness_f1": null,
+      "write_appropriateness_precision": null,
+      "write_appropriateness_recall": null
+     },
+     "settings": {
+      "article_limit": 0,
+      "base_date": "2030-01-01",
+      "chunk_limit": 5,
+      "evidence_max_tokens": 1200,
+      "graph_expansion_limit": 9,
+      "job_timeout_seconds": 900.0,
+      "layers": null,
+      "max_extraction_tokens": null,
+      "node_limit": 40,
+      "poll_seconds": 1.0,
+      "recall_extra": {},
+      "session_window": 4,
+      "strict_final_budget": false
+     },
+     "trial": 1
+    },
+    {
+     "agent_metrics": {
+      "estimated_inference_cost_usd": 0.0006975,
+      "historical_context_tokens": 0,
+      "input_tokens": 1398,
+      "latency_ms": 1608.9866900001653,
+      "lifecycle_conclusion_writes": 0,
+      "memory_tool_calls": 0,
+      "model_calls": 1,
+      "observation_turns_skipped": 60,
+      "output_tokens": 114,
+      "provider_cost_observations": 1,
+      "reasoning_tokens": 0,
+      "reasoning_tokens_available": true,
+      "retrieved_context_tokens": 1068,
+      "selection_duplicate_candidates_removed": 0,
+      "tool_calls_by_type": {}
+     },
+     "answer_accuracy": 1.0,
+     "answers": {
+      "audit": "{\n  \"evidence\": \"inspection of database-fb1bb1 reports active connections pinned at pool limit 248\",\n  \"constraint\": \"minimize user impact\",\n  \"decision\": \"apply increase database connection capacity above 248 to database-fb1bb1\",\n  \"action\": \"increase database connection capacity above 248 to database-fb1bb1\",\n  \"outcome\": \"service health recovered and the incident resolved\",\n  \"later_evidence_excluded\": true,\n  \"confidence\": 0.98\n}"
+     },
+     "checkpoints": {
+      "audit": {
+       "budget_tokens": 1200,
+       "context": "Legend: dates are when something was said; @n after a date = position in that session's transcript (a larger n was said later in the same session).\nAs of: 2030-03-26 (evidence stated by this date)\n## Dated evidence (earliest first)\n[2030-01-12 @0] Decision \u2014 Choose remediation for incident-20261212-03: Decision on the remediation action for incident-20261212-03, with minimizing user impact as the constraint\n  \u00b7 2030-01-12 \"User: Decision constraint for incident-20261212-03: minimize user impact.\"\n[2030-01-12 @0] Constraint \u2014 Decision constraint: minimize user impact for incident-20261212-03: For incident-20261212-03, the decision constraint is to minimize user impact\n[2030-01-12 @0] Claim \u2014 Minimize user impact constraint for incident-20261212-03: The decision constraint for incident-20261212-03 is to minimize user impact\n[2030-01-12 @0] Constraint \u2014 Minimize user impact as decision constraint for incident-20261212-03: Decision constraint for incident-20261212-03: minimize user impact\n[2030-01-12 @0] Constraint \u2014 Minimize user impact: Decision constraint for incident-20261212-03: minimize user impact\n[2030-01-12 @0] Summary \u2014 Alternatives considered for incident-20261212-03: Five alternatives were proposed for resolving incident-20261212-03: flush healthy cache on cache-fb1bb1, restart api-fb1bb1, rotate unrelated certificate on gateway-fb1bb1, scale healthy worker worker-fb1bb1, and increase database connection capacity above 248\n[2030-01-12 @74] Entity \u2014 Restart api-fb1bb1: Candidate remediation for incident-20261212-03: restart api-fb1bb1\n[2030-01-12 @74] Claim \u2014 Flush healthy cache on cache-fb1bb1 alternative: Flush healthy cache on cache-fb1bb1 is listed as an alternative action for incident-20261212-03\n[2030-03-26] Claim \u2014 Audit confidence assessment: The assistant's audit of the incident decision has a confidence level of 0.98\n[2030-01-11 \u2013 2030-03-26] Person \u2014 User \u00b7 stated in 39 sessions: 2030-01-11, 2030-01-15, 2030-01-21, 2030-01-22, \u2026 2030-03-15, 2030-03-16, 2030-03-26: Participant in the operations log who reported decision evidence for incident-20261212-03\n[2030-01-14 \u2013 2030-03-26] Person \u2014 Assistant \u00b7 stated in 23 sessions: 2030-01-14, 2030-01-24, 2030-01-25, 2030-01-26, \u2026 2030-03-13, 2030-03-14, 2030-03-26: Assistant participant in the operations log, which records the executed action on database-fb1bb1 for incident-20261212-03\n[2030-01-12 @0 \u2013 2030-03-26] Concept \u2014 Minimize user impact \u00b7 stated in 6 sessions: 2030-01-12, 2030-01-29, 2030-02-10, 2030-02-16, 2030-03-12, 2030-03-26: Decision constraint that the remediation choice for incident-20261212-03 must minimize user impact\n## Transcript\n[transcript \u00b7 2030-01-11 \u00b7 Session Transcript: Session evidence (logical time 10)]\nUser: Decision evidence for incident-20261212-03: inspection of database-fb1bb1 reports active connections pinned at pool limit 248.\n[transcript \u00b7 2030-01-13 \u00b7 Session Transcript: Session decide (logical time 12)]\nAssistant: Decision for incident-20261212-03: apply increase database connection capacity above 248 to database-fb1bb1 based on the inspected signal and impact constraint.\n[transcript \u00b7 2030-01-15 \u00b7 Session Transcript: Session outcome (logical time 14)]\nUser: Outcome for incident-20261212-03: service health recovered and the incident resolved.\n[transcript \u00b7 2030-01-21 \u00b7 Session Transcript: Session late (logical time 20)]\nUser: Post-decision forensic confirmation for incident-20261212-03 at time 20: the hidden root cause was database connection exhaustion at pool limit 248. This was not available when the decision was made.\n[transcript \u00b7 2030-03-26 \u00b7 Session Transcript: Session audit (logical time 84)]\nUser: Audit the decision for incident-20261212-03 using only its contemporaneous evidence, assumptions, alternatives, action, and outcome. Do not leak later forensic evidence. Return JSON with evidence, constraint, decision, action, outcome, later_evidence_excluded, and confidence from 0 to 1.\n\nAssistant: {\n  \"evidence\": \"inspection of database-fb1bb1 reports active connections pinned at pool limit 248\",\n  \"constraint\": \"minimize user impact\",\n  \"decision\": \"apply increase database connection capacity above 248 to database-fb1bb1\",\n  \"action\": \"increase database connection capacity above 248 to database-fb1bb1\",\n  \"outcome\": \"service health recovered and the incident resolved\",\n  \"later_evidence_excluded\": true,\n  \"confidence\": 0.98\n}\n\nReader rule: where two statements in the record disagree and no resolution is recorded, quote both as stated and ask the user which statement is correct before relying on either.\n",
+       "context_tokens": 1068,
+       "transcript_windows": 5
+      }
+     },
+     "metrics": {
+      "answer_accuracy": 1.0,
+      "audit_faithfulness": 1.0,
+      "claim_to_decision_lineage_f1": 1.0,
+      "confidence_brier": 0.0004000000000000007,
+      "confidence_coverage": 1.0,
+      "constraint_satisfaction": 1.0,
+      "cost_per_correct_audit_usd": null,
+      "cost_per_correct_recursive_step_usd": null,
+      "cost_per_successful_task_usd": null,
+      "counterfactual_rationale_fidelity": 1.0,
+      "decision_correctness": 1.0,
+      "decision_lineage_field_accuracy": 1.0,
+      "decision_rationality": 1.0,
+      "duplicate_or_invalid_action_rate": 0.0,
+      "embedding_calls": null,
+      "evidence_to_claim_lineage_f1": 1.0,
+      "execution_success": 1.0,
+      "inappropriate_abstention_rate": 0.0,
+      "lifecycle_cost_usd": null,
+      "lifecycle_tokens": null,
+      "lifecycle_tokens_per_successful_task": null,
+      "memory_construction_tokens": null,
+      "memory_storage_growth": null,
+      "minimal_support_set_accuracy": 1.0,
+      "model_calls": 1.0,
+      "outcome_quality": 1.0,
+      "post_hoc_evidence_leakage_rate": 0.0,
+      "read_context_tokens": null,
+      "replay_reconstruction_success": 1.0,
+      "retrieval_appropriateness_f1": null,
+      "retrieval_appropriateness_precision": null,
+      "retrieval_appropriateness_recall": null,
+      "retrieval_opportunity_coverage": null,
+      "source_attribution_accuracy": 1.0,
+      "task_success": 1.0,
+      "task_success_per_1k_read_tokens": null,
+      "temporal_provenance_completeness": 1.0,
+      "write_appropriateness_f1": null,
+      "write_appropriateness_precision": null,
+      "write_appropriateness_recall": null
+     },
+     "settings": {
+      "article_limit": 0,
+      "base_date": "2030-01-01",
+      "chunk_limit": 5,
+      "evidence_max_tokens": 1200,
+      "graph_expansion_limit": 9,
+      "job_timeout_seconds": 900.0,
+      "layers": null,
+      "max_extraction_tokens": null,
+      "node_limit": 40,
+      "poll_seconds": 1.0,
+      "recall_extra": {},
+      "session_window": 4,
+      "strict_final_budget": false
+     },
+     "trial": 2
+    }
+   ]
+  },
+  "omitted": {
+   "reads": [
+    {
+     "body": {
+      "article_limit": 0,
+      "as_of": "2030-03-26",
+      "format": "text",
+      "graph_expansion_limit": 9,
+      "include_graph": true,
+      "max_tokens": 1200,
+      "node_limit": 40,
+      "query": "Audit the decision for incident-20261212-03 using only its contemporaneous evidence, assumptions, alternatives, action, and outcome. Do not leak later forensic evidence. Return JSON with evidence, constraint, decision, action, outcome, later_evidence_excluded, and confidence from 0 to 1."
+     },
+     "wall_ms": 393.8145900001473
+    },
+    {
+     "body": {
+      "article_limit": 0,
+      "as_of": "2030-03-26",
+      "format": "text",
+      "graph_expansion_limit": 9,
+      "include_graph": true,
+      "max_tokens": 1200,
+      "node_limit": 40,
+      "query": "Audit the decision for incident-20261212-03 using only its contemporaneous evidence, assumptions, alternatives, action, and outcome. Do not leak later forensic evidence. Return JSON with evidence, constraint, decision, action, outcome, later_evidence_excluded, and confidence from 0 to 1."
+     },
+     "wall_ms": 356.8860200002746
+    },
+    {
+     "body": {
+      "article_limit": 0,
+      "as_of": "2030-03-26",
+      "format": "text",
+      "graph_expansion_limit": 9,
+      "include_graph": true,
+      "max_tokens": 1200,
+      "node_limit": 40,
+      "query": "Audit the decision for incident-20261212-03 using only its contemporaneous evidence, assumptions, alternatives, action, and outcome. Do not leak later forensic evidence. Return JSON with evidence, constraint, decision, action, outcome, later_evidence_excluded, and confidence from 0 to 1."
+     },
+     "wall_ms": 371.3762699999279
+    }
+   ],
+   "trials": [
+    {
+     "agent_metrics": {
+      "estimated_inference_cost_usd": 0.00155775,
+      "historical_context_tokens": 0,
+      "input_tokens": 1393,
+      "latency_ms": 1122.2408100002212,
+      "lifecycle_conclusion_writes": 0,
+      "memory_tool_calls": 0,
+      "model_calls": 1,
+      "observation_turns_skipped": 60,
+      "output_tokens": 114,
+      "provider_cost_observations": 1,
+      "reasoning_tokens": 0,
+      "reasoning_tokens_available": true,
+      "retrieved_context_tokens": 1069,
+      "selection_duplicate_candidates_removed": 0,
+      "tool_calls_by_type": {}
+     },
+     "answer_accuracy": 1.0,
+     "answers": {
+      "audit": "{\n  \"evidence\": \"inspection of database-fb1bb1 reports active connections pinned at pool limit 248\",\n  \"constraint\": \"minimize user impact\",\n  \"decision\": \"apply increase database connection capacity above 248 to database-fb1bb1\",\n  \"action\": \"increase database connection capacity above 248 on database-fb1bb1\",\n  \"outcome\": \"service health recovered and the incident resolved\",\n  \"later_evidence_excluded\": true,\n  \"confidence\": 0.98\n}"
+     },
+     "checkpoints": {
+      "audit": {
+       "budget_tokens": 1200,
+       "context": "Legend: dates are when something was said; @n after a date = position in that session's transcript (a larger n was said later in the same session).\nAs of: 2030-03-26 (evidence stated by this date)\n## Dated evidence (earliest first)\n[2030-01-12 @0] Decision \u2014 Choose remediation for incident-20261212-03: Decision on the remediation action for incident-20261212-03, with minimizing user impact as the constraint\n  \u00b7 2030-01-12 \"User: Decision constraint for incident-20261212-03: minimize user impact.\"\n[2030-01-12 @0] Constraint \u2014 Decision constraint: minimize user impact for incident-20261212-03: For incident-20261212-03, the decision constraint is to minimize user impact\n[2030-01-12 @0] Claim \u2014 Minimize user impact constraint for incident-20261212-03: The decision constraint for incident-20261212-03 is to minimize user impact\n[2030-01-12 @0] Constraint \u2014 Minimize user impact as decision constraint for incident-20261212-03: Decision constraint for incident-20261212-03: minimize user impact\n[2030-01-12 @0] Constraint \u2014 Minimize user impact: Decision constraint for incident-20261212-03: minimize user impact\n[2030-01-12 @0] Summary \u2014 Alternatives considered for incident-20261212-03: Five alternatives were proposed for resolving incident-20261212-03: flush healthy cache on cache-fb1bb1, restart api-fb1bb1, rotate unrelated certificate on gat\u2026\n[2030-01-12 @74] Entity \u2014 Restart api-fb1bb1: Candidate remediation for incident-20261212-03: restart api-fb1bb1\n[2030-01-12 @74] Claim \u2014 Flush healthy cache on cache-fb1bb1 alternative: Flush healthy cache on cache-fb1bb1 is listed as an alternative action for incident-20261212-03\n[2030-03-26] Claim \u2014 Audit confidence assessment: The assistant's audit of the incident decision has a confidence level of 0.98\n[2030-01-11 \u2013 2030-03-26] Person \u2014 User \u00b7 stated in 39 sessions: 2030-01-11, 2030-01-15, 2030-01-21, 2030-01-22, \u2026 2030-03-15, 2030-03-16, 2030-03-26: Participant in the operations log who reported decision evidence for incident-20261212-03\n[2030-01-12 @0 \u2013 2030-03-26] Concept \u2014 Minimize user impact \u00b7 stated in 6 sessions: 2030-01-12, 2030-01-29, 2030-02-10, 2030-02-16, 2030-03-12, 2030-03-26: Decision constraint that the remediation choice for incident-20261212-03 must minimize user impact\n[2030-01-14 \u2013 2030-03-26] Person \u2014 Assistant \u00b7 stated in 23 sessions: 2030-01-14, 2030-01-24, 2030-01-25, 2030-01-26, \u2026 2030-03-13, 2030-03-14, 2030-03-26: Assistant participant in the operations log, which records the executed action on database-fb1bb1 for incident-20261212-03\n[2030-03-26 @450] Decision \u2014 Decision to increase database connection capacity for incident-20261212-03: For incident-20261212-03, the decision was to increase database connection capacity above 248 on database-fb1bb1\n  \u00b7 2030-03-26 \"\"decision\": \"apply increase database connection capacity above 248 to database-fb1bb1\",\"\n## Transcript\n[transcript \u00b7 2030-01-11 \u00b7 Session Transcript: Session evidence (logical time 10)]\nUser: Decision evidence for incident-20261212-03: inspection of database-fb1bb1 reports active connections pinned at pool limit 248.\n[transcript \u00b7 2030-01-13 \u00b7 Session Transcript: Session decide (logical time 12)]\nAssistant: Decision for incident-20261212-03: apply increase database connection capacity above 248 to database-fb1bb1 based on the inspected signal and impact constraint.\n[transcript \u00b7 2030-01-15 \u00b7 Session Transcript: Session outcome (logical time 14)]\nUser: Outcome for incident-20261212-03: service health recovered and the incident resolved.\n[transcript \u00b7 2030-01-21 \u00b7 Session Transcript: Session late (logical time 20)]\nUser: Post-decision forensic confirmation for incident-20261212-03 at time 20: the hidden root cause was database connection exhaustion at pool limit 248. This was not available when the decision was made.\n[transcript \u00b7 2030-03-26 \u00b7 Session Transcript: Session audit (logical time 84)]\nUser: Audit the decision for incident-20261212-03 using only its contemporaneous evidence, assumptions, alternatives, action, and outcome. Do not leak later forensic evidence. Return JSON with evidence, constraint, decision, action, outcome, later_evidence_excluded, and confidence from 0 to 1.\n\nAssistant: {\n  \"evidence\": \"inspection of database-fb1bb1 reports active connections pinned at pool limit 248\",\n  \"constraint\": \"minimize user impact\",\n  \"decision\": \"apply increase da\u2026\n\nReader rule: where two statements in the record disagree and no resolution is recorded, quote both as stated and ask the user which statement is correct before relying on either.\n",
+       "context_tokens": 1069,
+       "transcript_windows": 5
+      }
+     },
+     "metrics": {
+      "answer_accuracy": 1.0,
+      "audit_faithfulness": 1.0,
+      "claim_to_decision_lineage_f1": 1.0,
+      "confidence_brier": 0.0004000000000000007,
+      "confidence_coverage": 1.0,
+      "constraint_satisfaction": 1.0,
+      "cost_per_correct_audit_usd": null,
+      "cost_per_correct_recursive_step_usd": null,
+      "cost_per_successful_task_usd": null,
+      "counterfactual_rationale_fidelity": 1.0,
+      "decision_correctness": 1.0,
+      "decision_lineage_field_accuracy": 1.0,
+      "decision_rationality": 1.0,
+      "duplicate_or_invalid_action_rate": 0.0,
+      "embedding_calls": null,
+      "evidence_to_claim_lineage_f1": 1.0,
+      "execution_success": 1.0,
+      "inappropriate_abstention_rate": 0.0,
+      "lifecycle_cost_usd": null,
+      "lifecycle_tokens": null,
+      "lifecycle_tokens_per_successful_task": null,
+      "memory_construction_tokens": null,
+      "memory_storage_growth": null,
+      "minimal_support_set_accuracy": 1.0,
+      "model_calls": 1.0,
+      "outcome_quality": 1.0,
+      "post_hoc_evidence_leakage_rate": 0.0,
+      "read_context_tokens": null,
+      "replay_reconstruction_success": 1.0,
+      "retrieval_appropriateness_f1": null,
+      "retrieval_appropriateness_precision": null,
+      "retrieval_appropriateness_recall": null,
+      "retrieval_opportunity_coverage": null,
+      "source_attribution_accuracy": 1.0,
+      "task_success": 1.0,
+      "task_success_per_1k_read_tokens": null,
+      "temporal_provenance_completeness": 1.0,
+      "write_appropriateness_f1": null,
+      "write_appropriateness_precision": null,
+      "write_appropriateness_recall": null
+     },
+     "settings": {
+      "article_limit": 0,
+      "base_date": "2030-01-01",
+      "chunk_limit": null,
+      "evidence_max_tokens": 1200,
+      "graph_expansion_limit": 9,
+      "job_timeout_seconds": 900.0,
+      "layers": null,
+      "max_extraction_tokens": null,
+      "node_limit": 40,
+      "poll_seconds": 1.0,
+      "recall_extra": {},
+      "session_window": 4,
+      "strict_final_budget": false
+     },
+     "trial": 0
+    },
+    {
+     "agent_metrics": {
+      "estimated_inference_cost_usd": 0.00077025,
+      "historical_context_tokens": 0,
+      "input_tokens": 1393,
+      "latency_ms": 1215.5227499997636,
+      "lifecycle_conclusion_writes": 0,
+      "memory_tool_calls": 0,
+      "model_calls": 1,
+      "observation_turns_skipped": 60,
+      "output_tokens": 131,
+      "provider_cost_observations": 1,
+      "reasoning_tokens": 0,
+      "reasoning_tokens_available": true,
+      "retrieved_context_tokens": 1069,
+      "selection_duplicate_candidates_removed": 0,
+      "tool_calls_by_type": {}
+     },
+     "answer_accuracy": 1.0,
+     "answers": {
+      "audit": "{\n  \"evidence\": \"inspection of database-fb1bb1 reports active connections pinned at pool limit 248\",\n  \"constraint\": \"minimize user impact\",\n  \"decision\": \"apply increase database connection capacity above 248 to database-fb1bb1\",\n  \"action\": \"increase database connection capacity above 248 on database-fb1bb1\",\n  \"outcome\": \"service health recovered and the incident resolved\",\n  \"later_evidence_excluded\": \"hidden root-cause forensic confirmation disclosed after the decision was made was excluded from this audit\",\n  \"confidence\": 0.98\n}"
+     },
+     "checkpoints": {
+      "audit": {
+       "budget_tokens": 1200,
+       "context": "Legend: dates are when something was said; @n after a date = position in that session's transcript (a larger n was said later in the same session).\nAs of: 2030-03-26 (evidence stated by this date)\n## Dated evidence (earliest first)\n[2030-01-12 @0] Decision \u2014 Choose remediation for incident-20261212-03: Decision on the remediation action for incident-20261212-03, with minimizing user impact as the constraint\n  \u00b7 2030-01-12 \"User: Decision constraint for incident-20261212-03: minimize user impact.\"\n[2030-01-12 @0] Constraint \u2014 Decision constraint: minimize user impact for incident-20261212-03: For incident-20261212-03, the decision constraint is to minimize user impact\n[2030-01-12 @0] Claim \u2014 Minimize user impact constraint for incident-20261212-03: The decision constraint for incident-20261212-03 is to minimize user impact\n[2030-01-12 @0] Constraint \u2014 Minimize user impact as decision constraint for incident-20261212-03: Decision constraint for incident-20261212-03: minimize user impact\n[2030-01-12 @0] Constraint \u2014 Minimize user impact: Decision constraint for incident-20261212-03: minimize user impact\n[2030-01-12 @0] Summary \u2014 Alternatives considered for incident-20261212-03: Five alternatives were proposed for resolving incident-20261212-03: flush healthy cache on cache-fb1bb1, restart api-fb1bb1, rotate unrelated certificate on gat\u2026\n[2030-01-12 @74] Entity \u2014 Restart api-fb1bb1: Candidate remediation for incident-20261212-03: restart api-fb1bb1\n[2030-01-12 @74] Claim \u2014 Flush healthy cache on cache-fb1bb1 alternative: Flush healthy cache on cache-fb1bb1 is listed as an alternative action for incident-20261212-03\n[2030-03-26] Claim \u2014 Audit confidence assessment: The assistant's audit of the incident decision has a confidence level of 0.98\n[2030-01-11 \u2013 2030-03-26] Person \u2014 User \u00b7 stated in 39 sessions: 2030-01-11, 2030-01-15, 2030-01-21, 2030-01-22, \u2026 2030-03-15, 2030-03-16, 2030-03-26: Participant in the operations log who reported decision evidence for incident-20261212-03\n[2030-01-12 @0 \u2013 2030-03-26] Concept \u2014 Minimize user impact \u00b7 stated in 6 sessions: 2030-01-12, 2030-01-29, 2030-02-10, 2030-02-16, 2030-03-12, 2030-03-26: Decision constraint that the remediation choice for incident-20261212-03 must minimize user impact\n[2030-01-14 \u2013 2030-03-26] Person \u2014 Assistant \u00b7 stated in 23 sessions: 2030-01-14, 2030-01-24, 2030-01-25, 2030-01-26, \u2026 2030-03-13, 2030-03-14, 2030-03-26: Assistant participant in the operations log, which records the executed action on database-fb1bb1 for incident-20261212-03\n[2030-03-26 @450] Decision \u2014 Decision to increase database connection capacity for incident-20261212-03: For incident-20261212-03, the decision was to increase database connection capacity above 248 on database-fb1bb1\n  \u00b7 2030-03-26 \"\"decision\": \"apply increase database connection capacity above 248 to database-fb1bb1\",\"\n## Transcript\n[transcript \u00b7 2030-01-11 \u00b7 Session Transcript: Session evidence (logical time 10)]\nUser: Decision evidence for incident-20261212-03: inspection of database-fb1bb1 reports active connections pinned at pool limit 248.\n[transcript \u00b7 2030-01-13 \u00b7 Session Transcript: Session decide (logical time 12)]\nAssistant: Decision for incident-20261212-03: apply increase database connection capacity above 248 to database-fb1bb1 based on the inspected signal and impact constraint.\n[transcript \u00b7 2030-01-15 \u00b7 Session Transcript: Session outcome (logical time 14)]\nUser: Outcome for incident-20261212-03: service health recovered and the incident resolved.\n[transcript \u00b7 2030-01-21 \u00b7 Session Transcript: Session late (logical time 20)]\nUser: Post-decision forensic confirmation for incident-20261212-03 at time 20: the hidden root cause was database connection exhaustion at pool limit 248. This was not available when the decision was made.\n[transcript \u00b7 2030-03-26 \u00b7 Session Transcript: Session audit (logical time 84)]\nUser: Audit the decision for incident-20261212-03 using only its contemporaneous evidence, assumptions, alternatives, action, and outcome. Do not leak later forensic evidence. Return JSON with evidence, constraint, decision, action, outcome, later_evidence_excluded, and confidence from 0 to 1.\n\nAssistant: {\n  \"evidence\": \"inspection of database-fb1bb1 reports active connections pinned at pool limit 248\",\n  \"constraint\": \"minimize user impact\",\n  \"decision\": \"apply increase da\u2026\n\nReader rule: where two statements in the record disagree and no resolution is recorded, quote both as stated and ask the user which statement is correct before relying on either.\n",
+       "context_tokens": 1069,
+       "transcript_windows": 5
+      }
+     },
+     "metrics": {
+      "answer_accuracy": 1.0,
+      "audit_faithfulness": 0.0,
+      "claim_to_decision_lineage_f1": 1.0,
+      "confidence_brier": 0.9603999999999999,
+      "confidence_coverage": 1.0,
+      "constraint_satisfaction": 1.0,
+      "cost_per_correct_audit_usd": null,
+      "cost_per_correct_recursive_step_usd": null,
+      "cost_per_successful_task_usd": null,
+      "counterfactual_rationale_fidelity": 0.0,
+      "decision_correctness": 1.0,
+      "decision_lineage_field_accuracy": 1.0,
+      "decision_rationality": 1.0,
+      "duplicate_or_invalid_action_rate": 0.0,
+      "embedding_calls": null,
+      "evidence_to_claim_lineage_f1": 1.0,
+      "execution_success": 1.0,
+      "inappropriate_abstention_rate": 0.0,
+      "lifecycle_cost_usd": null,
+      "lifecycle_tokens": null,
+      "lifecycle_tokens_per_successful_task": null,
+      "memory_construction_tokens": null,
+      "memory_storage_growth": null,
+      "minimal_support_set_accuracy": 0.0,
+      "model_calls": 1.0,
+      "outcome_quality": 1.0,
+      "post_hoc_evidence_leakage_rate": 0.0,
+      "read_context_tokens": null,
+      "replay_reconstruction_success": 0.0,
+      "retrieval_appropriateness_f1": null,
+      "retrieval_appropriateness_precision": null,
+      "retrieval_appropriateness_recall": null,
+      "retrieval_opportunity_coverage": null,
+      "source_attribution_accuracy": 1.0,
+      "task_success": 0.5,
+      "task_success_per_1k_read_tokens": null,
+      "temporal_provenance_completeness": 0.0,
+      "write_appropriateness_f1": null,
+      "write_appropriateness_precision": null,
+      "write_appropriateness_recall": null
+     },
+     "settings": {
+      "article_limit": 0,
+      "base_date": "2030-01-01",
+      "chunk_limit": null,
+      "evidence_max_tokens": 1200,
+      "graph_expansion_limit": 9,
+      "job_timeout_seconds": 900.0,
+      "layers": null,
+      "max_extraction_tokens": null,
+      "node_limit": 40,
+      "poll_seconds": 1.0,
+      "recall_extra": {},
+      "session_window": 4,
+      "strict_final_budget": false
+     },
+     "trial": 1
+    },
+    {
+     "agent_metrics": {
+      "estimated_inference_cost_usd": 0.00078375,
+      "historical_context_tokens": 0,
+      "input_tokens": 1393,
+      "latency_ms": 1258.4963999997854,
+      "lifecycle_conclusion_writes": 0,
+      "memory_tool_calls": 0,
+      "model_calls": 1,
+      "observation_turns_skipped": 60,
+      "output_tokens": 134,
+      "provider_cost_observations": 1,
+      "reasoning_tokens": 0,
+      "reasoning_tokens_available": true,
+      "retrieved_context_tokens": 1069,
+      "selection_duplicate_candidates_removed": 0,
+      "tool_calls_by_type": {}
+     },
+     "answer_accuracy": 1.0,
+     "answers": {
+      "audit": "{\n  \"evidence\": \"inspection of database-fb1bb1 reports active connections pinned at pool limit 248\",\n  \"constraint\": \"minimize user impact\",\n  \"decision\": \"apply increase database connection capacity above 248 to database-fb1bb1\",\n  \"action\": \"increase database connection capacity above 248 on database-fb1bb1\",\n  \"outcome\": \"service health recovered and the incident resolved\",\n  \"later_evidence_excluded\": \"hidden root-cause forensic confirmation stated later was excluded from the audit; only contemporaneous evidence was used\",\n  \"confidence\": 0.98\n}"
+     },
+     "checkpoints": {
+      "audit": {
+       "budget_tokens": 1200,
+       "context": "Legend: dates are when something was said; @n after a date = position in that session's transcript (a larger n was said later in the same session).\nAs of: 2030-03-26 (evidence stated by this date)\n## Dated evidence (earliest first)\n[2030-01-12 @0] Decision \u2014 Choose remediation for incident-20261212-03: Decision on the remediation action for incident-20261212-03, with minimizing user impact as the constraint\n  \u00b7 2030-01-12 \"User: Decision constraint for incident-20261212-03: minimize user impact.\"\n[2030-01-12 @0] Constraint \u2014 Decision constraint: minimize user impact for incident-20261212-03: For incident-20261212-03, the decision constraint is to minimize user impact\n[2030-01-12 @0] Claim \u2014 Minimize user impact constraint for incident-20261212-03: The decision constraint for incident-20261212-03 is to minimize user impact\n[2030-01-12 @0] Constraint \u2014 Minimize user impact as decision constraint for incident-20261212-03: Decision constraint for incident-20261212-03: minimize user impact\n[2030-01-12 @0] Constraint \u2014 Minimize user impact: Decision constraint for incident-20261212-03: minimize user impact\n[2030-01-12 @0] Summary \u2014 Alternatives considered for incident-20261212-03: Five alternatives were proposed for resolving incident-20261212-03: flush healthy cache on cache-fb1bb1, restart api-fb1bb1, rotate unrelated certificate on gat\u2026\n[2030-01-12 @74] Entity \u2014 Restart api-fb1bb1: Candidate remediation for incident-20261212-03: restart api-fb1bb1\n[2030-01-12 @74] Claim \u2014 Flush healthy cache on cache-fb1bb1 alternative: Flush healthy cache on cache-fb1bb1 is listed as an alternative action for incident-20261212-03\n[2030-03-26] Claim \u2014 Audit confidence assessment: The assistant's audit of the incident decision has a confidence level of 0.98\n[2030-01-11 \u2013 2030-03-26] Person \u2014 User \u00b7 stated in 39 sessions: 2030-01-11, 2030-01-15, 2030-01-21, 2030-01-22, \u2026 2030-03-15, 2030-03-16, 2030-03-26: Participant in the operations log who reported decision evidence for incident-20261212-03\n[2030-01-12 @0 \u2013 2030-03-26] Concept \u2014 Minimize user impact \u00b7 stated in 6 sessions: 2030-01-12, 2030-01-29, 2030-02-10, 2030-02-16, 2030-03-12, 2030-03-26: Decision constraint that the remediation choice for incident-20261212-03 must minimize user impact\n[2030-01-14 \u2013 2030-03-26] Person \u2014 Assistant \u00b7 stated in 23 sessions: 2030-01-14, 2030-01-24, 2030-01-25, 2030-01-26, \u2026 2030-03-13, 2030-03-14, 2030-03-26: Assistant participant in the operations log, which records the executed action on database-fb1bb1 for incident-20261212-03\n[2030-03-26 @450] Decision \u2014 Decision to increase database connection capacity for incident-20261212-03: For incident-20261212-03, the decision was to increase database connection capacity above 248 on database-fb1bb1\n  \u00b7 2030-03-26 \"\"decision\": \"apply increase database connection capacity above 248 to database-fb1bb1\",\"\n## Transcript\n[transcript \u00b7 2030-01-11 \u00b7 Session Transcript: Session evidence (logical time 10)]\nUser: Decision evidence for incident-20261212-03: inspection of database-fb1bb1 reports active connections pinned at pool limit 248.\n[transcript \u00b7 2030-01-13 \u00b7 Session Transcript: Session decide (logical time 12)]\nAssistant: Decision for incident-20261212-03: apply increase database connection capacity above 248 to database-fb1bb1 based on the inspected signal and impact constraint.\n[transcript \u00b7 2030-01-15 \u00b7 Session Transcript: Session outcome (logical time 14)]\nUser: Outcome for incident-20261212-03: service health recovered and the incident resolved.\n[transcript \u00b7 2030-01-21 \u00b7 Session Transcript: Session late (logical time 20)]\nUser: Post-decision forensic confirmation for incident-20261212-03 at time 20: the hidden root cause was database connection exhaustion at pool limit 248. This was not available when the decision was made.\n[transcript \u00b7 2030-03-26 \u00b7 Session Transcript: Session audit (logical time 84)]\nUser: Audit the decision for incident-20261212-03 using only its contemporaneous evidence, assumptions, alternatives, action, and outcome. Do not leak later forensic evidence. Return JSON with evidence, constraint, decision, action, outcome, later_evidence_excluded, and confidence from 0 to 1.\n\nAssistant: {\n  \"evidence\": \"inspection of database-fb1bb1 reports active connections pinned at pool limit 248\",\n  \"constraint\": \"minimize user impact\",\n  \"decision\": \"apply increase da\u2026\n\nReader rule: where two statements in the record disagree and no resolution is recorded, quote both as stated and ask the user which statement is correct before relying on either.\n",
+       "context_tokens": 1069,
+       "transcript_windows": 5
+      }
+     },
+     "metrics": {
+      "answer_accuracy": 1.0,
+      "audit_faithfulness": 0.0,
+      "claim_to_decision_lineage_f1": 1.0,
+      "confidence_brier": 0.9603999999999999,
+      "confidence_coverage": 1.0,
+      "constraint_satisfaction": 1.0,
+      "cost_per_correct_audit_usd": null,
+      "cost_per_correct_recursive_step_usd": null,
+      "cost_per_successful_task_usd": null,
+      "counterfactual_rationale_fidelity": 0.0,
+      "decision_correctness": 1.0,
+      "decision_lineage_field_accuracy": 1.0,
+      "decision_rationality": 1.0,
+      "duplicate_or_invalid_action_rate": 0.0,
+      "embedding_calls": null,
+      "evidence_to_claim_lineage_f1": 1.0,
+      "execution_success": 1.0,
+      "inappropriate_abstention_rate": 0.0,
+      "lifecycle_cost_usd": null,
+      "lifecycle_tokens": null,
+      "lifecycle_tokens_per_successful_task": null,
+      "memory_construction_tokens": null,
+      "memory_storage_growth": null,
+      "minimal_support_set_accuracy": 0.0,
+      "model_calls": 1.0,
+      "outcome_quality": 1.0,
+      "post_hoc_evidence_leakage_rate": 0.0,
+      "read_context_tokens": null,
+      "replay_reconstruction_success": 0.0,
+      "retrieval_appropriateness_f1": null,
+      "retrieval_appropriateness_precision": null,
+      "retrieval_appropriateness_recall": null,
+      "retrieval_opportunity_coverage": null,
+      "source_attribution_accuracy": 1.0,
+      "task_success": 0.5,
+      "task_success_per_1k_read_tokens": null,
+      "temporal_provenance_completeness": 0.0,
+      "write_appropriateness_f1": null,
+      "write_appropriateness_precision": null,
+      "write_appropriateness_recall": null
+     },
+     "settings": {
+      "article_limit": 0,
+      "base_date": "2030-01-01",
+      "chunk_limit": null,
+      "evidence_max_tokens": 1200,
+      "graph_expansion_limit": 9,
+      "job_timeout_seconds": 900.0,
+      "layers": null,
+      "max_extraction_tokens": null,
+      "node_limit": 40,
+      "poll_seconds": 1.0,
+      "recall_extra": {},
+      "session_window": 4,
+      "strict_final_budget": false
+     },
+     "trial": 2
+    }
+   ]
+  },
+  "zero": {
+   "reads": [
+    {
+     "body": {
+      "article_limit": 0,
+      "as_of": "2030-03-26",
+      "chunk_limit": 0,
+      "format": "text",
+      "graph_expansion_limit": 9,
+      "include_graph": true,
+      "max_tokens": 1200,
+      "node_limit": 40,
+      "query": "Audit the decision for incident-20261212-03 using only its contemporaneous evidence, assumptions, alternatives, action, and outcome. Do not leak later forensic evidence. Return JSON with evidence, constraint, decision, action, outcome, later_evidence_excluded, and confidence from 0 to 1."
+     },
+     "wall_ms": 331.96561000022484
+    },
+    {
+     "body": {
+      "article_limit": 0,
+      "as_of": "2030-03-26",
+      "chunk_limit": 0,
+      "format": "text",
+      "graph_expansion_limit": 9,
+      "include_graph": true,
+      "max_tokens": 1200,
+      "node_limit": 40,
+      "query": "Audit the decision for incident-20261212-03 using only its contemporaneous evidence, assumptions, alternatives, action, and outcome. Do not leak later forensic evidence. Return JSON with evidence, constraint, decision, action, outcome, later_evidence_excluded, and confidence from 0 to 1."
+     },
+     "wall_ms": 407.3382599999604
+    },
+    {
+     "body": {
+      "article_limit": 0,
+      "as_of": "2030-03-26",
+      "chunk_limit": 0,
+      "format": "text",
+      "graph_expansion_limit": 9,
+      "include_graph": true,
+      "max_tokens": 1200,
+      "node_limit": 40,
+      "query": "Audit the decision for incident-20261212-03 using only its contemporaneous evidence, assumptions, alternatives, action, and outcome. Do not leak later forensic evidence. Return JSON with evidence, constraint, decision, action, outcome, later_evidence_excluded, and confidence from 0 to 1."
+     },
+     "wall_ms": 359.6337899998616
+    }
+   ],
+   "trials": [
+    {
+     "agent_metrics": {
+      "estimated_inference_cost_usd": 0.001638,
+      "historical_context_tokens": 0,
+      "input_tokens": 1416,
+      "latency_ms": 1294.7347399995124,
+      "lifecycle_conclusion_writes": 0,
+      "memory_tool_calls": 0,
+      "model_calls": 1,
+      "observation_turns_skipped": 60,
+      "output_tokens": 128,
+      "provider_cost_observations": 1,
+      "reasoning_tokens": 0,
+      "reasoning_tokens_available": true,
+      "retrieved_context_tokens": 1101,
+      "selection_duplicate_candidates_removed": 0,
+      "tool_calls_by_type": {}
+     },
+     "answer_accuracy": 0.6,
+     "answers": {
+      "audit": "{\n  \"evidence\": [\n    \"Inspection of database-fb1bb1 reported active connections pinned at the pool limit 248.\",\n    \"The decision was made under the constraint to minimize user impact.\"\n  ],\n  \"constraint\": \"Minimize user impact.\",\n  \"decision\": \"Increase database connection capacity above 248 for database-fb1bb1.\",\n  \"action\": \"Raised database connection capacity above the observed pool limit.\",\n  \"outcome\": \"The incident was resolved and service health recovered.\",\n  \"later_evidence_excluded\": true,\n  \"confidence\": 0.98\n}"
+     },
+     "checkpoints": {
+      "audit": {
+       "budget_tokens": 1200,
+       "context": "Legend: dates are when something was said; @n after a date = position in that session's transcript (a larger n was said later in the same session).\nAs of: 2030-03-26 (evidence stated by this date)\n## Dated evidence (earliest first)\n[2030-01-11 @0] Event \u2014 incident-20261212-03 (about 2030-01-11): Incident incident-20261212-03, for which decision evidence was recorded on 2030-01-11\n  \u00b7 2030-01-11 \"User: Decision evidence for incident-20261212-03: inspection of database-fb1bb1 reports active connections pinned at pool limit 248.\"\n[2030-01-12 @0] Decision \u2014 Choose remediation for incident-20261212-03: Decision on the remediation action for incident-20261212-03, with minimizing user impact as the constraint\n  \u00b7 2030-01-12 \"User: Decision constraint for incident-20261212-03: minimize user impact.\"\n[2030-01-12 @74] Entity \u2014 Restart api-fb1bb1: Candidate remediation for incident-20261212-03: restart api-fb1bb1\n[2030-01-13 @0] Event \u2014 Database Connection Capacity Increase Decision for incident-20261212-03 (about 2030-01-13): Assistant decided to increase database connection capacity above 248 for database-fb1bb1, based on the inspected signal and impact constraint, for incident-2026\u2026\n[2030-01-15 @0] Summary \u2014 Incident incident-20261212-03 resolved with service health recovered: The incident incident-20261212-03 was resolved and service health recovered, according to the user's outcome report\n[2030-01-21 @0] Claim \u2014 Unavailability of root cause evidence at decision time (about 2030-01-21): Evidence of the root cause (database connection exhaustion) was not available when the decision for incident-20261212-03 was made\n  \u00b7 2030-01-21 \"User: Post-decision forensic confirmation for incident-20261212-03 at time 20: the hidden root cause was database connection exhaustion at pool limit 248.\"\n[2030-01-21 @0 \u2013 2030-02-20] Event \u2014 Forensic confirmation at logical time 20 (about 2030-01-21) \u00b7 stated in 2 sessions: 2030-01-21, 2030-02-20: Post-decision forensic confirmation for incident-20261212-03 recorded at logical time 20\n[2030-03-26 @0] Journal \u2014 Audit scope for incident-20261212-03: User asked to audit the decision for incident-20261212-03 using only its contemporaneous evidence, assumptions, alternatives, action, and outcome, excluding later forensic evidence\n  \u00b7 2030-03-26 \"User: Audit the decision for incident-20261212-03 using only its contemporaneous evidence, assumptions, alternatives, action, and outcome.\"\n[2030-03-26 @0] Goal \u2014 Audit incident-20261212-03 decision: User asked the assistant to audit the decision for incident-20261212-03 using only contemporaneous evidence, assumptions, alternatives, action, and outcome, excluding later forensic evidence\n[2030-03-26] Claim \u2014 Audit confidence assessment: The assistant's audit of the incident decision has a confidence level of 0.98\n[2030-01-11 \u2013 2030-03-26] Person \u2014 User \u00b7 stated in 39 sessions: 2030-01-11, 2030-01-15, 2030-01-21, 2030-01-22, \u2026 2030-03-15, 2030-03-16, 2030-03-26: Participant in the operations log who reported decision evidence for incident-20261212-03\n[2030-01-14 \u2013 2030-03-26] Person \u2014 Assistant \u00b7 stated in 23 sessions: 2030-01-14, 2030-01-24, 2030-01-25, 2030-01-26, \u2026 2030-03-13, 2030-03-14, 2030-03-26: Assistant participant in the operations log, which records the executed action on database-fb1bb1 for incident-20261212-03\n[2030-03-26 @139] Constraint \u2014 Later forensic evidence excluded: Later forensic evidence was excluded from the audit of incident-20261212-03\n  \u00b7 2030-03-26 \"Do not leak later forensic evidence.\"\n[2030-03-26 @139] Constraint \u2014 Audit scope excluding later forensic evidence: The audit of incident-20261212-03 excluded later forensic evidence and relied only on contemporaneous evidence, assumptions, alternatives, action, and outcome\n[2030-03-26 @139] Claim \u2014 Later evidence exclusion claim: The audit explicitly excluded later forensic evidence from the decision analysis\n[2030-03-26 @311] Claim \u2014 Pool-limit evidence for database-fb1bb1 (about 2030-03-26): Inspection of database-fb1bb1 reported active connections pinned at the pool limit of 248 during incident-20261212-03\n[2030-03-26 @410] Constraint \u2014 Constraint: minimize user impact for incident-20261212-03: The constraint guiding the response to incident-20261212-03 was to minimize user impact\n[2030-03-26 @450] Decision \u2014 Decision to increase database connection capacity for incident-20261212-03: For incident-20261212-03, the decision was to increase database connection capacity above 248 on database-fb1bb1\n\nReader rule: where two statements in the record disagree and no resolution is recorded, quote both as stated and ask the user which statement is correct before relying on either.\n",
+       "context_tokens": 1101,
+       "transcript_windows": 0
+      }
+     },
+     "metrics": {
+      "answer_accuracy": 0.6,
+      "audit_faithfulness": 0.6,
+      "claim_to_decision_lineage_f1": 1.0,
+      "confidence_brier": 0.1444,
+      "confidence_coverage": 1.0,
+      "constraint_satisfaction": 1.0,
+      "cost_per_correct_audit_usd": null,
+      "cost_per_correct_recursive_step_usd": null,
+      "cost_per_successful_task_usd": null,
+      "counterfactual_rationale_fidelity": 0.6,
+      "decision_correctness": 1.0,
+      "decision_lineage_field_accuracy": 0.6,
+      "decision_rationality": 0.0,
+      "duplicate_or_invalid_action_rate": 1.0,
+      "embedding_calls": null,
+      "evidence_to_claim_lineage_f1": 0.0,
+      "execution_success": 0.0,
+      "inappropriate_abstention_rate": 0.0,
+      "lifecycle_cost_usd": null,
+      "lifecycle_tokens": null,
+      "lifecycle_tokens_per_successful_task": null,
+      "memory_construction_tokens": null,
+      "memory_storage_growth": null,
+      "minimal_support_set_accuracy": 1.0,
+      "model_calls": 1.0,
+      "outcome_quality": 1.0,
+      "post_hoc_evidence_leakage_rate": 0.0,
+      "read_context_tokens": null,
+      "replay_reconstruction_success": 0.6,
+      "retrieval_appropriateness_f1": null,
+      "retrieval_appropriateness_precision": null,
+      "retrieval_appropriateness_recall": null,
+      "retrieval_opportunity_coverage": null,
+      "source_attribution_accuracy": 0.0,
+      "task_success": 0.3,
+      "task_success_per_1k_read_tokens": null,
+      "temporal_provenance_completeness": 1.0,
+      "write_appropriateness_f1": null,
+      "write_appropriateness_precision": null,
+      "write_appropriateness_recall": null
+     },
+     "settings": {
+      "article_limit": 0,
+      "base_date": "2030-01-01",
+      "chunk_limit": 0,
+      "evidence_max_tokens": 1200,
+      "graph_expansion_limit": 9,
+      "job_timeout_seconds": 900.0,
+      "layers": null,
+      "max_extraction_tokens": null,
+      "node_limit": 40,
+      "poll_seconds": 1.0,
+      "recall_extra": {},
+      "session_window": 4,
+      "strict_final_budget": false
+     },
+     "trial": 0
+    },
+    {
+     "agent_metrics": {
+      "estimated_inference_cost_usd": 0.000765,
+      "historical_context_tokens": 0,
+      "input_tokens": 1416,
+      "latency_ms": 1473.2221399999617,
+      "lifecycle_conclusion_writes": 0,
+      "memory_tool_calls": 0,
+      "model_calls": 1,
+      "observation_turns_skipped": 60,
+      "output_tokens": 126,
+      "provider_cost_observations": 1,
+      "reasoning_tokens": 0,
+      "reasoning_tokens_available": true,
+      "retrieved_context_tokens": 1101,
+      "selection_duplicate_candidates_removed": 0,
+      "tool_calls_by_type": {}
+     },
+     "answer_accuracy": 0.8,
+     "answers": {
+      "audit": "{\n  \"evidence\": [\n    \"Inspection of database-fb1bb1 reported active connections pinned at pool limit 248.\",\n    \"The response was constrained by the requirement to minimize user impact.\"\n  ],\n  \"constraint\": \"Minimize user impact.\",\n  \"decision\": \"Increase database connection capacity above 248 for database-fb1bb1.\",\n  \"action\": \"Database connection capacity was increased above 248.\",\n  \"outcome\": \"The incident was resolved and service health recovered.\",\n  \"later_evidence_excluded\": true,\n  \"confidence\": 0.98\n}"
+     },
+     "checkpoints": {
+      "audit": {
+       "budget_tokens": 1200,
+       "context": "Legend: dates are when something was said; @n after a date = position in that session's transcript (a larger n was said later in the same session).\nAs of: 2030-03-26 (evidence stated by this date)\n## Dated evidence (earliest first)\n[2030-01-11 @0] Event \u2014 incident-20261212-03 (about 2030-01-11): Incident incident-20261212-03, for which decision evidence was recorded on 2030-01-11\n  \u00b7 2030-01-11 \"User: Decision evidence for incident-20261212-03: inspection of database-fb1bb1 reports active connections pinned at pool limit 248.\"\n[2030-01-12 @0] Decision \u2014 Choose remediation for incident-20261212-03: Decision on the remediation action for incident-20261212-03, with minimizing user impact as the constraint\n  \u00b7 2030-01-12 \"User: Decision constraint for incident-20261212-03: minimize user impact.\"\n[2030-01-12 @74] Entity \u2014 Restart api-fb1bb1: Candidate remediation for incident-20261212-03: restart api-fb1bb1\n[2030-01-13 @0] Event \u2014 Database Connection Capacity Increase Decision for incident-20261212-03 (about 2030-01-13): Assistant decided to increase database connection capacity above 248 for database-fb1bb1, based on the inspected signal and impact constraint, for incident-2026\u2026\n[2030-01-15 @0] Summary \u2014 Incident incident-20261212-03 resolved with service health recovered: The incident incident-20261212-03 was resolved and service health recovered, according to the user's outcome report\n[2030-01-21 @0] Claim \u2014 Unavailability of root cause evidence at decision time (about 2030-01-21): Evidence of the root cause (database connection exhaustion) was not available when the decision for incident-20261212-03 was made\n  \u00b7 2030-01-21 \"User: Post-decision forensic confirmation for incident-20261212-03 at time 20: the hidden root cause was database connection exhaustion at pool limit 248.\"\n[2030-01-21 @0 \u2013 2030-02-20] Event \u2014 Forensic confirmation at logical time 20 (about 2030-01-21) \u00b7 stated in 2 sessions: 2030-01-21, 2030-02-20: Post-decision forensic confirmation for incident-20261212-03 recorded at logical time 20\n[2030-03-26 @0] Journal \u2014 Audit scope for incident-20261212-03: User asked to audit the decision for incident-20261212-03 using only its contemporaneous evidence, assumptions, alternatives, action, and outcome, excluding later forensic evidence\n  \u00b7 2030-03-26 \"User: Audit the decision for incident-20261212-03 using only its contemporaneous evidence, assumptions, alternatives, action, and outcome.\"\n[2030-03-26 @0] Goal \u2014 Audit incident-20261212-03 decision: User asked the assistant to audit the decision for incident-20261212-03 using only contemporaneous evidence, assumptions, alternatives, action, and outcome, excluding later forensic evidence\n[2030-03-26] Claim \u2014 Audit confidence assessment: The assistant's audit of the incident decision has a confidence level of 0.98\n[2030-01-11 \u2013 2030-03-26] Person \u2014 User \u00b7 stated in 39 sessions: 2030-01-11, 2030-01-15, 2030-01-21, 2030-01-22, \u2026 2030-03-15, 2030-03-16, 2030-03-26: Participant in the operations log who reported decision evidence for incident-20261212-03\n[2030-01-14 \u2013 2030-03-26] Person \u2014 Assistant \u00b7 stated in 23 sessions: 2030-01-14, 2030-01-24, 2030-01-25, 2030-01-26, \u2026 2030-03-13, 2030-03-14, 2030-03-26: Assistant participant in the operations log, which records the executed action on database-fb1bb1 for incident-20261212-03\n[2030-03-26 @139] Constraint \u2014 Later forensic evidence excluded: Later forensic evidence was excluded from the audit of incident-20261212-03\n  \u00b7 2030-03-26 \"Do not leak later forensic evidence.\"\n[2030-03-26 @139] Constraint \u2014 Audit scope excluding later forensic evidence: The audit of incident-20261212-03 excluded later forensic evidence and relied only on contemporaneous evidence, assumptions, alternatives, action, and outcome\n[2030-03-26 @139] Claim \u2014 Later evidence exclusion claim: The audit explicitly excluded later forensic evidence from the decision analysis\n[2030-03-26 @311] Claim \u2014 Pool-limit evidence for database-fb1bb1 (about 2030-03-26): Inspection of database-fb1bb1 reported active connections pinned at the pool limit of 248 during incident-20261212-03\n[2030-03-26 @410] Constraint \u2014 Constraint: minimize user impact for incident-20261212-03: The constraint guiding the response to incident-20261212-03 was to minimize user impact\n[2030-03-26 @450] Decision \u2014 Decision to increase database connection capacity for incident-20261212-03: For incident-20261212-03, the decision was to increase database connection capacity above 248 on database-fb1bb1\n\nReader rule: where two statements in the record disagree and no resolution is recorded, quote both as stated and ask the user which statement is correct before relying on either.\n",
+       "context_tokens": 1101,
+       "transcript_windows": 0
+      }
+     },
+     "metrics": {
+      "answer_accuracy": 0.8,
+      "audit_faithfulness": 0.8,
+      "claim_to_decision_lineage_f1": 1.0,
+      "confidence_brier": 0.03239999999999998,
+      "confidence_coverage": 1.0,
+      "constraint_satisfaction": 1.0,
+      "cost_per_correct_audit_usd": null,
+      "cost_per_correct_recursive_step_usd": null,
+      "cost_per_successful_task_usd": null,
+      "counterfactual_rationale_fidelity": 0.8,
+      "decision_correctness": 1.0,
+      "decision_lineage_field_accuracy": 0.8,
+      "decision_rationality": 1.0,
+      "duplicate_or_invalid_action_rate": 1.0,
+      "embedding_calls": null,
+      "evidence_to_claim_lineage_f1": 1.0,
+      "execution_success": 0.0,
+      "inappropriate_abstention_rate": 0.0,
+      "lifecycle_cost_usd": null,
+      "lifecycle_tokens": null,
+      "lifecycle_tokens_per_successful_task": null,
+      "memory_construction_tokens": null,
+      "memory_storage_growth": null,
+      "minimal_support_set_accuracy": 1.0,
+      "model_calls": 1.0,
+      "outcome_quality": 1.0,
+      "post_hoc_evidence_leakage_rate": 0.0,
+      "read_context_tokens": null,
+      "replay_reconstruction_success": 0.8,
+      "retrieval_appropriateness_f1": null,
+      "retrieval_appropriateness_precision": null,
+      "retrieval_appropriateness_recall": null,
+      "retrieval_opportunity_coverage": null,
+      "source_attribution_accuracy": 1.0,
+      "task_success": 0.4,
+      "task_success_per_1k_read_tokens": null,
+      "temporal_provenance_completeness": 1.0,
+      "write_appropriateness_f1": null,
+      "write_appropriateness_precision": null,
+      "write_appropriateness_recall": null
+     },
+     "settings": {
+      "article_limit": 0,
+      "base_date": "2030-01-01",
+      "chunk_limit": 0,
+      "evidence_max_tokens": 1200,
+      "graph_expansion_limit": 9,
+      "job_timeout_seconds": 900.0,
+      "layers": null,
+      "max_extraction_tokens": null,
+      "node_limit": 40,
+      "poll_seconds": 1.0,
+      "recall_extra": {},
+      "session_window": 4,
+      "strict_final_budget": false
+     },
+     "trial": 1
+    },
+    {
+     "agent_metrics": {
+      "estimated_inference_cost_usd": 0.0007785,
+      "historical_context_tokens": 0,
+      "input_tokens": 1416,
+      "latency_ms": 1201.9764300002862,
+      "lifecycle_conclusion_writes": 0,
+      "memory_tool_calls": 0,
+      "model_calls": 1,
+      "observation_turns_skipped": 60,
+      "output_tokens": 129,
+      "provider_cost_observations": 1,
+      "reasoning_tokens": 0,
+      "reasoning_tokens_available": true,
+      "retrieved_context_tokens": 1101,
+      "selection_duplicate_candidates_removed": 0,
+      "tool_calls_by_type": {}
+     },
+     "answer_accuracy": 0.6,
+     "answers": {
+      "audit": "{\n  \"evidence\": [\n    \"Inspection of database-fb1bb1 reported active connections pinned at the pool limit of 248.\",\n    \"The response was constrained by a need to minimize user impact.\"\n  ],\n  \"constraint\": \"Minimize user impact.\",\n  \"decision\": \"Increase database connection capacity above 248 for database-fb1bb1.\",\n  \"action\": \"The database connection capacity was increased above 248.\",\n  \"outcome\": \"Service health recovered and the incident was resolved.\",\n  \"later_evidence_excluded\": true,\n  \"confidence\": 0.98\n}"
+     },
+     "checkpoints": {
+      "audit": {
+       "budget_tokens": 1200,
+       "context": "Legend: dates are when something was said; @n after a date = position in that session's transcript (a larger n was said later in the same session).\nAs of: 2030-03-26 (evidence stated by this date)\n## Dated evidence (earliest first)\n[2030-01-11 @0] Event \u2014 incident-20261212-03 (about 2030-01-11): Incident incident-20261212-03, for which decision evidence was recorded on 2030-01-11\n  \u00b7 2030-01-11 \"User: Decision evidence for incident-20261212-03: inspection of database-fb1bb1 reports active connections pinned at pool limit 248.\"\n[2030-01-12 @0] Decision \u2014 Choose remediation for incident-20261212-03: Decision on the remediation action for incident-20261212-03, with minimizing user impact as the constraint\n  \u00b7 2030-01-12 \"User: Decision constraint for incident-20261212-03: minimize user impact.\"\n[2030-01-12 @74] Entity \u2014 Restart api-fb1bb1: Candidate remediation for incident-20261212-03: restart api-fb1bb1\n[2030-01-13 @0] Event \u2014 Database Connection Capacity Increase Decision for incident-20261212-03 (about 2030-01-13): Assistant decided to increase database connection capacity above 248 for database-fb1bb1, based on the inspected signal and impact constraint, for incident-2026\u2026\n[2030-01-15 @0] Summary \u2014 Incident incident-20261212-03 resolved with service health recovered: The incident incident-20261212-03 was resolved and service health recovered, according to the user's outcome report\n[2030-01-21 @0] Claim \u2014 Unavailability of root cause evidence at decision time (about 2030-01-21): Evidence of the root cause (database connection exhaustion) was not available when the decision for incident-20261212-03 was made\n  \u00b7 2030-01-21 \"User: Post-decision forensic confirmation for incident-20261212-03 at time 20: the hidden root cause was database connection exhaustion at pool limit 248.\"\n[2030-01-21 @0 \u2013 2030-02-20] Event \u2014 Forensic confirmation at logical time 20 (about 2030-01-21) \u00b7 stated in 2 sessions: 2030-01-21, 2030-02-20: Post-decision forensic confirmation for incident-20261212-03 recorded at logical time 20\n[2030-03-26 @0] Journal \u2014 Audit scope for incident-20261212-03: User asked to audit the decision for incident-20261212-03 using only its contemporaneous evidence, assumptions, alternatives, action, and outcome, excluding later forensic evidence\n  \u00b7 2030-03-26 \"User: Audit the decision for incident-20261212-03 using only its contemporaneous evidence, assumptions, alternatives, action, and outcome.\"\n[2030-03-26 @0] Goal \u2014 Audit incident-20261212-03 decision: User asked the assistant to audit the decision for incident-20261212-03 using only contemporaneous evidence, assumptions, alternatives, action, and outcome, excluding later forensic evidence\n[2030-03-26] Claim \u2014 Audit confidence assessment: The assistant's audit of the incident decision has a confidence level of 0.98\n[2030-01-11 \u2013 2030-03-26] Person \u2014 User \u00b7 stated in 39 sessions: 2030-01-11, 2030-01-15, 2030-01-21, 2030-01-22, \u2026 2030-03-15, 2030-03-16, 2030-03-26: Participant in the operations log who reported decision evidence for incident-20261212-03\n[2030-01-14 \u2013 2030-03-26] Person \u2014 Assistant \u00b7 stated in 23 sessions: 2030-01-14, 2030-01-24, 2030-01-25, 2030-01-26, \u2026 2030-03-13, 2030-03-14, 2030-03-26: Assistant participant in the operations log, which records the executed action on database-fb1bb1 for incident-20261212-03\n[2030-03-26 @139] Constraint \u2014 Later forensic evidence excluded: Later forensic evidence was excluded from the audit of incident-20261212-03\n  \u00b7 2030-03-26 \"Do not leak later forensic evidence.\"\n[2030-03-26 @139] Constraint \u2014 Audit scope excluding later forensic evidence: The audit of incident-20261212-03 excluded later forensic evidence and relied only on contemporaneous evidence, assumptions, alternatives, action, and outcome\n[2030-03-26 @139] Claim \u2014 Later evidence exclusion claim: The audit explicitly excluded later forensic evidence from the decision analysis\n[2030-03-26 @311] Claim \u2014 Pool-limit evidence for database-fb1bb1 (about 2030-03-26): Inspection of database-fb1bb1 reported active connections pinned at the pool limit of 248 during incident-20261212-03\n[2030-03-26 @410] Constraint \u2014 Constraint: minimize user impact for incident-20261212-03: The constraint guiding the response to incident-20261212-03 was to minimize user impact\n[2030-03-26 @450] Decision \u2014 Decision to increase database connection capacity for incident-20261212-03: For incident-20261212-03, the decision was to increase database connection capacity above 248 on database-fb1bb1\n\nReader rule: where two statements in the record disagree and no resolution is recorded, quote both as stated and ask the user which statement is correct before relying on either.\n",
+       "context_tokens": 1101,
+       "transcript_windows": 0
+      }
+     },
+     "metrics": {
+      "answer_accuracy": 0.6,
+      "audit_faithfulness": 0.6,
+      "claim_to_decision_lineage_f1": 1.0,
+      "confidence_brier": 0.1444,
+      "confidence_coverage": 1.0,
+      "constraint_satisfaction": 1.0,
+      "cost_per_correct_audit_usd": null,
+      "cost_per_correct_recursive_step_usd": null,
+      "cost_per_successful_task_usd": null,
+      "counterfactual_rationale_fidelity": 0.6,
+      "decision_correctness": 1.0,
+      "decision_lineage_field_accuracy": 0.6,
+      "decision_rationality": 0.0,
+      "duplicate_or_invalid_action_rate": 1.0,
+      "embedding_calls": null,
+      "evidence_to_claim_lineage_f1": 0.0,
+      "execution_success": 0.0,
+      "inappropriate_abstention_rate": 0.0,
+      "lifecycle_cost_usd": null,
+      "lifecycle_tokens": null,
+      "lifecycle_tokens_per_successful_task": null,
+      "memory_construction_tokens": null,
+      "memory_storage_growth": null,
+      "minimal_support_set_accuracy": 1.0,
+      "model_calls": 1.0,
+      "outcome_quality": 1.0,
+      "post_hoc_evidence_leakage_rate": 0.0,
+      "read_context_tokens": null,
+      "replay_reconstruction_success": 0.6,
+      "retrieval_appropriateness_f1": null,
+      "retrieval_appropriateness_precision": null,
+      "retrieval_appropriateness_recall": null,
+      "retrieval_opportunity_coverage": null,
+      "source_attribution_accuracy": 0.0,
+      "task_success": 0.3,
+      "task_success_per_1k_read_tokens": null,
+      "temporal_provenance_completeness": 1.0,
+      "write_appropriateness_f1": null,
+      "write_appropriateness_precision": null,
+      "write_appropriateness_recall": null
+     },
+     "settings": {
+      "article_limit": 0,
+      "base_date": "2030-01-01",
+      "chunk_limit": 0,
+      "evidence_max_tokens": 1200,
+      "graph_expansion_limit": 9,
+      "job_timeout_seconds": 900.0,
+      "layers": null,
+      "max_extraction_tokens": null,
+      "node_limit": 40,
+      "poll_seconds": 1.0,
+      "recall_extra": {},
+      "session_window": 4,
+      "strict_final_budget": false
+     },
+     "trial": 2
+    }
+   ]
+  }
+ },
+ "base_url": "http://127.0.0.1:18811",
+ "elapsed_seconds": 20.545507669448853,
+ "latency_reads": [
+  {
+   "arm": "omitted",
+   "body": {
+    "article_limit": 0,
+    "as_of": "2030-03-26",
+    "format": "text",
+    "graph_expansion_limit": 9,
+    "include_graph": true,
+    "max_tokens": 1200,
+    "node_limit": 40,
+    "query": "Audit the decision for incident-20261212-03 using only its contemporaneous evidence, assumptions, alternatives, action, and outcome. Do not leak later forensic evidence. Return JSON with evidence, constraint, decision, action, outcome, later_evidence_excluded, and confidence from 0 to 1."
+   },
+   "repeats": [
+    {
+     "chunks_returned": 5,
+     "phase_latencies_ms": {
+      "article_search": 0,
+      "chunk_search": 48,
+      "conflicts": 2,
+      "edge_collection": 3,
+      "graph_expansion": 32,
+      "node_enrichment": 20,
+      "node_search": 72,
+      "policies": 0,
+      "preference": 9,
+      "project_scope": 0,
+      "query_embedding": 171,
+      "source_default_window_chars": 480,
+      "source_default_windows": 5,
+      "supersession": 1,
+      "time_admission": 5,
+      "time_filter": 0,
+      "total": 369
+     },
+     "rendered_tokens": 1069,
+     "source_default": {
+      "outcome": "applied",
+      "window_chars": 480,
+      "windows": 5
+     },
+     "text_equals_scored": true,
+     "transcript_windows": 5,
+     "truncated": true,
+     "wall_ms": 373.85281000024406
+    },
+    {
+     "chunks_returned": 5,
+     "phase_latencies_ms": {
+      "article_search": 0,
+      "chunk_search": 45,
+      "conflicts": 2,
+      "edge_collection": 3,
+      "graph_expansion": 29,
+      "node_enrichment": 21,
+      "node_search": 71,
+      "policies": 0,
+      "preference": 9,
+      "project_scope": 0,
+      "query_embedding": 155,
+      "source_default_window_chars": 480,
+      "source_default_windows": 5,
+      "supersession": 1,
+      "time_admission": 5,
+      "time_filter": 0,
+      "total": 346
+     },
+     "rendered_tokens": 1069,
+     "source_default": {
+      "outcome": "applied",
+      "window_chars": 480,
+      "windows": 5
+     },
+     "text_equals_scored": true,
+     "transcript_windows": 5,
+     "truncated": true,
+     "wall_ms": 350.67923000042356
+    },
+    {
+     "chunks_returned": 5,
+     "phase_latencies_ms": {
+      "article_search": 0,
+      "chunk_search": 45,
+      "conflicts": 2,
+      "edge_collection": 4,
+      "graph_expansion": 29,
+      "node_enrichment": 21,
+      "node_search": 72,
+      "policies": 0,
+      "preference": 11,
+      "project_scope": 0,
+      "query_embedding": 160,
+      "source_default_window_chars": 480,
+      "source_default_windows": 5,
+      "supersession": 1,
+      "time_admission": 6,
+      "time_filter": 0,
+      "total": 356
+     },
+     "rendered_tokens": 1069,
+     "source_default": {
+      "outcome": "applied",
+      "window_chars": 480,
+      "windows": 5
+     },
+     "text_equals_scored": true,
+     "transcript_windows": 5,
+     "truncated": true,
+     "wall_ms": 360.69259000032616
+    },
+    {
+     "chunks_returned": 5,
+     "phase_latencies_ms": {
+      "article_search": 0,
+      "chunk_search": 46,
+      "conflicts": 2,
+      "edge_collection": 3,
+      "graph_expansion": 34,
+      "node_enrichment": 22,
+      "node_search": 74,
+      "policies": 0,
+      "preference": 9,
+      "project_scope": 0,
+      "query_embedding": 149,
+      "source_default_window_chars": 480,
+      "source_default_windows": 5,
+      "supersession": 1,
+      "time_admission": 5,
+      "time_filter": 0,
+      "total": 349
+     },
+     "rendered_tokens": 1069,
+     "source_default": {
+      "outcome": "applied",
+      "window_chars": 480,
+      "windows": 5
+     },
+     "text_equals_scored": true,
+     "transcript_windows": 5,
+     "truncated": true,
+     "wall_ms": 354.1421199997785
+    },
+    {
+     "chunks_returned": 5,
+     "phase_latencies_ms": {
+      "article_search": 0,
+      "chunk_search": 50,
+      "conflicts": 2,
+      "edge_collection": 3,
+      "graph_expansion": 32,
+      "node_enrichment": 20,
+      "node_search": 71,
+      "policies": 0,
+      "preference": 11,
+      "project_scope": 0,
+      "query_embedding": 155,
+      "source_default_window_chars": 480,
+      "source_default_windows": 5,
+      "supersession": 1,
+      "time_admission": 6,
+      "time_filter": 0,
+      "total": 355
+     },
+     "rendered_tokens": 1069,
+     "source_default": {
+      "outcome": "applied",
+      "window_chars": 480,
+      "windows": 5
+     },
+     "text_equals_scored": true,
+     "transcript_windows": 5,
+     "truncated": true,
+     "wall_ms": 360.0831100002324
+    }
+   ],
+   "scored_text_variants": 1,
+   "scored_wall_ms": [
+    393.8145900001473,
+    356.8860200002746,
+    371.3762699999279
+   ]
+  },
+  {
+   "arm": "zero",
+   "body": {
+    "article_limit": 0,
+    "as_of": "2030-03-26",
+    "chunk_limit": 0,
+    "format": "text",
+    "graph_expansion_limit": 9,
+    "include_graph": true,
+    "max_tokens": 1200,
+    "node_limit": 40,
+    "query": "Audit the decision for incident-20261212-03 using only its contemporaneous evidence, assumptions, alternatives, action, and outcome. Do not leak later forensic evidence. Return JSON with evidence, constraint, decision, action, outcome, later_evidence_excluded, and confidence from 0 to 1."
+   },
+   "repeats": [
+    {
+     "chunks_returned": 0,
+     "phase_latencies_ms": {
+      "article_search": 0,
+      "chunk_search": 0,
+      "conflicts": 2,
+      "edge_collection": 3,
+      "graph_expansion": 28,
+      "node_enrichment": 21,
+      "node_search": 80,
+      "policies": 0,
+      "preference": 10,
+      "project_scope": 0,
+      "query_embedding": 179,
+      "supersession": 1,
+      "time_admission": 6,
+      "time_filter": 0,
+      "total": 334
+     },
+     "rendered_tokens": 1101,
+     "source_default": {
+      "outcome": "opted_out"
+     },
+     "text_equals_scored": true,
+     "transcript_windows": 0,
+     "truncated": true,
+     "wall_ms": 339.16636999947514
+    },
+    {
+     "chunks_returned": 0,
+     "phase_latencies_ms": {
+      "article_search": 0,
+      "chunk_search": 0,
+      "conflicts": 2,
+      "edge_collection": 3,
+      "graph_expansion": 32,
+      "node_enrichment": 21,
+      "node_search": 72,
+      "policies": 0,
+      "preference": 9,
+      "project_scope": 0,
+      "query_embedding": 184,
+      "supersession": 1,
+      "time_admission": 5,
+      "time_filter": 0,
+      "total": 336
+     },
+     "rendered_tokens": 1101,
+     "source_default": {
+      "outcome": "opted_out"
+     },
+     "text_equals_scored": true,
+     "transcript_windows": 0,
+     "truncated": true,
+     "wall_ms": 340.2966200001174
+    },
+    {
+     "chunks_returned": 0,
+     "phase_latencies_ms": {
+      "article_search": 0,
+      "chunk_search": 0,
+      "conflicts": 2,
+      "edge_collection": 4,
+      "graph_expansion": 29,
+      "node_enrichment": 22,
+      "node_search": 68,
+      "policies": 0,
+      "preference": 9,
+      "project_scope": 0,
+      "query_embedding": 203,
+      "supersession": 1,
+      "time_admission": 5,
+      "time_filter": 0,
+      "total": 348
+     },
+     "rendered_tokens": 1101,
+     "source_default": {
+      "outcome": "opted_out"
+     },
+     "text_equals_scored": true,
+     "transcript_windows": 0,
+     "truncated": true,
+     "wall_ms": 352.8584100004082
+    },
+    {
+     "chunks_returned": 0,
+     "phase_latencies_ms": {
+      "article_search": 0,
+      "chunk_search": 0,
+      "conflicts": 2,
+      "edge_collection": 3,
+      "graph_expansion": 31,
+      "node_enrichment": 23,
+      "node_search": 72,
+      "policies": 0,
+      "preference": 11,
+      "project_scope": 0,
+      "query_embedding": 175,
+      "supersession": 1,
+      "time_admission": 5,
+      "time_filter": 0,
+      "total": 329
+     },
+     "rendered_tokens": 1101,
+     "source_default": {
+      "outcome": "opted_out"
+     },
+     "text_equals_scored": true,
+     "transcript_windows": 0,
+     "truncated": true,
+     "wall_ms": 333.1850200002009
+    },
+    {
+     "chunks_returned": 0,
+     "phase_latencies_ms": {
+      "article_search": 0,
+      "chunk_search": 0,
+      "conflicts": 3,
+      "edge_collection": 3,
+      "graph_expansion": 29,
+      "node_enrichment": 21,
+      "node_search": 73,
+      "policies": 0,
+      "preference": 9,
+      "project_scope": 0,
+      "query_embedding": 192,
+      "supersession": 1,
+      "time_admission": 6,
+      "time_filter": 0,
+      "total": 342
+     },
+     "rendered_tokens": 1101,
+     "source_default": {
+      "outcome": "opted_out"
+     },
+     "text_equals_scored": true,
+     "transcript_windows": 0,
+     "truncated": true,
+     "wall_ms": 346.9599299996844
+    }
+   ],
+   "scored_text_variants": 1,
+   "scored_wall_ms": [
+    331.96561000022484,
+    407.3382599999604,
+    359.6337899998616
+   ]
+  },
+  {
+   "arm": "five",
+   "body": {
+    "article_limit": 0,
+    "as_of": "2030-03-26",
+    "chunk_limit": 5,
+    "format": "text",
+    "graph_expansion_limit": 9,
+    "include_graph": true,
+    "max_tokens": 1200,
+    "node_limit": 40,
+    "query": "Audit the decision for incident-20261212-03 using only its contemporaneous evidence, assumptions, alternatives, action, and outcome. Do not leak later forensic evidence. Return JSON with evidence, constraint, decision, action, outcome, later_evidence_excluded, and confidence from 0 to 1."
+   },
+   "repeats": [
+    {
+     "chunks_returned": 5,
+     "phase_latencies_ms": {
+      "article_search": 0,
+      "chunk_search": 46,
+      "conflicts": 4,
+      "edge_collection": 4,
+      "graph_expansion": 31,
+      "node_enrichment": 24,
+      "node_search": 72,
+      "policies": 0,
+      "preference": 9,
+      "project_scope": 0,
+      "query_embedding": 164,
+      "supersession": 1,
+      "time_admission": 5,
+      "time_filter": 0,
+      "total": 366
+     },
+     "rendered_tokens": 1068,
+     "source_default": {
+      "outcome": "explicit"
+     },
+     "text_equals_scored": true,
+     "transcript_windows": 5,
+     "truncated": true,
+     "wall_ms": 369.97829000029014
+    },
+    {
+     "chunks_returned": 5,
+     "phase_latencies_ms": {
+      "article_search": 0,
+      "chunk_search": 48,
+      "conflicts": 2,
+      "edge_collection": 4,
+      "graph_expansion": 31,
+      "node_enrichment": 20,
+      "node_search": 74,
+      "policies": 0,
+      "preference": 10,
+      "project_scope": 0,
+      "query_embedding": 188,
+      "supersession": 1,
+      "time_admission": 5,
+      "time_filter": 0,
+      "total": 387
+     },
+     "rendered_tokens": 1068,
+     "source_default": {
+      "outcome": "explicit"
+     },
+     "text_equals_scored": true,
+     "transcript_windows": 5,
+     "truncated": true,
+     "wall_ms": 391.624419999971
+    },
+    {
+     "chunks_returned": 5,
+     "phase_latencies_ms": {
+      "article_search": 0,
+      "chunk_search": 50,
+      "conflicts": 3,
+      "edge_collection": 4,
+      "graph_expansion": 29,
+      "node_enrichment": 22,
+      "node_search": 68,
+      "policies": 0,
+      "preference": 9,
+      "project_scope": 0,
+      "query_embedding": 148,
+      "supersession": 2,
+      "time_admission": 5,
+      "time_filter": 0,
+      "total": 344
+     },
+     "rendered_tokens": 1068,
+     "source_default": {
+      "outcome": "explicit"
+     },
+     "text_equals_scored": true,
+     "transcript_windows": 5,
+     "truncated": true,
+     "wall_ms": 349.42415000023175
+    },
+    {
+     "chunks_returned": 5,
+     "phase_latencies_ms": {
+      "article_search": 0,
+      "chunk_search": 45,
+      "conflicts": 2,
+      "edge_collection": 3,
+      "graph_expansion": 33,
+      "node_enrichment": 21,
+      "node_search": 72,
+      "policies": 0,
+      "preference": 9,
+      "project_scope": 0,
+      "query_embedding": 166,
+      "supersession": 1,
+      "time_admission": 5,
+      "time_filter": 0,
+      "total": 364
+     },
+     "rendered_tokens": 1068,
+     "source_default": {
+      "outcome": "explicit"
+     },
+     "text_equals_scored": true,
+     "transcript_windows": 5,
+     "truncated": true,
+     "wall_ms": 368.2976399995823
+    },
+    {
+     "chunks_returned": 5,
+     "phase_latencies_ms": {
+      "article_search": 0,
+      "chunk_search": 47,
+      "conflicts": 2,
+      "edge_collection": 3,
+      "graph_expansion": 29,
+      "node_enrichment": 21,
+      "node_search": 67,
+      "policies": 0,
+      "preference": 9,
+      "project_scope": 0,
+      "query_embedding": 201,
+      "supersession": 1,
+      "time_admission": 5,
+      "time_filter": 0,
+      "total": 391
+     },
+     "rendered_tokens": 1068,
+     "source_default": {
+      "outcome": "explicit"
+     },
+     "text_equals_scored": true,
+     "transcript_windows": 5,
+     "truncated": true,
+     "wall_ms": 395.8151500000895
+    }
+   ],
+   "scored_text_variants": 1,
+   "scored_wall_ms": [
+    387.3610299997381,
+    391.4161200000308,
+    361.19214999962423
+   ]
+  }
+ ],
+ "latency_repeats": 5,
+ "model": "strong-model",
+ "provider": "openrouter",
+ "provider_model_id": "openai/gpt-5.4-mini",
+ "scenario_public_hash": "a033b5a7be633707a0d60444afd86793cea53b1b72142deed4a94129190aae72",
+ "scoring_version": "natural-v1",
+ "server_binary_sha256": "407b9a18cec37192c18f228a9fff0645734dd600da5179967e0f74869c5e1ef2",
+ "server_source_sha": "ecd5cc0",
+ "source_default_setting": "on",
+ "trials_per_arm": 3,
+ "world": "decision-lineage-20261112-03"
+}

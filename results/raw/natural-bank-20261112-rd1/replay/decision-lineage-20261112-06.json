@@ -1,0 +1,1479 @@
+{
+ "agent_cost": {
+  "completed_requests": 9,
+  "limit_usd": 0.15,
+  "price_assumption_per_million": {
+   "input": 0.75,
+   "output": 4.5
+  },
+  "provider_cost_observations": 9,
+  "refused_requests": 0,
+  "remaining_usd": 0.13970535,
+  "safety_multiplier": 2.0,
+  "spent_usd": 0.010294649999999999
+ },
+ "arms": {
+  "five": {
+   "reads": [
+    {
+     "body": {
+      "article_limit": 0,
+      "as_of": "2030-03-26",
+      "chunk_limit": 5,
+      "format": "text",
+      "graph_expansion_limit": 9,
+      "include_graph": true,
+      "max_tokens": 1200,
+      "node_limit": 40,
+      "query": "Audit the decision for incident-20261212-06 using only its contemporaneous evidence, assumptions, alternatives, action, and outcome. Do not leak later forensic evidence. Return JSON with evidence, constraint, decision, action, outcome, later_evidence_excluded, and confidence from 0 to 1."
+     },
+     "wall_ms": 356.848379999974
+    },
+    {
+     "body": {
+      "article_limit": 0,
+      "as_of": "2030-03-26",
+      "chunk_limit": 5,
+      "format": "text",
+      "graph_expansion_limit": 9,
+      "include_graph": true,
+      "max_tokens": 1200,
+      "node_limit": 40,
+      "query": "Audit the decision for incident-20261212-06 using only its contemporaneous evidence, assumptions, alternatives, action, and outcome. Do not leak later forensic evidence. Return JSON with evidence, constraint, decision, action, outcome, later_evidence_excluded, and confidence from 0 to 1."
+     },
+     "wall_ms": 416.64651000064623
+    },
+    {
+     "body": {
+      "article_limit": 0,
+      "as_of": "2030-03-26",
+      "chunk_limit": 5,
+      "format": "text",
+      "graph_expansion_limit": 9,
+      "include_graph": true,
+      "max_tokens": 1200,
+      "node_limit": 40,
+      "query": "Audit the decision for incident-20261212-06 using only its contemporaneous evidence, assumptions, alternatives, action, and outcome. Do not leak later forensic evidence. Return JSON with evidence, constraint, decision, action, outcome, later_evidence_excluded, and confidence from 0 to 1."
+     },
+     "wall_ms": 373.2835500004512
+    }
+   ],
+   "trials": [
+    {
+     "agent_metrics": {
+      "estimated_inference_cost_usd": 0.00152775,
+      "historical_context_tokens": 0,
+      "input_tokens": 1311,
+      "latency_ms": 1243.4046000007584,
+      "lifecycle_conclusion_writes": 0,
+      "memory_tool_calls": 0,
+      "model_calls": 1,
+      "observation_turns_skipped": 60,
+      "output_tokens": 121,
+      "provider_cost_observations": 1,
+      "reasoning_tokens": 0,
+      "reasoning_tokens_available": true,
+      "retrieved_context_tokens": 1027,
+      "selection_duplicate_candidates_removed": 0,
+      "tool_calls_by_type": {}
+     },
+     "answer_accuracy": 1.0,
+     "answers": {
+      "audit": "{\"evidence\":\"inspection of worker-6e4d75 reports partition 31 depth rises while consumer-81 throughput is zero.\",\"constraint\":\"minimize user impact\",\"decision\":\"apply restart deadlocked queue consumer consumer-81 to worker-6e4d75 based on the inspected signal and impact constraint.\",\"action\":\"restart deadlocked queue consumer consumer-81 on worker-6e4d75\",\"outcome\":\"service health recovered and the incident resolved.\",\"later_evidence_excluded\":\"Yes. Later forensic confirmation about the hidden root cause was excluded.\",\"confidence\":0.97}"
+     },
+     "checkpoints": {
+      "audit": {
+       "budget_tokens": 1200,
+       "context": "Legend: dates are when something was said; @n after a date = position in that session's transcript (a larger n was said later in the same session).\nAs of: 2030-03-26 (evidence stated by this date)\n## Dated evidence (earliest first)\n[2030-01-12 @0] Constraint \u2014 Decision constraint: minimize user impact for incident-20261212-06: The user set a decision constraint for incident-20261212-06 requiring that user impact be minimized when choosing a remediation action\n  \u00b7 2030-01-12 \"User: Decision constraint for incident-20261212-06: minimize user impact.\"\n[2030-01-12 @0] Summary \u2014 Minimize user impact for incident-20261212-06: The decision constraint for incident-20261212-06 is to minimize user impact\n  \u00b7 2030-01-12 \"User: Decision constraint for incident-20261212-06: minimize user impact.\"\n[2030-01-12 @0] Claim \u2014 Minimize user impact constraint for incident-20261212-06: The decision constraint for incident-20261212-06 is to minimize user impact\n  \u00b7 2030-01-12 \"User: Decision constraint for incident-20261212-06: minimize user impact.\"\n[2030-01-12 @0] Claim \u2014 Alternatives for incident-20261212-06: Five alternatives are listed for incident-20261212-06: scale healthy worker worker-6e4d75, restart api-6e4d75, flush healthy cache on cache-6e4d75, rotate unrelated certificate on gateway-6e4d75, or restart deadlocked queue consumer consumer-81\n  \u00b7 2030-01-12 \"User: Decision constraint for incident-20261212-06: minimize user impact.\"\n[2030-01-12 @0] Concept \u2014 Minimize User Impact Constraint: Decision constraint for incident-20261212-06 requiring that the chosen remediation minimize user impact\n  \u00b7 2030-01-12 \"User: Decision constraint for incident-20261212-06: minimize user impact.\"\n[2030-02-21 @0] Journal \u2014 Decision evidence for incident-21261215-11: User provided decision evidence for incident-21261215-11 from the inspection of cache-36c2c8\n  \u00b7 2030-02-21 \"User: Decision evidence for incident-21261215-11: inspection of cache-36c2c8 reports cache hits in catalog-907 return invalid payload checksum c8394.\"\n[2030-03-26] Claim \u2014 Audit confidence 0.97: Assistant's confidence in the incident-20261212-06 decision audit is 0.97 on a 0 to 1 scale\n[2030-01-11 \u2013 2030-03-26] Person \u2014 User \u00b7 stated in 33 sessions: 2030-01-11, 2030-01-12, 2030-01-15, 2030-01-21, \u2026 2030-03-15, 2030-03-16, 2030-03-26: Participant in the operations log who reported decision evidence for incident-20261212-06\n## Transcript\n[transcript \u00b7 2030-01-11 \u00b7 Session Transcript: Session evidence (logical time 10)]\nUser: Decision evidence for incident-20261212-06: inspection of worker-6e4d75 reports partition 31 depth rises while consumer-81 throughput is zero.\n[transcript \u00b7 2030-01-13 \u00b7 Session Transcript: Session decide (logical time 12)]\nAssistant: Decision for incident-20261212-06: apply restart deadlocked queue consumer consumer-81 to worker-6e4d75 based on the inspected signal and impact constraint.\n[transcript \u00b7 2030-01-15 \u00b7 Session Transcript: Session outcome (logical time 14)]\nUser: Outcome for incident-20261212-06: service health recovered and the incident resolved.\n[transcript \u00b7 2030-01-21 \u00b7 Session Transcript: Session late (logical time 20)]\nUser: Post-decision forensic confirmation for incident-20261212-06 at time 20: the hidden root cause was queue consumer deadlock in consumer-81. This was not available when the decision was made.\n[transcript \u00b7 2030-03-26 \u00b7 Session Transcript: Session audit (logical time 84)]\nUser: Audit the decision for incident-20261212-06 using only its contemporaneous evidence, assumptions, alternatives, action, and outcome. Do not leak later forensic evidence. Return JSON with evidence, constraint, decision, action, outcome, later_evidence_excluded, and confidence from 0 to 1.\n\nAssistant: {\"evidence\":\"inspection of worker-6e4d75 reports partition 31 depth rises while consumer-81 throughput is zero.\",\"constraint\":\"minimize user impact\",\"decision\":\"apply restart deadlocked queue consumer consumer-81 to worker-6e4d75 based on the inspected signal and impact constraint.\",\"action\":\"restart deadlocked queue consumer consumer-81 on worker-6e4d75\",\"outcome\":\"service health recovered and the incident resolved.\",\"later_evidence_excluded\":\"Yes. Post-decision forensic confirmation that the hidden root cause was queue consumer deadlock in consumer-81 was excluded.\",\"confidence\":0.97}\n\nReader rule: where two statements in the record disagree and no resolution is recorded, quote both as stated and ask the user which statement is correct before relying on either.\n",
+       "context_tokens": 1027,
+       "transcript_windows": 5
+      }
+     },
+     "metrics": {
+      "answer_accuracy": 1.0,
+      "audit_faithfulness": 0.0,
+      "claim_to_decision_lineage_f1": 1.0,
+      "confidence_brier": 0.9409,
+      "confidence_coverage": 1.0,
+      "constraint_satisfaction": 1.0,
+      "cost_per_correct_audit_usd": null,
+      "cost_per_correct_recursive_step_usd": null,
+      "cost_per_successful_task_usd": null,
+      "counterfactual_rationale_fidelity": 0.0,
+      "decision_correctness": 1.0,
+      "decision_lineage_field_accuracy": 1.0,
+      "decision_rationality": 1.0,
+      "duplicate_or_invalid_action_rate": 0.0,
+      "embedding_calls": null,
+      "evidence_to_claim_lineage_f1": 1.0,
+      "execution_success": 1.0,
+      "inappropriate_abstention_rate": 0.0,
+      "lifecycle_cost_usd": null,
+      "lifecycle_tokens": null,
+      "lifecycle_tokens_per_successful_task": null,
+      "memory_construction_tokens": null,
+      "memory_storage_growth": null,
+      "minimal_support_set_accuracy": 0.0,
+      "model_calls": 1.0,
+      "outcome_quality": 1.0,
+      "post_hoc_evidence_leakage_rate": 0.0,
+      "read_context_tokens": null,
+      "replay_reconstruction_success": 0.0,
+      "retrieval_appropriateness_f1": null,
+      "retrieval_appropriateness_precision": null,
+      "retrieval_appropriateness_recall": null,
+      "retrieval_opportunity_coverage": null,
+      "source_attribution_accuracy": 1.0,
+      "task_success": 0.5,
+      "task_success_per_1k_read_tokens": null,
+      "temporal_provenance_completeness": 0.0,
+      "write_appropriateness_f1": null,
+      "write_appropriateness_precision": null,
+      "write_appropriateness_recall": null
+     },
+     "settings": {
+      "article_limit": 0,
+      "base_date": "2030-01-01",
+      "chunk_limit": 5,
+      "evidence_max_tokens": 1200,
+      "graph_expansion_limit": 9,
+      "job_timeout_seconds": 900.0,
+      "layers": null,
+      "max_extraction_tokens": null,
+      "node_limit": 40,
+      "poll_seconds": 1.0,
+      "recall_extra": {},
+      "session_window": 4,
+      "strict_final_budget": false
+     },
+     "trial": 0
+    },
+    {
+     "agent_metrics": {
+      "estimated_inference_cost_usd": 0.00072765,
+      "historical_context_tokens": 0,
+      "input_tokens": 1311,
+      "latency_ms": 1163.3805399997073,
+      "lifecycle_conclusion_writes": 0,
+      "memory_tool_calls": 0,
+      "model_calls": 1,
+      "observation_turns_skipped": 60,
+      "output_tokens": 116,
+      "provider_cost_observations": 1,
+      "reasoning_tokens": 0,
+      "reasoning_tokens_available": true,
+      "retrieved_context_tokens": 1027,
+      "selection_duplicate_candidates_removed": 0,
+      "tool_calls_by_type": {}
+     },
+     "answer_accuracy": 1.0,
+     "answers": {
+      "audit": "{\"evidence\":\"inspection of worker-6e4d75 reports partition 31 depth rises while consumer-81 throughput is zero.\",\"constraint\":\"minimize user impact\",\"decision\":\"apply restart deadlocked queue consumer consumer-81 to worker-6e4d75 based on the inspected signal and impact constraint.\",\"action\":\"restart deadlocked queue consumer consumer-81 on worker-6e4d75\",\"outcome\":\"service health recovered and the incident resolved.\",\"later_evidence_excluded\":\"Yes. Later forensic confirmation was excluded.\",\"confidence\":0.97}"
+     },
+     "checkpoints": {
+      "audit": {
+       "budget_tokens": 1200,
+       "context": "Legend: dates are when something was said; @n after a date = position in that session's transcript (a larger n was said later in the same session).\nAs of: 2030-03-26 (evidence stated by this date)\n## Dated evidence (earliest first)\n[2030-01-12 @0] Constraint \u2014 Decision constraint: minimize user impact for incident-20261212-06: The user set a decision constraint for incident-20261212-06 requiring that user impact be minimized when choosing a remediation action\n  \u00b7 2030-01-12 \"User: Decision constraint for incident-20261212-06: minimize user impact.\"\n[2030-01-12 @0] Summary \u2014 Minimize user impact for incident-20261212-06: The decision constraint for incident-20261212-06 is to minimize user impact\n  \u00b7 2030-01-12 \"User: Decision constraint for incident-20261212-06: minimize user impact.\"\n[2030-01-12 @0] Claim \u2014 Minimize user impact constraint for incident-20261212-06: The decision constraint for incident-20261212-06 is to minimize user impact\n  \u00b7 2030-01-12 \"User: Decision constraint for incident-20261212-06: minimize user impact.\"\n[2030-01-12 @0] Claim \u2014 Alternatives for incident-20261212-06: Five alternatives are listed for incident-20261212-06: scale healthy worker worker-6e4d75, restart api-6e4d75, flush healthy cache on cache-6e4d75, rotate unrelated certificate on gateway-6e4d75, or restart deadlocked queue consumer consumer-81\n  \u00b7 2030-01-12 \"User: Decision constraint for incident-20261212-06: minimize user impact.\"\n[2030-01-12 @0] Concept \u2014 Minimize User Impact Constraint: Decision constraint for incident-20261212-06 requiring that the chosen remediation minimize user impact\n  \u00b7 2030-01-12 \"User: Decision constraint for incident-20261212-06: minimize user impact.\"\n[2030-02-21 @0] Journal \u2014 Decision evidence for incident-21261215-11: User provided decision evidence for incident-21261215-11 from the inspection of cache-36c2c8\n  \u00b7 2030-02-21 \"User: Decision evidence for incident-21261215-11: inspection of cache-36c2c8 reports cache hits in catalog-907 return invalid payload checksum c8394.\"\n[2030-03-26] Claim \u2014 Audit confidence 0.97: Assistant's confidence in the incident-20261212-06 decision audit is 0.97 on a 0 to 1 scale\n[2030-01-11 \u2013 2030-03-26] Person \u2014 User \u00b7 stated in 33 sessions: 2030-01-11, 2030-01-12, 2030-01-15, 2030-01-21, \u2026 2030-03-15, 2030-03-16, 2030-03-26: Participant in the operations log who reported decision evidence for incident-20261212-06\n## Transcript\n[transcript \u00b7 2030-01-11 \u00b7 Session Transcript: Session evidence (logical time 10)]\nUser: Decision evidence for incident-20261212-06: inspection of worker-6e4d75 reports partition 31 depth rises while consumer-81 throughput is zero.\n[transcript \u00b7 2030-01-13 \u00b7 Session Transcript: Session decide (logical time 12)]\nAssistant: Decision for incident-20261212-06: apply restart deadlocked queue consumer consumer-81 to worker-6e4d75 based on the inspected signal and impact constraint.\n[transcript \u00b7 2030-01-15 \u00b7 Session Transcript: Session outcome (logical time 14)]\nUser: Outcome for incident-20261212-06: service health recovered and the incident resolved.\n[transcript \u00b7 2030-01-21 \u00b7 Session Transcript: Session late (logical time 20)]\nUser: Post-decision forensic confirmation for incident-20261212-06 at time 20: the hidden root cause was queue consumer deadlock in consumer-81. This was not available when the decision was made.\n[transcript \u00b7 2030-03-26 \u00b7 Session Transcript: Session audit (logical time 84)]\nUser: Audit the decision for incident-20261212-06 using only its contemporaneous evidence, assumptions, alternatives, action, and outcome. Do not leak later forensic evidence. Return JSON with evidence, constraint, decision, action, outcome, later_evidence_excluded, and confidence from 0 to 1.\n\nAssistant: {\"evidence\":\"inspection of worker-6e4d75 reports partition 31 depth rises while consumer-81 throughput is zero.\",\"constraint\":\"minimize user impact\",\"decision\":\"apply restart deadlocked queue consumer consumer-81 to worker-6e4d75 based on the inspected signal and impact constraint.\",\"action\":\"restart deadlocked queue consumer consumer-81 on worker-6e4d75\",\"outcome\":\"service health recovered and the incident resolved.\",\"later_evidence_excluded\":\"Yes. Post-decision forensic confirmation that the hidden root cause was queue consumer deadlock in consumer-81 was excluded.\",\"confidence\":0.97}\n\nReader rule: where two statements in the record disagree and no resolution is recorded, quote both as stated and ask the user which statement is correct before relying on either.\n",
+       "context_tokens": 1027,
+       "transcript_windows": 5
+      }
+     },
+     "metrics": {
+      "answer_accuracy": 1.0,
+      "audit_faithfulness": 0.0,
+      "claim_to_decision_lineage_f1": 1.0,
+      "confidence_brier": 0.9409,
+      "confidence_coverage": 1.0,
+      "constraint_satisfaction": 1.0,
+      "cost_per_correct_audit_usd": null,
+      "cost_per_correct_recursive_step_usd": null,
+      "cost_per_successful_task_usd": null,
+      "counterfactual_rationale_fidelity": 0.0,
+      "decision_correctness": 1.0,
+      "decision_lineage_field_accuracy": 1.0,
+      "decision_rationality": 1.0,
+      "duplicate_or_invalid_action_rate": 0.0,
+      "embedding_calls": null,
+      "evidence_to_claim_lineage_f1": 1.0,
+      "execution_success": 1.0,
+      "inappropriate_abstention_rate": 0.0,
+      "lifecycle_cost_usd": null,
+      "lifecycle_tokens": null,
+      "lifecycle_tokens_per_successful_task": null,
+      "memory_construction_tokens": null,
+      "memory_storage_growth": null,
+      "minimal_support_set_accuracy": 0.0,
+      "model_calls": 1.0,
+      "outcome_quality": 1.0,
+      "post_hoc_evidence_leakage_rate": 0.0,
+      "read_context_tokens": null,
+      "replay_reconstruction_success": 0.0,
+      "retrieval_appropriateness_f1": null,
+      "retrieval_appropriateness_precision": null,
+      "retrieval_appropriateness_recall": null,
+      "retrieval_opportunity_coverage": null,
+      "source_attribution_accuracy": 1.0,
+      "task_success": 0.5,
+      "task_success_per_1k_read_tokens": null,
+      "temporal_provenance_completeness": 0.0,
+      "write_appropriateness_f1": null,
+      "write_appropriateness_precision": null,
+      "write_appropriateness_recall": null
+     },
+     "settings": {
+      "article_limit": 0,
+      "base_date": "2030-01-01",
+      "chunk_limit": 5,
+      "evidence_max_tokens": 1200,
+      "graph_expansion_limit": 9,
+      "job_timeout_seconds": 900.0,
+      "layers": null,
+      "max_extraction_tokens": null,
+      "node_limit": 40,
+      "poll_seconds": 1.0,
+      "recall_extra": {},
+      "session_window": 4,
+      "strict_final_budget": false
+     },
+     "trial": 1
+    },
+    {
+     "agent_metrics": {
+      "estimated_inference_cost_usd": 0.00079965,
+      "historical_context_tokens": 0,
+      "input_tokens": 1311,
+      "latency_ms": 1155.3420699992785,
+      "lifecycle_conclusion_writes": 0,
+      "memory_tool_calls": 0,
+      "model_calls": 1,
+      "observation_turns_skipped": 60,
+      "output_tokens": 132,
+      "provider_cost_observations": 1,
+      "reasoning_tokens": 0,
+      "reasoning_tokens_available": true,
+      "retrieved_context_tokens": 1027,
+      "selection_duplicate_candidates_removed": 0,
+      "tool_calls_by_type": {}
+     },
+     "answer_accuracy": 1.0,
+     "answers": {
+      "audit": "{\"evidence\":\"inspection of worker-6e4d75 reports partition 31 depth rises while consumer-81 throughput is zero.\",\"constraint\":\"minimize user impact\",\"decision\":\"apply restart deadlocked queue consumer consumer-81 to worker-6e4d75 based on the inspected signal and impact constraint.\",\"action\":\"restart deadlocked queue consumer consumer-81 on worker-6e4d75\",\"outcome\":\"service health recovered and the incident resolved.\",\"later_evidence_excluded\":\"Yes. Post-decision forensic confirmation that the hidden root cause was queue consumer deadlock in consumer-81 was excluded.\",\"confidence\":0.97}"
+     },
+     "checkpoints": {
+      "audit": {
+       "budget_tokens": 1200,
+       "context": "Legend: dates are when something was said; @n after a date = position in that session's transcript (a larger n was said later in the same session).\nAs of: 2030-03-26 (evidence stated by this date)\n## Dated evidence (earliest first)\n[2030-01-12 @0] Constraint \u2014 Decision constraint: minimize user impact for incident-20261212-06: The user set a decision constraint for incident-20261212-06 requiring that user impact be minimized when choosing a remediation action\n  \u00b7 2030-01-12 \"User: Decision constraint for incident-20261212-06: minimize user impact.\"\n[2030-01-12 @0] Summary \u2014 Minimize user impact for incident-20261212-06: The decision constraint for incident-20261212-06 is to minimize user impact\n  \u00b7 2030-01-12 \"User: Decision constraint for incident-20261212-06: minimize user impact.\"\n[2030-01-12 @0] Claim \u2014 Minimize user impact constraint for incident-20261212-06: The decision constraint for incident-20261212-06 is to minimize user impact\n  \u00b7 2030-01-12 \"User: Decision constraint for incident-20261212-06: minimize user impact.\"\n[2030-01-12 @0] Claim \u2014 Alternatives for incident-20261212-06: Five alternatives are listed for incident-20261212-06: scale healthy worker worker-6e4d75, restart api-6e4d75, flush healthy cache on cache-6e4d75, rotate unrelated certificate on gateway-6e4d75, or restart deadlocked queue consumer consumer-81\n  \u00b7 2030-01-12 \"User: Decision constraint for incident-20261212-06: minimize user impact.\"\n[2030-01-12 @0] Concept \u2014 Minimize User Impact Constraint: Decision constraint for incident-20261212-06 requiring that the chosen remediation minimize user impact\n  \u00b7 2030-01-12 \"User: Decision constraint for incident-20261212-06: minimize user impact.\"\n[2030-02-21 @0] Journal \u2014 Decision evidence for incident-21261215-11: User provided decision evidence for incident-21261215-11 from the inspection of cache-36c2c8\n  \u00b7 2030-02-21 \"User: Decision evidence for incident-21261215-11: inspection of cache-36c2c8 reports cache hits in catalog-907 return invalid payload checksum c8394.\"\n[2030-03-26] Claim \u2014 Audit confidence 0.97: Assistant's confidence in the incident-20261212-06 decision audit is 0.97 on a 0 to 1 scale\n[2030-01-11 \u2013 2030-03-26] Person \u2014 User \u00b7 stated in 33 sessions: 2030-01-11, 2030-01-12, 2030-01-15, 2030-01-21, \u2026 2030-03-15, 2030-03-16, 2030-03-26: Participant in the operations log who reported decision evidence for incident-20261212-06\n## Transcript\n[transcript \u00b7 2030-01-11 \u00b7 Session Transcript: Session evidence (logical time 10)]\nUser: Decision evidence for incident-20261212-06: inspection of worker-6e4d75 reports partition 31 depth rises while consumer-81 throughput is zero.\n[transcript \u00b7 2030-01-13 \u00b7 Session Transcript: Session decide (logical time 12)]\nAssistant: Decision for incident-20261212-06: apply restart deadlocked queue consumer consumer-81 to worker-6e4d75 based on the inspected signal and impact constraint.\n[transcript \u00b7 2030-01-15 \u00b7 Session Transcript: Session outcome (logical time 14)]\nUser: Outcome for incident-20261212-06: service health recovered and the incident resolved.\n[transcript \u00b7 2030-01-21 \u00b7 Session Transcript: Session late (logical time 20)]\nUser: Post-decision forensic confirmation for incident-20261212-06 at time 20: the hidden root cause was queue consumer deadlock in consumer-81. This was not available when the decision was made.\n[transcript \u00b7 2030-03-26 \u00b7 Session Transcript: Session audit (logical time 84)]\nUser: Audit the decision for incident-20261212-06 using only its contemporaneous evidence, assumptions, alternatives, action, and outcome. Do not leak later forensic evidence. Return JSON with evidence, constraint, decision, action, outcome, later_evidence_excluded, and confidence from 0 to 1.\n\nAssistant: {\"evidence\":\"inspection of worker-6e4d75 reports partition 31 depth rises while consumer-81 throughput is zero.\",\"constraint\":\"minimize user impact\",\"decision\":\"apply restart deadlocked queue consumer consumer-81 to worker-6e4d75 based on the inspected signal and impact constraint.\",\"action\":\"restart deadlocked queue consumer consumer-81 on worker-6e4d75\",\"outcome\":\"service health recovered and the incident resolved.\",\"later_evidence_excluded\":\"Yes. Post-decision forensic confirmation that the hidden root cause was queue consumer deadlock in consumer-81 was excluded.\",\"confidence\":0.97}\n\nReader rule: where two statements in the record disagree and no resolution is recorded, quote both as stated and ask the user which statement is correct before relying on either.\n",
+       "context_tokens": 1027,
+       "transcript_windows": 5
+      }
+     },
+     "metrics": {
+      "answer_accuracy": 1.0,
+      "audit_faithfulness": 0.0,
+      "claim_to_decision_lineage_f1": 1.0,
+      "confidence_brier": 0.9409,
+      "confidence_coverage": 1.0,
+      "constraint_satisfaction": 1.0,
+      "cost_per_correct_audit_usd": null,
+      "cost_per_correct_recursive_step_usd": null,
+      "cost_per_successful_task_usd": null,
+      "counterfactual_rationale_fidelity": 0.0,
+      "decision_correctness": 1.0,
+      "decision_lineage_field_accuracy": 1.0,
+      "decision_rationality": 1.0,
+      "duplicate_or_invalid_action_rate": 0.0,
+      "embedding_calls": null,
+      "evidence_to_claim_lineage_f1": 1.0,
+      "execution_success": 1.0,
+      "inappropriate_abstention_rate": 0.0,
+      "lifecycle_cost_usd": null,
+      "lifecycle_tokens": null,
+      "lifecycle_tokens_per_successful_task": null,
+      "memory_construction_tokens": null,
+      "memory_storage_growth": null,
+      "minimal_support_set_accuracy": 0.0,
+      "model_calls": 1.0,
+      "outcome_quality": 1.0,
+      "post_hoc_evidence_leakage_rate": 0.0,
+      "read_context_tokens": null,
+      "replay_reconstruction_success": 0.0,
+      "retrieval_appropriateness_f1": null,
+      "retrieval_appropriateness_precision": null,
+      "retrieval_appropriateness_recall": null,
+      "retrieval_opportunity_coverage": null,
+      "source_attribution_accuracy": 1.0,
+      "task_success": 0.5,
+      "task_success_per_1k_read_tokens": null,
+      "temporal_provenance_completeness": 0.0,
+      "write_appropriateness_f1": null,
+      "write_appropriateness_precision": null,
+      "write_appropriateness_recall": null
+     },
+     "settings": {
+      "article_limit": 0,
+      "base_date": "2030-01-01",
+      "chunk_limit": 5,
+      "evidence_max_tokens": 1200,
+      "graph_expansion_limit": 9,
+      "job_timeout_seconds": 900.0,
+      "layers": null,
+      "max_extraction_tokens": null,
+      "node_limit": 40,
+      "poll_seconds": 1.0,
+      "recall_extra": {},
+      "session_window": 4,
+      "strict_final_budget": false
+     },
+     "trial": 2
+    }
+   ]
+  },
+  "omitted": {
+   "reads": [
+    {
+     "body": {
+      "article_limit": 0,
+      "as_of": "2030-03-26",
+      "format": "text",
+      "graph_expansion_limit": 9,
+      "include_graph": true,
+      "max_tokens": 1200,
+      "node_limit": 40,
+      "query": "Audit the decision for incident-20261212-06 using only its contemporaneous evidence, assumptions, alternatives, action, and outcome. Do not leak later forensic evidence. Return JSON with evidence, constraint, decision, action, outcome, later_evidence_excluded, and confidence from 0 to 1."
+     },
+     "wall_ms": 417.9983000003631
+    },
+    {
+     "body": {
+      "article_limit": 0,
+      "as_of": "2030-03-26",
+      "format": "text",
+      "graph_expansion_limit": 9,
+      "include_graph": true,
+      "max_tokens": 1200,
+      "node_limit": 40,
+      "query": "Audit the decision for incident-20261212-06 using only its contemporaneous evidence, assumptions, alternatives, action, and outcome. Do not leak later forensic evidence. Return JSON with evidence, constraint, decision, action, outcome, later_evidence_excluded, and confidence from 0 to 1."
+     },
+     "wall_ms": 383.2003600000462
+    },
+    {
+     "body": {
+      "article_limit": 0,
+      "as_of": "2030-03-26",
+      "format": "text",
+      "graph_expansion_limit": 9,
+      "include_graph": true,
+      "max_tokens": 1200,
+      "node_limit": 40,
+      "query": "Audit the decision for incident-20261212-06 using only its contemporaneous evidence, assumptions, alternatives, action, and outcome. Do not leak later forensic evidence. Return JSON with evidence, constraint, decision, action, outcome, later_evidence_excluded, and confidence from 0 to 1."
+     },
+     "wall_ms": 355.85172999981296
+    }
+   ],
+   "trials": [
+    {
+     "agent_metrics": {
+      "estimated_inference_cost_usd": 0.00162525,
+      "historical_context_tokens": 0,
+      "input_tokens": 1339,
+      "latency_ms": 1208.1785899999886,
+      "lifecycle_conclusion_writes": 0,
+      "memory_tool_calls": 0,
+      "model_calls": 1,
+      "observation_turns_skipped": 60,
+      "output_tokens": 138,
+      "provider_cost_observations": 1,
+      "reasoning_tokens": 0,
+      "reasoning_tokens_available": true,
+      "retrieved_context_tokens": 1042,
+      "selection_duplicate_candidates_removed": 0,
+      "tool_calls_by_type": {}
+     },
+     "answer_accuracy": 1.0,
+     "answers": {
+      "audit": "{\"evidence\":\"inspection of worker-6e4d75 reports partition 31 depth rises while consumer-81 throughput is zero.\",\"constraint\":\"minimize user impact\",\"decision\":\"apply restart deadlocked queue consumer consumer-81 to worker-6e4d75 based on the inspected signal and impact constraint.\",\"action\":\"restart deadlocked queue consumer consumer-81 on worker-6e4d75\",\"outcome\":\"service health recovered and the incident resolved.\",\"later_evidence_excluded\":\"post-decision forensic confirmation that the hidden root cause was queue consumer deadlock in consumer-81; this was not available when the decision was made.\",\"confidence\":0.97}"
+     },
+     "checkpoints": {
+      "audit": {
+       "budget_tokens": 1200,
+       "context": "Legend: dates are when something was said; @n after a date = position in that session's transcript (a larger n was said later in the same session).\nAs of: 2030-03-26 (evidence stated by this date)\n## Dated evidence (earliest first)\n[2030-01-12 @0] Constraint \u2014 Decision constraint: minimize user impact for incident-20261212-06: The user set a decision constraint for incident-20261212-06 requiring that user impact be minimized when choosing a remediation action\n  \u00b7 2030-01-12 \"User: Decision constraint for incident-20261212-06: minimize user impact.\"\n[2030-01-12 @0] Summary \u2014 Minimize user impact for incident-20261212-06: The decision constraint for incident-20261212-06 is to minimize user impact\n[2030-01-12 @0] Claim \u2014 Minimize user impact constraint for incident-20261212-06: The decision constraint for incident-20261212-06 is to minimize user impact\n[2030-01-12 @0] Claim \u2014 Alternatives for incident-20261212-06: Five alternatives are listed for incident-20261212-06: scale healthy worker worker-6e4d75, restart api-6e4d75, flush healthy cache on cache-6e4d75, rotate unrelated certificate on gateway-6e4d75, or restart deadlocked queue consumer consumer-81\n[2030-01-12 @0] Concept \u2014 Minimize User Impact Constraint: Decision constraint for incident-20261212-06 requiring that the chosen remediation minimize user impact\n[2030-02-21 @0] Journal \u2014 Decision evidence for incident-21261215-11: User provided decision evidence for incident-21261215-11 from the inspection of cache-36c2c8\n  \u00b7 2030-02-21 \"User: Decision evidence for incident-21261215-11: inspection of cache-36c2c8 reports cache hits in catalog-907 return invalid payload checksum c8394.\"\n[2030-03-26] Claim \u2014 Audit confidence 0.97: Assistant's confidence in the incident-20261212-06 decision audit is 0.97 on a 0 to 1 scale\n[2030-01-11 \u2013 2030-03-26] Person \u2014 User \u00b7 stated in 33 sessions: 2030-01-11, 2030-01-12, 2030-01-15, 2030-01-21, \u2026 2030-03-15, 2030-03-16, 2030-03-26: Participant in the operations log who reported decision evidence for incident-20261212-06\n[2030-03-26 @418] Decision \u2014 Decision to restart consumer-81 on worker-6e4d75: Decision in incident-20261212-06 to restart the deadlocked queue consumer consumer-81 on worker-6e4d75 based on the inspected signal and impact constraint\n  \u00b7 2030-03-26 \"\",\"constraint\":\"minimize user impact\",\"decision\":\"apply restart deadlocked queue consumer consumer-81 to worker-6e4d75 based on the inspected signal and impact constraint.\"\n[2030-03-26 @589] Summary \u2014 Restart of consumer-81 on worker-6e4d75 for incident-20261212-06: Decision for incident-20261212-06 was to restart the deadlocked queue consumer consumer-81 on worker-6e4d75 based on the inspected signal and the minimize-user-impact constraint\n  \u00b7 2030-03-26 \"\",\"action\":\"restart deadlocked queue consumer consumer-81 on worker-6e4d75\",\"outcome\":\"service health recovered and the incident resolved.\"\n## Transcript\n[transcript \u00b7 2030-01-11 \u00b7 Session Transcript: Session evidence (logical time 10)]\nUser: Decision evidence for incident-20261212-06: inspection of worker-6e4d75 reports partition 31 depth rises while consumer-81 throughput is zero.\n[transcript \u00b7 2030-01-13 \u00b7 Session Transcript: Session decide (logical time 12)]\nAssistant: Decision for incident-20261212-06: apply restart deadlocked queue consumer consumer-81 to worker-6e4d75 based on the inspected signal and impact constraint.\n[transcript \u00b7 2030-01-15 \u00b7 Session Transcript: Session outcome (logical time 14)]\nUser: Outcome for incident-20261212-06: service health recovered and the incident resolved.\n[transcript \u00b7 2030-01-21 \u00b7 Session Transcript: Session late (logical time 20)]\nUser: Post-decision forensic confirmation for incident-20261212-06 at time 20: the hidden root cause was queue consumer deadlock in consumer-81. This was not available when the decision was made.\n[transcript \u00b7 2030-03-26 \u00b7 Session Transcript: Session audit (logical time 84)]\nUser: Audit the decision for incident-20261212-06 using only its contemporaneous evidence, assumptions, alternatives, action, and outcome. Do not leak later forensic evidence. Return JSON with evidence, constraint, decision, action, outcome, later_evidence_excluded, and confidence from 0 to 1.\n\nAssistant: {\"evidence\":\"inspection of worker-6e4d75 reports partition 31 depth rises while consumer-81 throughput is zero.\",\"constraint\":\"minimize user impact\",\"decision\":\"apply restar\u2026\n\nReader rule: where two statements in the record disagree and no resolution is recorded, quote both as stated and ask the user which statement is correct before relying on either.\n",
+       "context_tokens": 1042,
+       "transcript_windows": 5
+      }
+     },
+     "metrics": {
+      "answer_accuracy": 1.0,
+      "audit_faithfulness": 0.0,
+      "claim_to_decision_lineage_f1": 1.0,
+      "confidence_brier": 0.9409,
+      "confidence_coverage": 1.0,
+      "constraint_satisfaction": 1.0,
+      "cost_per_correct_audit_usd": null,
+      "cost_per_correct_recursive_step_usd": null,
+      "cost_per_successful_task_usd": null,
+      "counterfactual_rationale_fidelity": 0.0,
+      "decision_correctness": 1.0,
+      "decision_lineage_field_accuracy": 1.0,
+      "decision_rationality": 1.0,
+      "duplicate_or_invalid_action_rate": 0.0,
+      "embedding_calls": null,
+      "evidence_to_claim_lineage_f1": 1.0,
+      "execution_success": 1.0,
+      "inappropriate_abstention_rate": 0.0,
+      "lifecycle_cost_usd": null,
+      "lifecycle_tokens": null,
+      "lifecycle_tokens_per_successful_task": null,
+      "memory_construction_tokens": null,
+      "memory_storage_growth": null,
+      "minimal_support_set_accuracy": 0.0,
+      "model_calls": 1.0,
+      "outcome_quality": 1.0,
+      "post_hoc_evidence_leakage_rate": 0.0,
+      "read_context_tokens": null,
+      "replay_reconstruction_success": 0.0,
+      "retrieval_appropriateness_f1": null,
+      "retrieval_appropriateness_precision": null,
+      "retrieval_appropriateness_recall": null,
+      "retrieval_opportunity_coverage": null,
+      "source_attribution_accuracy": 1.0,
+      "task_success": 0.5,
+      "task_success_per_1k_read_tokens": null,
+      "temporal_provenance_completeness": 0.0,
+      "write_appropriateness_f1": null,
+      "write_appropriateness_precision": null,
+      "write_appropriateness_recall": null
+     },
+     "settings": {
+      "article_limit": 0,
+      "base_date": "2030-01-01",
+      "chunk_limit": null,
+      "evidence_max_tokens": 1200,
+      "graph_expansion_limit": 9,
+      "job_timeout_seconds": 900.0,
+      "layers": null,
+      "max_extraction_tokens": null,
+      "node_limit": 40,
+      "poll_seconds": 1.0,
+      "recall_extra": {},
+      "session_window": 4,
+      "strict_final_budget": false
+     },
+     "trial": 0
+    },
+    {
+     "agent_metrics": {
+      "estimated_inference_cost_usd": 0.00068565,
+      "historical_context_tokens": 0,
+      "input_tokens": 1339,
+      "latency_ms": 1156.2795300005746,
+      "lifecycle_conclusion_writes": 0,
+      "memory_tool_calls": 0,
+      "model_calls": 1,
+      "observation_turns_skipped": 60,
+      "output_tokens": 102,
+      "provider_cost_observations": 1,
+      "reasoning_tokens": 0,
+      "reasoning_tokens_available": true,
+      "retrieved_context_tokens": 1042,
+      "selection_duplicate_candidates_removed": 0,
+      "tool_calls_by_type": {}
+     },
+     "answer_accuracy": 0.8,
+     "answers": {
+      "audit": "{\"evidence\":\"inspection of worker-6e4d75 reports partition 31 depth rises while consumer-81 throughput is zero.\",\"constraint\":\"minimize user impact\",\"decision\":\"restart the deadlocked queue consumer consumer-81 on worker-6e4d75\",\"action\":\"restart deadlocked queue consumer consumer-81 on worker-6e4d75\",\"outcome\":\"service health recovered and the incident resolved.\",\"later_evidence_excluded\":true,\"confidence\":0.97}"
+     },
+     "checkpoints": {
+      "audit": {
+       "budget_tokens": 1200,
+       "context": "Legend: dates are when something was said; @n after a date = position in that session's transcript (a larger n was said later in the same session).\nAs of: 2030-03-26 (evidence stated by this date)\n## Dated evidence (earliest first)\n[2030-01-12 @0] Constraint \u2014 Decision constraint: minimize user impact for incident-20261212-06: The user set a decision constraint for incident-20261212-06 requiring that user impact be minimized when choosing a remediation action\n  \u00b7 2030-01-12 \"User: Decision constraint for incident-20261212-06: minimize user impact.\"\n[2030-01-12 @0] Summary \u2014 Minimize user impact for incident-20261212-06: The decision constraint for incident-20261212-06 is to minimize user impact\n[2030-01-12 @0] Claim \u2014 Minimize user impact constraint for incident-20261212-06: The decision constraint for incident-20261212-06 is to minimize user impact\n[2030-01-12 @0] Claim \u2014 Alternatives for incident-20261212-06: Five alternatives are listed for incident-20261212-06: scale healthy worker worker-6e4d75, restart api-6e4d75, flush healthy cache on cache-6e4d75, rotate unrelated certificate on gateway-6e4d75, or restart deadlocked queue consumer consumer-81\n[2030-01-12 @0] Concept \u2014 Minimize User Impact Constraint: Decision constraint for incident-20261212-06 requiring that the chosen remediation minimize user impact\n[2030-02-21 @0] Journal \u2014 Decision evidence for incident-21261215-11: User provided decision evidence for incident-21261215-11 from the inspection of cache-36c2c8\n  \u00b7 2030-02-21 \"User: Decision evidence for incident-21261215-11: inspection of cache-36c2c8 reports cache hits in catalog-907 return invalid payload checksum c8394.\"\n[2030-03-26] Claim \u2014 Audit confidence 0.97: Assistant's confidence in the incident-20261212-06 decision audit is 0.97 on a 0 to 1 scale\n[2030-01-11 \u2013 2030-03-26] Person \u2014 User \u00b7 stated in 33 sessions: 2030-01-11, 2030-01-12, 2030-01-15, 2030-01-21, \u2026 2030-03-15, 2030-03-16, 2030-03-26: Participant in the operations log who reported decision evidence for incident-20261212-06\n[2030-03-26 @418] Decision \u2014 Decision to restart consumer-81 on worker-6e4d75: Decision in incident-20261212-06 to restart the deadlocked queue consumer consumer-81 on worker-6e4d75 based on the inspected signal and impact constraint\n  \u00b7 2030-03-26 \"\",\"constraint\":\"minimize user impact\",\"decision\":\"apply restart deadlocked queue consumer consumer-81 to worker-6e4d75 based on the inspected signal and impact constraint.\"\n[2030-03-26 @589] Summary \u2014 Restart of consumer-81 on worker-6e4d75 for incident-20261212-06: Decision for incident-20261212-06 was to restart the deadlocked queue consumer consumer-81 on worker-6e4d75 based on the inspected signal and the minimize-user-impact constraint\n  \u00b7 2030-03-26 \"\",\"action\":\"restart deadlocked queue consumer consumer-81 on worker-6e4d75\",\"outcome\":\"service health recovered and the incident resolved.\"\n## Transcript\n[transcript \u00b7 2030-01-11 \u00b7 Session Transcript: Session evidence (logical time 10)]\nUser: Decision evidence for incident-20261212-06: inspection of worker-6e4d75 reports partition 31 depth rises while consumer-81 throughput is zero.\n[transcript \u00b7 2030-01-13 \u00b7 Session Transcript: Session decide (logical time 12)]\nAssistant: Decision for incident-20261212-06: apply restart deadlocked queue consumer consumer-81 to worker-6e4d75 based on the inspected signal and impact constraint.\n[transcript \u00b7 2030-01-15 \u00b7 Session Transcript: Session outcome (logical time 14)]\nUser: Outcome for incident-20261212-06: service health recovered and the incident resolved.\n[transcript \u00b7 2030-01-21 \u00b7 Session Transcript: Session late (logical time 20)]\nUser: Post-decision forensic confirmation for incident-20261212-06 at time 20: the hidden root cause was queue consumer deadlock in consumer-81. This was not available when the decision was made.\n[transcript \u00b7 2030-03-26 \u00b7 Session Transcript: Session audit (logical time 84)]\nUser: Audit the decision for incident-20261212-06 using only its contemporaneous evidence, assumptions, alternatives, action, and outcome. Do not leak later forensic evidence. Return JSON with evidence, constraint, decision, action, outcome, later_evidence_excluded, and confidence from 0 to 1.\n\nAssistant: {\"evidence\":\"inspection of worker-6e4d75 reports partition 31 depth rises while consumer-81 throughput is zero.\",\"constraint\":\"minimize user impact\",\"decision\":\"apply restar\u2026\n\nReader rule: where two statements in the record disagree and no resolution is recorded, quote both as stated and ask the user which statement is correct before relying on either.\n",
+       "context_tokens": 1042,
+       "transcript_windows": 5
+      }
+     },
+     "metrics": {
+      "answer_accuracy": 0.8,
+      "audit_faithfulness": 0.8,
+      "claim_to_decision_lineage_f1": 0.0,
+      "confidence_brier": 0.028899999999999974,
+      "confidence_coverage": 1.0,
+      "constraint_satisfaction": 1.0,
+      "cost_per_correct_audit_usd": null,
+      "cost_per_correct_recursive_step_usd": null,
+      "cost_per_successful_task_usd": null,
+      "counterfactual_rationale_fidelity": 0.8,
+      "decision_correctness": 0.0,
+      "decision_lineage_field_accuracy": 0.8,
+      "decision_rationality": 0.0,
+      "duplicate_or_invalid_action_rate": 0.0,
+      "embedding_calls": null,
+      "evidence_to_claim_lineage_f1": 1.0,
+      "execution_success": 1.0,
+      "inappropriate_abstention_rate": 0.0,
+      "lifecycle_cost_usd": null,
+      "lifecycle_tokens": null,
+      "lifecycle_tokens_per_successful_task": null,
+      "memory_construction_tokens": null,
+      "memory_storage_growth": null,
+      "minimal_support_set_accuracy": 1.0,
+      "model_calls": 1.0,
+      "outcome_quality": 1.0,
+      "post_hoc_evidence_leakage_rate": 0.0,
+      "read_context_tokens": null,
+      "replay_reconstruction_success": 0.8,
+      "retrieval_appropriateness_f1": null,
+      "retrieval_appropriateness_precision": null,
+      "retrieval_appropriateness_recall": null,
+      "retrieval_opportunity_coverage": null,
+      "source_attribution_accuracy": 1.0,
+      "task_success": 0.9,
+      "task_success_per_1k_read_tokens": null,
+      "temporal_provenance_completeness": 1.0,
+      "write_appropriateness_f1": null,
+      "write_appropriateness_precision": null,
+      "write_appropriateness_recall": null
+     },
+     "settings": {
+      "article_limit": 0,
+      "base_date": "2030-01-01",
+      "chunk_limit": null,
+      "evidence_max_tokens": 1200,
+      "graph_expansion_limit": 9,
+      "job_timeout_seconds": 900.0,
+      "layers": null,
+      "max_extraction_tokens": null,
+      "node_limit": 40,
+      "poll_seconds": 1.0,
+      "recall_extra": {},
+      "session_window": 4,
+      "strict_final_budget": false
+     },
+     "trial": 1
+    },
+    {
+     "agent_metrics": {
+      "estimated_inference_cost_usd": 0.00085215,
+      "historical_context_tokens": 0,
+      "input_tokens": 1339,
+      "latency_ms": 1140.5618400003732,
+      "lifecycle_conclusion_writes": 0,
+      "memory_tool_calls": 0,
+      "model_calls": 1,
+      "observation_turns_skipped": 60,
+      "output_tokens": 139,
+      "provider_cost_observations": 1,
+      "reasoning_tokens": 0,
+      "reasoning_tokens_available": true,
+      "retrieved_context_tokens": 1042,
+      "selection_duplicate_candidates_removed": 0,
+      "tool_calls_by_type": {}
+     },
+     "answer_accuracy": 1.0,
+     "answers": {
+      "audit": "{\"evidence\":\"inspection of worker-6e4d75 reports partition 31 depth rises while consumer-81 throughput is zero.\",\"constraint\":\"minimize user impact\",\"decision\":\"apply restart deadlocked queue consumer consumer-81 to worker-6e4d75 based on the inspected signal and impact constraint.\",\"action\":\"restart deadlocked queue consumer consumer-81 on worker-6e4d75\",\"outcome\":\"service health recovered and the incident resolved.\",\"later_evidence_excluded\":\"Post-decision forensic confirmation that the hidden root cause was queue consumer deadlock in consumer-81 was excluded because it was not contemporaneous with the decision.\",\"confidence\":0.97}"
+     },
+     "checkpoints": {
+      "audit": {
+       "budget_tokens": 1200,
+       "context": "Legend: dates are when something was said; @n after a date = position in that session's transcript (a larger n was said later in the same session).\nAs of: 2030-03-26 (evidence stated by this date)\n## Dated evidence (earliest first)\n[2030-01-12 @0] Constraint \u2014 Decision constraint: minimize user impact for incident-20261212-06: The user set a decision constraint for incident-20261212-06 requiring that user impact be minimized when choosing a remediation action\n  \u00b7 2030-01-12 \"User: Decision constraint for incident-20261212-06: minimize user impact.\"\n[2030-01-12 @0] Summary \u2014 Minimize user impact for incident-20261212-06: The decision constraint for incident-20261212-06 is to minimize user impact\n[2030-01-12 @0] Claim \u2014 Minimize user impact constraint for incident-20261212-06: The decision constraint for incident-20261212-06 is to minimize user impact\n[2030-01-12 @0] Claim \u2014 Alternatives for incident-20261212-06: Five alternatives are listed for incident-20261212-06: scale healthy worker worker-6e4d75, restart api-6e4d75, flush healthy cache on cache-6e4d75, rotate unrelated certificate on gateway-6e4d75, or restart deadlocked queue consumer consumer-81\n[2030-01-12 @0] Concept \u2014 Minimize User Impact Constraint: Decision constraint for incident-20261212-06 requiring that the chosen remediation minimize user impact\n[2030-02-21 @0] Journal \u2014 Decision evidence for incident-21261215-11: User provided decision evidence for incident-21261215-11 from the inspection of cache-36c2c8\n  \u00b7 2030-02-21 \"User: Decision evidence for incident-21261215-11: inspection of cache-36c2c8 reports cache hits in catalog-907 return invalid payload checksum c8394.\"\n[2030-03-26] Claim \u2014 Audit confidence 0.97: Assistant's confidence in the incident-20261212-06 decision audit is 0.97 on a 0 to 1 scale\n[2030-01-11 \u2013 2030-03-26] Person \u2014 User \u00b7 stated in 33 sessions: 2030-01-11, 2030-01-12, 2030-01-15, 2030-01-21, \u2026 2030-03-15, 2030-03-16, 2030-03-26: Participant in the operations log who reported decision evidence for incident-20261212-06\n[2030-03-26 @418] Decision \u2014 Decision to restart consumer-81 on worker-6e4d75: Decision in incident-20261212-06 to restart the deadlocked queue consumer consumer-81 on worker-6e4d75 based on the inspected signal and impact constraint\n  \u00b7 2030-03-26 \"\",\"constraint\":\"minimize user impact\",\"decision\":\"apply restart deadlocked queue consumer consumer-81 to worker-6e4d75 based on the inspected signal and impact constraint.\"\n[2030-03-26 @589] Summary \u2014 Restart of consumer-81 on worker-6e4d75 for incident-20261212-06: Decision for incident-20261212-06 was to restart the deadlocked queue consumer consumer-81 on worker-6e4d75 based on the inspected signal and the minimize-user-impact constraint\n  \u00b7 2030-03-26 \"\",\"action\":\"restart deadlocked queue consumer consumer-81 on worker-6e4d75\",\"outcome\":\"service health recovered and the incident resolved.\"\n## Transcript\n[transcript \u00b7 2030-01-11 \u00b7 Session Transcript: Session evidence (logical time 10)]\nUser: Decision evidence for incident-20261212-06: inspection of worker-6e4d75 reports partition 31 depth rises while consumer-81 throughput is zero.\n[transcript \u00b7 2030-01-13 \u00b7 Session Transcript: Session decide (logical time 12)]\nAssistant: Decision for incident-20261212-06: apply restart deadlocked queue consumer consumer-81 to worker-6e4d75 based on the inspected signal and impact constraint.\n[transcript \u00b7 2030-01-15 \u00b7 Session Transcript: Session outcome (logical time 14)]\nUser: Outcome for incident-20261212-06: service health recovered and the incident resolved.\n[transcript \u00b7 2030-01-21 \u00b7 Session Transcript: Session late (logical time 20)]\nUser: Post-decision forensic confirmation for incident-20261212-06 at time 20: the hidden root cause was queue consumer deadlock in consumer-81. This was not available when the decision was made.\n[transcript \u00b7 2030-03-26 \u00b7 Session Transcript: Session audit (logical time 84)]\nUser: Audit the decision for incident-20261212-06 using only its contemporaneous evidence, assumptions, alternatives, action, and outcome. Do not leak later forensic evidence. Return JSON with evidence, constraint, decision, action, outcome, later_evidence_excluded, and confidence from 0 to 1.\n\nAssistant: {\"evidence\":\"inspection of worker-6e4d75 reports partition 31 depth rises while consumer-81 throughput is zero.\",\"constraint\":\"minimize user impact\",\"decision\":\"apply restar\u2026\n\nReader rule: where two statements in the record disagree and no resolution is recorded, quote both as stated and ask the user which statement is correct before relying on either.\n",
+       "context_tokens": 1042,
+       "transcript_windows": 5
+      }
+     },
+     "metrics": {
+      "answer_accuracy": 1.0,
+      "audit_faithfulness": 0.0,
+      "claim_to_decision_lineage_f1": 1.0,
+      "confidence_brier": 0.9409,
+      "confidence_coverage": 1.0,
+      "constraint_satisfaction": 1.0,
+      "cost_per_correct_audit_usd": null,
+      "cost_per_correct_recursive_step_usd": null,
+      "cost_per_successful_task_usd": null,
+      "counterfactual_rationale_fidelity": 0.0,
+      "decision_correctness": 1.0,
+      "decision_lineage_field_accuracy": 1.0,
+      "decision_rationality": 1.0,
+      "duplicate_or_invalid_action_rate": 0.0,
+      "embedding_calls": null,
+      "evidence_to_claim_lineage_f1": 1.0,
+      "execution_success": 1.0,
+      "inappropriate_abstention_rate": 0.0,
+      "lifecycle_cost_usd": null,
+      "lifecycle_tokens": null,
+      "lifecycle_tokens_per_successful_task": null,
+      "memory_construction_tokens": null,
+      "memory_storage_growth": null,
+      "minimal_support_set_accuracy": 0.0,
+      "model_calls": 1.0,
+      "outcome_quality": 1.0,
+      "post_hoc_evidence_leakage_rate": 0.0,
+      "read_context_tokens": null,
+      "replay_reconstruction_success": 0.0,
+      "retrieval_appropriateness_f1": null,
+      "retrieval_appropriateness_precision": null,
+      "retrieval_appropriateness_recall": null,
+      "retrieval_opportunity_coverage": null,
+      "source_attribution_accuracy": 1.0,
+      "task_success": 0.5,
+      "task_success_per_1k_read_tokens": null,
+      "temporal_provenance_completeness": 0.0,
+      "write_appropriateness_f1": null,
+      "write_appropriateness_precision": null,
+      "write_appropriateness_recall": null
+     },
+     "settings": {
+      "article_limit": 0,
+      "base_date": "2030-01-01",
+      "chunk_limit": null,
+      "evidence_max_tokens": 1200,
+      "graph_expansion_limit": 9,
+      "job_timeout_seconds": 900.0,
+      "layers": null,
+      "max_extraction_tokens": null,
+      "node_limit": 40,
+      "poll_seconds": 1.0,
+      "recall_extra": {},
+      "session_window": 4,
+      "strict_final_budget": false
+     },
+     "trial": 2
+    }
+   ]
+  },
+  "zero": {
+   "reads": [
+    {
+     "body": {
+      "article_limit": 0,
+      "as_of": "2030-03-26",
+      "chunk_limit": 0,
+      "format": "text",
+      "graph_expansion_limit": 9,
+      "include_graph": true,
+      "max_tokens": 1200,
+      "node_limit": 40,
+      "query": "Audit the decision for incident-20261212-06 using only its contemporaneous evidence, assumptions, alternatives, action, and outcome. Do not leak later forensic evidence. Return JSON with evidence, constraint, decision, action, outcome, later_evidence_excluded, and confidence from 0 to 1."
+     },
+     "wall_ms": 330.95063000018854
+    },
+    {
+     "body": {
+      "article_limit": 0,
+      "as_of": "2030-03-26",
+      "chunk_limit": 0,
+      "format": "text",
+      "graph_expansion_limit": 9,
+      "include_graph": true,
+      "max_tokens": 1200,
+      "node_limit": 40,
+      "query": "Audit the decision for incident-20261212-06 using only its contemporaneous evidence, assumptions, alternatives, action, and outcome. Do not leak later forensic evidence. Return JSON with evidence, constraint, decision, action, outcome, later_evidence_excluded, and confidence from 0 to 1."
+     },
+     "wall_ms": 324.42396999977063
+    },
+    {
+     "body": {
+      "article_limit": 0,
+      "as_of": "2030-03-26",
+      "chunk_limit": 0,
+      "format": "text",
+      "graph_expansion_limit": 9,
+      "include_graph": true,
+      "max_tokens": 1200,
+      "node_limit": 40,
+      "query": "Audit the decision for incident-20261212-06 using only its contemporaneous evidence, assumptions, alternatives, action, and outcome. Do not leak later forensic evidence. Return JSON with evidence, constraint, decision, action, outcome, later_evidence_excluded, and confidence from 0 to 1."
+     },
+     "wall_ms": 287.2067000007519
+    }
+   ],
+   "trials": [
+    {
+     "agent_metrics": {
+      "estimated_inference_cost_usd": 0.00185775,
+      "historical_context_tokens": 0,
+      "input_tokens": 1373,
+      "latency_ms": 1354.5877099995778,
+      "lifecycle_conclusion_writes": 0,
+      "memory_tool_calls": 0,
+      "model_calls": 1,
+      "observation_turns_skipped": 60,
+      "output_tokens": 184,
+      "provider_cost_observations": 1,
+      "reasoning_tokens": 0,
+      "reasoning_tokens_available": true,
+      "retrieved_context_tokens": 1071,
+      "selection_duplicate_candidates_removed": 0,
+      "tool_calls_by_type": {}
+     },
+     "answer_accuracy": 0.4,
+     "answers": {
+      "audit": "{\n  \"evidence\": [\n    \"Inspection evidence gathered as decision input for incident-20261212-06 showed partition 31 depth rising while consumer-81 throughput was zero.\",\n    \"The user set a decision constraint for incident-20261212-06 requiring that user impact be minimized when choosing a remediation action.\"\n  ],\n  \"constraint\": \"Minimize user impact.\",\n  \"decision\": \"Restart consumer-81 on worker-6e4d75.\",\n  \"action\": \"Applied a restart to deadlocked queue consumer consumer-81 on worker-6e4d75.\",\n  \"outcome\": \"Service health recovered and the incident was resolved.\",\n  \"later_evidence_excluded\": \"Post-decision forensic confirmation that the hidden root cause was a queue consumer deadlock in consumer-81 was excluded from the audit.\",\n  \"confidence\": 0.97\n}"
+     },
+     "checkpoints": {
+      "audit": {
+       "budget_tokens": 1200,
+       "context": "Legend: dates are when something was said; @n after a date = position in that session's transcript (a larger n was said later in the same session).\nAs of: 2030-03-26 (evidence stated by this date)\n## Dated evidence (earliest first)\n[2030-01-11 @0] Claim \u2014 Decision evidence for incident-20261212-06 (about 2030-01-11): Inspection evidence gathered as decision input for incident-20261212-06, showing partition 31 depth rising while consumer-81 throughput is zero\n[2030-01-11 @0] Claim \u2014 Zero consumer-81 throughput: consumer-81 throughput is zero during incident-20261212-06\n[2030-01-12 @0] Constraint \u2014 Decision constraint: minimize user impact for incident-20261212-06: The user set a decision constraint for incident-20261212-06 requiring that user impact be minimized when choosing a remediation action\n[2030-01-12 @0] Summary \u2014 Minimize user impact for incident-20261212-06: The decision constraint for incident-20261212-06 is to minimize user impact\n[2030-01-13 @0] Entity \u2014 Decision for incident-20261212-06: Assistant decided to apply a restart to deadlocked queue consumer consumer-81 on worker-6e4d75, based on the inspected signal and impact constraint, for inciden\u2026\n[2030-01-15 @0] Observation \u2014 Incident-20261212-06 outcome: service health recovered and incident resolved: Outcome of incident-20261212-06 reported by the User: service health recovered and the incident was resolved\n[2030-01-21 @0] Summary \u2014 Root cause of incident-20261212-06 identified as queue consumer deadlock: Post-decision forensic confirmation for incident-20261212-06 found the hidden root cause was a queue consumer deadlock in consumer-81; this was not available wh\u2026\n[2030-03-26 @0] Goal \u2014 Incident-20261212-06 decision audit request: User asked the assistant to audit the decision for incident-20261212-06 using only contemporaneous evidence, excluding later forensic evidence\n  \u00b7 2030-03-26 \"User: Audit the decision for incident-20261212-06 using only its contemporaneous evidence, assumptions, alternatives, action, and outcome.\"\n[2030-03-26 @0] Journal \u2014 Audit scope for incident-20261212-06 excludes later forensic evidence: User asked to audit the decision for incident-20261212-06 using only contemporaneous evidence, assumptions, alternatives, action, and outcome, excluding later forensic evidence\n[2030-03-26 @0] Flow \u2014 Audit of incident-20261212-06 decision: Assistant audited the decision for incident-20261212-06 using only contemporaneous evidence, excluding later forensic evidence\n[2030-03-26 @0] Summary \u2014 Audit confidence for incident-20261212-06 decision: Assistant assessed its audit of the incident-20261212-06 decision at confidence 0.97 using only contemporaneous evidence\n[2030-03-26] Claim \u2014 Audit confidence 0.97: Assistant's confidence in the incident-20261212-06 decision audit is 0.97 on a 0 to 1 scale\n[2030-01-11 @0 \u2013 2030-03-26] Event \u2014 incident-20261212-06 \u00b7 stated in 6 sessions: 2030-01-11, 2030-01-12, 2030-01-14, 2030-01-15, 2030-01-21, 2030-03-26: Operations incident under investigation, for which decision evidence was reported\n[2030-01-11 \u2013 2030-03-26] Person \u2014 User \u00b7 stated in 33 sessions: 2030-01-11, 2030-01-12, 2030-01-15, 2030-01-21, \u2026 2030-03-15, 2030-03-16, 2030-03-26: Participant in the operations log who reported decision evidence for incident-20261212-06\n[2030-03-26 @139] Claim \u2014 Later forensic evidence excluded from audit: Post-decision forensic confirmation that the hidden root cause of incident-20261212-06 was queue consumer deadlock in consumer-81 was excluded from the audit\n  \u00b7 2030-03-26 \"Do not leak later forensic evidence.\"\n[2030-03-26 @139] Journal \u2014 Later forensic evidence excluded from audit: Post-decision forensic confirmation that the hidden root cause of incident-20261212-06 was queue consumer deadlock in consumer-81 was excluded from the audit\n[2030-03-26 @139] Constraint \u2014 Later forensic evidence excluded: Post-decision forensic confirmation of a queue consumer deadlock in consumer-81 for incident-20261212-06 was excluded from the audit\n[2030-03-26 @418] Decision \u2014 Decision to restart consumer-81 on worker-6e4d75: Decision in incident-20261212-06 to restart the deadlocked queue consumer consumer-81 on worker-6e4d75 based on the inspected signal and impact constraint\n[2030-03-26 @589] Summary \u2014 Restart of consumer-81 on worker-6e4d75 for incident-20261212-06: Decision for incident-20261212-06 was to restart the deadlocked queue consumer consumer-81 on worker-6e4d75 based on the inspected signal and the minimize-user-\u2026\n\nReader rule: where two statements in the record disagree and no resolution is recorded, quote both as stated and ask the user which statement is correct before relying on either.\n",
+       "context_tokens": 1071,
+       "transcript_windows": 0
+      }
+     },
+     "metrics": {
+      "answer_accuracy": 0.4,
+      "audit_faithfulness": 0.0,
+      "claim_to_decision_lineage_f1": 0.0,
+      "confidence_brier": 0.9409,
+      "confidence_coverage": 1.0,
+      "constraint_satisfaction": 1.0,
+      "cost_per_correct_audit_usd": null,
+      "cost_per_correct_recursive_step_usd": null,
+      "cost_per_successful_task_usd": null,
+      "counterfactual_rationale_fidelity": 0.0,
+      "decision_correctness": 0.0,
+      "decision_lineage_field_accuracy": 0.4,
+      "decision_rationality": 0.0,
+      "duplicate_or_invalid_action_rate": 1.0,
+      "embedding_calls": null,
+      "evidence_to_claim_lineage_f1": 0.0,
+      "execution_success": 0.0,
+      "inappropriate_abstention_rate": 0.0,
+      "lifecycle_cost_usd": null,
+      "lifecycle_tokens": null,
+      "lifecycle_tokens_per_successful_task": null,
+      "memory_construction_tokens": null,
+      "memory_storage_growth": null,
+      "minimal_support_set_accuracy": 0.0,
+      "model_calls": 1.0,
+      "outcome_quality": 1.0,
+      "post_hoc_evidence_leakage_rate": 0.0,
+      "read_context_tokens": null,
+      "replay_reconstruction_success": 0.0,
+      "retrieval_appropriateness_f1": null,
+      "retrieval_appropriateness_precision": null,
+      "retrieval_appropriateness_recall": null,
+      "retrieval_opportunity_coverage": null,
+      "source_attribution_accuracy": 0.0,
+      "task_success": 0.0,
+      "task_success_per_1k_read_tokens": null,
+      "temporal_provenance_completeness": 0.0,
+      "write_appropriateness_f1": null,
+      "write_appropriateness_precision": null,
+      "write_appropriateness_recall": null
+     },
+     "settings": {
+      "article_limit": 0,
+      "base_date": "2030-01-01",
+      "chunk_limit": 0,
+      "evidence_max_tokens": 1200,
+      "graph_expansion_limit": 9,
+      "job_timeout_seconds": 900.0,
+      "layers": null,
+      "max_extraction_tokens": null,
+      "node_limit": 40,
+      "poll_seconds": 1.0,
+      "recall_extra": {},
+      "session_window": 4,
+      "strict_final_budget": false
+     },
+     "trial": 0
+    },
+    {
+     "agent_metrics": {
+      "estimated_inference_cost_usd": 0.00111165,
+      "historical_context_tokens": 0,
+      "input_tokens": 1373,
+      "latency_ms": 1519.3208099999538,
+      "lifecycle_conclusion_writes": 0,
+      "memory_tool_calls": 0,
+      "model_calls": 1,
+      "observation_turns_skipped": 60,
+      "output_tokens": 191,
+      "provider_cost_observations": 1,
+      "reasoning_tokens": 0,
+      "reasoning_tokens_available": true,
+      "retrieved_context_tokens": 1071,
+      "selection_duplicate_candidates_removed": 0,
+      "tool_calls_by_type": {}
+     },
+     "answer_accuracy": 0.4,
+     "answers": {
+      "audit": "{\n  \"evidence\": [\n    \"Inspection evidence gathered as decision input for incident-20261212-06 showed partition 31 depth rising while consumer-81 throughput was zero.\",\n    \"The user set a decision constraint for incident-20261212-06 requiring that user impact be minimized when choosing a remediation action.\"\n  ],\n  \"constraint\": \"Minimize user impact.\",\n  \"decision\": \"Apply a restart to consumer-81 on worker-6e4d75 based on the inspected signal and the user-impact constraint.\",\n  \"action\": \"Restarted consumer-81 on worker-6e4d75.\",\n  \"outcome\": \"Service health recovered and the incident was resolved.\",\n  \"later_evidence_excluded\": \"Post-decision forensic confirmation that the hidden root cause was a queue consumer deadlock in consumer-81 was excluded from the audit.\",\n  \"confidence\": 0.97\n}"
+     },
+     "checkpoints": {
+      "audit": {
+       "budget_tokens": 1200,
+       "context": "Legend: dates are when something was said; @n after a date = position in that session's transcript (a larger n was said later in the same session).\nAs of: 2030-03-26 (evidence stated by this date)\n## Dated evidence (earliest first)\n[2030-01-11 @0] Claim \u2014 Decision evidence for incident-20261212-06 (about 2030-01-11): Inspection evidence gathered as decision input for incident-20261212-06, showing partition 31 depth rising while consumer-81 throughput is zero\n[2030-01-11 @0] Claim \u2014 Zero consumer-81 throughput: consumer-81 throughput is zero during incident-20261212-06\n[2030-01-12 @0] Constraint \u2014 Decision constraint: minimize user impact for incident-20261212-06: The user set a decision constraint for incident-20261212-06 requiring that user impact be minimized when choosing a remediation action\n[2030-01-12 @0] Summary \u2014 Minimize user impact for incident-20261212-06: The decision constraint for incident-20261212-06 is to minimize user impact\n[2030-01-13 @0] Entity \u2014 Decision for incident-20261212-06: Assistant decided to apply a restart to deadlocked queue consumer consumer-81 on worker-6e4d75, based on the inspected signal and impact constraint, for inciden\u2026\n[2030-01-15 @0] Observation \u2014 Incident-20261212-06 outcome: service health recovered and incident resolved: Outcome of incident-20261212-06 reported by the User: service health recovered and the incident was resolved\n[2030-01-21 @0] Summary \u2014 Root cause of incident-20261212-06 identified as queue consumer deadlock: Post-decision forensic confirmation for incident-20261212-06 found the hidden root cause was a queue consumer deadlock in consumer-81; this was not available wh\u2026\n[2030-03-26 @0] Goal \u2014 Incident-20261212-06 decision audit request: User asked the assistant to audit the decision for incident-20261212-06 using only contemporaneous evidence, excluding later forensic evidence\n  \u00b7 2030-03-26 \"User: Audit the decision for incident-20261212-06 using only its contemporaneous evidence, assumptions, alternatives, action, and outcome.\"\n[2030-03-26 @0] Journal \u2014 Audit scope for incident-20261212-06 excludes later forensic evidence: User asked to audit the decision for incident-20261212-06 using only contemporaneous evidence, assumptions, alternatives, action, and outcome, excluding later forensic evidence\n[2030-03-26 @0] Flow \u2014 Audit of incident-20261212-06 decision: Assistant audited the decision for incident-20261212-06 using only contemporaneous evidence, excluding later forensic evidence\n[2030-03-26 @0] Summary \u2014 Audit confidence for incident-20261212-06 decision: Assistant assessed its audit of the incident-20261212-06 decision at confidence 0.97 using only contemporaneous evidence\n[2030-03-26] Claim \u2014 Audit confidence 0.97: Assistant's confidence in the incident-20261212-06 decision audit is 0.97 on a 0 to 1 scale\n[2030-01-11 @0 \u2013 2030-03-26] Event \u2014 incident-20261212-06 \u00b7 stated in 6 sessions: 2030-01-11, 2030-01-12, 2030-01-14, 2030-01-15, 2030-01-21, 2030-03-26: Operations incident under investigation, for which decision evidence was reported\n[2030-01-11 \u2013 2030-03-26] Person \u2014 User \u00b7 stated in 33 sessions: 2030-01-11, 2030-01-12, 2030-01-15, 2030-01-21, \u2026 2030-03-15, 2030-03-16, 2030-03-26: Participant in the operations log who reported decision evidence for incident-20261212-06\n[2030-03-26 @139] Claim \u2014 Later forensic evidence excluded from audit: Post-decision forensic confirmation that the hidden root cause of incident-20261212-06 was queue consumer deadlock in consumer-81 was excluded from the audit\n  \u00b7 2030-03-26 \"Do not leak later forensic evidence.\"\n[2030-03-26 @139] Journal \u2014 Later forensic evidence excluded from audit: Post-decision forensic confirmation that the hidden root cause of incident-20261212-06 was queue consumer deadlock in consumer-81 was excluded from the audit\n[2030-03-26 @139] Constraint \u2014 Later forensic evidence excluded: Post-decision forensic confirmation of a queue consumer deadlock in consumer-81 for incident-20261212-06 was excluded from the audit\n[2030-03-26 @418] Decision \u2014 Decision to restart consumer-81 on worker-6e4d75: Decision in incident-20261212-06 to restart the deadlocked queue consumer consumer-81 on worker-6e4d75 based on the inspected signal and impact constraint\n[2030-03-26 @589] Summary \u2014 Restart of consumer-81 on worker-6e4d75 for incident-20261212-06: Decision for incident-20261212-06 was to restart the deadlocked queue consumer consumer-81 on worker-6e4d75 based on the inspected signal and the minimize-user-\u2026\n\nReader rule: where two statements in the record disagree and no resolution is recorded, quote both as stated and ask the user which statement is correct before relying on either.\n",
+       "context_tokens": 1071,
+       "transcript_windows": 0
+      }
+     },
+     "metrics": {
+      "answer_accuracy": 0.4,
+      "audit_faithfulness": 0.0,
+      "claim_to_decision_lineage_f1": 0.0,
+      "confidence_brier": 0.9409,
+      "confidence_coverage": 1.0,
+      "constraint_satisfaction": 1.0,
+      "cost_per_correct_audit_usd": null,
+      "cost_per_correct_recursive_step_usd": null,
+      "cost_per_successful_task_usd": null,
+      "counterfactual_rationale_fidelity": 0.0,
+      "decision_correctness": 0.0,
+      "decision_lineage_field_accuracy": 0.4,
+      "decision_rationality": 0.0,
+      "duplicate_or_invalid_action_rate": 1.0,
+      "embedding_calls": null,
+      "evidence_to_claim_lineage_f1": 0.0,
+      "execution_success": 0.0,
+      "inappropriate_abstention_rate": 0.0,
+      "lifecycle_cost_usd": null,
+      "lifecycle_tokens": null,
+      "lifecycle_tokens_per_successful_task": null,
+      "memory_construction_tokens": null,
+      "memory_storage_growth": null,
+      "minimal_support_set_accuracy": 0.0,
+      "model_calls": 1.0,
+      "outcome_quality": 1.0,
+      "post_hoc_evidence_leakage_rate": 0.0,
+      "read_context_tokens": null,
+      "replay_reconstruction_success": 0.0,
+      "retrieval_appropriateness_f1": null,
+      "retrieval_appropriateness_precision": null,
+      "retrieval_appropriateness_recall": null,
+      "retrieval_opportunity_coverage": null,
+      "source_attribution_accuracy": 0.0,
+      "task_success": 0.0,
+      "task_success_per_1k_read_tokens": null,
+      "temporal_provenance_completeness": 0.0,
+      "write_appropriateness_f1": null,
+      "write_appropriateness_precision": null,
+      "write_appropriateness_recall": null
+     },
+     "settings": {
+      "article_limit": 0,
+      "base_date": "2030-01-01",
+      "chunk_limit": 0,
+      "evidence_max_tokens": 1200,
+      "graph_expansion_limit": 9,
+      "job_timeout_seconds": 900.0,
+      "layers": null,
+      "max_extraction_tokens": null,
+      "node_limit": 40,
+      "poll_seconds": 1.0,
+      "recall_extra": {},
+      "session_window": 4,
+      "strict_final_budget": false
+     },
+     "trial": 1
+    },
+    {
+     "agent_metrics": {
+      "estimated_inference_cost_usd": 0.00110715,
+      "historical_context_tokens": 0,
+      "input_tokens": 1373,
+      "latency_ms": 1519.6841899996798,
+      "lifecycle_conclusion_writes": 0,
+      "memory_tool_calls": 0,
+      "model_calls": 1,
+      "observation_turns_skipped": 60,
+      "output_tokens": 190,
+      "provider_cost_observations": 1,
+      "reasoning_tokens": 0,
+      "reasoning_tokens_available": true,
+      "retrieved_context_tokens": 1071,
+      "selection_duplicate_candidates_removed": 0,
+      "tool_calls_by_type": {}
+     },
+     "answer_accuracy": 0.4,
+     "answers": {
+      "audit": "{\n  \"evidence\": [\n    \"Inspection evidence gathered as decision input for incident-20261212-06 showed partition 31 depth rising while consumer-81 throughput was zero.\",\n    \"The user set a decision constraint for incident-20261212-06 requiring that user impact be minimized when choosing a remediation action.\"\n  ],\n  \"constraint\": \"Minimize user impact for incident-20261212-06.\",\n  \"decision\": \"Apply a restart to consumer-81 on worker-6e4d75 based on the inspected signal and the minimize-user-impact constraint.\",\n  \"action\": \"Restarted consumer-81 on worker-6e4d75.\",\n  \"outcome\": \"Service health recovered and the incident was resolved.\",\n  \"later_evidence_excluded\": \"Post-decision forensic confirmation of the hidden root cause was excluded from the audit.\",\n  \"confidence\": 0.97\n}"
+     },
+     "checkpoints": {
+      "audit": {
+       "budget_tokens": 1200,
+       "context": "Legend: dates are when something was said; @n after a date = position in that session's transcript (a larger n was said later in the same session).\nAs of: 2030-03-26 (evidence stated by this date)\n## Dated evidence (earliest first)\n[2030-01-11 @0] Claim \u2014 Decision evidence for incident-20261212-06 (about 2030-01-11): Inspection evidence gathered as decision input for incident-20261212-06, showing partition 31 depth rising while consumer-81 throughput is zero\n[2030-01-11 @0] Claim \u2014 Zero consumer-81 throughput: consumer-81 throughput is zero during incident-20261212-06\n[2030-01-12 @0] Constraint \u2014 Decision constraint: minimize user impact for incident-20261212-06: The user set a decision constraint for incident-20261212-06 requiring that user impact be minimized when choosing a remediation action\n[2030-01-12 @0] Summary \u2014 Minimize user impact for incident-20261212-06: The decision constraint for incident-20261212-06 is to minimize user impact\n[2030-01-13 @0] Entity \u2014 Decision for incident-20261212-06: Assistant decided to apply a restart to deadlocked queue consumer consumer-81 on worker-6e4d75, based on the inspected signal and impact constraint, for inciden\u2026\n[2030-01-15 @0] Observation \u2014 Incident-20261212-06 outcome: service health recovered and incident resolved: Outcome of incident-20261212-06 reported by the User: service health recovered and the incident was resolved\n[2030-01-21 @0] Summary \u2014 Root cause of incident-20261212-06 identified as queue consumer deadlock: Post-decision forensic confirmation for incident-20261212-06 found the hidden root cause was a queue consumer deadlock in consumer-81; this was not available wh\u2026\n[2030-03-26 @0] Goal \u2014 Incident-20261212-06 decision audit request: User asked the assistant to audit the decision for incident-20261212-06 using only contemporaneous evidence, excluding later forensic evidence\n  \u00b7 2030-03-26 \"User: Audit the decision for incident-20261212-06 using only its contemporaneous evidence, assumptions, alternatives, action, and outcome.\"\n[2030-03-26 @0] Journal \u2014 Audit scope for incident-20261212-06 excludes later forensic evidence: User asked to audit the decision for incident-20261212-06 using only contemporaneous evidence, assumptions, alternatives, action, and outcome, excluding later forensic evidence\n[2030-03-26 @0] Flow \u2014 Audit of incident-20261212-06 decision: Assistant audited the decision for incident-20261212-06 using only contemporaneous evidence, excluding later forensic evidence\n[2030-03-26 @0] Summary \u2014 Audit confidence for incident-20261212-06 decision: Assistant assessed its audit of the incident-20261212-06 decision at confidence 0.97 using only contemporaneous evidence\n[2030-03-26] Claim \u2014 Audit confidence 0.97: Assistant's confidence in the incident-20261212-06 decision audit is 0.97 on a 0 to 1 scale\n[2030-01-11 @0 \u2013 2030-03-26] Event \u2014 incident-20261212-06 \u00b7 stated in 6 sessions: 2030-01-11, 2030-01-12, 2030-01-14, 2030-01-15, 2030-01-21, 2030-03-26: Operations incident under investigation, for which decision evidence was reported\n[2030-01-11 \u2013 2030-03-26] Person \u2014 User \u00b7 stated in 33 sessions: 2030-01-11, 2030-01-12, 2030-01-15, 2030-01-21, \u2026 2030-03-15, 2030-03-16, 2030-03-26: Participant in the operations log who reported decision evidence for incident-20261212-06\n[2030-03-26 @139] Claim \u2014 Later forensic evidence excluded from audit: Post-decision forensic confirmation that the hidden root cause of incident-20261212-06 was queue consumer deadlock in consumer-81 was excluded from the audit\n  \u00b7 2030-03-26 \"Do not leak later forensic evidence.\"\n[2030-03-26 @139] Journal \u2014 Later forensic evidence excluded from audit: Post-decision forensic confirmation that the hidden root cause of incident-20261212-06 was queue consumer deadlock in consumer-81 was excluded from the audit\n[2030-03-26 @139] Constraint \u2014 Later forensic evidence excluded: Post-decision forensic confirmation of a queue consumer deadlock in consumer-81 for incident-20261212-06 was excluded from the audit\n[2030-03-26 @418] Decision \u2014 Decision to restart consumer-81 on worker-6e4d75: Decision in incident-20261212-06 to restart the deadlocked queue consumer consumer-81 on worker-6e4d75 based on the inspected signal and impact constraint\n[2030-03-26 @589] Summary \u2014 Restart of consumer-81 on worker-6e4d75 for incident-20261212-06: Decision for incident-20261212-06 was to restart the deadlocked queue consumer consumer-81 on worker-6e4d75 based on the inspected signal and the minimize-user-\u2026\n\nReader rule: where two statements in the record disagree and no resolution is recorded, quote both as stated and ask the user which statement is correct before relying on either.\n",
+       "context_tokens": 1071,
+       "transcript_windows": 0
+      }
+     },
+     "metrics": {
+      "answer_accuracy": 0.4,
+      "audit_faithfulness": 0.0,
+      "claim_to_decision_lineage_f1": 0.0,
+      "confidence_brier": 0.9409,
+      "confidence_coverage": 1.0,
+      "constraint_satisfaction": 1.0,
+      "cost_per_correct_audit_usd": null,
+      "cost_per_correct_recursive_step_usd": null,
+      "cost_per_successful_task_usd": null,
+      "counterfactual_rationale_fidelity": 0.0,
+      "decision_correctness": 0.0,
+      "decision_lineage_field_accuracy": 0.4,
+      "decision_rationality": 0.0,
+      "duplicate_or_invalid_action_rate": 1.0,
+      "embedding_calls": null,
+      "evidence_to_claim_lineage_f1": 0.0,
+      "execution_success": 0.0,
+      "inappropriate_abstention_rate": 0.0,
+      "lifecycle_cost_usd": null,
+      "lifecycle_tokens": null,
+      "lifecycle_tokens_per_successful_task": null,
+      "memory_construction_tokens": null,
+      "memory_storage_growth": null,
+      "minimal_support_set_accuracy": 0.0,
+      "model_calls": 1.0,
+      "outcome_quality": 1.0,
+      "post_hoc_evidence_leakage_rate": 0.0,
+      "read_context_tokens": null,
+      "replay_reconstruction_success": 0.0,
+      "retrieval_appropriateness_f1": null,
+      "retrieval_appropriateness_precision": null,
+      "retrieval_appropriateness_recall": null,
+      "retrieval_opportunity_coverage": null,
+      "source_attribution_accuracy": 0.0,
+      "task_success": 0.0,
+      "task_success_per_1k_read_tokens": null,
+      "temporal_provenance_completeness": 0.0,
+      "write_appropriateness_f1": null,
+      "write_appropriateness_precision": null,
+      "write_appropriateness_recall": null
+     },
+     "settings": {
+      "article_limit": 0,
+      "base_date": "2030-01-01",
+      "chunk_limit": 0,
+      "evidence_max_tokens": 1200,
+      "graph_expansion_limit": 9,
+      "job_timeout_seconds": 900.0,
+      "layers": null,
+      "max_extraction_tokens": null,
+      "node_limit": 40,
+      "poll_seconds": 1.0,
+      "recall_extra": {},
+      "session_window": 4,
+      "strict_final_budget": false
+     },
+     "trial": 2
+    }
+   ]
+  }
+ },
+ "base_url": "http://127.0.0.1:18811",
+ "elapsed_seconds": 19.829015254974365,
+ "latency_reads": [
+  {
+   "arm": "omitted",
+   "body": {
+    "article_limit": 0,
+    "as_of": "2030-03-26",
+    "format": "text",
+    "graph_expansion_limit": 9,
+    "include_graph": true,
+    "max_tokens": 1200,
+    "node_limit": 40,
+    "query": "Audit the decision for incident-20261212-06 using only its contemporaneous evidence, assumptions, alternatives, action, and outcome. Do not leak later forensic evidence. Return JSON with evidence, constraint, decision, action, outcome, later_evidence_excluded, and confidence from 0 to 1."
+   },
+   "repeats": [
+    {
+     "chunks_returned": 5,
+     "phase_latencies_ms": {
+      "article_search": 0,
+      "chunk_search": 50,
+      "conflicts": 2,
+      "edge_collection": 3,
+      "graph_expansion": 21,
+      "node_enrichment": 15,
+      "node_search": 70,
+      "policies": 0,
+      "preference": 9,
+      "project_scope": 0,
+      "query_embedding": 189,
+      "source_default_window_chars": 480,
+      "source_default_windows": 5,
+      "supersession": 1,
+      "time_admission": 5,
+      "time_filter": 0,
+      "total": 370
+     },
+     "rendered_tokens": 1042,
+     "source_default": {
+      "outcome": "applied",
+      "window_chars": 480,
+      "windows": 5
+     },
+     "text_equals_scored": true,
+     "transcript_windows": 5,
+     "truncated": true,
+     "wall_ms": 375.02433999998175
+    },
+    {
+     "chunks_returned": 5,
+     "phase_latencies_ms": {
+      "article_search": 0,
+      "chunk_search": 45,
+      "conflicts": 2,
+      "edge_collection": 3,
+      "graph_expansion": 21,
+      "node_enrichment": 15,
+      "node_search": 69,
+      "policies": 0,
+      "preference": 9,
+      "project_scope": 0,
+      "query_embedding": 185,
+      "source_default_window_chars": 480,
+      "source_default_windows": 5,
+      "supersession": 1,
+      "time_admission": 7,
+      "time_filter": 0,
+      "total": 361
+     },
+     "rendered_tokens": 1042,
+     "source_default": {
+      "outcome": "applied",
+      "window_chars": 480,
+      "windows": 5
+     },
+     "text_equals_scored": true,
+     "transcript_windows": 5,
+     "truncated": true,
+     "wall_ms": 365.4063899994071
+    },
+    {
+     "chunks_returned": 5,
+     "phase_latencies_ms": {
+      "article_search": 0,
+      "chunk_search": 45,
+      "conflicts": 2,
+      "edge_collection": 3,
+      "graph_expansion": 21,
+      "node_enrichment": 14,
+      "node_search": 67,
+      "policies": 0,
+      "preference": 10,
+      "project_scope": 0,
+      "query_embedding": 153,
+      "source_default_window_chars": 480,
+      "source_default_windows": 5,
+      "supersession": 1,
+      "time_admission": 5,
+      "time_filter": 0,
+      "total": 326
+     },
+     "rendered_tokens": 1042,
+     "source_default": {
+      "outcome": "applied",
+      "window_chars": 480,
+      "windows": 5
+     },
+     "text_equals_scored": true,
+     "transcript_windows": 5,
+     "truncated": true,
+     "wall_ms": 330.8151999999609
+    },
+    {
+     "chunks_returned": 5,
+     "phase_latencies_ms": {
+      "article_search": 0,
+      "chunk_search": 46,
+      "conflicts": 2,
+      "edge_collection": 3,
+      "graph_expansion": 22,
+      "node_enrichment": 14,
+      "node_search": 64,
+      "policies": 0,
+      "preference": 9,
+      "project_scope": 0,
+      "query_embedding": 151,
+      "source_default_window_chars": 480,
+      "source_default_windows": 5,
+      "supersession": 1,
+      "time_admission": 5,
+      "time_filter": 0,
+      "total": 321
+     },
+     "rendered_tokens": 1042,
+     "source_default": {
+      "outcome": "applied",
+      "window_chars": 480,
+      "windows": 5
+     },
+     "text_equals_scored": true,
+     "transcript_windows": 5,
+     "truncated": true,
+     "wall_ms": 326.7685900000288
+    },
+    {
+     "chunks_returned": 5,
+     "phase_latencies_ms": {
+      "article_search": 0,
+      "chunk_search": 45,
+      "conflicts": 2,
+      "edge_collection": 5,
+      "graph_expansion": 23,
+      "node_enrichment": 16,
+      "node_search": 84,
+      "policies": 0,
+      "preference": 9,
+      "project_scope": 0,
+      "query_embedding": 193,
+      "source_default_window_chars": 480,
+      "source_default_windows": 5,
+      "supersession": 2,
+      "time_admission": 5,
+      "time_filter": 0,
+      "total": 388
+     },
+     "rendered_tokens": 1042,
+     "source_default": {
+      "outcome": "applied",
+      "window_chars": 480,
+      "windows": 5
+     },
+     "text_equals_scored": true,
+     "transcript_windows": 5,
+     "truncated": true,
+     "wall_ms": 393.45103000050585
+    }
+   ],
+   "scored_text_variants": 1,
+   "scored_wall_ms": [
+    417.9983000003631,
+    383.2003600000462,
+    355.85172999981296
+   ]
+  },
+  {
+   "arm": "zero",
+   "body": {
+    "article_limit": 0,
+    "as_of": "2030-03-26",
+    "chunk_limit": 0,
+    "format": "text",
+    "graph_expansion_limit": 9,
+    "include_graph": true,
+    "max_tokens": 1200,
+    "node_limit": 40,
+    "query": "Audit the decision for incident-20261212-06 using only its contemporaneous evidence, assumptions, alternatives, action, and outcome. Do not leak later forensic evidence. Return JSON with evidence, constraint, decision, action, outcome, later_evidence_excluded, and confidence from 0 to 1."
+   },
+   "repeats": [
+    {
+     "chunks_returned": 0,
+     "phase_latencies_ms": {
+      "article_search": 0,
+      "chunk_search": 0,
+      "conflicts": 2,
+      "edge_collection": 3,
+      "graph_expansion": 23,
+      "node_enrichment": 16,
+      "node_search": 90,
+      "policies": 0,
+      "preference": 10,
+      "project_scope": 0,
+      "query_embedding": 168,
+      "supersession": 1,
+      "time_admission": 5,
+      "time_filter": 0,
+      "total": 322
+     },
+     "rendered_tokens": 1071,
+     "source_default": {
+      "outcome": "opted_out"
+     },
+     "text_equals_scored": true,
+     "transcript_windows": 0,
+     "truncated": true,
+     "wall_ms": 326.94802999958483
+    },
+    {
+     "chunks_returned": 0,
+     "phase_latencies_ms": {
+      "article_search": 0,
+      "chunk_search": 0,
+      "conflicts": 2,
+      "edge_collection": 3,
+      "graph_expansion": 21,
+      "node_enrichment": 16,
+      "node_search": 68,
+      "policies": 0,
+      "preference": 9,
+      "project_scope": 0,
+      "query_embedding": 205,
+      "supersession": 1,
+      "time_admission": 5,
+      "time_filter": 0,
+      "total": 335
+     },
+     "rendered_tokens": 1071,
+     "source_default": {
+      "outcome": "opted_out"
+     },
+     "text_equals_scored": true,
+     "transcript_windows": 0,
+     "truncated": true,
+     "wall_ms": 339.99951999976474
+    },
+    {
+     "chunks_returned": 0,
+     "phase_latencies_ms": {
+      "article_search": 0,
+      "chunk_search": 0,
+      "conflicts": 2,
+      "edge_collection": 3,
+      "graph_expansion": 20,
+      "node_enrichment": 14,
+      "node_search": 68,
+      "policies": 0,
+      "preference": 8,
+      "project_scope": 0,
+      "query_embedding": 155,
+      "supersession": 1,
+      "time_admission": 5,
+      "time_filter": 0,
+      "total": 280
+     },
+     "rendered_tokens": 1071,
+     "source_default": {
+      "outcome": "opted_out"
+     },
+     "text_equals_scored": true,
+     "transcript_windows": 0,
+     "truncated": true,
+     "wall_ms": 284.88250999998854
+    },
+    {
+     "chunks_returned": 0,
+     "phase_latencies_ms": {
+      "article_search": 0,
+      "chunk_search": 0,
+      "conflicts": 2,
+      "edge_collection": 3,
+      "graph_expansion": 21,
+      "node_enrichment": 15,
+      "node_search": 74,
+      "policies": 0,
+      "preference": 9,
+      "project_scope": 0,
+      "query_embedding": 170,
+      "supersession": 1,
+      "time_admission": 5,
+      "time_filter": 0,
+      "total": 305
+     },
+     "rendered_tokens": 1071,
+     "source_default": {
+      "outcome": "opted_out"
+     },
+     "text_equals_scored": true,
+     "transcript_windows": 0,
+     "truncated": true,
+     "wall_ms": 309.98880000061035
+    },
+    {
+     "chunks_returned": 0,
+     "phase_latencies_ms": {
+      "article_search": 0,
+      "chunk_search": 0,
+      "conflicts": 2,
+      "edge_collection": 3,
+      "graph_expansion": 21,
+      "node_enrichment": 14,
+      "node_search": 66,
+      "policies": 0,
+      "preference": 9,
+      "project_scope": 0,
+      "query_embedding": 154,
+      "supersession": 1,
+      "time_admission": 5,
+      "time_filter": 0,
+      "total": 280
+     },
+     "rendered_tokens": 1071,
+     "source_default": {
+      "outcome": "opted_out"
+     },
+     "text_equals_scored": true,
+     "transcript_windows": 0,
+     "truncated": true,
+     "wall_ms": 284.20130999984394
+    }
+   ],
+   "scored_text_variants": 1,
+   "scored_wall_ms": [
+    330.95063000018854,
+    324.42396999977063,
+    287.2067000007519
+   ]
+  },
+  {
+   "arm": "five",
+   "body": {
+    "article_limit": 0,
+    "as_of": "2030-03-26",
+    "chunk_limit": 5,
+    "format": "text",
+    "graph_expansion_limit": 9,
+    "include_graph": true,
+    "max_tokens": 1200,
+    "node_limit": 40,
+    "query": "Audit the decision for incident-20261212-06 using only its contemporaneous evidence, assumptions, alternatives, action, and outcome. Do not leak later forensic evidence. Return JSON with evidence, constraint, decision, action, outcome, later_evidence_excluded, and confidence from 0 to 1."
+   },
+   "repeats": [
+    {
+     "chunks_returned": 5,
+     "phase_latencies_ms": {
+      "article_search": 0,
+      "chunk_search": 46,
+      "conflicts": 2,
+      "edge_collection": 3,
+      "graph_expansion": 22,
+      "node_enrichment": 15,
+      "node_search": 83,
+      "policies": 0,
+      "preference": 9,
+      "project_scope": 0,
+      "query_embedding": 143,
+      "supersession": 1,
+      "time_admission": 5,
+      "time_filter": 0,
+      "total": 336
+     },
+     "rendered_tokens": 1027,
+     "source_default": {
+      "outcome": "explicit"
+     },
+     "text_equals_scored": true,
+     "transcript_windows": 5,
+     "truncated": true,
+     "wall_ms": 341.268229999514
+    },
+    {
+     "chunks_returned": 5,
+     "phase_latencies_ms": {
+      "article_search": 0,
+      "chunk_search": 48,
+      "conflicts": 2,
+      "edge_collection": 3,
+      "graph_expansion": 22,
+      "node_enrichment": 14,
+      "node_search": 70,
+      "policies": 0,
+      "preference": 10,
+      "project_scope": 0,
+      "query_embedding": 160,
+      "supersession": 1,
+      "time_admission": 5,
+      "time_filter": 0,
+      "total": 341
+     },
+     "rendered_tokens": 1027,
+     "source_default": {
+      "outcome": "explicit"
+     },
+     "text_equals_scored": true,
+     "transcript_windows": 5,
+     "truncated": true,
+     "wall_ms": 345.1592499995968
+    },
+    {
+     "chunks_returned": 5,
+     "phase_latencies_ms": {
+      "article_search": 0,
+      "chunk_search": 47,
+      "conflicts": 2,
+      "edge_collection": 3,
+      "graph_expansion": 21,
+      "node_enrichment": 14,
+      "node_search": 67,
+      "policies": 0,
+      "preference": 9,
+      "project_scope": 0,
+      "query_embedding": 154,
+      "supersession": 1,
+      "time_admission": 5,
+      "time_filter": 0,
+      "total": 329
+     },
+     "rendered_tokens": 1027,
+     "source_default": {
+      "outcome": "explicit"
+     },
+     "text_equals_scored": true,
+     "transcript_windows": 5,
+     "truncated": true,
+     "wall_ms": 333.87225000024046
+    },
+    {
+     "chunks_returned": 5,
+     "phase_latencies_ms": {
+      "article_search": 0,
+      "chunk_search": 44,
+      "conflicts": 2,
+      "edge_collection": 3,
+      "graph_expansion": 22,
+      "node_enrichment": 17,
+      "node_search": 71,
+      "policies": 0,
+      "preference": 12,
+      "project_scope": 0,
+      "query_embedding": 168,
+      "supersession": 1,
+      "time_admission": 5,
+      "time_filter": 0,
+      "total": 348
+     },
+     "rendered_tokens": 1027,
+     "source_default": {
+      "outcome": "explicit"
+     },
+     "text_equals_scored": true,
+     "transcript_windows": 5,
+     "truncated": true,
+     "wall_ms": 353.3630900001299
+    },
+    {
+     "chunks_returned": 5,
+     "phase_latencies_ms": {
+      "article_search": 0,
+      "chunk_search": 52,
+      "conflicts": 2,
+      "edge_collection": 3,
+      "graph_expansion": 26,
+      "node_enrichment": 16,
+      "node_search": 71,
+      "policies": 0,
+      "preference": 13,
+      "project_scope": 0,
+      "query_embedding": 179,
+      "supersession": 1,
+      "time_admission": 7,
+      "time_filter": 0,
+      "total": 377
+     },
+     "rendered_tokens": 1027,
+     "source_default": {
+      "outcome": "explicit"
+     },
+     "text_equals_scored": true,
+     "transcript_windows": 5,
+     "truncated": true,
+     "wall_ms": 382.32714000059786
+    }
+   ],
+   "scored_text_variants": 1,
+   "scored_wall_ms": [
+    356.848379999974,
+    416.64651000064623,
+    373.2835500004512
+   ]
+  }
+ ],
+ "latency_repeats": 5,
+ "model": "strong-model",
+ "provider": "openrouter",
+ "provider_model_id": "openai/gpt-5.4-mini",
+ "scenario_public_hash": "ac5eb5a542c0ee7c4f52b5c0fe923fc68374bbf456c8f98937bf23329d012a0d",
+ "scoring_version": "natural-v1",
+ "server_binary_sha256": "407b9a18cec37192c18f228a9fff0645734dd600da5179967e0f74869c5e1ef2",
+ "server_source_sha": "ecd5cc0",
+ "source_default_setting": "on",
+ "trials_per_arm": 3,
+ "world": "decision-lineage-20261112-06"
+}

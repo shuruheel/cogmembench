@@ -1,0 +1,6 @@
+[2026-11-16T01:45:54Z] start bitemporal-20261112-06 port 18804 max_extraction_tokens 3200000
+[2026-11-16T01:52:48Z] cogmembench exit 0 for bitemporal-20261112-06
+[2026-11-16T01:52:49Z] done bitemporal-20261112-06
+[2026-11-16T01:52:49Z] start decision-lineage-20261112-06 port 18804 max_extraction_tokens 3000000
+[2026-11-16T01:59:12Z] cogmembench exit 0 for decision-lineage-20261112-06
+[2026-11-16T01:59:13Z] done decision-lineage-20261112-06

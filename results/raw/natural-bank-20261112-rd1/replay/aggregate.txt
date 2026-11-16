@@ -1,0 +1,96 @@
+## Scores (mean answer_accuracy; n = worlds x trials)
+omitted {"Recursive": [0.387, 9], "All": [0.716, 27], "Bitemporal": [0.917, 9], "Decision lineage": [0.844, 9]}
+zero {"Recursive": [0.389, 9], "All": [0.62, 27], "Bitemporal": [0.981, 9], "Decision lineage": [0.489, 9]}
+five {"Recursive": [0.368, 9], "All": [0.717, 27], "Bitemporal": [0.917, 9], "Decision lineage": [0.867, 9]}
+
+## Per world (mean of trials)
+bitemporal-20261112-00 {'five': 0.944, 'omitted': 0.917, 'zero': 0.972}
+bitemporal-20261112-03 {'five': 0.972, 'omitted': 1.0, 'zero': 1.0}
+bitemporal-20261112-06 {'five': 0.833, 'omitted': 0.833, 'zero': 0.972}
+decision-lineage-20261112-00 {'five': 0.6, 'omitted': 0.6, 'zero': 0.4}
+decision-lineage-20261112-03 {'five': 1.0, 'omitted': 1.0, 'zero': 0.667}
+decision-lineage-20261112-06 {'five': 1.0, 'omitted': 0.933, 'zero': 0.4}
+recursive-20261112-00 {'five': 0.417, 'omitted': 0.417, 'zero': 0.396}
+recursive-20261112-03 {'five': 0.5, 'omitted': 0.5, 'zero': 0.5}
+recursive-20261112-06 {'five': 0.188, 'omitted': 0.243, 'zero': 0.271}
+
+## Windows in final contexts of >=1,000-token checkpoints (scored reads)
+five n 54 min 2 max 5 mean 4.06 Counter({5: 30, 2: 12, 4: 9, 3: 3})
+omitted n 54 min 2 max 5 mean 4.06 Counter({5: 30, 2: 12, 4: 9, 3: 3})
+zero n 54 min 0 max 0 mean 0 Counter({0: 54})
+five context tokens min 686 max 1131 mean 1011
+omitted context tokens min 686 max 1109 mean 1007
+zero context tokens min 896 max 1136 mean 1035
+
+## source_default.outcome (latency repeats, per distinct read x repeats)
+('five', 'block@1200') {'explicit': 90}
+('omitted', 'block@1200') {'applied': 90}
+('omitted', 'item(100-token checkpoint)') {'opted_out': 140}
+('zero', 'block@1200') {'opted_out': 90}
+text differs from the scored read in 0 repeats; scored text variants per distinct read: {1: 79, 2: 3}
+
+## Latency of block reads (ms)
+omitted phase:article_search n 90 p50 0.0 p95 0.0
+omitted phase:chunk_search n 90 p50 41.0 p95 46.5
+omitted phase:conflicts n 90 p50 2.0 p95 3.0
+omitted phase:edge_collection n 90 p50 3.0 p95 3.5
+omitted phase:graph_expansion n 90 p50 22.0 p95 29.0
+omitted phase:node_enrichment n 90 p50 17.0 p95 22.5
+omitted phase:node_search n 90 p50 64.0 p95 73.5
+omitted phase:policies n 90 p50 0.0 p95 0.0
+omitted phase:preference n 90 p50 9.0 p95 11.0
+omitted phase:project_scope n 90 p50 0.0 p95 0.0
+omitted phase:query_embedding n 90 p50 167.5 p95 272.4
+omitted phase:source_default_window_chars n 90 p50 480.0 p95 480.0
+omitted phase:source_default_windows n 90 p50 5.0 p95 5.0
+omitted phase:supersession n 90 p50 1.0 p95 3.0
+omitted phase:time_admission n 90 p50 4.0 p95 5.5
+omitted phase:time_filter n 90 p50 0.0 p95 0.0
+omitted phase:total n 90 p50 342.0 p95 437.2
+omitted rendered_tokens n 90 p50 1033.5 p95 1105.4
+omitted server_total_minus_query_embedding_ms n 90 p50 169.0 p95 195.6
+omitted server_total_ms n 90 p50 342.0 p95 437.2
+omitted wall_ms n 90 p50 346.7 p95 441.5
+omitted windows n 90 p50 5.0 p95 5.0
+zero phase:article_search n 90 p50 0.0 p95 0.0
+zero phase:chunk_search n 90 p50 0.0 p95 0.0
+zero phase:conflicts n 90 p50 2.0 p95 3.0
+zero phase:edge_collection n 90 p50 3.0 p95 3.0
+zero phase:graph_expansion n 90 p50 22.5 p95 29.0
+zero phase:node_enrichment n 90 p50 16.0 p95 22.5
+zero phase:node_search n 90 p50 64.0 p95 74.5
+zero phase:policies n 90 p50 0.0 p95 0.0
+zero phase:preference n 90 p50 9.0 p95 11.0
+zero phase:project_scope n 90 p50 0.0 p95 0.0
+zero phase:query_embedding n 90 p50 168.0 p95 245.6
+zero phase:supersession n 90 p50 1.0 p95 3.0
+zero phase:time_admission n 90 p50 4.0 p95 5.0
+zero phase:time_filter n 90 p50 0.0 p95 0.0
+zero phase:total n 90 p50 295.0 p95 372.6
+zero rendered_tokens n 90 p50 1043.5 p95 1125.2
+zero server_total_minus_query_embedding_ms n 90 p50 126.0 p95 150.0
+zero server_total_ms n 90 p50 295.0 p95 372.6
+zero wall_ms n 90 p50 299.8 p95 375.9
+zero windows n 90 p50 0.0 p95 0.0
+five phase:article_search n 90 p50 0.0 p95 0.0
+five phase:chunk_search n 90 p50 41.0 p95 48.0
+five phase:conflicts n 90 p50 2.0 p95 3.0
+five phase:edge_collection n 90 p50 3.0 p95 4.0
+five phase:graph_expansion n 90 p50 23.0 p95 29.0
+five phase:node_enrichment n 90 p50 17.0 p95 22.5
+five phase:node_search n 90 p50 65.0 p95 74.0
+five phase:policies n 90 p50 0.0 p95 0.0
+five phase:preference n 90 p50 9.0 p95 11.5
+five phase:project_scope n 90 p50 0.0 p95 0.0
+five phase:query_embedding n 90 p50 165.5 p95 225.6
+five phase:supersession n 90 p50 1.0 p95 3.0
+five phase:time_admission n 90 p50 4.0 p95 6.0
+five phase:time_filter n 90 p50 0.0 p95 0.0
+five phase:total n 90 p50 344.0 p95 398.1
+five rendered_tokens n 90 p50 1029.0 p95 1117.5
+five server_total_minus_query_embedding_ms n 90 p50 170.0 p95 197.1
+five server_total_ms n 90 p50 344.0 p95 398.1
+five wall_ms n 90 p50 348.1 p95 402.8
+five windows n 90 p50 5.0 p95 5.0
+
+agent cost $ 0.1477
