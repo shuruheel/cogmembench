@@ -2,7 +2,8 @@ from __future__ import annotations
 
 import json
 import re
-from typing import Any
+from collections.abc import Iterator
+from typing import Any, Literal
 
 HEDGE_PREFIXES = (
     "according to available evidence",
@@ -112,6 +113,76 @@ def parse_json_object(answer: str) -> dict[str, Any]:
     except (json.JSONDecodeError, TypeError):
         return {}
     return value if isinstance(value, dict) else {}
+
+
+def top_level_objects(text: str) -> Iterator[str]:
+    """Each balanced ``{...}`` group of ``text`` that starts outside any other group.
+
+    Quotes are tracked only inside a group, so an apostrophe or a quotation in surrounding
+    prose does not matter. Braces inside JSON strings do not count. The scan stops at a group
+    that never closes: its nested objects are never offered on their own.
+    """
+    index, length = 0, len(text)
+    while index < length:
+        if text[index] != "{":
+            index += 1
+            continue
+        depth, in_string, escaped = 0, False, False
+        end = None
+        for position in range(index, length):
+            char = text[position]
+            if in_string:
+                if escaped:
+                    escaped = False
+                elif char == "\\":
+                    escaped = True
+                elif char == '"':
+                    in_string = False
+            elif char == '"':
+                in_string = True
+            elif char == "{":
+                depth += 1
+            elif char == "}":
+                depth -= 1
+                if depth == 0:
+                    end = position
+                    break
+        if end is None:
+            return
+        yield text[index : end + 1]
+        index = end + 1
+
+
+ParseStatus = Literal["strict", "recovered", "invalid"]
+
+
+def parse_json_object_tolerant(answer: Any) -> tuple[dict[str, Any], ParseStatus]:
+    """The answer's JSON object, and how it was found (natural-v2).
+
+    1. The whole answer parses: an object is returned as ``strict``. Any other JSON value (a
+       list, a string) gives ``({}, "strict")``; it is not unwrapped.
+    2. Otherwise the first top-level ``{...}`` group that parses to an object is returned as
+       ``recovered``. Markdown fences and prose around it fall away because they are outside
+       the group.
+    3. Otherwise ``({}, "invalid")``. A malformed object (a bare word as a value, a nested
+       object written as a string with unescaped quotes) is not repaired.
+    """
+    try:
+        value = json.loads(answer)
+    except (json.JSONDecodeError, TypeError):
+        pass
+    else:
+        return (value if isinstance(value, dict) else {}), "strict"
+    if not isinstance(answer, str):
+        return {}, "invalid"
+    for group in top_level_objects(answer):
+        try:
+            value = json.loads(group)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(value, dict):
+            return value, "recovered"
+    return {}, "invalid"
 
 
 def structured_field_accuracy(

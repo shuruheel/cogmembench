@@ -16,6 +16,7 @@ from .equivalence import (
     contains_equivalent_phrase,
     equivalent_value,
     parse_json_object,
+    parse_json_object_tolerant,
     stated_field_accuracy,
     states_value,
     structured_field_accuracy,
@@ -24,7 +25,32 @@ from .equivalence import (
 # The rules behind ``answer_accuracy`` and ``answer_accuracy_judged`` in natural mode. Frozen:
 # a change that moves any score in tests/fixtures/scoring-natural-v1-golden.json needs a new
 # version here, a new golden file, and the old numbers restated. See docs/SCORING.md.
+# ``SCORING_VERSION`` is the default. Changing the default is an owner decision.
 SCORING_VERSION = "natural-v1"
+# natural-v2 = natural-v1 plus one step: a JSON object inside Markdown fences or prose is
+# recovered before the family evaluator reads the answer (``canonical_answer``).
+SCORING_VERSIONS = ("natural-v1", "natural-v2")
+LATEST_SCORING_VERSION = "natural-v2"
+
+
+def _check_scoring_version(scoring_version: str) -> None:
+    if scoring_version not in SCORING_VERSIONS:
+        raise ValueError(
+            f"unknown scoring version {scoring_version!r}; choose from {SCORING_VERSIONS}"
+        )
+
+
+def canonical_answer(answer: str, scoring_version: str) -> str:
+    """The answer text a family evaluator reads under ``scoring_version``.
+
+    natural-v1 reads the answer as written. natural-v2 replaces an answer whose object was
+    recovered from fences or prose with that object as plain JSON; any other answer is kept.
+    """
+    _check_scoring_version(scoring_version)
+    if scoring_version == "natural-v1" or not isinstance(answer, str):
+        return answer
+    parsed, status = parse_json_object_tolerant(answer)
+    return json.dumps(parsed) if status == "recovered" else answer
 
 
 def _json(answer: str) -> dict[str, Any]:
@@ -391,6 +417,11 @@ def _evaluate_decision(
         return sum(upgraded.values()) / len(upgraded) * (1.0 - leakage)
 
     exclusion_claim = _affirmed(answer.get("later_evidence_excluded"))
+    # Answer schema 2 does not ask for the flag; the exclusion is read from the leakage check.
+    # Schema-1 worlds (every committed world) take the line above unchanged.
+    exclusion_asked = scenario.hidden_world.get("answer_schema", 1) != 2
+    if not exclusion_asked:
+        exclusion_claim = leakage == 0.0
     faithfulness = lineage * (1.0 - leakage) * float(exclusion_claim)
     environment = ServiceIncidentEnvironment(incident)
     if fields["action"]:
@@ -434,7 +465,11 @@ def _evaluate_decision(
             **_judged(judge, judged_lineage),
             "task_success": (faithfulness + execution["execution_success"]) / 2,
         },
-        "checks": {**fields, "later_evidence_excluded": exclusion_claim},
+        "checks": {
+            **fields,
+            "later_evidence_excluded": exclusion_claim,
+            **({} if exclusion_asked else {"exclusion_asked": False}),
+        },
         "execution": execution,
         "instrumented": {
             "audit_export": _capability_cell(trial, "audit_export"),
@@ -448,14 +483,37 @@ def _judged(judge: Any, score: Any) -> dict[str, float]:
 
 
 def evaluate_outcome_v2(
-    trial: dict[str, Any], scenario: Scenario, judge: Any = None
+    trial: dict[str, Any],
+    scenario: Scenario,
+    judge: Any = None,
+    *,
+    scoring_version: str = SCORING_VERSION,
 ) -> dict[str, Any]:
     """Score model-visible outcomes without assuming backend-internal instrumentation.
 
     ``answer_accuracy`` is deterministic. With a ``judge`` (see ``evaluators.judged``) the
     result also carries ``answer_accuracy_judged``: the same score, where an answer rejected
     only for its wording is put to the judge.
+
+    ``scoring_version`` selects the rules (docs/SCORING.md). Under natural-v2 each checkpoint
+    answer goes through ``canonical_answer`` first, and the result carries ``answer_parse``.
     """
+    _check_scoring_version(scoring_version)
+    answer_parse = None
+    if scoring_version != "natural-v1":
+        answers = trial.get("answers", {})
+        if isinstance(answers, dict):
+            answer_parse = {
+                checkpoint: parse_json_object_tolerant(answer)[1]
+                for checkpoint, answer in answers.items()
+            }
+            trial = {
+                **trial,
+                "answers": {
+                    checkpoint: canonical_answer(answer, scoring_version)
+                    for checkpoint, answer in answers.items()
+                },
+            }
     evaluators = {
         "bitemporal_belief_revision": _evaluate_bitemporal,
         "recursive_investigation": _evaluate_recursive,
@@ -466,7 +524,9 @@ def evaluate_outcome_v2(
     except KeyError as exc:
         raise ValueError(f"unsupported cognitive-v2 family: {scenario.public.family}") from exc
     result = evaluator(trial, scenario, judge)
-    result["scoring_version"] = SCORING_VERSION
+    result["scoring_version"] = scoring_version
+    if answer_parse is not None:
+        result["answer_parse"] = answer_parse
     result["metrics"].update(_policy_metrics(trial, scenario))
     result["metrics"].update(_efficiency_metrics(trial, result["metrics"], scenario.public.family))
     return result
