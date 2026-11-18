@@ -16,7 +16,7 @@ A row that lacks one is rejected, and every reason is listed.
 | `scores.judged` | complete, mean in [0, 1], judge model and prompt version: those of `--verdicts`, else the judge recorded in the rows, else `--judge-model` with `--judge-prompt-version`; never a default |
 | `scores.deterministic` | mean in [0, 1], and the mean per family |
 | `controls` | the standard controls of `run-controls-v2` (`stateless`, `bm25-content`, `dense-content`, `transcript-full`), each on the same world set, with as many trials as worlds |
-| `headroom` | open and held-out rows only (a diagnostic row needs none): the headroom gate on the row's worlds, every stratum passed with at least 3 worlds; proxies refused. `--headroom-report` takes a `cogmembench headroom` report and, with `--scenarios`, checks it on the system's worlds through the release check (a stratum passes when the gate passed it) |
+| `headroom` | open and held-out rows only (a diagnostic row needs none): the headroom gate on the row's worlds, every stratum passed with at least 3 worlds; proxies refused. `--headroom-report` takes a `cogmembench headroom` report and, with `--scenarios`, checks it on the system's worlds through the release check. The release check alone passes a stratum on other worlds of it; a row needs more: each stratum must have been measured on the row's own worlds (`evidence: "these worlds"`), the 3-world floor counts measured worlds, and `world_set_sha256` is the hash of the row's worlds the gate measured. A hand-written headroom field is refused |
 | `reader_qualification` | record id, `passed: true`, sha256 of the record file |
 | `cost` | per world, status `known` or `lower_bound` (`unknown` is rejected), source |
 | `capture_latency` | p50 and p90 seconds (p90 ≥ p50), method, measured and censored counts; or `synchronous: true` |
@@ -42,7 +42,7 @@ cogmembench leaderboard --rows rows/ --commitments scenarios/held-out --output b
 
 `leaderboard-row` writes the row even when it is invalid, prints the reasons and exits 1.
 `--verdicts` reads recorded judge verdicts only and never calls a model. `leaderboard` writes
-`board.json` and `board.md`, one table per split, scoring version and budget, sorted by judged
+`board.json` and `board.md`, one table per split, scoring version, budget, world set (`worlds.world_set_sha256`; for held-out, the commitment's set) and judge (model and prompt version), sorted by judged
 mean. Diagnostic rows sit under a line saying they are not a ranking.
 
 The 2026-11-12 bank cannot produce an accepted row: it has no reader qualification record, no

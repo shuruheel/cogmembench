@@ -61,11 +61,26 @@ def _headroom(world_set):
         "passed": True,
         "min_worlds": 3,
         "world_set_sha256": world_set,
-        "strata": [{"stratum": "all", "worlds": 6, "passed": True}],
+        "report_sha256": "c" * 64,
+        "strata": [{"stratum": "all", "worlds": 6, "passed": True, "evidence": "these worlds"}],
     }
 
 
 def _row(rows=None, **overrides):
+    kwargs = _row_kwargs(rows)
+    kwargs.update(overrides)
+    # A stored row's headroom field; build_row only accepts a gate report, so attach it after.
+    headroom = kwargs.pop("headroom")
+    if headroom is not None and lb.is_gate_report(headroom):
+        kwargs["headroom"] = headroom
+        return lb.build_row(**kwargs)
+    row = lb.build_row(**kwargs)
+    if headroom is not None:
+        row["headroom"] = headroom
+    return row
+
+
+def _row_kwargs(rows=None):
     rows = rows if rows is not None else _rows()
     world_set = world_set_sha256(w for w, _ in WORLDS)
     kwargs = {
@@ -86,8 +101,7 @@ def _row(rows=None, **overrides):
         "judge_model": "openai/gpt-5.5",
         "judge_prompt_version": "v1",
     }
-    kwargs.update(overrides)
-    return lb.build_row(**kwargs)
+    return kwargs
 
 
 def test_complete_row_is_accepted():
@@ -437,3 +451,50 @@ def test_a_proxy_report_or_a_gate_report_without_worlds_is_refused():
     _, gate, _ = _bank_gate()
     with pytest.raises(ValueError, match="--scenarios"):
         _row(headroom=gate)
+
+
+def test_a_gate_that_did_not_measure_the_rows_worlds_is_not_headroom():
+    worlds, report, first = _bank_gate()
+    dropped = report["strata"][first]["scenario_public_hashes"].pop()
+    field = lb.headroom_from_gate(report, worlds)
+    row_set = world_set_sha256(w.public_hash() for w in worlds)
+    assert field["world_set_sha256"] != row_set
+    reasons = []
+    lb._check_headroom(field, row_set, reasons)
+    assert any("world_set_sha256 differs" in r for r in reasons)
+    assert f"headroom stratum {first} has fewer than 3 worlds" in reasons
+    # The release check alone would pass the stratum on other worlds of it.
+    report["strata"][first]["scenario_public_hashes"] = ["f" * 64, "e" * 64, "d" * 64]
+    field = lb.headroom_from_gate(report, worlds)
+    cell = next(c for c in field["strata"] if c["stratum"] == first)
+    assert cell["passed"] is True and cell["evidence"] == "other worlds of the stratum"
+    reasons = []
+    lb._check_headroom(field, field["world_set_sha256"], reasons)
+    assert f"headroom stratum {first} has fewer than 3 worlds" in reasons
+    assert dropped
+
+
+def test_build_row_refuses_a_hand_written_headroom_field():
+    with pytest.raises(ValueError, match="gate report"):
+        lb.build_row(**{**_row_kwargs(), "headroom": _headroom("a" * 64)})
+    with pytest.raises(ValueError, match="proxy"):
+        lb.build_row(**{**_row_kwargs(), "headroom": {"kind": "headroom-proxy"}})
+
+
+def test_board_tables_split_by_world_set_and_judge():
+    base = _row()
+    other_worlds = copy.deepcopy(base)
+    other_worlds["worlds"]["world_set_sha256"] = "b" * 64
+    other_worlds["headroom"]["world_set_sha256"] = "b" * 64
+    for cell in other_worlds["controls"].values():
+        cell["world_set_sha256"] = "b" * 64
+    other_judge = copy.deepcopy(base)
+    other_judge["scores"]["judged"]["judge_model"] = "other/judge"
+    for row in (base, other_worlds, other_judge):
+        assert lb.validate_row(row) == []
+    board = lb.build_leaderboard(
+        [("a", base), ("b", other_worlds), ("c", other_judge)], generated_at="2026-11-17"
+    )
+    assert len(board["tables"]) == 3
+    assert all(len(t["rows"]) == 1 for t in board["tables"])
+    assert {t["judge_model"] for t in board["tables"]} == {"openai/gpt-5.5", "other/judge"}

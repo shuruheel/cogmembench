@@ -90,9 +90,15 @@ def test_leaderboard_row_and_board_commands(tmp_path, capsys):
               "--read-budget", "1200", "--evidence-record", "results/aggregated/x.md",
               "--created-at", "2026-11-17T00:00:00+00:00"]
     good = [*common, "--system-settings", str(settings), "--reader-qualification-record",
-            str(record), "--headroom-report", str(headroom), "--cost-total-per-world", "0.4",
+            str(record), "--cost-total-per-world", "0.4",
             "--cost-source", "ledger", "--capture-p50", "1", "--capture-p90", "2",
             "--capture-method", "flags", "--capture-measured", "6"]
+    # A hand-written headroom field is refused: headroom comes from a measured gate report
+    # checked on the row's own worlds.
+    assert main([*good, "--headroom-report", str(headroom),
+                 "--output", str(tmp_path / "hand.json")]) == 2
+    assert "gate report" in capsys.readouterr().err
+    good[good.index("open")] = "diagnostic"
     # Pre-judged rows that record no judge: provenance is never taken from a flag default.
     assert main([*good, "--output", str(tmp_path / "nojudge.json")]) == 1
     assert "missing scores.judged.judge_model" in json.loads(capsys.readouterr().out)["reasons"]

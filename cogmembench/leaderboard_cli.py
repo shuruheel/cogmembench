@@ -221,8 +221,9 @@ def register_leaderboard_commands(sub: Any) -> None:
     row.add_argument("--commitment", help="held-out commitment file")
     row.add_argument(
         "--headroom-report",
-        help="`cogmembench headroom` report (checked on this row's worlds; needs --scenarios) "
-        "or a row headroom field",
+        help="`cogmembench headroom` report, checked on this row's worlds (needs --scenarios). "
+        "Every stratum must have been measured on the row's own worlds, at least 3 of them. "
+        "A hand-written headroom field is refused",
     )
     row.add_argument("--read-budget", type=int, required=True)
     row.add_argument("--reader-qualification-record")

@@ -326,7 +326,12 @@ def _check_headroom(headroom: Any, world_set: Any, reasons: list[str]) -> None:
         reasons.append("headroom is a proxy, not a measured gate")
         return
     if headroom.get("world_set_sha256") != world_set:
-        reasons.append("headroom.world_set_sha256 differs from worlds.world_set_sha256")
+        reasons.append(
+            "headroom.world_set_sha256 differs from worlds.world_set_sha256 (the gate must "
+            "have measured this row's own worlds)"
+        )
+    if not _is_hex64(headroom.get("report_sha256")):
+        reasons.append("headroom.report_sha256 missing (the gate report it was checked against)")
     strata = headroom.get("strata")
     if not isinstance(strata, list) or not strata:
         reasons.append("missing headroom.strata")
@@ -342,6 +347,13 @@ def _check_headroom(headroom: Any, world_set: Any, reasons: list[str]) -> None:
             reasons.append(f"headroom gate not met in stratum {label}")
         elif not _is_int(stratum.get("worlds"), floor):
             reasons.append(f"headroom stratum {label} has fewer than {floor} worlds")
+        elif stratum.get("evidence") != "these worlds":
+            # Plan 8.1: a row's headroom is measured on the row's own worlds, not inferred
+            # from other worlds of the stratum.
+            reasons.append(
+                f"headroom stratum {label} was not measured on this row's worlds "
+                f"(evidence: {stratum.get('evidence')!r})"
+            )
 
 
 def _check_cost(cost: Any, reasons: list[str]) -> None:
@@ -648,16 +660,21 @@ def build_row(
         controls[arm] = cell
     row["controls"] = controls
     if headroom is not None:
-        if is_gate_report(headroom):
-            if by_hash is None:
-                raise ValueError(
-                    "a headroom gate report is checked on the row's worlds; pass the worlds "
-                    "(--scenarios)"
-                )
-            headroom = headroom_from_gate(
-                headroom, [by_hash[h] for h in (summary or {}).get("worlds", [])]
+        if headroom.get("kind") == "headroom-proxy":
+            raise ValueError("a headroom proxy is not a headroom result; give a gate report")
+        if not is_gate_report(headroom):
+            raise ValueError(
+                "headroom must be a `cogmembench headroom` gate report; a hand-written "
+                "headroom field is not copied into a row"
             )
-        row["headroom"] = dict(headroom)
+        if by_hash is None:
+            raise ValueError(
+                "a headroom gate report is checked on the row's worlds; pass the worlds "
+                "(--scenarios)"
+            )
+        row["headroom"] = headroom_from_gate(
+            headroom, [by_hash[h] for h in (summary or {}).get("worlds", [])]
+        )
     if reader_qualification is not None:
         row["reader_qualification"] = dict(reader_qualification)
     if cost is not None:
@@ -678,12 +695,21 @@ def headroom_from_gate(
     """The row's ``headroom`` field from a measured gate report, on the row's worlds.
 
     The verdict is p1's ``release_headroom_check``: a stratum passes when the gate passed it
-    on measured runs; a proxy report is refused there. Each stratum lists how many of the
-    row's worlds it holds, so ``validate_row`` applies its ``MIN_WORLDS`` floor.
+    on measured runs; a proxy report is refused there. Plan 8.1 asks for more than the release
+    check: the gate must have run on the row's own worlds. Each stratum's ``worlds`` is the
+    number of the row's worlds the gate measured (so ``validate_row``'s ``MIN_WORLDS`` floor
+    counts measured worlds), its ``evidence`` must be ``"these worlds"``, and
+    ``world_set_sha256`` is the hash of the row's worlds the report measured, which equals the
+    row's world set only when every world was measured.
     """
     if not scenarios:
         return {"kind": GATE_KIND, "strata": []}
     check = release_headroom_check(scenarios, dict(report))
+    measured = {
+        digest
+        for cell in (report.get("strata") or {}).values()
+        for digest in cell.get("scenario_public_hashes", [])
+    }
     return {
         "kind": GATE_KIND,
         "report_sha256": check["report_sha256"],
@@ -691,11 +717,14 @@ def headroom_from_gate(
         "metric": check["metric"],
         "passed": check["releasable"],
         "min_worlds": MIN_WORLDS,
-        "world_set_sha256": world_set_sha256(s.public_hash() for s in scenarios),
+        "world_set_sha256": world_set_sha256(
+            s.public_hash() for s in scenarios if s.public_hash() in measured
+        ),
         "strata": [
             {
                 "stratum": name,
-                "worlds": cell["release_worlds"],
+                "worlds": cell["release_worlds_measured"],
+                "release_worlds": cell["release_worlds"],
                 "passed": cell["passed"],
                 "evidence": cell["evidence"],
                 **({"refused": cell["refused"]} if "refused" in cell else {}),
@@ -726,7 +755,10 @@ def build_leaderboard(
     generated_at: str,
     commitments: Mapping[str, dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
-    tables: dict[tuple[str, str, int], list[dict[str, Any]]] = defaultdict(list)
+    # One ranked table per split, scoring version, budget, world set and judge: rows measured
+    # on different worlds (bank vs nickname worlds share ids) or judged by different judges
+    # are not comparable, so they are never sorted together.
+    tables: dict[tuple[str, str, int, str, str, str], list[dict[str, Any]]] = defaultdict(list)
     rejected = []
     for source, row in rows:
         try:
@@ -738,7 +770,15 @@ def build_leaderboard(
                 {"source": source, "system": _get(row, "system.name"), "reasons": reasons}
             )
             continue
-        key = (row["split"]["name"], row["scoring_version"], int(row["read_budget_tokens"]))
+        judged = row["scores"]["judged"]
+        key = (
+            row["split"]["name"],
+            row["scoring_version"],
+            int(row["read_budget_tokens"]),
+            str(row["worlds"]["world_set_sha256"]),
+            str(judged.get("judge_model") or ""),
+            str(judged.get("judge_prompt_version") or ""),
+        )
         tables[key].append({"source": source, **row})
     order = {name: index for index, name in enumerate(SPLITS)}
     return {
@@ -749,13 +789,16 @@ def build_leaderboard(
                 "split": split,
                 "scoring_version": version,
                 "read_budget_tokens": budget,
+                "world_set_sha256": world_set,
+                "judge_model": judge_model or None,
+                "judge_prompt_version": judge_prompt or None,
                 "rows": sorted(
                     entries,
                     key=lambda r: (-r["scores"]["judged"]["mean"], r["system"]["name"]),
                 ),
             }
-            for (split, version, budget), entries in sorted(
-                tables.items(), key=lambda item: (order[item[0][0]], item[0][1], item[0][2])
+            for (split, version, budget, world_set, judge_model, judge_prompt), entries in sorted(
+                tables.items(), key=lambda item: (order[item[0][0]], *item[0][1:])
             )
         ],
         "rejected": rejected,
@@ -786,6 +829,12 @@ def render_leaderboard_markdown(board: Mapping[str, Any]) -> str:
             (
                 f"## {table['split']} · {table['scoring_version']} · "
                 f"read budget {table['read_budget_tokens']} tokens"
+            ),
+            "",
+            (
+                f"World set `{str(table.get('world_set_sha256') or '?')[:12]}`; judge "
+                f"{table.get('judge_model') or 'none'} "
+                f"(prompt {table.get('judge_prompt_version') or 'none'})."
             ),
             "",
         ]
