@@ -30,10 +30,12 @@ answers are known.
   search over the session text (`bm25-content`: Okapi BM25, eight best matches shown as plain
   text). A memory system has to beat keyword search to show it does more than find sentences.
 - **Headroom gate.** A world set tests memory only if, in every stratum (family, difficulty tier
-  and world recipe), the full transcript scores at least 0.85 and keyword search at most 0.40,
-  measured on at least 3 worlds of the stratum (`cogmembench/validation/headroom_gate.py`,
-  [headroom](docs/HEADROOM.md)). Dense search is shown beside keyword search and does not decide
-  the gate.
+  and world recipe), the full transcript answers it and search over the session text does not.
+  The control is the better of keyword search (`bm25-content`) and dense search
+  (`dense-content`), both run on every world of the stratum. A stratum passes when the one-sided
+  95% world-bootstrap lower bound of the full transcript's mean is at least 0.85 and the upper
+  bound of the control's mean is at most 0.40 (owner rulings 2026-11-18;
+  `cogmembench/validation/headroom_gate.py`, [headroom](docs/HEADROOM.md)).
 
 ## Where it stands (2026-11-17)
 
@@ -61,8 +63,9 @@ What this does and does not show:
   trials and 0.716 when replayed with three agent trials per world.
 - "Transcript cut to the read budget" keeps the most recent text. It is not a fair control; keyword
   search over the same text is.
-- Asking under a nickname makes decision lineage pass the gate (keyword search 0.27, full
-  transcript 1.00). On those three worlds MindGraph and Supermemory both score 0.33: neither
+- Asking under a nickname leaves decision lineage room under keyword search (0.27, upper bound
+  0.33; full transcript 1.00). It passed the old keyword-only gate. Dense search has not run on
+  those worlds, so under the current gate the stratum is not measured. On those three worlds MindGraph and Supermemory both score 0.33: neither
   follows the nickname to the incident's other sessions. Bitemporal still fails on the control
   (0.47 against 0.40 allowed). Recursive fails on both sides (full transcript 0.58).
 - The 2026-11-14 held-out subject-resolution run supports no conclusion: its full-context reader
@@ -79,8 +82,8 @@ The full record, with predictions registered before each run and the cost of eac
 In this repository:
 
 - **Headroom gate.** A per-stratum report of whether the full transcript answers a world set and
-  keyword search does not, and world recipes that keyword search cannot answer (`headroom`,
-  `headroom-proxy`). Publication and challenge releases require a passing report
+  the better of keyword and dense search does not, and world recipes that keyword search cannot
+  answer (`headroom`, `headroom-proxy`; the proxy screens keyword search only). Publication and challenge releases require a passing report
   ([headroom](docs/HEADROOM.md)).
 - **Reader qualification.** Checks that the full-context reader answers from a full transcript
   before a natural run counts (`qualify-reader`, `check-transcript-oracle`;

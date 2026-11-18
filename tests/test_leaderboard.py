@@ -456,14 +456,15 @@ def test_a_proxy_report_or_a_gate_report_without_worlds_is_refused():
 
 def test_a_gate_that_did_not_measure_the_rows_worlds_is_not_headroom():
     worlds, report, first = _bank_gate()
-    dropped = report["strata"][first]["scenario_public_hashes"].pop()
+    # Two of the stratum's three worlds dropped: one measured world, under the floor of two.
+    dropped = [report["strata"][first]["scenario_public_hashes"].pop() for _ in range(2)]
     field = lb.headroom_from_gate(report, worlds)
     row_set = world_set_sha256(w.public_hash() for w in worlds)
     assert field["world_set_sha256"] != row_set
     reasons = []
     lb._check_headroom(field, row_set, reasons)
     assert any("world_set_sha256 differs" in r for r in reasons)
-    assert f"headroom stratum {first} has fewer than 3 worlds" in reasons
+    assert f"headroom stratum {first} has fewer than 2 worlds" in reasons
     # The release check alone would pass the stratum on other worlds of it.
     report["strata"][first]["scenario_public_hashes"] = ["f" * 64, "e" * 64, "d" * 64]
     field = lb.headroom_from_gate(report, worlds)
@@ -471,7 +472,7 @@ def test_a_gate_that_did_not_measure_the_rows_worlds_is_not_headroom():
     assert cell["passed"] is True and cell["evidence"] == "other worlds of the stratum"
     reasons = []
     lb._check_headroom(field, field["world_set_sha256"], reasons)
-    assert f"headroom stratum {first} has fewer than 3 worlds" in reasons
+    assert f"headroom stratum {first} has fewer than 2 worlds" in reasons
     assert dropped
 
 

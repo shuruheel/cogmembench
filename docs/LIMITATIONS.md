@@ -305,8 +305,14 @@
 
 ### Search-resistant worlds and the headroom gate
 
-- The headroom gate passes a stratum on 3 measured worlds. Of the committed strata, only nickname
-  decision lineage passes; the bank fails on the keyword-search control (0.68 to 0.94).
+- The headroom gate's control is the better of keyword and dense search, and a stratum passes
+  on one-sided 95% world-bootstrap bounds (rulings 2026-11-18). Dense search has never run on
+  the committed worlds, so no committed stratum is measured. Nickname decision lineage would
+  pass on keyword search alone (upper bound 0.33); the bank cannot pass, since keyword search
+  alone scores 0.68 to 0.94.
+- With 3 worlds per stratum the bounds are wide. A control at 0.30, 0.30 and 0.60 (mean 0.40)
+  fails at an upper bound of 0.50. Gating on bounds rather than means makes small strata fail
+  more often, on purpose.
 - Release evidence is per stratum. A passing stratum makes all its worlds releasable, also worlds
   that were never measured; the manifest says so per stratum (`evidence`).
 - The committed runs do not record their operating mode on each row; the gate shows them as
@@ -332,6 +338,7 @@
   turns, traps or disjoint references has been measured.
 - The offline proxy measures containment, not accuracy: a context can hold the gold and the
   superseded value together. It is a screen for which worlds to measure, not a headroom result.
+  It screens keyword search only; a stratum it clears can still fail on dense search.
 
 ### Comparison, dense control and vendor adapters
 

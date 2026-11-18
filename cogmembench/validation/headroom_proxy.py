@@ -6,12 +6,14 @@ model:
 
     control      ``automatic-passive`` on the ``bm25-content`` adapter: the same adapter class,
                  budget (100 tokens at recursive reuse), query, as-of time and observation
-                 turns as the measured control
+                 turns as the measured keyword control
     transcript   ``transcript-full``: every message said before the checkpoint
 
 and asks only whether each gold field value is stated in one retrieved item or one transcript
-message, under natural-v1's field-stating rule. This is containment, not accuracy, and never a
-headroom result. Only measured runs of the three arms decide headroom.
+message, under the field-stating rule natural-v1 and natural-v2 share. This is containment, not
+accuracy, and never a headroom result. The proxy screens keyword search only. The measured
+gate's control is the better of keyword and dense search (``dense-content``), so a stratum
+the proxy clears can still fail on dense search. Only measured runs decide headroom.
 """
 
 from __future__ import annotations
@@ -45,7 +47,8 @@ from .world_transforms import (
 PROXY_KIND = "headroom-proxy"
 PROXY_LABEL = (
     "Offline proxy: whether each gold value is stated in what an arm sees. "
-    "Containment, not accuracy. Not a headroom result."
+    "Keyword search (bm25-content) only; the measured gate's control is the better of "
+    "keyword and dense search. Containment, not accuracy. Not a headroom result."
 )
 SCHEMA_VERSION = 1
 PRIOR_ANSWERS = ("gold", "none")
@@ -458,7 +461,8 @@ def render_headroom_proxy_markdown(report: dict[str, Any]) -> str:
         report["label"],
         "",
         (
-            f"- Control path: `{settings['adapter']}` {settings['adapter_version']}, "
+            f"- Control path (keyword only): `{settings['adapter']}` "
+            f"{settings['adapter_version']}, "
             f"automatic-passive, k = {settings['retrieval_k']}, "
             f"{settings['retrieval_tokens']} tokens, {settings['observation_turns']} "
             f"observation turns, {settings['selection_policy']} selection."
@@ -476,7 +480,8 @@ def render_headroom_proxy_markdown(report: dict[str, Any]) -> str:
             f"({report['screen_line']['max_control']:.2f}) applied to containment. It is a "
             "heuristic. Containment overstates accuracy where the context also holds the "
             "superseded value. It understates accuracy where the agent can infer a value. "
-            "Only measured runs of the three arms decide headroom."
+            "Dense search is not screened. Only measured runs of the four arms decide "
+            "headroom."
         ),
         "",
     ]

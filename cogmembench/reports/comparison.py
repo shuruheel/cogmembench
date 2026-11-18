@@ -782,8 +782,14 @@ def _headroom(
             name: {
                 "passed": cell["passed"],
                 "verdict": gate_verdict(cell),
+                # Both control arms; the gate's control is the one with the higher mean.
+                "keyword": cell["arms"]["keyword-control"]["mean"],
+                "dense": cell["arms"]["dense-control"]["mean"],
+                "control_arm": cell["control_arm"],
                 "control": cell["control"],
+                "control_upper95": cell["control_upper95"],
                 "ceiling": cell["ceiling"],
+                "ceiling_lower95": cell["ceiling_lower95"],
                 "worlds": cell["worlds"],
                 "measured_worlds": cell["measured_worlds"],
             }
@@ -927,11 +933,24 @@ def _headroom_markdown(report: dict[str, Any]) -> list[str]:
            "system-minus-control differences as search, not memory.")
     )
     lines.append("")
+    lines += [
+        (
+            "The control is the better of keyword and dense search; a stratum passes on "
+            "one-sided 95% world-bootstrap bounds (docs/HEADROOM.md)."
+        ),
+        "",
+    ]
     body = [
-        [name, cell["verdict"], str(cell["measured_worlds"]), str(cell["worlds"])]
+        [
+            name,
+            cell["verdict"],
+            cell.get("control_arm") or "-",
+            str(cell["measured_worlds"]),
+            str(cell["worlds"]),
+        ]
         for name, cell in sorted(headroom["strata"].items())
     ]
-    return lines + _table(["Stratum", "Verdict", "Measured worlds", "Worlds"], body)
+    return lines + _table(["Stratum", "Verdict", "Control", "Measured worlds", "Worlds"], body)
 
 
 def _versus_markdown(report: dict[str, Any]) -> list[str]:

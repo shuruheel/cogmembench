@@ -1,7 +1,8 @@
 """Headroom commands.
 
-``headroom-proxy``: the free offline screen (no model, no service), not a headroom result.
-``headroom``: the measured gate, from evaluated or raw runs of the three arms.
+``headroom-proxy``: the free offline screen (no model, no service, keyword search only), not a
+headroom result.
+``headroom``: the measured gate, from evaluated or raw runs of the four arms.
 ``--headroom-report`` on ``prepare-cognitive-v2-release``: the release condition.
 """
 
@@ -57,7 +58,8 @@ GATED_SPLITS = ("publication", "challenge")
 MEASURE_HINT = (
     "measure it first: run-cognitive-v2 --adapter bm25-content --operating-mode natural "
     "--conditions stateless,transcript-full,automatic-passive on worlds of the same recipe, "
-    "then `cogmembench headroom --scenarios WORLDS --runs RUNS --output PREFIX`"
+    "and --adapter dense-content --conditions automatic-passive on the same worlds, then "
+    "`cogmembench headroom --scenarios WORLDS --runs RUNS --output PREFIX`"
 )
 
 
@@ -109,8 +111,9 @@ def release_headroom_kwargs(args: argparse.Namespace) -> dict[str, Any]:
 def register(sub: Any) -> None:
     gate = sub.add_parser(
         "headroom",
-        help="measured headroom gate from runs of the stateless, bm25-content and "
-        "transcript-full arms; exit 1 unless every stratum passes",
+        help="measured headroom gate from runs of the stateless, bm25-content, dense-content "
+        "and transcript-full arms; the control is the better of the two searches; exit 1 "
+        "unless every stratum passes",
     )
     gate.add_argument("--scenarios", action="append", required=True, help="JSONL file or directory")
     gate.add_argument(
@@ -121,7 +124,8 @@ def register(sub: Any) -> None:
     gate.set_defaults(func=cmd_headroom)
     proxy = sub.add_parser(
         "headroom-proxy",
-        help="offline containment screen; no model or service; not a headroom result",
+        help="offline containment screen, keyword search only; no model or service; not a "
+        "headroom result",
     )
     proxy.add_argument(
         "--scenarios", action="append", required=True, help="JSONL file or directory"

@@ -2,18 +2,27 @@
 
 A world tests memory only if two things hold. The answer is in what was said: an agent given
 the whole transcript scores high (the ceiling). And finding it takes more than searching what
-was said: keyword search over the session text scores low (the control). The gap between the
-two is the headroom, and a family without it measures retrieval, not memory.
+was said: search over the session text scores low (the control). The gap between the two is
+the headroom, and a family without it measures retrieval, not memory.
 
-Measured 2026-11-12 on the nine bank worlds: ceiling 0.95, control 0.79, headroom 0.16. Two
-memory systems scored 0.52 and 0.72, both under the control. The earlier control, the
-transcript cut to the read budget, scored 0.07 and hid this.
+Measured 2026-11-12 on the nine bank worlds: ceiling 0.95, keyword control 0.79, headroom
+0.16. Two memory systems scored 0.52 and 0.72, both under the control. The earlier control,
+the transcript cut to the read budget, scored 0.07 and hid this.
 
-The report is computed from scored trials of three arms on the same worlds:
+The gate reads scored trials of four arms on the same worlds:
 
-    stateless          no memory at all (the floor)
-    control            the ``bm25-content`` adapter's automatic-passive arm
+    stateless          no memory at all (the floor; reported, not gated)
+    keyword-control    the ``bm25-content`` adapter's automatic-passive arm
+    dense-control      the ``dense-content`` adapter's automatic-passive arm
     transcript-full    the whole transcript (the ceiling)
+
+Per stratum the control is whichever of keyword and dense search has the higher mean on the
+stratum's worlds (owner ruling 2026-11-18). Both must run on every world of the stratum.
+
+A stratum passes when one-sided 95% world-bootstrap bounds clear the thresholds: the lower
+bound of the ceiling mean is at least ``MIN_CEILING`` and the upper bound of the chosen
+control's mean is at most ``MAX_CONTROL`` (owner ruling 2026-11-18; it replaced a rule of at
+least three worlds and point means).
 """
 
 from __future__ import annotations
@@ -28,21 +37,35 @@ MAX_CONTROL = 0.40
 # and so the gap between them is at least this.
 MIN_HEADROOM = MIN_CEILING - MAX_CONTROL
 
-# A stratum is measured only when at least this many worlds each have a valid control trial
-# and a valid transcript-full trial.
-MIN_WORLDS = 3
+# The bounds the gate checks: one-sided, at this confidence, from a percentile bootstrap that
+# resamples worlds (``reports.world_paired.world_bootstrap_ci``) with a fixed seed. A one-sided
+# 95% bound is the matching end of a two-sided 90% interval.
+CONFIDENCE = 0.95
+BOOTSTRAP_RESAMPLES = 10_000
+BOOTSTRAP_SEED = 1729
+# A technical floor, not a sample-size rule: the bootstrap needs two worlds to resample. Few
+# worlds give wide bounds, and wide bounds fail the gate on their own.
+MIN_WORLDS = 2
 
+# The arms of ``headroom_report``, a per-family summary of rows already labelled ``control``.
 ARMS = ("stateless", "control", "transcript-full")
+KEYWORD_ADAPTER = "bm25-content"
+DENSE_ADAPTER = "dense-content"
+# The gate's control arms and their adapters; the higher mean of the two is the control.
+CONTROL_ARMS: dict[str, str] = {
+    "keyword-control": KEYWORD_ADAPTER,
+    "dense-control": DENSE_ADAPTER,
+}
+CEILING_ARM = "transcript-full"
+GATE_ARMS = ("stateless", *CONTROL_ARMS, CEILING_ARM)
 # The arms that decide the gate. The stateless floor is reported, not gated.
-GATING_ARMS = ("control", "transcript-full")
-CONTROL_ADAPTER = "bm25-content"
+GATING_ARMS = (*CONTROL_ARMS, CEILING_ARM)
 # How a trial row maps to an arm: (condition, adapter). ``None`` accepts any adapter.
-# ``dense-control`` is shown beside the gate and does not decide it.
 ARM_CONDITIONS: dict[str, tuple[str, str | None]] = {
     "stateless": ("stateless", None),
-    "control": ("automatic-passive", CONTROL_ADAPTER),
+    "keyword-control": ("automatic-passive", KEYWORD_ADAPTER),
+    "dense-control": ("automatic-passive", DENSE_ADAPTER),
     "transcript-full": ("transcript-full", None),
-    "dense-control": ("automatic-passive", "dense-content"),
 }
 
 
@@ -59,8 +82,18 @@ WORLD_BUDGET_CHECKPOINTS = frozenset({"reuse", "reuse_repaired"})
 
 
 def thresholds() -> dict[str, Any]:
-    """The gate's thresholds, as a report records them."""
-    return {"min_ceiling": MIN_CEILING, "max_control": MAX_CONTROL, "min_worlds": MIN_WORLDS}
+    """The gate's rule, as a report records it. A report with another rule is refused."""
+    return {
+        "min_ceiling": MIN_CEILING,
+        "max_control": MAX_CONTROL,
+        "min_worlds": MIN_WORLDS,
+        "control_arms": list(CONTROL_ARMS.values()),
+        "control_rule": "higher mean",
+        "bound": "one-sided world bootstrap",
+        "confidence": CONFIDENCE,
+        "bootstrap_resamples": BOOTSTRAP_RESAMPLES,
+        "bootstrap_seed": BOOTSTRAP_SEED,
+    }
 
 
 def arm_of(trial: dict[str, Any]) -> str | None:
@@ -82,9 +115,11 @@ def headroom_report(
     min_ceiling: float = MIN_CEILING,
     max_control: float = MAX_CONTROL,
 ) -> dict[str, Any]:
-    """Per-family floor, control, ceiling and headroom, and whether each family passes.
+    """Per-family floor, control, ceiling and headroom on point means, for one control arm.
 
-    ``trials`` are rows ``{"family", "arm", "answer_accuracy"}`` with ``arm`` one of ``ARMS``.
+    A summary, not the gate: ``headroom_gate`` picks the control per stratum and checks
+    bootstrap bounds. ``trials`` are rows ``{"family", "arm", "answer_accuracy"}`` with ``arm``
+    one of ``ARMS``.
     A row may carry ``world`` (e.g. the world's public hash). Each arm's score is then the mean
     over worlds of the mean within each world, so a world run more often does not weigh more.
     A row without ``world`` counts as a world of its own. A family with no control or no

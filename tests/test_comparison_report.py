@@ -471,9 +471,13 @@ def test_with_worlds_the_report_has_strata_headroom_and_world_inference(bank) ->
     report = build_comparison_report(bank, require_controls=False, scenarios=worlds)
     assert report["headroom"]["status"] == "measured"
     assert report["headroom"]["source"] == "these control rows"
-    # The committed bank fails the gate (transcript near the top, keyword search too high).
+    # The committed bank does not pass: no dense-content rows, so no stratum is measured.
     assert report["headroom"]["passed"] is False
     assert any(w.startswith("headroom gate: stratum") for w in report["warnings"])
+    for cell in report["headroom"]["strata"].values():
+        assert cell["verdict"] == "not measured: dense-content not run on 3 of 3 worlds"
+        assert cell["keyword"] is not None and cell["dense"] is None
+        assert cell["control_arm"] is None
     strata = set(report["headroom"]["strata"])
     some_arm = next(iter(report["by_stratum"]))
     assert set(report["by_stratum"][some_arm]) - {"all"} <= strata

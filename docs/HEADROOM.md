@@ -1,9 +1,13 @@
 # Headroom
 
-A world set tests memory only if the full transcript answers it (the ceiling) and keyword
-search over what was said does not (the control). `validation/headroom.py` holds the thresholds:
-ceiling at least 0.85, control at most 0.40, and at least 3 measured worlds per stratum. Nothing
-else defines a threshold.
+A world set tests memory only if the full transcript answers it (the ceiling) and search over
+what was said does not (the control). The control is the better of keyword search
+(`bm25-content`) and dense search (`dense-content`), by mean on the stratum's worlds.
+`validation/headroom.py` holds the rule: the one-sided 95% world-bootstrap lower bound of the
+ceiling's mean at least 0.85, and the one-sided 95% upper bound of the control's mean at most
+0.40. Nothing else defines a threshold. Both rules are owner rulings of 2026-11-18; before
+them the control was keyword search alone and a stratum passed on point means with at least 3
+worlds.
 
 A stratum is `family/tier/recipe`. The recipe is read from the world itself
 (`scenarios/transforms.py`, `recipe_label`): the world schema, then any of `schema2`, `apply`,
@@ -16,7 +20,9 @@ are `decision_lineage/easy/v2+background+alias`. The release key is not part of 
 ## Offline proxy (not a headroom result)
 
 `cogmembench headroom-proxy` is a free screen to run before paying for the measured arms. It
-calls no model and no service.
+calls no model and no service. It screens keyword search only. Dense search needs embeddings
+and a model run, so the proxy does not cover it, and a stratum the proxy clears can still fail
+the measured gate on dense search.
 
 ```bash
 cogmembench headroom-proxy --scenarios worlds.jsonl --output results/aggregated/proxy-<date> \
@@ -35,7 +41,7 @@ or with nothing (`none`). The real control stores the agent's own answers, so `g
 upper bound.
 
 For each gold field it asks whether one retrieved item, or one message, states the value under
-natural-v1's rule: the value's words in order, within 6n+10 tokens. Decision lineage uses the
+the field rule natural-v1 and natural-v2 share: the value's words in order, within 6n+10 tokens. Decision lineage uses the
 scorer's references and also accepts its alternatives (the bare remediation for `decision`;
 "resolved/fixed" with "recovered/healthy" for `outcome`). `knowledge_state`, `basis` and
 `count` are labels the agent infers; they are listed but not counted.
@@ -52,7 +58,7 @@ superseded value. It understates accuracy where the agent can infer a value.
 
 Results on the committed worlds, 2026-11-17 (k = 8, 1,200 tokens, gold prior answers):
 
-| Worlds | Family | Transcript | Control given transcript | Measured control | Screen |
+| Worlds | Family | Transcript | Control given transcript | Measured keyword search | Screen |
 |---|---|---:|---:|---:|---|
 | bank | bitemporal | 1.00 | 1.00 | 0.94 | likely fails |
 | bank | decision lineage | 1.00 | 0.67 | 0.73 | likely fails |
@@ -61,23 +67,23 @@ Results on the committed worlds, 2026-11-17 (k = 8, 1,200 tokens, gold prior ans
 | nickname | decision lineage | 1.00 | 0.27 | 0.27 | worth measuring |
 | nickname | recursive | 1.00 | 0.77 | 0.61 | likely fails |
 
-The screen agrees with the measured control on all six families. `tests/test_headroom_proxy.py`
+The screen agrees with measured keyword search on all six families. `tests/test_headroom_proxy.py`
 pins these numbers.
 
 ## Measured gate
 
-`cogmembench headroom` decides headroom. It reads runs of three arms on the same worlds:
+`cogmembench headroom` decides headroom. It reads runs of four arms on the same worlds:
 
 - stateless: condition `stateless` (the floor, reported, not gated);
-- control: condition `automatic-passive` on adapter `bm25-content`;
+- keyword search: condition `automatic-passive` on adapter `bm25-content`;
+- dense search: condition `automatic-passive` on adapter `dense-content`;
 - ceiling: condition `transcript-full`.
 
 Measure the arms with the standard controls, then run the gate. The run costs model calls; the
-gate calls no model. The gate's three arms are a subset of `CONTROL_ARMS`
+gate calls no model. The gate's four arms are a subset of `CONTROL_ARMS`
 (`cogmembench/runners/controls.py`), so `run-controls-v2` is the one documented way to run them:
-it uses the gate's settings (natural mode, silent observation turns, k 8, 1,200 tokens), checks
-the reader and the cost cap, and also runs `dense-content`, which the gate shows beside the
-control.
+it uses the gate's settings (natural mode, silent observation turns, k 8, 1,200 tokens) and
+checks the reader and the cost cap.
 
 ```bash
 cogmembench run-controls-v2 --scenarios worlds.jsonl --model <model> \
@@ -89,44 +95,82 @@ cogmembench headroom --scenarios worlds.jsonl \
 ```
 
 `compare-v2 --worlds` measures the same gate on the controls of a comparison and warns on each
-failing stratum. Each stratum of the report also carries `world_ci95`, an informational
-world-bootstrap interval for the control and the ceiling (worlds resampled); the verdict does
-not use it.
+stratum that does not pass. Its headroom section reports both search arms, which one was the
+control, and the verdict.
 
-It writes `PREFIX.json` (`kind: headroom-gate`) and `PREFIX.md`, and exits 0 only if every
-stratum passes. Rules:
+It writes `PREFIX.json` (`kind: headroom-gate`, schema 2) and `PREFIX.md`, and exits 0 only if
+every stratum passes. Rules:
 
 - Each row is matched to a world by id and public hash. A row whose id is known but whose hash
   differs stops the gate: a report is about these exact worlds.
-- `answer_accuracy` is rescored with the current scorer (natural-v1). `answer_accuracy_judged`
-  is read from judged rows; a row without it stops the gate. No judge is called.
-- Invalid rows, rows of other arms and rows on other worlds are counted and not scored. Dense
-  search (`dense-content`) is shown beside the control and does not decide the gate.
+- `answer_accuracy` is rescored with the default scorer (natural-v2). `answer_accuracy_judged`
+  is read from judged rows; a row without it stops the gate. A judged row that records no
+  scoring version is natural-v1. No judge is called.
+- Invalid rows, rows of other arms and rows on other worlds are counted and not scored.
 - A valid row with no answers is counted under `no_answers` and not scored (it would count as
   0.0 and pull the control down).
 - A row that repeats another row (the same file given twice, or a raw file and its evaluated
   copy) is counted once. Reruns at the same seed keep their trial id and are real trials.
 - The arms must be comparable. Rows of another operating mode than `natural`, or another
-  observation-turn setting than `silent`, are excluded under `not_comparable`, and so are control
-  rows read with another k than 8 or another budget than 1,200 tokens (the world's own budget
-  for reuse checkpoints is kept). A stratum whose control and ceiling rows name more than one
-  model stops the gate. Each stratum records its models, operating modes and observation turns.
-  Runs made before rows carried `operating_mode` show `unrecorded`; the committed runs do.
+  observation-turn setting than `silent`, are excluded under `not_comparable`, and so are
+  keyword or dense rows read with another k than 8 or another budget than 1,200 tokens (the
+  world's own budget for reuse checkpoints is kept). A stratum whose search and ceiling rows
+  name more than one model stops the gate. Each stratum records its models, operating modes and
+  observation turns. Runs made before rows carried `operating_mode` show `unrecorded`; the
+  committed runs do.
 - Means are per world first, then across worlds, so a world run more often does not weigh more.
-- A stratum passes when ceiling >= 0.85, control <= 0.40, and every world of the stratum given
-  to `--scenarios` has a valid control and a valid ceiling trial, at least 3 of them.
+- Coverage. Keyword search, dense search and the full transcript must each have a valid trial
+  on every world of the stratum given to `--scenarios`, so the two searches are compared on the
+  same worlds. Otherwise the stratum is `not measured`, and the reason names each arm and how
+  many worlds it is missing. There is no fallback to keyword search alone.
+- The control is the search arm with the higher mean (on a tie, the higher upper bound, then
+  keyword search). The report keeps both arms (`arms`: mean, bounds, worlds, trials) and names
+  the one used (`control_arm`).
+- Bounds. Per arm, the per-world means are resampled with `world_bootstrap_ci`
+  (`reports/world_paired.py`, the one p3 uses) at a fixed seed, 1729, and 10,000 resamples.
+  A one-sided 95% bound is the matching end of the two-sided 90% percentile interval. Both
+  numbers are recorded in the report's `thresholds`.
+- A stratum passes when the ceiling's lower bound is at least 0.85 and the control's upper
+  bound is at most 0.40. The reason string says which bound failed, with its value, for
+  example `fails: control (bm25-content) upper bound 0.87 > 0.40`.
+- Floor. The bootstrap needs at least 2 worlds to resample, so a stratum with 1 world is not
+  measured. This is a technical floor, not a sample size: few worlds give wide bounds, and wide
+  bounds fail on their own. Three worlds at 0.30, 0.30 and 0.60 have a control mean of 0.40 and
+  an upper bound of 0.50, and fail.
+- A report under other thresholds (including the old 3-world, keyword-only rule) is refused by
+  the release check.
 
-Results on the committed runs, 2026-11-17 (natural-v1, `answer_accuracy`):
+Results on the committed runs, rescored offline 2026-11-18 (natural-v2, `answer_accuracy`,
+3 worlds per stratum; bounds one-sided 95%):
 
-| Worlds | Stratum | Stateless | Keyword search | Full transcript | Gate |
-|---|---|---:|---:|---:|---|
-| bank | bitemporal_belief_revision/easy/v2+background | 0.14 | 0.94 | 1.00 | fails on the control |
-| bank | decision_lineage/easy/v2+background | 0.00 | 0.73 | 1.00 | fails on the control |
-| bank | recursive_investigation/easy/v3+background | 0.00 | 0.68 | 0.84 | fails on both |
-| nickname | decision_lineage/easy/v2+background+alias | 0.00 | 0.27 | 1.00 | passes |
+| Worlds | Stratum | Stateless | Keyword mean [lower, upper] | Dense | Full transcript mean (lower) | Gate |
+|---|---|---:|---:|---:|---:|---|
+| bank | bitemporal_belief_revision/easy/v2+background | 0.14 | 0.94 [0.92, 0.97] | not run | 1.00 (1.00) | not measured |
+| bank | decision_lineage/easy/v2+background | 0.00 | 0.73 [0.60, 0.87] | not run | 1.00 (1.00) | not measured |
+| bank | recursive_investigation/easy/v3+background | 0.00 | 0.68 [0.61, 0.75] | not run | 0.84 (0.75) | not measured |
+| nickname | decision_lineage/easy/v2+background+alias | 0.00 | 0.27 [0.20, 0.33] | not run | 1.00 (1.00) | not measured |
 
-Three worlds per stratum. The nickname bitemporal and recursive strata have no control runs, so
-they are not measured. `tests/test_headroom_gate.py` pins these numbers.
+Dense search was never run on the committed worlds, so under ruling 2 every stratum is "not
+measured: dense-content not run on 3 of 3 worlds" until `dense-content` runs on them. The
+nickname bitemporal and recursive strata have no search or ceiling runs at all.
+
+The nickname decision-lineage stratum. Under the old rule it passed: floor 0.00, control 0.2667,
+ceiling 1.00, 3 of 3 worlds. Under the new bound rule, keyword search alone would still clear
+it: ceiling lower bound 1.00 >= 0.85, keyword upper bound 0.33 <= 0.40. That is not a pass. The
+control is the better of the two searches, and dense search has not run, so the stratum is not
+measured. Once dense search runs on the same three worlds, the stratum passes if dense
+search's mean is below keyword search's 0.27, or dense search's upper bound is at most 0.40.
+
+The bank strata cannot pass whatever dense search scores. The control's mean is at least
+keyword search's (0.68 to 0.94). With scores between 0 and 1, an arm whose mean is above about
+0.43 cannot have a 95% upper bound at or below 0.40. With dense rows copied from keyword rows
+(a test does this), the verdicts are: bitemporal `fails: control (bm25-content) upper bound
+0.97 > 0.40`; decision lineage `fails: control (bm25-content) upper bound 0.87 > 0.40`;
+recursive `fails: ceiling lower bound 0.75 < 0.85; control (bm25-content) upper bound 0.75 >
+0.40`.
+
+Committed runs scored the same under natural-v1 (docs/SCORING.md), so these means equal the
+2026-11-17 natural-v1 numbers. `tests/test_headroom_gate.py` pins them.
 
 ## Release condition
 
@@ -141,8 +185,9 @@ stratum says which in `evidence` ("these worlds", "some of these worlds" or "oth
 stratum"). Strata built with `--lexical-traps` are refused (`refused`): the transform is
 experimental.
 
-The check refuses a proxy report (`kind: headroom-proxy`), a report with other thresholds, and a
-report scored under a scoring version other than the current default. Without a report the
+The check refuses a proxy report (`kind: headroom-proxy`), a report with other thresholds (so
+any report made under the old keyword-only, 3-world rule), and a report scored under a scoring
+version other than the current default (natural-v2). Without a report the
 manifest records `{"status": "unchecked", "releasable": false}`.
 
 ## World transforms: subject references
@@ -416,9 +461,14 @@ Not measured with a model.
 
 ## Recommended next measured run
 
-1. The nine bank worlds under `--subject-references disjoint`, three arms (stateless,
-   `bm25-content`, transcript-full) with `--operating-mode natural` on one model, then
-   `cogmembench headroom`. Leave out `--lexical-traps` until the repair checkpoint stops rising.
-2. If the transcript ceiling holds, the same with `--session-turns 5`.
+1. `dense-content` on the three nickname decision-lineage worlds, the only stratum keyword
+   search leaves room in. Without it no committed stratum is measured.
+2. The nine bank worlds under `--subject-references disjoint`, four arms (stateless,
+   `bm25-content`, `dense-content`, transcript-full) with `--operating-mode natural` on one
+   model, then `cogmembench headroom`. Leave out `--lexical-traps` until the repair checkpoint
+   stops rising.
+3. If the transcript ceiling holds, the same with `--session-turns 5`.
 
-Both need model spend and an owner go-ahead.
+All need model spend and an owner go-ahead. With 3 worlds per stratum the bounds are wide: a
+control whose worlds score 0.30, 0.30 and 0.60 (mean 0.40) fails at an upper bound of 0.50. More worlds per
+stratum narrow them.

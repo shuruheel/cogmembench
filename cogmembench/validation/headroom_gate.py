@@ -1,8 +1,10 @@
 """The measured headroom gate, and the release check that depends on it.
 
-``headroom_gate`` scores evaluated or raw trials of three arms (stateless, the ``bm25-content``
-control, transcript-full) on given worlds, groups them by stratum (family, tier, recipe) and
-applies the thresholds in ``validation.headroom``. It calls no model: ``answer_accuracy`` is
+``headroom_gate`` scores evaluated or raw trials of four arms (stateless, keyword search on
+``bm25-content``, dense search on ``dense-content``, transcript-full) on given worlds, groups
+them by stratum (family, tier, recipe) and applies the rule in ``validation.headroom``: the
+control is the better of keyword and dense search, and a stratum passes when one-sided 95%
+world-bootstrap bounds clear the thresholds. It calls no model: ``answer_accuracy`` is
 recomputed with the deterministic scorer, and ``answer_accuracy_judged`` is read from rows that
 were already judged.
 
@@ -30,10 +32,14 @@ from ..reports.world_paired import world_bootstrap_ci
 from ..scenarios.schema import Scenario
 from ..scenarios.transforms import recipe_label, stratum_of, world_recipe
 from .headroom import (
-    ARMS,
-    CONTROL_ADAPTER,
+    BOOTSTRAP_RESAMPLES,
+    BOOTSTRAP_SEED,
+    CEILING_ARM,
+    CONFIDENCE,
+    CONTROL_ARMS,
     CONTROL_K,
     CONTROL_READ_BUDGET,
+    GATE_ARMS,
     GATE_OBSERVATION_TURNS,
     GATE_OPERATING_MODE,
     GATING_ARMS,
@@ -42,18 +48,20 @@ from .headroom import (
     MIN_WORLDS,
     WORLD_BUDGET_CHECKPOINTS,
     arm_of,
-    headroom_report,
     thresholds,
 )
 from .headroom_proxy import PROXY_KIND
 
 GATE_KIND = "headroom-gate"
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 METRICS = ("answer_accuracy", "answer_accuracy_judged")
 ARM_DESCRIPTIONS = {
-    "stateless": "condition stateless",
-    "control": f"condition automatic-passive on adapter {CONTROL_ADAPTER}",
-    "transcript-full": "condition transcript-full",
+    "stateless": "condition stateless (floor; reported, not gated)",
+    **{
+        arm: f"condition automatic-passive on adapter {adapter}"
+        for arm, adapter in CONTROL_ARMS.items()
+    },
+    "transcript-full": "condition transcript-full (ceiling)",
 }
 
 
@@ -123,7 +131,7 @@ def _mismatch(trial: dict[str, Any], arm: str) -> str | None:
         return "operating_mode"
     if trial.get("observation_turns", GATE_OBSERVATION_TURNS) != GATE_OBSERVATION_TURNS:
         return "observation_turns"
-    if arm != "control":
+    if arm not in CONTROL_ARMS:
         return None
     retrievals = trial.get("retrievals")
     if not isinstance(retrievals, dict):
@@ -144,8 +152,112 @@ def _mismatch(trial: dict[str, Any], arm: str) -> str | None:
     return None
 
 
-def _mean(values: list[float]) -> float | None:
-    return round(sum(values) / len(values), 4) if values else None
+def _round(value: float | None) -> float | None:
+    return None if value is None else round(value, 4)
+
+
+def _arm_summary(per_world: dict[str, list[float]]) -> dict[str, Any]:
+    """One arm on some worlds: the mean over worlds of each world's mean, and its bounds.
+
+    ``lower95`` and ``upper95`` are one-sided 95% bounds from a percentile bootstrap that
+    resamples worlds (``world_bootstrap_ci`` at two-sided level 0.90, fixed seed). Worlds are
+    taken in hash order, so the same scores give the same bounds. ``None`` below two worlds.
+    """
+    worlds = sorted(per_world)
+    means = [sum(per_world[world]) / len(per_world[world]) for world in worlds]
+    lower = upper = None
+    if len(means) >= MIN_WORLDS:
+        interval = world_bootstrap_ci(
+            means,
+            iterations=BOOTSTRAP_RESAMPLES,
+            seed=BOOTSTRAP_SEED,
+            level=round(2 * CONFIDENCE - 1, 10),
+        )
+        assert interval is not None
+        lower, upper = interval
+    return {
+        "mean": _round(sum(means) / len(means)) if means else None,
+        "lower95": _round(lower),
+        "upper95": _round(upper),
+        "worlds": len(means),
+        "trials": sum(len(values) for values in per_world.values()),
+    }
+
+
+def _measure(
+    hashes: Iterable[str], scores: dict[str, dict[str, list[float]]]
+) -> dict[str, Any]:
+    """The gate on one set of worlds. ``scores[arm][world]`` holds that arm's trial scores.
+
+    The control is the control arm with the higher mean (on a tie, the higher upper bound,
+    then keyword search). It is chosen only when every gating arm ran on every world, so both
+    control arms are measured on the same worlds; otherwise the set is not measured.
+    """
+    given = sorted(set(hashes))
+
+    def on(arm: str) -> dict[str, list[float]]:
+        return {world: scores[arm][world] for world in given if scores.get(arm, {}).get(world)}
+
+    arms = {arm: _arm_summary(on(arm)) for arm in GATE_ARMS}
+    complete = [
+        world for world in given if all(scores.get(arm, {}).get(world) for arm in GATING_ARMS)
+    ]
+    gaps = []
+    for arm in GATING_ARMS:
+        missing = len(given) - arms[arm]["worlds"]
+        if missing:
+            name = CONTROL_ARMS.get(arm, arm)
+            gaps.append(f"{name} not run on {missing} of {len(given)} worlds")
+    if len(given) < MIN_WORLDS:
+        gaps.append(f"{len(given)} world(s); the bootstrap needs at least {MIN_WORLDS}")
+    coverage_ok = not gaps
+    chosen = None
+    if coverage_ok:
+        chosen = max(CONTROL_ARMS, key=lambda arm: (arms[arm]["mean"], arms[arm]["upper95"]))
+    ceiling = arms[CEILING_ARM]
+    control = arms[chosen] if chosen else None
+    ceiling_ok = bool(coverage_ok and ceiling["lower95"] >= MIN_CEILING)
+    control_ok = bool(control and control["upper95"] <= MAX_CONTROL)
+    passed = coverage_ok and ceiling_ok and control_ok
+    if not coverage_ok:
+        reason = "not measured: " + "; ".join(gaps)
+    else:
+        assert control is not None and chosen is not None
+        ceiling_text = f"ceiling lower bound {ceiling['lower95']:.2f}"
+        control_text = f"control ({CONTROL_ARMS[chosen]}) upper bound {control['upper95']:.2f}"
+        if passed:
+            reason = (
+                f"passes: {ceiling_text} >= {MIN_CEILING:.2f}, "
+                f"{control_text} <= {MAX_CONTROL:.2f}"
+            )
+        else:
+            failed = []
+            if not ceiling_ok:
+                failed.append(f"{ceiling_text} < {MIN_CEILING:.2f}")
+            if not control_ok:
+                failed.append(f"{control_text} > {MAX_CONTROL:.2f}")
+            reason = "fails: " + "; ".join(failed)
+    return {
+        "trials": {arm: arms[arm]["trials"] for arm in GATE_ARMS},
+        "arms": arms,
+        "floor": arms["stateless"]["mean"],
+        "control_arm": CONTROL_ARMS[chosen] if chosen else None,
+        "control": control["mean"] if control else None,
+        "control_upper95": control["upper95"] if control else None,
+        "ceiling": ceiling["mean"],
+        "ceiling_lower95": ceiling["lower95"],
+        "headroom": (
+            round(ceiling["mean"] - control["mean"], 4) if control and coverage_ok else None
+        ),
+        "ceiling_ok": ceiling_ok,
+        "control_ok": control_ok,
+        "worlds": len(given),
+        "measured_worlds": len(complete),
+        "coverage_ok": coverage_ok,
+        "scenario_public_hashes": complete,
+        "passed": passed,
+        "reason": reason,
+    }
 
 
 def headroom_gate(
@@ -176,10 +288,7 @@ def headroom_gate(
         "other_arms": 0,
         "unknown_scenarios": 0,
     }
-    stratum_rows: list[dict[str, Any]] = []
-    group_rows: list[dict[str, Any]] = []
-    dense: dict[str, list[float]] = defaultdict(list)
-    valid_arms: dict[str, set[str]] = defaultdict(set)
+    scores: dict[str, dict[str, list[float]]] = defaultdict(lambda: defaultdict(list))
     settings: dict[str, dict[str, set[str]]] = defaultdict(lambda: defaultdict(set))
     candidates: list[dict[str, Any]] = []
     for trial in trials:
@@ -211,9 +320,6 @@ def headroom_gate(
     for trial, scenario, arm in scorable:
         stratum = stratum_of(scenario)
         score = _score(trial, scenario, metric, scoring_version)
-        if arm not in ARMS:
-            dense[stratum].append(score)
-            continue
         if arm in GATING_ARMS:
             seen = settings[stratum]
             seen["models"].add(f"{trial.get('provider') or '?'}/{trial.get('model') or '?'}")
@@ -223,84 +329,31 @@ def headroom_gate(
             )
             if len(seen["models"]) > 1:
                 raise ValueError(
-                    f"stratum {stratum} mixes models {sorted(seen['models'])}; the control and "
-                    "ceiling must run on one model"
+                    f"stratum {stratum} mixes models {sorted(seen['models'])}; the controls "
+                    "and the ceiling must run on one model"
                 )
-        world = scenario.public_hash()
-        valid_arms[world].add(arm)
-        stratum_rows.append(
-            {"family": stratum, "arm": arm, "answer_accuracy": score, "world": world}
-        )
-        group = f"{scenario.public.family}/{recipe_label(scenario)}"
-        group_rows.append({"family": group, "arm": arm, "answer_accuracy": score, "world": world})
+        scores[arm][scenario.public_hash()].append(score)
 
-    measured = headroom_report(stratum_rows)["families"]
-    # Plan 8.5: an informational world-bootstrap CI for the control and the ceiling of each
-    # stratum (worlds resampled; the gate's verdict does not use it).
-    arm_world_scores: dict[tuple[str, str], dict[str, list[float]]] = defaultdict(
-        lambda: defaultdict(list)
-    )
-    for item in stratum_rows:
-        arm_world_scores[(item["family"], item["arm"])][item["world"]].append(
-            item["answer_accuracy"]
-        )
-
-    def world_ci(stratum: str, arm: str) -> list[float] | None:
-        per_world = arm_world_scores.get((stratum, arm)) or {}
-        means = [sum(values) / len(values) for values in per_world.values()]
-        interval = world_bootstrap_ci(means) if len(means) > 1 else None
-        return [round(interval[0], 4), round(interval[1], 4)] if interval else None
     hashes_by_stratum: dict[str, list[str]] = defaultdict(list)
+    hashes_by_group: dict[str, list[str]] = defaultdict(list)
     recipes: dict[str, dict[str, Any]] = {}
     for digest, scenario in by_hash.items():
         stratum = stratum_of(scenario)
         hashes_by_stratum[stratum].append(digest)
+        hashes_by_group[f"{scenario.public.family}/{recipe_label(scenario)}"].append(digest)
         recipes[stratum] = {**world_recipe(scenario), "label": recipe_label(scenario)}
 
     strata: dict[str, Any] = {}
     for stratum in sorted(hashes_by_stratum):
         recipe = recipes[stratum]
-        row = measured.get(stratum) or {
-            "trials": {arm: 0 for arm in ARMS},
-            "floor": None,
-            "control": None,
-            "ceiling": None,
-            "headroom": None,
-            "ceiling_ok": False,
-            "control_ok": False,
-            "passed": False,
-        }
-        complete = sorted(
-            digest
-            for digest in hashes_by_stratum[stratum]
-            if {"control", "transcript-full"} <= valid_arms[digest]
-        )
-        given = len(hashes_by_stratum[stratum])
-        coverage_ok = len(complete) >= MIN_WORLDS and len(complete) == given
         strata[stratum] = {
             "family": recipe["family"],
             "tier": recipe["tier"],
             "recipe": recipe["label"],
-            "trials": row["trials"],
-            "floor": row["floor"],
-            "control": row["control"],
-            "ceiling": row["ceiling"],
-            "headroom": row["headroom"],
-            "ceiling_ok": row["ceiling_ok"],
-            "control_ok": row["control_ok"],
-            "dense_control": _mean(dense.get(stratum, [])),
-            "world_ci95": {
-                "control": world_ci(stratum, "control"),
-                "ceiling": world_ci(stratum, "transcript-full"),
-            },
+            **_measure(hashes_by_stratum[stratum], scores),
             "settings": {
                 key: sorted(values) for key, values in sorted(settings[stratum].items())
             },
-            "worlds": given,
-            "measured_worlds": len(complete),
-            "coverage_ok": coverage_ok,
-            "scenario_public_hashes": complete,
-            "passed": bool(row["passed"] and coverage_ok),
         }
 
     return {
@@ -325,22 +378,16 @@ def headroom_gate(
             },
         },
         "strata": strata,
-        "groups": headroom_report(group_rows)["families"],
+        "groups": {
+            group: _measure(hashes, scores) for group, hashes in sorted(hashes_by_group.items())
+        },
         "passed": bool(strata) and all(row["passed"] for row in strata.values()),
     }
 
 
 def gate_verdict(row: dict[str, Any]) -> str:
-    """The evidence-record wording for one stratum."""
-    if not row["coverage_ok"]:
-        return f"not measured ({row['measured_worlds']} of {max(row['worlds'], MIN_WORLDS)} worlds)"
-    if row["passed"]:
-        return "passes"
-    if not row["ceiling_ok"] and not row["control_ok"]:
-        return "fails on both"
-    if not row["control_ok"]:
-        return f"fails on the control ({MAX_CONTROL:.2f} allowed)"
-    return f"fails on the ceiling ({MIN_CEILING:.2f} needed)"
+    """The evidence-record wording for one stratum: the verdict and the bound that decided."""
+    return str(row["reason"])
 
 
 def _cell(value: float | None) -> str:
@@ -355,10 +402,16 @@ def render_headroom_gate_markdown(report: dict[str, Any]) -> str:
         "# Headroom gate — measured",
         "",
         (
-            f"Metric `{report['metric']}`, scoring `{report['scoring_version']}`. A stratum "
-            f"passes when the full transcript scores at least {limits['min_ceiling']:.2f}, "
-            f"keyword search scores at most {limits['max_control']:.2f}, and every world of "
-            f"the stratum was measured, at least {limits['min_worlds']}."
+            f"Metric `{report['metric']}`, scoring `{report['scoring_version']}`. The control "
+            f"of a stratum is the better of keyword search ({limits['control_arms'][0]}) and "
+            f"dense search ({limits['control_arms'][1]}), by mean on the stratum's worlds. A "
+            f"stratum passes when the one-sided {limits['confidence']:.0%} lower bound of the "
+            f"full transcript's mean is at least {limits['min_ceiling']:.2f} and the "
+            f"one-sided {limits['confidence']:.0%} upper bound of the control's mean is at "
+            f"most {limits['max_control']:.2f}. Bounds come from a world bootstrap "
+            f"({limits['bootstrap_resamples']} resamples, seed {limits['bootstrap_seed']}). "
+            f"Every gating arm must run on every world of the stratum, and the bootstrap "
+            f"needs at least {limits['min_worlds']} worlds."
         ),
         "",
         "Arms:",
@@ -368,23 +421,23 @@ def render_headroom_gate_markdown(report: dict[str, Any]) -> str:
     lines += [
         "",
         (
-            "| Family | Tier | Recipe | Worlds | Stateless | Keyword search | Full transcript "
-            "| Headroom | Gate |"
+            "| Family | Tier | Recipe | Worlds | Stateless | Keyword | Dense | Control | "
+            "Control upper | Full transcript | Ceiling lower | Headroom | Gate |"
         ),
-        "|---|---|---|---:|---:|---:|---:|---:|---|",
+        "|---|---|---|---:|---:|---:|---:|---|---:|---:|---:|---:|---|",
     ]
     for row in report["strata"].values():
+        arms = row["arms"]
         lines.append(
             f"| {row['family']} | {row['tier']} | {row['recipe']} | "
             f"{row['measured_worlds']}/{row['worlds']} | {_cell(row['floor'])} | "
-            f"{_cell(row['control'])} | {_cell(row['ceiling'])} | {_cell(row['headroom'])} | "
+            f"{_cell(arms['keyword-control']['mean'])} | "
+            f"{_cell(arms['dense-control']['mean'])} | {row['control_arm'] or '—'} | "
+            f"{_cell(row['control_upper95'])} | {_cell(row['ceiling'])} | "
+            f"{_cell(row['ceiling_lower95'])} | {_cell(row['headroom'])} | "
             f"{gate_verdict(row)} |"
         )
-    dense = {key: row["dense_control"] for key, row in report["strata"].items()}
-    if any(value is not None for value in dense.values()):
-        lines += ["", "Dense search (shown, does not decide the gate):", ""]
-        lines += [f"- {key}: {_cell(value)}" for key, value in dense.items() if value is not None]
-    lines += ["", "Settings of the gating rows (control and full transcript):", ""]
+    lines += ["", "Settings of the gating rows (controls and full transcript):", ""]
     for key, row in report["strata"].items():
         settings = row.get("settings") or {}
         described = "; ".join(
@@ -398,7 +451,7 @@ def render_headroom_gate_markdown(report: dict[str, Any]) -> str:
             (
                 f"Rows count only in operating mode {comparability['operating_mode']} (or "
                 f"unrecorded), observation turns {comparability['observation_turns']}, and for "
-                f"the control k {comparability['control_k']} and read budget "
+                f"the controls k {comparability['control_k']} and read budget "
                 f"{comparability['control_read_budget']} tokens."
             ),
         ]

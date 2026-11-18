@@ -756,7 +756,8 @@ Give `--worlds` (the scenario file or directory the rows ran on) to match every 
 public hash and to get three more sections. "By stratum" splits each arm by family, tier and
 recipe; a family that mixes recipes (classic and apply recursive worlds) is also split in the
 family table, never averaged. "Headroom gate" measures `headroom_gate` on the comparison's own
-control rows and warns on each failing stratum; `--headroom-report` checks a `cogmembench
+control rows (control: the better of `bm25-content` and `dense-content`; one-sided 95% bounds)
+and warns on each stratum that does not pass, naming the control used; `--headroom-report` checks a `cogmembench
 headroom` report on these worlds instead, and refuses a proxy. "System minus the best control"
 gives, per system arm, the difference from the control with the highest mean on the shared
 worlds, a 95% world bootstrap interval (worlds resampled within family) and a sign-flip p.
