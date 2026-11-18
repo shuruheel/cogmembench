@@ -56,6 +56,8 @@ from ..substrate import (
     ablation_manifest,
 )
 from ..substrate.conditions import COGNITIVE_V2_CONDITIONS, CaptureMode, RetrievalPolicy
+from ..substrate.dense_content import build_dense_content_adapter
+from ..substrate.natural_vendors import NATURAL_VENDOR_ADAPTERS, build_natural_vendor_adapter
 from ..telemetry import EventLog
 from ..validation import audit_adapter_portability
 from ..validation.reader_qualification import (
@@ -185,6 +187,7 @@ COGNITIVE_V2_ADAPTERS: tuple[str, ...] = (
     "reference",
     "flat",
     "bm25-content",
+    "dense-content",
     "summary",
     "vector",
     "hybrid",
@@ -192,6 +195,8 @@ COGNITIVE_V2_ADAPTERS: tuple[str, ...] = (
     "mindgraph-native-v2",
     "mindgraph-natural",
     "supermemory-natural",
+    "mem0-natural",
+    "zep-natural",
     "mem0-oss",
     "zep-cloud",
     "cognee",
@@ -476,6 +481,8 @@ class CognitiveV2Runner:
             return FlatSubstrateAdapter()
         if self.adapter_name == "bm25-content":
             return ContentSearchAdapter()
+        if self.adapter_name == "dense-content":
+            return build_dense_content_adapter(self.model)
         if self.adapter_name == "summary":
             return SummarySubstrateAdapter(summary_tokens=self.retrieval_tokens)
         if self.adapter_name == "vector":
@@ -500,6 +507,8 @@ class CognitiveV2Runner:
             return MindGraphNaturalAdapter.from_env()
         if self.adapter_name == "supermemory-natural":
             return SupermemoryNaturalAdapter.from_env()
+        if self.adapter_name in NATURAL_VENDOR_ADAPTERS:
+            return build_natural_vendor_adapter(self.adapter_name)
         if self.adapter_name == "mem0-oss":
             return MappedJournalSubstrateAdapter(
                 Mem0OSSRecordStore(

@@ -350,3 +350,24 @@ that the incident's original, since-rejected conclusion prescribed?" Fields: `ca
 - The checkpoint enters the `answer_accuracy` mean (five checkpoints instead of four).
   `aggregate_accuracy` is also reported on its own. It is `None` for a world without the
   checkpoint.
+
+## Views by read budget
+
+The comparison report (`compare-v2`) also breaks `answer_accuracy` down by each checkpoint's
+read budget. Nothing is rescored; the view reads the natural-v1 per-checkpoint stated checks
+already in each evaluation.
+
+- Bitemporal: `evaluation.stated_checks[checkpoint]`. Recursive:
+  `evaluation.checks.stated[checkpoint]`. A checkpoint's score is the mean of its field
+  booleans, after the `basis` rule; a checkpoint with no fields scores 0.
+- Decision lineage has one checkpoint (`audit`). It takes the trial's `answer_accuracy`.
+- The budget is the trial's own `retrievals[checkpoint].budget_tokens`. A row without one is
+  shown under "Budget unrecorded".
+- A cell is the unweighted mean over checkpoints at that budget, then their count. Bitemporal's
+  trial score counts `repair` twice, so its checkpoint means differ from the by-family table.
+- The full transcript ignores the budget. It is grouped by the budget the checkpoint declares.
+- On the committed bank, recursive `reuse` and `reuse_repaired` read at 100 tokens and every
+  other checkpoint at 1,200: keyword search scores 0.42 over six 100-token checkpoints and 0.90
+  over eighteen 1,200-token ones.
+- Judged scores are not recorded per checkpoint. With `--metric answer_accuracy_judged`, only
+  one-checkpoint rows are broken down; the others are counted as "not broken down".

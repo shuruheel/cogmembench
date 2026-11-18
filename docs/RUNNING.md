@@ -479,6 +479,50 @@ What to know before running it:
 - Usage is a lower bound: Supermemory reports no extraction or embedding tokens, so only the
   adapter's write and read counts are known.
 
+## Run Mem0 and Zep in natural mode
+
+`mem0-natural` (Mem0 Platform, API v3) and `zep-natural` (Zep Cloud, API v4) run through the
+same capture-only contract as `supermemory-natural`. Each session part of public events is
+sent through the service's own write path. Each checkpoint reads through its own read path.
+Nothing is re-ranked and no benchmark record is written. Only `automatic-passive` is
+supported; `agent-directed-active` and `oracle-passive` are recorded with
+`capability_absent: true`.
+
+**Status: implemented from the public API documentation as read on 2026-11-17 and tested
+against fake transports only. No live call has been made.** The documentation pages each call
+is based on are listed at the top of `cogmembench/substrate/mem0_natural.py` and
+`cogmembench/substrate/zep_natural.py`.
+
+```bash
+export MEM0_API_KEY=...   # or ZEP_API_KEY for zep-natural
+
+# Ingests one sentinel event on the live service; refused without --live.
+cogmembench validate-adapter-v2 --adapter mem0-natural --portability-audit --live
+
+cogmembench run-cognitive-v2 \
+  --scenarios scenarios/fixtures/cognitive-v2-pressure-42.jsonl \
+  --model strong-model --adapter mem0-natural --operating-mode natural \
+  --conditions stateless,transcript,transcript-full,automatic-passive \
+  --max-inference-cost-usd 5 --run-id mem0-natural-42
+```
+
+| | `mem0-natural` | `zep-natural` |
+|---|---|---|
+| Key, base URL | `MEM0_API_KEY`, `MEM0_PLATFORM_BASE_URL` (default `https://api.mem0.ai`; `MEM0_BASE_URL` stays the OSS server) | `ZEP_API_KEY`, `ZEP_API_URL` (default `https://api.getzep.com`) |
+| Settings | JSON in `COGMEMBENCH_MEM0_NATURAL` | JSON in `COGMEMBENCH_ZEP_NATURAL` |
+| Isolation | One Mem0 user `sessions-<hash>` per namespace. `reset` deletes its memories, waits for the delete event, then checks the list count and a search are empty | One Zep user `sessions-<hash>` per namespace. `reset` deletes the user, waits for the delete task, creates it again and checks edge and episode search are empty |
+| Write | `POST /v3/memories/add/` per session part, with `observation_date`, `timestamp` (backdates `created_at`) and the session date in metadata | One thread per session part; `POST /api/v4/threads/{uuid}/messages` in batches of 30, `reference_time` = session date |
+| Polling | `GET /v1/event/{id}/` until `SUCCEEDED`; `FAILED` fails the trial | `GET /api/v4/tasks/{uuid}` until `succeeded`; `partial` is counted (`tasks_partial`); `failed` fails the trial |
+| Read | `POST /v3/memories/search/`, `top_k` 10, service defaults otherwise; each memory shown as `[date] memory` | `POST /api/v4/graphs/{uuid}/context` with the question as `query`; the block is split into lines |
+| As-of | Search filter `created_at lte <as-of date>` and `reference_date`; the client also drops a result dated later, updated by a later session, or undated | A `created_at` fence at the server start of the first later-dated session; the client drops what was created after it and summaries linked to a later session, then re-renders the block |
+| Valid time | Not sent: the search has no valid-time parameter | Sent as `valid_at` / `invalid_at` date filters (`send_valid_time`) |
+
+Both ingest at the service's expense, outside `--max-inference-cost-usd`; their cost per world
+shows `unknown`. Set `max_ingest_tokens` on every live run. The last trial's user stays on the
+service after the run; delete the `sessions-*` users afterwards. Usage is a lower bound and
+counts every dropped result by reason (`results_dropped`); a non-zero count is worth reading
+before the scores.
+
 ## Score natural-mode answers
 
 The scoring rules are frozen as `natural-v1` and written down in [SCORING.md](SCORING.md).
@@ -622,3 +666,62 @@ cogmembench validate-cognitive-v2 --require-history-pressure \
 tokens, 256 by default. On seed 20261112 the development scale gives 5 worlds; the oracle
 check passes on all 10 (each world and its nickname version), and validation reports
 `answer_accuracy` 1.0 for each. The oracle reads templates; it is not a model ceiling.
+
+## Standard controls and the comparison table
+
+Every comparison needs four control arms on the same worlds: `stateless`, `bm25-content`
+(keyword search over the text of what was said), `dense-content` (dense search over the same
+text) and `transcript-full`. One command runs all four in natural mode:
+
+```bash
+python -m cogmembench.cli run-controls-v2 --scenarios scenarios/suite.jsonl \
+  --model deterministic-v1 --bundle-id 20261117-controls
+```
+
+It makes two runner runs, `<bundle>-bm25-content` (stateless, transcript-full, keyword search)
+and `<bundle>-dense-content`, and writes `results/raw/<bundle>.controls.json`.
+`--include-matched-transcript` adds the transcript cut to the read budget; it is not a standard
+control.
+
+`dense-content` embeds with `text-embedding-3-small` (1536 dimensions, $0.02 per million
+tokens). `COGMEMBENCH_DENSE_EMBEDDING_MODEL` overrides it; the model in use is written to the
+manifest notes, every row's usage metadata and the report label. With an override the memory
+cost shows `unknown`, since only the default model's price is known. A real-model run needs
+`COGMEMBENCH_EMBEDDING_API_KEY` or `OPENAI_API_KEY` and fails before any run without one. With
+`deterministic-v1` the arm uses the hash embedder. Rows, the bundle and the report mark it
+`scientific_evidence: false`, and the report labels it "[hash embedder, not evidence]".
+
+```bash
+python -m cogmembench.cli compare-v2 --bundle results/raw/20261117-controls.controls.json \
+  --system results/evaluated/<system-run>.jsonl --output-markdown comparison.md
+```
+
+`compare-v2` refuses a table where a control arm is missing on a world a system arm covers.
+`--allow-missing-controls` prints `not run` and a warning instead. It also refuses arms that
+differ in tested model, operating mode, observation turns, scaffold or the read budget of any
+checkpoint. `--allow-mismatched-conditions` compares them anyway and prints each difference as
+a warning. A family mean is the mean over worlds of each world's mean over its valid trials,
+and the `All` column is the mean over the worlds the arm scored. Invalid trials are counted in
+the report header. When a system arm scored fewer worlds than the table covers, the report warns
+and adds a table with every arm's mean on that system's scored worlds.
+
+The report also has a table by read budget (see SCORING.md, "Views by read budget") and a
+capture and cost table. To compare committed raw rows that were never evaluated, pass them with
+the worlds they ran on; they are scored here with natural-v1, without a judge:
+
+```bash
+python -m cogmembench.cli compare-v2 \
+  --raw-controls results/raw/natural-bank-20261112 \
+  --raw-controls results/raw/natural-bank-20261112-comparison/bm25content-recursive-20261112-00.jsonl \
+  --raw-system results/raw/natural-bank-20261112-comparison/supermemory-recursive-20261112-00.jsonl \
+  --worlds scenarios/diagnostic/natural-bank-20261112 --allow-missing-controls
+```
+
+Capture latency is the time from an ingest call to the first poll that saw the memory readable.
+The four natural adapters record it in `usage.metadata.capture_timing`. A
+synchronous adapter shows `immediate`, an arm without memory `n/a`, and older rows
+`not recorded`. Memory cost per world follows `configs/capture_prices.json` (`--prices` reads
+another file). An adapter without a known price shows `unknown`, never 0; Supermemory's is a
+lower bound, printed `>= $x`. Agent cost per world is the trial's
+`metrics.estimated_inference_cost_usd`: token counts priced at the list prices in
+`configs/models.yaml`, not billed spend. An arm whose adapter lacks the capability shows `absent`.

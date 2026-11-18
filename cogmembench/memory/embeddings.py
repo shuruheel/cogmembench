@@ -17,8 +17,9 @@ class OpenAIEmbeddingProvider:
         model: str = "text-embedding-3-small",
         base_url: str = "https://api.openai.com/v1",
         timeout: float = 120,
-        cost_per_million_tokens: float = 0.02,
+        cost_per_million_tokens: float | None = 0.02,
     ):
+        """``cost_per_million_tokens=None`` means the price is unknown: no cost is estimated."""
         self.api_key = api_key
         self.model = model
         self.base_url = base_url.rstrip("/")
@@ -67,6 +68,8 @@ class OpenAIEmbeddingProvider:
             "embedding_input_tokens": self.input_tokens,
             "embedding_latency_ms": self.latency_ms,
             "estimated_embedding_cost_usd": (
-                self.input_tokens * self.cost_per_million_tokens / 1_000_000
+                None
+                if self.cost_per_million_tokens is None
+                else self.input_tokens * self.cost_per_million_tokens / 1_000_000
             ),
         }

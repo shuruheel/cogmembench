@@ -40,6 +40,7 @@ from .conditions import (
 )
 from .external import ExternalRecord, ExternalRecordStore, MappedJournalSubstrateAdapter
 from .flat import ContentSearchAdapter, FlatSubstrateAdapter
+from .mem0_natural import Mem0NaturalAdapter, Mem0NaturalSettings
 from .mindgraph_natural import MindGraphNaturalAdapter, NaturalSettings
 from .reference import ReferenceSubstrateAdapter
 from .rendering import render_canonical_artifact, render_retrieved_artifact
@@ -61,6 +62,7 @@ from .vendors import (
     MindGraphRecordStore,
     ZepCloudRecordStore,
 )
+from .zep_natural import ZepNaturalAdapter, ZepNaturalSettings
 
 __all__ = [
     "ABLATION_SPECS",
@@ -91,6 +93,8 @@ __all__ = [
     "HybridSubstrateAdapter",
     "IsolationError",
     "MappedJournalSubstrateAdapter",
+    "Mem0NaturalAdapter",
+    "Mem0NaturalSettings",
     "Mem0OSSRecordStore",
     "MindGraphNativeSearchRecordStore",
     "MindGraphRecordStore",
@@ -115,6 +119,8 @@ __all__ = [
     "VectorSubstrateAdapter",
     "Visibility",
     "ZepCloudRecordStore",
+    "ZepNaturalAdapter",
+    "ZepNaturalSettings",
     "ablation_manifest",
     "render_canonical_artifact",
     "render_retrieved_artifact",

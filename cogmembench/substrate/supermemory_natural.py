@@ -63,6 +63,7 @@ import time
 import urllib.error
 import urllib.parse
 from collections.abc import Callable
+from contextlib import nullcontext
 from dataclasses import dataclass, field, fields
 from datetime import date, datetime, timedelta, timezone
 from typing import Any
@@ -85,6 +86,7 @@ from .adapter import (
     UsageFidelity,
     UsageReport,
 )
+from .capture_timing import CaptureTimer
 from .schema import (
     ArtifactKind,
     AuditReceipt,
@@ -293,6 +295,7 @@ class SupermemoryNaturalAdapter:
         self._profile_reads = 0
         self._profile_entries = {"static": 0, "dynamic": 0}
         self._profile_dropped_later = 0
+        self._timer = CaptureTimer(self._monotonic)
 
     def _require_namespace(self) -> tuple[str, str]:
         if self._namespace is None or self._tag is None:
@@ -501,6 +504,7 @@ class SupermemoryNaturalAdapter:
         self._tokens_submitted += tokens
         SupermemoryNaturalAdapter.ingest_tokens_submitted += tokens
         self._inflight[document_id] = self._monotonic()
+        self._timer.submitted(document_id)
 
     def _add_document(self, tag: str, document_id: str, content: str, logical_time: int) -> str:
         """``POST /ns/{namespace}/document``: one session transcript as one dated document."""
@@ -564,14 +568,23 @@ class SupermemoryNaturalAdapter:
         between two reads, which is how the product is meant to be used.
         """
 
-    def _drain(self) -> None:
-        """Submit open sessions, then wait until every document and its memories are ready."""
+    def _drain(self, *, read: bool = True) -> None:
+        """Submit open sessions, then wait until every document and its memories are ready.
+
+        Only a read's wait counts as read wait; the drain before the usage report does not.
+        """
         _, tag = self._require_namespace()
+        with self._timer.waiting() if read else nullcontext():
+            self._drain_inflight(tag)
+
+    def _drain_inflight(self, tag: str) -> None:
         for session_id in list(self._open):
             self._submit(session_id, self._open.pop(session_id))
         while self._inflight:
             document_id, submitted_at = next(iter(self._inflight.items()))
             status, dreaming = self._document_state(tag, document_id)
+            # Supermemory's document has no processing time in its documented shape.
+            self._timer.polled(document_id, ready=status == "done" and dreaming == "done")
             if status == "failed":
                 raise SubstrateError(f"Supermemory failed to process document {document_id}")
             if status == "done" and dreaming == "done":
@@ -808,7 +821,7 @@ class SupermemoryNaturalAdapter:
         # Sessions closed after the last read are still being processed. Wait for them, so
         # the namespace is not busy when the next reset deletes it.
         if self._namespace is not None:
-            self._drain()
+            self._drain(read=False)
         return UsageReport(
             fidelity=UsageFidelity.LOWER_BOUND,
             read_operations=self._reads,
@@ -829,6 +842,7 @@ class SupermemoryNaturalAdapter:
                 "profile_reads": self._profile_reads,
                 "profile_entries_shown_or_offered": dict(self._profile_entries),
                 "profile_entries_dropped_as_later": self._profile_dropped_later,
+                "capture_timing": self._timer.summary(),
                 "settings": self.settings.to_manifest(),
             },
         )

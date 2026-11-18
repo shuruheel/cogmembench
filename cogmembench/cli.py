@@ -8,7 +8,7 @@ from collections.abc import Callable, Mapping
 from pathlib import Path
 from types import SimpleNamespace
 
-from . import cli_judge
+from . import cli_judge, comparison_cli
 from .agents import (
     CONDITIONS,
     CORE_CONDITIONS,
@@ -88,6 +88,8 @@ from .substrate import (
     ZepCloudRecordStore,
 )
 from .substrate.conditions import COGNITIVE_V2_CONDITIONS
+from .substrate.dense_content import build_dense_content_adapter
+from .substrate.natural_vendors import NATURAL_VENDOR_ADAPTERS, build_validation_adapter
 from .trajectory import export_trajectories
 from .validation import (
     audit_adapter_portability,
@@ -528,6 +530,12 @@ def cmd_validate_adapter_v2(args: argparse.Namespace) -> int:
         adapter = ContentSearchAdapter()
     elif args.adapter == "summary":
         adapter = SummarySubstrateAdapter()
+    elif args.adapter == "dense-content":
+        adapter = build_dense_content_adapter(
+            "deterministic-v1"
+            if getattr(args, "embedding_provider", "deterministic") == "deterministic"
+            else "real-embedding"
+        )
     elif args.adapter in {"vector", "hybrid"}:
         provider_name = getattr(args, "embedding_provider", "deterministic")
         if provider_name == "openai":
@@ -582,6 +590,8 @@ def cmd_validate_adapter_v2(args: argparse.Namespace) -> int:
         if not os.getenv("SUPERMEMORY_API_KEY", "").strip():
             raise SystemExit("supermemory-natural validation requires SUPERMEMORY_API_KEY")
         adapter = SupermemoryNaturalAdapter.from_env(base_url)
+    elif args.adapter in NATURAL_VENDOR_ADAPTERS:
+        adapter = build_validation_adapter(args.adapter, base_url, live=args.live)
     else:
         api_key = os.getenv("ZEP_API_KEY")
         if not api_key:
@@ -956,12 +966,15 @@ def build_parser() -> argparse.ArgumentParser:
             "reference",
             "flat",
             "bm25-content",
+            "dense-content",
             "summary",
             "vector",
             "hybrid",
             "mindgraph-v2",
             "mindgraph-native-v2",
             "supermemory-natural",
+            "mem0-natural",
+            "zep-natural",
             "mem0-oss",
             "zep-cloud",
             "cognee",
@@ -975,6 +988,11 @@ def build_parser() -> argparse.ArgumentParser:
         default="deterministic",
     )
     validate_adapter.add_argument("--portability-audit", action="store_true")
+    validate_adapter.add_argument(
+        "--live",
+        action="store_true",
+        help="allow mem0-natural and zep-natural validation to call the hosted service",
+    )
     validate_adapter.set_defaults(func=cmd_validate_adapter_v2)
     run_cognitive = sub.add_parser("run-cognitive-v2")
     run_cognitive.add_argument("--scenarios", required=True)
@@ -1140,6 +1158,7 @@ def build_parser() -> argparse.ArgumentParser:
     add_check_transcript_oracle_parser(sub)
     cli_judge.register(sub)
     register_headroom(sub)
+    comparison_cli.register(sub)
     return parser
 
 
