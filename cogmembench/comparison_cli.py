@@ -142,8 +142,10 @@ def register(sub: argparse._SubParsersAction) -> None:
     controls.add_argument(
         "--max-inference-cost-usd",
         type=float,
-        help="cap applied to each of the two runner runs; with a paid model it must be at "
-        "least the printed estimate",
+        help="total cap for the bundle (not per run): the estimated embedding spend is "
+        "reserved and the rest split between the two runner runs in proportion to their "
+        "estimates. With a paid model it must be at least the printed estimate (its priced "
+        "part when some price is unknown)",
     )
     controls.add_argument(
         "--include-matched-transcript",

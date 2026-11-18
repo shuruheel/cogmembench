@@ -19,6 +19,8 @@ from cogmembench.runners.controls import (
     CONTROL_ARMS,
     ControlsRefused,
     ControlsSpec,
+    cap_shares,
+    check_controls_estimate,
     run_standard_controls,
 )
 from cogmembench.scenarios.generators import (
@@ -336,6 +338,26 @@ def test_a_paid_model_needs_a_cap_covering_the_estimate(tmp_path: Path, capsys) 
     assert [call["adapter"] for call in calls] == ["bm25-content", "dense-content"]
     assert {call["scoring_version"] for call in calls} == {"natural-v1"}
     assert {call["reader_qualification"] for call in calls} == {"warn"}
+    # The cap is the bundle's total: the two runs' shares plus the embedding reserve sum to it.
+    shares = [call["max_inference_cost_usd"] for call in calls]
+    assert sum(shares) + estimate["embedding_usd"] == pytest.approx(100.0)
+    by_adapter = estimate["agent_usd_by_adapter"]
+    for call in calls:
+        assert call["max_inference_cost_usd"] >= by_adapter[call["adapter"]]
+
+
+def test_cap_shares_split_the_total_and_cover_the_priced_part() -> None:
+    estimate = {"usd": 3.0, "embedding_usd": 1.0, "fidelity": "unknown",
+                "agent_usd_by_adapter": {"bm25-content": 1.5, "dense-content": 0.5}}
+    shares = cap_shares(5.0, estimate, ["bm25-content", "dense-content"])
+    assert shares == {"bm25-content": pytest.approx(3.0), "dense-content": pytest.approx(1.0)}
+    assert cap_shares(None, estimate, ["bm25-content"]) == {"bm25-content": None}
+    assert cap_shares(2.0, None, ["a", "b"]) == {"a": 1.0, "b": 1.0}
+    with pytest.raises(ControlsRefused, match="priced part"):
+        check_controls_estimate(estimate, 2.0)
+    check_controls_estimate(estimate, 3.0)
+    with pytest.raises(ControlsRefused, match="embedding"):
+        cap_shares(1.0, estimate, ["bm25-content"])
 
 
 def test_an_unpriced_model_runs_only_with_a_cap(tmp_path: Path) -> None:

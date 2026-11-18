@@ -706,9 +706,12 @@ cost shows `unknown`, since only the default model's price is known. A real-mode
 With a model other than `deterministic-v1`, `run-controls-v2` first prints an estimate: agent
 calls from the campaign rates (`configs/campaign_rates.json`, through `estimate_agent_calls`)
 plus the embedding tokens of every event at the pinned price. It exits 2 without running
-unless `--max-inference-cost-usd` is at least the estimate, or, when the model or embedding has
-no price, unless a cap is given at all. The cap applies to each of the two runs. The bundle
-records the estimate. `--scoring-version`, `--reader-qualification` and
+unless `--max-inference-cost-usd` is at least the estimate; when the model or embedding has no
+price, a cap is still required and must cover the priced part. The cap is the bundle's total
+exposure, not a per-run cap: the estimated embedding spend is reserved (the runtime guard wraps
+only the agent), and the rest is split between the two runs in proportion to their estimated
+agent spend. Unpriced spend is not bounded by the estimate, so read the run's recorded cost. The
+bundle records the estimate. `--scoring-version`, `--reader-qualification` and
 `--reader-qualification-record` work as on `run-cognitive-v2`.
 
 ```bash

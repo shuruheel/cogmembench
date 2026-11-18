@@ -103,6 +103,9 @@ def estimate_controls(
         "usd": sum(item["usd"] for item in agent) + embedding_usd,
         "agent_calls": sum(item["calls"] for item in agent),
         "agent_usd": sum(item["usd"] for item in agent),
+        "agent_usd_by_adapter": {
+            adapter: item["usd"] for (adapter, _), item in zip(plan, agent)
+        },
         "embedding_tokens": tokens,
         "embedding_usd": embedding_usd,
         "fidelity": worst_fidelity(fidelities),
@@ -110,7 +113,11 @@ def estimate_controls(
 
 
 def check_controls_estimate(estimate: Mapping[str, Any], cap_usd: float | None) -> None:
-    """Refuse unless ``--max-inference-cost-usd`` covers the estimate (any cap when unknown)."""
+    """Refuse unless ``--max-inference-cost-usd`` covers the estimate.
+
+    With ``unknown`` fidelity the estimate's ``usd`` counts only what is priced; the cap must
+    still cover that part.
+    """
     if estimate["fidelity"] == "free":
         return
     if cap_usd is None:
@@ -119,11 +126,42 @@ def check_controls_estimate(estimate: Mapping[str, Any], cap_usd: float | None) 
             f"({estimate['fidelity']}); pass --max-inference-cost-usd of at least "
             f"{cents_up(estimate['usd']):.2f}."
         )
-    if estimate["fidelity"] != "unknown" and cap_usd < estimate["usd"]:
+    if cap_usd < estimate["usd"]:
+        priced = " (its priced part)" if estimate["fidelity"] == "unknown" else ""
         raise ControlsRefused(
-            f"Nothing was run. --max-inference-cost-usd {cap_usd:.2f} is below the estimate "
-            f"${estimate['usd']:.4f}; pass at least {cents_up(estimate['usd']):.2f}."
+            f"Nothing was run. --max-inference-cost-usd {cap_usd:.2f} is below the estimate"
+            f"{priced} ${estimate['usd']:.4f}; pass at least {cents_up(estimate['usd']):.2f}."
         )
+
+
+def cap_shares(
+    cap_usd: float | None,
+    estimate: Mapping[str, Any] | None,
+    adapters: list[str],
+) -> dict[str, float | None]:
+    """Each runner run's share of ``--max-inference-cost-usd``; the shares sum to the cap.
+
+    The cap is the total exposure of the bundle, not a per-run cap. The estimated dense
+    embedding spend is reserved first (the runtime guard wraps only the agent provider), and
+    the rest is split in proportion to each run's estimated agent spend, or evenly without an
+    estimate. A cap that covers the estimate gives each run at least its own estimate.
+    """
+    if cap_usd is None:
+        return {adapter: None for adapter in adapters}
+    agent_cap = cap_usd - (float(estimate["embedding_usd"]) if estimate else 0.0)
+    if agent_cap <= 0:
+        raise ControlsRefused(
+            f"Nothing was run. --max-inference-cost-usd {cap_usd:.2f} leaves nothing for the "
+            "agent after the estimated embedding spend."
+        )
+    weights = dict((estimate or {}).get("agent_usd_by_adapter") or {})
+    total = sum(float(weights.get(adapter, 0.0)) for adapter in adapters)
+    if total <= 0:
+        return {adapter: agent_cap / len(adapters) for adapter in adapters}
+    shares = {adapter: agent_cap * float(weights.get(adapter, 0.0)) / total for adapter in adapters}
+    # A run with no estimated agent spend still needs a positive cap for its guard.
+    floor = agent_cap * 1e-6
+    return {adapter: max(share, floor) for adapter, share in shares.items()}
 
 
 def bundle_path(results_root: Path, bundle_id: str) -> Path:
@@ -202,12 +240,18 @@ def run_standard_controls(
             file=stdout or sys.stdout,
         )
         check_controls_estimate(estimate, spec.max_inference_cost_usd)
+    shares = cap_shares(spec.max_inference_cost_usd, estimate, [adapter for adapter, _ in plan])
     runs: dict[str, str] = {}
     manifests: dict[str, str] = {}
     invalid = 0
     for adapter, conditions in plan:
         run_id = f"{bundle_id}-{adapter}"
-        runner = runner_factory(adapter=adapter, conditions=conditions, run_id=run_id, **common)
+        runner = runner_factory(
+            adapter=adapter,
+            conditions=conditions,
+            run_id=run_id,
+            **{**common, "max_inference_cost_usd": shares[adapter]},
+        )
         manifest = runner.run(scenarios)
         runs[adapter] = run_id
         manifests[adapter] = str(runner.manifest_path)
