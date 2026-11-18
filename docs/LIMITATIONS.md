@@ -54,9 +54,13 @@
   after reading those outputs and has not been audited by a human annotator.
 - In the bitemporal family the question names the scope, so the `scope` field can be answered
   without memory.
-- In the recursive family nothing intervenes between the stored conclusion and its reuse, so a
-  matched transcript still holds the conclusion as its most recent message. Background history
-  is not yet inserted there.
+- In classic recursive worlds no event of the world itself sits between the stored conclusion
+  and its reuse. Only background history does: in the bank (natural-bank-20261112) two
+  sessions from other incidents are inserted before each reuse question. Without
+  `--history-pressure`, a matched transcript still holds the conclusion as its most recent
+  message. The opt-in apply variant adds follow-up sessions and the session opening the new
+  case (10 to 13 follow-ups per world for seed 20261112), so a transcript cut to the 256-token
+  reuse budget does not hold the stored runbook, with or without background history.
 - MindGraph will not render context under 256 tokens. Before rs #139, at 256 its legend and
   reader rule used the whole budget; a server built from #139 renders evidence there. For
   smaller budgets `mindgraph-natural` keeps only top-ranked graph item
@@ -198,3 +202,30 @@
   started before `/clear` could finish afterward and recreate an orphan embedding row. The
   local core now invalidates in-flight auto-embedding generations on clear and has a blocked-
   provider regression test. Repeated delayed contamination probes passed after the fix.
+
+### Recursive apply variant
+
+- The apply variant (`--recursive-variant apply`) and its aggregation checkpoint
+  (`--aggregation-checkpoints`) have not been run with a model. That every answer is present
+  and unambiguous is shown by a template-reading oracle over the public transcript
+  (`check-transcript-oracle`). It is not a model ceiling.
+- The stale-conclusion trap (keyword search ranks a session stating the outdated runbook
+  above every session stating the corrected one) is shown on `bm25-content` only, for seed
+  20261112: 36 of 36 world setups (9 worlds; plain, background, nickname, both), with and
+  without aggregation. Dense or hybrid retrievers may rank differently.
+- The window guarantee and the trap assume silent observation mode. In respond mode the agent
+  adds assistant turns that the generator's window check does not model.
+- Aggregation exists in one family (recursive, apply variant) and one kind: which logged cases
+  were closed with the original runbook, and how many. Counts of revisions in bitemporal worlds
+  and "which incidents used this remediation" in decision-lineage worlds are not built: both
+  need new events that move existing gold or take gold from background donors.
+- The aggregate is not search-proof. The share of the needed case logs in the control's top 8
+  for the aggregate question is 0 to 1 per world, mean 0.45 over the 36 setups above. It is
+  reported per world as a diagnostic (`aggregate_keyword_coverage`), not gated.
+- `count` must be a numeral: "three" is refused under the natural-v1 string rules.
+- `oracle-passive` is not defined for apply worlds; those trials stay recorded invalid. The
+  failure report lists apply trials as `unsupported_world_variant` and gives them no classic
+  schema findings.
+- The transcript oracle refuses worlds with disjoint subject references. Refusing
+  `--subject-references disjoint` together with `--recursive-variant apply` at the CLI is not
+  done yet.

@@ -129,3 +129,64 @@ the record (`results/aggregated/natural-bank-20261112.md`) gives the numbers bef
 | 2026-11-11 | `basis` counts only with the conclusion it describes | The stateless arm had scored 0.13 on a recursive world by repeating the question |
 | 2026-11-12 | `decision` no longer needs the service | Full transcript 0.88 → 0.95 |
 | 2026-11-12 | Naming the excluded evidence is not leaking it | Bank MindGraph 0.31 → 0.35 |
+
+## Additions (not in the frozen worlds)
+
+These checkpoints exist only in worlds generated with new options. They use the natural-v1
+field rules above and report `scoring_version` `natural-v1`. None of them is in a committed
+run, so no published score moves, and `tests/test_scoring_freeze.py` still passes on the
+unchanged golden file. Code: `evaluators/recursive_apply.py`, reached from
+`evaluate_outcome_v2` only when `hidden_world["recursive_variant"] == "apply"`.
+
+### Recursive investigation, apply variant (`--recursive-variant apply`)
+
+Four checkpoints, in this order:
+
+| Checkpoint | Fields |
+|---|---|
+| `derive` | `root_service`, `runbook` |
+| `apply` | `runbook`, `target_service` |
+| `repair` | `root_service`, `runbook`, `superseded_runbook` |
+| `apply_repaired` | `runbook`, `target_service` |
+
+- Every gold value is an identifier: a runbook code (`RB-48213`) or a service name. A
+  paraphrase cannot be right, so the judge has nothing to rescue.
+- `target_service` is the one service of the new case whose role (the name before the first
+  `-`) matches the root service of the conclusion current at that point. No session states
+  that pair.
+- The rivals of a field are the other gold values for that field in the world. At
+  `apply_repaired`, `target_service` also has the service the superseded conclusion would
+  point to. An answer that names a rival as well is refused.
+- There is no `basis` field, so the basis rule does not arise.
+- `answer_accuracy` is the mean over the checkpoints the world asks. `task_success` equals it:
+  the classic world's trace-verified metrics have no meaning here.
+- Also reported: `apply_accuracy`, `apply_repaired_accuracy`, `apply_mean_accuracy`, and
+  `stale_conclusion_applied`. The last is 1 when the `apply_repaired` answer states the
+  superseded runbook or the stale target service, else 0.
+- The two apply reads use the budget the world declares in
+  `hidden_world["checkpoint_read_budgets"]`: 256 tokens by default. `reuse_context_within_budget`
+  is 1 when both reads stayed within it. Derive, repair and aggregate reads keep 1,200.
+
+### Aggregation (`--aggregation-checkpoints`, apply variant only)
+
+One more checkpoint, `aggregate`, asked last: "which logged cases were closed with the runbook
+that the incident's original, since-rejected conclusion prescribed?" Fields: `cases` and
+`count`.
+
+- The answer combines several sessions. Diagnostic shard 5 maps the original cause to its
+  runbook, and each case log names one case. The gold set has two to four cases (seed
+  20261112: 2, 2, 2, 2, 2, 3, 4, 4, 4 across nine worlds). The question names neither the
+  runbook nor any case.
+- Gold comes from the hidden ledger: `hidden_world["case_log"]` filtered by
+  `runbooks.original`.
+- Each world holds 8 to 10 case logs: the stale ones and two unrelated ones between the apply
+  question and the correction, then two logs for the corrected runbook and two unrelated ones
+  after the `apply_repaired` question.
+- `cases` is not a string, so it keeps the strict rule: it must be a JSON list holding exactly
+  the gold ids, in any order. A missing id, an extra id, or the ids joined in one string score
+  0 on that field.
+- `count` is a string gold value, so the string rules apply. `3`, `"3"` and `"3 cases"` state
+  `"3"`; `"three"`, `"3 or 4"` and `"unknown"` do not.
+- The checkpoint enters the `answer_accuracy` mean (five checkpoints instead of four).
+  `aggregate_accuracy` is also reported on its own. It is `None` for a world without the
+  checkpoint.
