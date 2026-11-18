@@ -43,6 +43,26 @@ class FakeProcess:
         self.returncode = -9
 
 
+class _Healthy:
+    status = 200
+
+    def __enter__(self) -> _Healthy:  # noqa: PYI034 - no typing.Self on 3.10
+        return self
+
+    def __exit__(self, *exc: object) -> None:
+        return None
+
+
+def _opener(healthy: bool):
+    def opener(url: str, timeout: float) -> _Healthy:
+        assert url == "http://127.0.0.1:19999/health"
+        if not healthy:
+            raise OSError("connection refused")
+        return _Healthy()
+
+    return opener
+
+
 def _server(tmp_path: Path, process: FakeProcess, *, healthy: bool = True, **kwargs: Any):
     binary = tmp_path / "mindgraph-server"
     binary.write_bytes(b"binary")
@@ -63,7 +83,7 @@ def _server(tmp_path: Path, process: FakeProcess, *, healthy: bool = True, **kwa
         popen=popen,
         sleep=lambda _s: None,
         monotonic=lambda: next(ticks),
-        healthy=lambda _url, _timeout: healthy,
+        opener=_opener(healthy),
         startup_timeout=30,
         **kwargs,
     )

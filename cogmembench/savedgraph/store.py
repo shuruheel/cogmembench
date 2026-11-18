@@ -27,8 +27,15 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from ..artifacts import (
+    ARTIFACTS_ENV,
+    InsufficientDisk,  # noqa: F401 - re-exported for savedgraph callers
+    check_free_space,
+    default_artifacts_root,
+    graphs_root,
+)
+
 SCHEMA = "cogmembench-saved-graph-v1"
-ARTIFACTS_ENV = "COGMEMBENCH_ARTIFACTS_DIR"
 HASH_METHOD = "tree-sha256-v1"
 DEFAULT_MIN_FREE_BYTES = 1 << 30  # leave 1 GiB free after a copy
 PARTIAL_SUFFIX = ".partial"
@@ -54,31 +61,8 @@ _ENV_DENY_SUFFIXES = (*CREDENTIAL_SUFFIXES, "_URL")
 RUNNER_ENV_SOURCE = "benchmark process environment; not read from the server"
 
 
-class InsufficientDisk(RuntimeError):
-    """A copy would leave less free space than allowed."""
-
-
 class UnstableSource(RuntimeError):
     """The source database changed during every copy attempt."""
-
-
-def default_artifacts_root() -> Path:
-    """``$COGMEMBENCH_ARTIFACTS_DIR``, else ``~/.local/share/cogmembench``.
-
-    The default is outside every git worktree on purpose: graphs kept in a scratch directory or
-    a worktree have been lost before. The shared ``cogmembench.artifacts`` module, when present,
-    decides instead.
-    """
-    try:
-        from .. import artifacts  # type: ignore[attr-defined]
-    except ImportError:
-        value = os.environ.get(ARTIFACTS_ENV, "").strip()
-        return Path(value).expanduser() if value else Path.home() / ".local" / "share" / "cogmembench"
-    return Path(artifacts.default_artifacts_root())
-
-
-def graphs_root(root: Path) -> Path:
-    return Path(root) / "graphs"
 
 
 class ScratchRoot(ValueError):
@@ -271,13 +255,12 @@ def save_graph(
 
     if capture_mode != "import-move":
         root.mkdir(parents=True, exist_ok=True)
-        needed = _dir_size(source)
-        free = disk_usage(root).free
-        if free - needed < min_free_bytes:
-            raise InsufficientDisk(
-                f"copying {needed} bytes would leave {free - needed} bytes free under {root}; "
-                f"at least {min_free_bytes} must stay free"
-            )
+        check_free_space(
+            root,
+            needed_bytes=_dir_size(source),
+            min_free_bytes=min_free_bytes,
+            disk_usage=disk_usage,
+        )
     partial.mkdir(parents=True)
     copy_attempts = None
     try:

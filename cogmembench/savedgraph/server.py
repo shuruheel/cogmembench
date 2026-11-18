@@ -22,6 +22,7 @@ from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any
 
+from ..artifacts import wait_for_health
 from .store import CREDENTIAL_SUFFIXES, file_sha256
 
 
@@ -47,12 +48,10 @@ def free_loopback_port() -> int:
         return int(probe.getsockname()[1])
 
 
-def _healthy(base_url: str, timeout: float) -> bool:
-    try:
-        with urllib.request.urlopen(base_url + "/health", timeout=timeout) as response:
-            return 200 <= response.status < 300
-    except (urllib.error.URLError, OSError, ValueError):
-        return False
+class _ExitedDuringStartup(Exception):
+    def __init__(self, code: int) -> None:
+        super().__init__(code)
+        self.code = code
 
 
 def _terminate(process: subprocess.Popen) -> None:
@@ -77,7 +76,7 @@ class LocalMindGraphServer:
         popen: Callable[..., Any] = subprocess.Popen,
         monotonic: Callable[[], float] = time.monotonic,
         sleep: Callable[[float], None] = time.sleep,
-        healthy: Callable[[str, float], bool] = _healthy,
+        opener: Callable[..., Any] = urllib.request.urlopen,
     ) -> None:
         self.binary = Path(binary)
         self.db_path = Path(db_path)
@@ -96,7 +95,7 @@ class LocalMindGraphServer:
         self._popen = popen
         self._monotonic = monotonic
         self._sleep = sleep
-        self._healthy = healthy
+        self._opener = opener
         self.process: Any = None
         self._log_handle: Any = None
         self._finalizer: Any = None
@@ -131,23 +130,36 @@ class LocalMindGraphServer:
             stderr=subprocess.STDOUT,
         )
         self._finalizer = weakref.finalize(self, _terminate, self.process)
-        deadline = self._monotonic() + self.startup_timeout
-        while True:
+
+        def pause(seconds: float) -> None:
             code = self.process.poll()
             if code is not None:
-                self._close_log()
-                raise ServerStartError(
-                    f"server exited with code {code} during startup; log tail:\n{self._log_tail()}"
-                )
-            if self._healthy(self.base_url, 2.0):
-                return self.base_url
-            if self._monotonic() > deadline:
-                self.stop()
-                raise ServerStartError(
-                    f"server not healthy within {self.startup_timeout:.0f}s; log tail:\n"
-                    f"{self._log_tail()}"
-                )
-            self._sleep(0.25)
+                raise _ExitedDuringStartup(code)
+            self._sleep(seconds)
+
+        try:
+            pause(0)
+            wait_for_health(
+                self.base_url,
+                timeout=self.startup_timeout,
+                poll=0.25,
+                opener=self._opener,
+                sleep=pause,
+                monotonic=self._monotonic,
+            )
+        except _ExitedDuringStartup as exited:
+            self._close_log()
+            raise ServerStartError(
+                f"server exited with code {exited.code} during startup; log tail:\n"
+                f"{self._log_tail()}"
+            ) from None
+        except TimeoutError:
+            self.stop()
+            raise ServerStartError(
+                f"server not healthy within {self.startup_timeout:.0f}s; log tail:\n"
+                f"{self._log_tail()}"
+            ) from None
+        return self.base_url
 
     def _close_log(self) -> None:
         if self._log_handle is not None:

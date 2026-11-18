@@ -24,22 +24,13 @@ from collections.abc import Iterable, Sequence
 from pathlib import Path
 from typing import Any
 
+from ..evaluators.trial_io import world_set_sha256
 from .schema import Scenario
 
 SPLIT_VERSION = "split-v1"
 COMMITMENT_SCHEMA = "cogmembench-held-out-commitment-v1"
 PRIVATE_SCHEMA = "cogmembench-held-out-private-v1"
 SEED_BITS = 62
-
-
-def world_set_sha256(public_hashes: Iterable[str]) -> str:
-    """sha256 of the sorted distinct public hashes joined by newlines (shared contract)."""
-    try:
-        from ..evaluators import trial_io  # type: ignore[attr-defined]
-        shared = trial_io.world_set_sha256
-    except (ImportError, AttributeError):
-        return hashlib.sha256("\n".join(sorted(set(public_hashes))).encode()).hexdigest()
-    return str(shared(public_hashes))
 
 
 def world_sha256(scenario: Scenario) -> str:
