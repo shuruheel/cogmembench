@@ -20,6 +20,7 @@ import hashlib
 import json
 import os
 import shutil
+import tempfile
 import time
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
@@ -74,6 +75,34 @@ def default_artifacts_root() -> Path:
 
 def graphs_root(root: Path) -> Path:
     return Path(root) / "graphs"
+
+
+class ScratchRoot(ValueError):
+    """The artifacts root is a scratch or temporary directory, which gets cleared."""
+
+
+def scratch_prefixes() -> tuple[Path, ...]:
+    """Directories that are cleared on reboot or by routine cleanup."""
+    paths = {Path("/tmp"), Path("/private/tmp"), Path("/var/tmp"), Path("/private/var/tmp"),
+             Path(tempfile.gettempdir())}
+    return tuple(sorted({path.resolve() for path in paths}))
+
+
+def check_durable_root(root: Path) -> Path:
+    """Refuse an artifacts root inside a scratchpad or a temporary directory.
+
+    Graphs kept in a cleared scratch directory have been lost before. Returns the resolved root.
+    """
+    resolved = Path(root).expanduser().resolve()
+    if "scratchpad" in resolved.parts:
+        raise ScratchRoot(f"artifacts root {resolved} is inside a scratchpad; use a durable path")
+    for prefix in scratch_prefixes():
+        if resolved == prefix or resolved.is_relative_to(prefix):
+            raise ScratchRoot(
+                f"artifacts root {resolved} is under the temporary directory {prefix}; "
+                f"set ${ARTIFACTS_ENV} or --artifacts-dir to a durable path"
+            )
+    return resolved
 
 
 def file_sha256(path: Path) -> str:
@@ -220,6 +249,7 @@ def save_graph(
     if not source.is_dir():
         raise FileNotFoundError(f"database directory not found: {source}")
     root = Path(root)
+    check_durable_root(root)
     graphs = graphs_root(root).resolve()
     if source.resolve().is_relative_to(graphs):
         raise ValueError(f"the source is already under the artifacts store: {source}")

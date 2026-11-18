@@ -16,6 +16,8 @@ from .savedgraph.capture import DB_PATH_ENV, NATURAL_ADAPTER, GraphSaver
 from .savedgraph.server import LocalMindGraphServer, credential_keys
 from .savedgraph.store import (
     DEFAULT_MIN_FREE_BYTES,
+    ScratchRoot,
+    check_durable_root,
     default_artifacts_root,
     file_sha256,
     list_saved_graphs,
@@ -82,8 +84,14 @@ def graph_saver_from_args(args: argparse.Namespace) -> GraphSaver | None:
     db_path = getattr(args, "mindgraph_db_path", None) or os.environ.get(DB_PATH_ENV)
     if not db_path:
         raise SystemExit(f"--save-graphs needs --mindgraph-db-path or ${DB_PATH_ENV}")
+    if getattr(args, "ablation", None):
+        raise SystemExit("--save-graphs keeps standard worlds only; drop --ablation")
+    try:
+        root = check_durable_root(_root(args))
+    except ScratchRoot as exc:
+        raise SystemExit(str(exc)) from None
     return GraphSaver(
-        root=_root(args),
+        root=root,
         db_path=Path(db_path).expanduser(),
         server_build_sha=getattr(args, "server_build_sha", None)
         or os.environ.get("MINDGRAPH_SERVER_SOURCE_SHA"),
@@ -115,8 +123,8 @@ def _comparable_stats(stats: Any) -> dict[str, int]:
 
 
 def _open_check(saved: Any, args: argparse.Namespace) -> dict[str, Any]:
-    from .substrate.vendors import HTTPJSONTransport
     from .savedgraph.replay import clone_database
+    from .substrate.vendors import HTTPJSONTransport
 
     extra_env = _env_pairs(args.server_env)
     _warn_billed(extra_env)
@@ -244,13 +252,19 @@ def cmd_replay_graph(args: argparse.Namespace) -> int:
     if real_model and args.max_agent_usd is None:
         raise SystemExit("a real model needs --max-agent-usd: a replay states its cap")
     arms = [parse_arm(item) for item in args.arm] if args.arm else list(ARM_PRESETS[args.arms_preset])
-    scenarios = load_jsonl(Path(args.scenarios))
-    if args.world:
-        scenarios = [s for s in scenarios if s.public.scenario_id == args.world]
-    if len(scenarios) != 1:
-        raise SystemExit(f"{args.scenarios} holds {len(scenarios)} matching worlds; pass --world")
     root = _root(args)
     artifact = load_saved_graph(args.artifact, root=root) if args.artifact else None
+    scenarios = load_jsonl(Path(args.scenarios))
+    world = args.world or (artifact.manifest["world"].get("scenario_id") if artifact else None)
+    if world:
+        scenarios = [s for s in scenarios if s.public.scenario_id == world]
+    if artifact is not None:
+        public_hash = artifact.manifest["world"].get("scenario_public_hash")
+        scenarios = [s for s in scenarios if s.public_hash() == public_hash]
+    if len(scenarios) != 1:
+        raise SystemExit(f"{args.scenarios} holds {len(scenarios)} matching worlds; pass --world"
+                         + (" (the artifact's world id and public hash must both match)"
+                            if artifact is not None else ""))
     output = Path(args.output)
     runner = CognitiveV2Runner(
         model=args.model, adapter=NATURAL_ADAPTER, operating_mode="natural",

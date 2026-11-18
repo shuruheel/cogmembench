@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import copy
 import json
+import os
 import platform
 import shutil
 import subprocess
@@ -62,7 +63,7 @@ class SavedGraphAdapter(MindGraphNaturalAdapter):
         self._namespace = namespace
         self._start_trial()
 
-    def _submit(self, session_id: str, events: list) -> None:  # noqa: ARG002
+    def _submit(self, session_id: str, events: list) -> None:
         return None
 
 
@@ -104,7 +105,7 @@ def parse_arm(text: str) -> ReplayArm:
         raise ValueError(f"an arm is NAME=JSON-object, got {text!r}")
     settings = json.loads(raw)
     if not isinstance(settings, dict):
-        raise ValueError(f"arm {name!r}: settings must be a JSON object")
+        raise TypeError(f"arm {name!r}: settings must be a JSON object")
     _check_settings(settings, f"arm {name!r}")
     return ReplayArm(name.strip(), settings)
 
@@ -296,7 +297,8 @@ def replay_saved_graph(
     server_record: dict[str, Any] = {
         "build_sha": (artifact.manifest.get("server") or {}).get("build_sha") if artifact else None,
         "binary_sha256": None,
-        "env": safe_env(dict(server_env or {}) | dict(extra_server_env or {})),
+        "env": safe_env(dict(os.environ if server_env is None else server_env)
+                        | dict(extra_server_env or {})),
     }
     output = Path(output)
     output.parent.mkdir(parents=True, exist_ok=True)

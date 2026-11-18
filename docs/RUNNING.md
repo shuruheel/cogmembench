@@ -525,3 +525,8 @@ Runs write checkpointed JSONL to `results/raw`, evaluated rows to `results/evalu
 trajectories to `results/trajectories`. Manifests record scenario and schedule hashes, prompt and
 configuration hashes, repository state, conditions, capabilities, budgets, model identity, and
 observable usage.
+
+Saved MindGraph graphs are not under `results/`. `run-cognitive-v2 --save-graphs` keeps each
+`mindgraph-natural` world's database under `$COGMEMBENCH_ARTIFACTS_DIR` (default
+`~/.local/share/cogmembench`), and `replay-graph` reads one again without extraction. See
+[SAVED_GRAPHS.md](SAVED_GRAPHS.md).

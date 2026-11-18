@@ -180,7 +180,7 @@ class LocalMindGraphServer:
             self.process = None
         return int(code)
 
-    def __enter__(self) -> LocalMindGraphServer:
+    def __enter__(self) -> LocalMindGraphServer:  # noqa: PYI034 - no typing.Self on 3.10
         self.start()
         return self
 

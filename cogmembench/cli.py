@@ -36,6 +36,11 @@ from .reports import (
 )
 from .reports.plots import write_task_success_svg
 from .runners import BenchmarkRunner, CognitiveV2Runner
+from .savedgraph_cli import (
+    add_saved_graph_arguments,
+    graph_saver_from_args,
+    register_saved_graph_commands,
+)
 from .scenarios.generators import (
     generate_bitemporal_belief_revision,
     generate_decision_lineage,
@@ -580,6 +585,7 @@ def cmd_run_cognitive_v2(args: argparse.Namespace) -> int:
         ablation=getattr(args, "ablation", None),
         max_inference_cost_usd=getattr(args, "max_inference_cost_usd", None),
         model_config=getattr(args, "model_config", "models.yaml"),
+        graph_saver=graph_saver_from_args(args),
     )
     manifest = runner.run(Path(args.scenarios))
     print(json.dumps(manifest, indent=2, sort_keys=True))
@@ -994,6 +1000,7 @@ def build_parser() -> argparse.ArgumentParser:
         choices=[feature.value for feature in AblationFeature],
         help="remove exactly one substrate or policy feature for a causal ablation run",
     )
+    add_saved_graph_arguments(run_cognitive)
     run_cognitive.set_defaults(func=cmd_run_cognitive_v2)
     report_cognitive = sub.add_parser("report-cognitive-v2")
     report_cognitive.add_argument("--run-id", required=True)
@@ -1074,6 +1081,7 @@ def build_parser() -> argparse.ArgumentParser:
     agreement_v2.add_argument("--gold-accuracy-threshold", type=float, default=0.9)
     agreement_v2.add_argument("--output")
     agreement_v2.set_defaults(func=cmd_agreement_v2)
+    register_saved_graph_commands(sub)
     return parser
 
 
