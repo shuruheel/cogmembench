@@ -67,6 +67,24 @@ def cmd_compare_v2(args: argparse.Namespace) -> int:
     if ledgers and not (getattr(args, "amortise", False) or getattr(args, "sweep", None)):
         raise SystemExit("compare-v2: --usage-ledger sets E for --amortise; give --amortise")
     if getattr(args, "sweep", None):
+        mixed = [
+            flag
+            for flag, value in (
+                ("--bundle", args.bundle),
+                ("--controls", args.controls),
+                ("--system", args.system),
+                ("--raw-controls", args.raw_controls),
+                ("--raw-system", args.raw_system),
+                ("--headroom-report", args.headroom_report),
+                ("--allow-missing-controls", args.allow_missing_controls),
+                ("--include-system-run-controls", args.include_system_run_controls),
+            )
+            if value
+        ]
+        if mixed:
+            raise SystemExit(
+                f"compare-v2: --sweep reads its runs from the sweep manifest; drop {', '.join(mixed)}"
+            )
         return render_sweep(args, ledgers)
     if getattr(args, "plot", None):
         raise SystemExit("compare-v2: --plot draws a budget sweep; give --sweep")

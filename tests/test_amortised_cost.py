@@ -25,16 +25,12 @@ from cogmembench.reports.budget_sweep import (
     render_budget_sweep_markdown,
 )
 from cogmembench.reports.capture_cost import load_prices
-from cogmembench.reports.comparison import (
-    build_comparison_report,
-    load_evaluated,
-    render_comparison_markdown,
-)
 from cogmembench.runners.controls import BUNDLE_KIND
 from cogmembench.scenarios.efficiency import efficiency_groups
 from cogmembench.scenarios.schema import Scenario
 
 PRICES = load_prices()
+GOLDEN = Path(__file__).parent / "fixtures" / "compare_v2_default"
 
 
 @cache
@@ -279,15 +275,17 @@ def test_compare_v2_is_unchanged_without_amortise(tmp_path: Path, capsys) -> Non
             for w in ("w1", "w2")
         ],
     )
+    # The inputs are the golden fixture's; its output is pinned to the code before p7.
+    assert controls.read_text() == (GOLDEN / "controls.jsonl").read_text()
+    assert system.read_text() == (GOLDEN / "system.jsonl").read_text()
     args = ["compare-v2", "--controls", str(controls), "--system", str(system)]
-    inputs = [
-        *load_evaluated([controls], "controls"),
-        *load_evaluated([system], "system"),
-    ]
-    expected = render_comparison_markdown(build_comparison_report(inputs))
-    assert "amortised" not in build_comparison_report(inputs)
-    assert main(args) == 0
+    report_path = tmp_path / "report.json"
+    assert main([*args, "--output-json", str(report_path)]) == 0
+    expected = (GOLDEN / "expected.md").read_text()
     assert capsys.readouterr().out == expected
+    report = json.loads(report_path.read_text().replace(str(tmp_path), "<dir>"))
+    assert report == json.loads((GOLDEN / "expected.json").read_text())
+    assert "amortised" not in report
     assert main([*args, "--amortise"]) == 0
     amortised = capsys.readouterr().out
     assert amortised.startswith(expected[:-1])

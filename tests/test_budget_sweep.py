@@ -650,8 +650,17 @@ def test_compare_v2_without_sweep_is_unchanged(tmp_path: Path, capsys) -> None:
     args = [part for bundle in bundles for part in ("--bundle", str(bundle))]
     assert main(["compare-v2", *args, "--allow-mismatched-conditions"]) == 0
     assert capsys.readouterr().out == expected
+    # The default report keeps the top-level keys it had before p7 (the golden fixture).
+    golden = Path(__file__).parent / "fixtures" / "compare_v2_default" / "expected.json"
+    report = build_comparison_report(inputs, allow_mismatched_conditions=True)
+    assert set(report) == set(json.loads(golden.read_text()))
     with pytest.raises(SystemExit, match="--plot draws a budget sweep"):
         main(["compare-v2", *args, "--plot", str(tmp_path / "x.svg")])
+    # --sweep reads its runs from the manifest; other inputs are refused, not ignored.
+    sweep = tmp_path / "raw" / "s.sweep.json"
+    for extra in (args[:2], ["--controls", "x.jsonl"], ["--raw-system", "x"]):
+        with pytest.raises(SystemExit, match="--sweep reads its runs from the sweep manifest"):
+            main(["compare-v2", "--sweep", str(sweep), *extra])
 
 
 def test_a_free_deterministic_sweep_runs_end_to_end(tmp_path: Path, capsys) -> None:
