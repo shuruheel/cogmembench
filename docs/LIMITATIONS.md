@@ -335,3 +335,6 @@
 - Memory cost per world is unknown for MindGraph until extraction model prices are filled in
   `configs/capture_prices.json`. It is unknown for Mem0 and Zep (plan and credit billing).
   Supermemory's figure counts submitted tokens only, so it is a lower bound.
+- A `mem0-natural` or `zep-natural` campaign is capped in session tokens submitted per unit
+  (`max_ingest_tokens`), not in dollars: neither vendor has a per-token price in
+  `configs/campaign_rates.json`, so the campaign estimate leaves their extraction cost out.

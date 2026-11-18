@@ -21,6 +21,14 @@
         "default": 0.00025
       },
       "note": "list price of document tokens; operations are not priced"
+    },
+    "mem0-natural": {
+      "fidelity": "unknown",
+      "note": "plan and credit billing; no per-session price. A campaign needs --allow-unpriced-adapter and max_ingest_tokens"
+    },
+    "zep-natural": {
+      "fidelity": "unknown",
+      "note": "plan and credit billing; no per-session price. A campaign needs --allow-unpriced-adapter and max_ingest_tokens"
     }
   },
   "agent": {

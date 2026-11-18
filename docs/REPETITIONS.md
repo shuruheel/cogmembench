@@ -144,7 +144,12 @@ cost, by family, from `configs/campaign_rates.json`. A free campaign ($0, for ex
 - `--max-campaign-usd USD`, at least spend so far + estimate + 0.25 x the largest unit
   estimate (with the default `--safety 1.25`). The refusal prints the number.
 
-An estimate with a missing rate is refused unless `--allow-unknown-cost` is given.
+An estimate with a missing rate is refused unless `--allow-unpriced-adapter` (old name
+`--allow-unknown-cost`) is given. `mem0-natural` and `zep-natural` have no extraction price
+(fidelity `unknown` in `configs/campaign_rates.json`), so they also need
+`"max_ingest_tokens"` in `--adapter-settings`: the session tokens one unit may submit. Each
+unit runs in its own process, so the cap applies per unit. Each extraction gets its own vendor
+user, `<user_prefix>-x{e}`.
 
 While running:
 

@@ -88,7 +88,14 @@ def add_campaign_parser(sub: Any) -> argparse.ArgumentParser:
         metavar="USD",
         help="repeat the printed estimate to confirm it",
     )
-    parser.add_argument("--allow-unknown-cost", action="store_true")
+    parser.add_argument(
+        "--allow-unpriced-adapter",
+        "--allow-unknown-cost",
+        dest="allow_unknown_cost",
+        action="store_true",
+        help="run despite costs with no rate; an unpriced adapter (mem0-natural, zep-natural) "
+        'also needs "max_ingest_tokens" in --adapter-settings',
+    )
     parser.add_argument("--rates", default=str(DEFAULT_RATES_PATH))
     parser.add_argument("--safety", type=float, default=DEFAULT_SAFETY)
     parser.add_argument("--max-extraction-tokens", type=int)

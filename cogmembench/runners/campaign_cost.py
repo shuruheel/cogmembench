@@ -180,6 +180,11 @@ def _extraction_rate(spec: Any, rates: Mapping[str, Any]) -> tuple[Mapping[str, 
     return rate, str(rate.get("fidelity", "unknown"))
 
 
+def extraction_fidelity(spec: Any, rates: Mapping[str, Any]) -> str:
+    """The fidelity of ``spec.adapter``'s extraction rate: ``unknown`` when it has none."""
+    return _extraction_rate(spec, rates)[1]
+
+
 def estimate_unit(world: Any, spec: Any, rates: Mapping[str, Any]) -> UnitEstimate:
     """One world, one extraction: sessions x usd_per_session[family] per extraction run, one
     preflight sentinel, and the agent calls of every condition."""

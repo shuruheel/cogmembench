@@ -611,3 +611,44 @@ def test_subprocess_server_stop_kills_the_process_group(tmp_path: Path) -> None:
         for _ in range(100):
             os.kill(child, 0)
             time.sleep(0.05)
+
+
+@pytest.mark.parametrize(
+    ("adapter", "env_key"),
+    [("mem0-natural", cp.MEM0_SETTINGS_ENV), ("zep-natural", cp.ZEP_SETTINGS_ENV)],
+)
+def test_vendor_adapters_get_a_user_per_extraction(worlds, adapter, env_key) -> None:
+    spec = _spec(worlds, adapter=adapter, adapter_settings={"max_ingest_tokens": 9000})
+    assert spec.isolation == "namespace"
+    settings = {u.extraction_index: json.loads(u.adapter_env[env_key]) for u in cp.plan_units(spec)}
+    assert settings == {
+        0: {"max_ingest_tokens": 9000, "user_prefix": "sessions-x0"},
+        1: {"max_ingest_tokens": 9000, "user_prefix": "sessions-x1"},
+    }
+
+
+@pytest.mark.parametrize("adapter", ["mem0-natural", "zep-natural"])
+def test_an_unpriced_adapter_needs_the_flag_and_an_ingest_cap(worlds, adapter) -> None:
+    rates = cp.load_rates()
+    assert rates["extraction"][adapter]["fidelity"] == "unknown"
+    capped = _spec(worlds, adapter=adapter, adapter_settings={"max_ingest_tokens": 9000})
+    with pytest.raises(cp.CampaignRefused, match="--allow-unpriced-adapter"):
+        cp.check_unpriced_adapter(capped, rates, allow=False)
+    for settings in ({}, {"max_ingest_tokens": 0}, {"max_ingest_tokens": True}):
+        uncapped = _spec(worlds, adapter=adapter, adapter_settings=settings)
+        with pytest.raises(cp.CampaignRefused, match="max_ingest_tokens"):
+            cp.check_unpriced_adapter(uncapped, rates, allow=True)
+    cp.check_unpriced_adapter(capped, rates, allow=True)
+    cp.check_unpriced_adapter(_spec(worlds, adapter="supermemory-natural"), rates, allow=False)
+
+
+def test_run_campaign_refuses_an_unpriced_adapter_before_running(worlds, tmp_path: Path) -> None:
+    campaign_dir = tmp_path / "campaign"
+    with pytest.raises(cp.CampaignRefused, match="no extraction price"):
+        cp.run_campaign(
+            _spec(worlds, adapter="mem0-natural"),
+            campaign_dir=campaign_dir,
+            executor=cp.InProcessUnitExecutor(RecordingFactory()),
+            **ACK,
+        )
+    assert not (campaign_dir / "ledger.jsonl").exists()

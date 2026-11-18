@@ -6,7 +6,8 @@ one world file under every requested condition. Each unit gets its own isolation
 - ``server`` adapters (``mindgraph-natural``) get a fresh server process on a new database
   directory (:class:`SubprocessServer`), or a whole-graph clear on an operator's dedicated
   server (:class:`ExternalServer`, recorded as ``isolation: "clear"``);
-- ``namespace`` adapters (``supermemory-natural``) get a namespace prefix ending in ``-x{e}``;
+- ``namespace`` adapters get a namespace prefix (``supermemory-natural``) or a user prefix
+  (``mem0-natural``, ``zep-natural``) ending in ``-x{e}``;
 - every other adapter builds its store from the rows alone, so it runs one extraction.
 
 Trial ids carry the extraction index (see ``CognitiveV2Runner``), so the E copies of a trial
@@ -42,6 +43,8 @@ from ..config import ROOT
 from ..evaluators.outcome_v2 import SCORING_VERSION, SCORING_VERSIONS
 from ..scenarios.schema import Scenario, load_jsonl
 from ..substrate.conditions import COGNITIVE_V2_CONDITIONS, CaptureMode, RetrievalPolicy
+from ..substrate.mem0_natural import SETTINGS_ENV as MEM0_SETTINGS_ENV
+from ..substrate.zep_natural import SETTINGS_ENV as ZEP_SETTINGS_ENV
 from ..validation.reader_qualification import (
     DEFAULT_POLICY,
     DETERMINISTIC_MODEL,
@@ -53,10 +56,12 @@ from ..validation.reader_qualification import (
 from .campaign_cost import (
     DEFAULT_SAFETY,
     CampaignEstimate,
+    CampaignRefused,
     UnitEstimate,
     UnitLimits,
     check_acknowledgement,
     estimate_campaign,
+    extraction_fidelity,
     load_rates,
     must_stop_before,
     read_usage_ledger,
@@ -67,7 +72,16 @@ from .campaign_cost import (
 EXTRACTING_ADAPTERS: dict[str, str] = {
     "mindgraph-natural": "server",
     "supermemory-natural": "namespace",
+    "mem0-natural": "namespace",
+    "zep-natural": "namespace",
 }
+# Adapters whose namespace is a user: the campaign suffixes ``user_prefix`` per extraction.
+USER_PREFIX_SETTINGS_ENVS = {
+    "mem0-natural": MEM0_SETTINGS_ENV,
+    "zep-natural": ZEP_SETTINGS_ENV,
+}
+# The adapter setting that caps the session tokens one run submits (natural_common).
+INGEST_CAP_SETTING = "max_ingest_tokens"
 # The natural adapters' capability manifests expose automatic capture only
 # (agent_directed_capture=False, oracle_capture=False). A condition that needs another
 # capture mode would write capability_absent rows, so the unit could never complete.
@@ -333,7 +347,36 @@ def _adapter_env(
         prefix = str(settings.get("namespace_prefix", "sessions"))
         settings["namespace_prefix"] = f"{prefix}-x{extraction_index}"
         return {SUPERMEMORY_SETTINGS_ENV: _canonical(settings)}
+    if spec.adapter in USER_PREFIX_SETTINGS_ENVS:
+        # A separate vendor user per extraction, named like the Supermemory namespace.
+        prefix = str(settings.get("user_prefix", "sessions"))
+        settings["user_prefix"] = f"{prefix}-x{extraction_index}"
+        return {USER_PREFIX_SETTINGS_ENVS[spec.adapter]: _canonical(settings)}
     return {}
+
+
+def check_unpriced_adapter(spec: CampaignSpec, rates: Mapping[str, Any], *, allow: bool) -> None:
+    """Refuse an extracting adapter with no extraction price unless it is allowed and capped.
+
+    Mem0 and Zep bill by plan or credit, so ``configs/campaign_rates.json`` gives them fidelity
+    ``unknown``. Such a campaign runs only with ``--allow-unpriced-adapter`` and the adapter
+    setting ``max_ingest_tokens``, the session tokens one run may submit.
+    """
+    if spec.adapter not in EXTRACTING_ADAPTERS or extraction_fidelity(spec, rates) != "unknown":
+        return
+    if not allow:
+        raise CampaignRefused(
+            f"Nothing was run. {spec.adapter} has no extraction price; pass "
+            f"--allow-unpriced-adapter with an ingest-token cap in --adapter-settings "
+            f"('{INGEST_CAP_SETTING}')."
+        )
+    cap = spec.adapter_settings.get(INGEST_CAP_SETTING)
+    if isinstance(cap, bool) or not isinstance(cap, int) or cap <= 0:
+        raise CampaignRefused(
+            f"Nothing was run. An unpriced adapter ({spec.adapter}) needs a positive integer "
+            f'"{INGEST_CAP_SETTING}" in --adapter-settings, the session tokens one unit may '
+            "submit."
+        )
 
 
 def plan_units(spec: CampaignSpec) -> list[UnitSpec]:
@@ -959,6 +1002,7 @@ def run_campaign(
         return result
     if (campaign_dir / "campaign.json").exists():
         _prepare(spec, campaign_dir)  # refuses a different plan before anything else
+    check_unpriced_adapter(spec, rates, allow=allow_unknown_cost)
     qualification = check_campaign_reader(spec, directory=qualification_dir)
     ledger = CampaignLedger(campaign_dir / "ledger.jsonl")
     states = ledger.state()
