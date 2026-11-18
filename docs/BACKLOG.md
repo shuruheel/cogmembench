@@ -1,6 +1,6 @@
 # CogMemBench execution backlog
 
-Updated: 2026-08-31
+Updated: 2026-11-17
 
 This backlog starts from the implemented cognitive-v2 protocol and the current deterministic
 MindGraph 1.12.0 lite baseline. Roadmap position is intent; an item changes status only when its
@@ -51,6 +51,31 @@ named artifact and gate evidence exist.
 | Owner freeze and release candidate | Blocked on P0/P1 | Signed gate review, passing canary/separation audit, immutable protocol lock with complete external-file verification | A lock created while dependencies are unavailable is incomplete |
 | Held-out multi-model study | Blocked on freeze | Fresh post-freeze worlds, pinned endpoints, repetitions, complete missingness and cost disclosure | No post-hoc protocol changes enter the frozen analysis |
 | Vendor review and release | External coordination required | Review window, response log, approved paper/repository artifacts | No approval, review, submission, or launch is claimed before it occurs |
+
+## Integration of 2026-11-17 (seven packages, merge order)
+
+Merged on `cmbx/integrate` after the shared contracts (`trial_io`, `artifacts`,
+`test_default_generation`). Default generation is byte-identical and natural-v1 scores are
+unchanged. No package made a paid call; every live path needs a flag, a cap and a key.
+
+| Package | What landed | Owner-gated or open |
+| --- | --- | --- |
+| p2 reader | Scoring-version contract (`natural-v1` default, `natural-v2` opt-in, mixed versions refused everywhere); `qualify-reader` ladder and record; answer schema 2; `strong-reader` in `configs/models-readers.yaml` | Live qualification run (paid). Making natural-v2 the default. `judge-cognitive-v2 --scoring-version` for `--trials` without `--run-id` |
+| p1b recursive | `--recursive-variant apply` and aggregation checkpoints; transcript oracle refuses unsupported references; failures report marks apply worlds unsupported | Any model run on apply worlds (paid) |
+| p4 judged | Judged-first columns (`judged_columns`), judge budget, `judge_ledger.LedgerJudge`, `validate-judge` | Human labels for judge agreement on new answer shapes; any live judging (paid). `freeze._UnjudgedRecorder` still stands in for `LedgerJudge(assume=False)` |
+| p3 repetitions | `run-campaign` with cost guard and repeated extraction; `world_paired` (world bootstrap CI, sign-flip test, variance components); bank variance record, marked provisional in JSON and MD; paired analysis refuses one world id with two public hashes | A campaign on worlds that pass the gate (paid). `analyze-paired-worlds --verdicts` for judged metrics |
+| p1 worlds | Measured headroom gate per stratum (family, tier, recipe) with `MIN_WORLDS = 3` and an informational world CI per stratum; offline proxy; disjoint references, lexical traps (experimental, refused for release), multi-turn sessions | The measured gate on transformed worlds (paid). Keep `MIN_WORLDS = 3` or gate on the CI. Add dense to the gate as `max(bm25, dense) <= 0.40` (today dense is shown, not gated) |
+| p5 comparison | `run-controls-v2` (cap is the bundle total, split by run estimate); `compare-v2` with per-budget views, capture and cost, and with `--worlds` strata, the headroom gate on its own controls (or a checked `--headroom-report`) and system minus best control with world CI and sign-flip p; `dense-content`, `mem0-natural`, `zep-natural` | Dense controls with a real model, Mem0 or Zep live validation (paid). `compare-v2` judged columns through `judged_cell`/`format_judged` |
+| p6 runnable | Saved graphs and `replay-graph` (scored under the saved run's version); held-out split tooling; leaderboard rows and board (tables keyed by world set and judge; headroom must be measured on the row's own worlds; mixed-recipe families split by stratum when worlds are given) | Where the held-out private copy is kept; drawing a held-out set; syncing the public repository |
+
+Follow-ups left on purpose:
+
+| Item | Why it is open | Exit evidence |
+| --- | --- | --- |
+| Leaderboard on shared judged and pooling code | The leaderboard still pools world-weighted means and reads verdicts through `CachedVerdicts` (a missing verdict gives a judged range). `compare-v2` and steering use trial-level `judged_columns`. Rebuilding rows on `build_comparison_report` changes the row's numbers, so it is a schema change, not a refactor | Rows built from `build_comparison_report`, judged cells from `judged_columns`, verdicts through `LedgerJudge(assume=False)` with missing verdicts counted; a test that board and `compare-v2` agree on one set of trials |
+| Leaderboard headroom measured in place | A row's headroom comes from a gate report that must have measured the row's own worlds (checked). Running `headroom_gate` on the row's own control rows inside `leaderboard-row` is not built | `leaderboard-row` computes headroom from its control rows when no report is given |
+| `freeze.committed_scores` through `trial_io` | Frozen path; `test_trial_io` checks that `trial_io` reproduces it exactly. Rewiring it gains nothing and risks the golden | Only if the frozen path is ever reopened |
+| Campaign flag name | `--allow-unpriced-adapter` (alias `--allow-unknown-cost`) now needs an ingest-token cap; the alias can be dropped | Alias removed after one release |
 
 ## Recommended sequence
 

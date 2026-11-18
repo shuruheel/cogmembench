@@ -192,3 +192,28 @@ intervention revised targets were already in the unchanged top-eight candidate s
 R1 rule forbids a candidate-depth run. The recursive P0 mechanism chain is closed at this terminal
 null downstream result. See the
 [C2c report](../results/aggregated/recursive-revision-v4-20260831.md).
+
+## 2026-11-17 — seven extension packages integrated
+
+The reader (p2), recursive apply (p1b), judged scoring (p4), repetitions (p3), search-resistant
+worlds and headroom gate (p1), comparison and controls (p5) and runnable leaderboard (p6)
+packages were merged in that order onto shared contracts (`trial_io` for loading, matching by
+public hash and rescoring; `artifacts` for durable paths; one default-generation test). Default
+generation stays byte-identical and natural-v1 scores are unchanged (`test_scoring_freeze.py` and
+its golden pass unchanged). No paid call was made.
+
+A review of the integrated branch found places where the shared contracts were not yet used,
+and these were fixed before this entry: the paired analysis keyed worlds by id alone, so a bank
+and a nickname world sharing an id could be paired (it now refuses one id with two hashes);
+leaderboard tables mixed world sets and judges, and a row's headroom could pass on worlds the
+gate never measured (tables are now keyed by world set and judge, and each stratum must be
+measured on the row's own worlds); `compare-v2` had no headroom section and averaged mixed
+recipes (with `--worlds` it now measures the gate on its own controls, splits mixed families by
+stratum and reports system minus the best control with a world CI and sign-flip p); the
+`run-controls-v2` cap applied to each run, so spend could reach twice the cap (it is now the
+bundle total); `replay-graph` always scored under natural-v1 (it now uses the saved run's
+version). The judged-cell semantics of the leaderboard still differ from `compare-v2`; that is
+a BACKLOG row.
+
+Offline suite after the fixes: 1,187 passed, 8 skipped (live adapters and opt-in integration
+only); `test_scoring_freeze.py` and `test_default_generation.py`: 14 passed.

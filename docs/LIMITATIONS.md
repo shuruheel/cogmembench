@@ -236,6 +236,15 @@
   started before `/clear` could finish afterward and recreate an orphan embedding row. The
   local core now invalidates in-flight auto-embedding generations on clear and has a blocked-
   provider regression test. Repeated delayed contamination probes passed after the fix.
+
+### Reader qualification and scoring versions
+
+- `natural-v1` is the default scoring version and stays frozen. `natural-v2` is opt-in
+  (`--scoring-version natural-v2`); every consumer refuses rows scored under two versions, so a
+  natural-v2 result cannot be pooled with the committed natural-v1 bank. Making natural-v2 the
+  default is an owner decision.
+- `judge-cognitive-v2 --trials` without `--run-id` judges under natural-v1; rows scored under
+  natural-v2 are refused there. The `--run-id` path uses the run manifest's version.
 - No reader has run the reader qualification ladder (`docs/READER_QUALIFICATION.md`) with a
   model, so no natural run is qualified. Natural runs warn by default and do not block; use
   `--reader-qualification require` to block. The deterministic provider fails every rung.
@@ -341,6 +350,11 @@
 - A `mem0-natural` or `zep-natural` campaign is capped in session tokens submitted per unit
   (`max_ingest_tokens`), not in dollars: neither vendor has a per-token price in
   `configs/campaign_rates.json`, so the campaign estimate leaves their extraction cost out.
+- `compare-v2` checks recipe strata and the headroom gate only when it is given the worlds
+  (`--worlds`). Without them it says so in a warning, and a family that mixes recipes is one
+  cell. Rows without a public hash are refused unless the worlds are given.
+- The `run-controls-v2` cap bounds agent spend at run time; dense embedding spend is bounded only
+  by the estimate reserved from the cap, and spend the rate file cannot price is not bounded.
 
 ### Saved graphs, held-out split and leaderboard
 
@@ -355,3 +369,9 @@
   owner decision, and no held-out set has been drawn.
 - Raw rows carry `scenario_seed`, so held-out raw rows must stay private until the set is
   revealed. A leaderboard row holds only aggregates and hashes.
+- The leaderboard keeps its own judged-cell logic: world-weighted means, with a range when a
+  verdict is missing, read through `CachedVerdicts`. `compare-v2` and the steering report use
+  trial-level judged columns (`judged_columns`). The two can differ on the same trials until
+  the leaderboard is rebuilt on `build_comparison_report` and `LedgerJudge` (BACKLOG).
+- A leaderboard row's `per_family` splits a family that mixes recipe strata only when the row
+  is built with `--scenarios`; a row built from evaluated rows alone groups by family.

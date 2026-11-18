@@ -18,14 +18,19 @@ answers are known.
 - **Natural mode.** The memory system receives the session transcripts, as a deployed agent
   would give them, and is read through its own read path (`--operating-mode natural`). Nothing
   benchmark-specific is written into it.
-- **Scoring.** `natural-v1`, frozen 2026-11-12 ([scoring](docs/SCORING.md)). Each answer gets a
-  deterministic score and a judged score. The judge (`openai/gpt-5.5`, prompt `v1`) agreed with
+- **Scoring.** `natural-v1`, frozen 2026-11-12, is the default ([scoring](docs/SCORING.md)).
+  `natural-v2` is opt-in with `--scoring-version natural-v2` on every command that scores; making
+  it the default is an owner decision. Every report refuses rows scored under two versions. Each
+  answer gets a deterministic score and a judged score. The judge (`openai/gpt-5.5`, prompt `v1`) agreed with
   20 of 20 hand-labelled pairs before use.
 - **Controls on the same worlds.** No memory (floor), the full transcript (ceiling), and keyword
   search over the session text (`bm25-content`: Okapi BM25, eight best matches shown as plain
   text). A memory system has to beat keyword search to show it does more than find sentences.
-- **Headroom gate.** A family tests memory only if the full transcript scores at least 0.85 and
-  keyword search at most 0.40 (`cogmembench/validation/headroom.py`).
+- **Headroom gate.** A world set tests memory only if, in every stratum (family, difficulty tier
+  and world recipe), the full transcript scores at least 0.85 and keyword search at most 0.40,
+  measured on at least 3 worlds of the stratum (`cogmembench/validation/headroom_gate.py`,
+  [headroom](docs/HEADROOM.md)). Dense search is shown beside keyword search and does not decide
+  the gate.
 
 ## Where it stands (2026-11-17)
 
@@ -85,7 +90,9 @@ In this repository:
   `validate-judge`).
 - **Standard controls and comparison.** A dense-search control beside keyword search, results
   per read budget, capture latency and cost, and natural-mode adapters for more vendors
-  (`run-controls-v2`, `compare-v2`).
+  (`run-controls-v2`, `compare-v2`). With `--worlds`, `compare-v2` also shows results per
+  stratum, the headroom gate on its own controls, and each system minus the best control with a
+  world-level interval.
 - **Saved graphs.** A `mindgraph-natural` world's database can be kept with a manifest and read
   again without paying for extraction (`saved-graphs`, `replay-graph`;
   [saved graphs](docs/SAVED_GRAPHS.md)).
