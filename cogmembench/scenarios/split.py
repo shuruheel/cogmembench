@@ -2,7 +2,8 @@
 
 Generation is public and deterministic, so a world made from a public seed can be made again by
 anyone. The unit of the split is therefore the generator seed. Open seeds are public. Held-out
-seeds are drawn at random (62 bits) and kept in a private manifest, never committed.
+seeds are drawn at random (62 bits) and kept in a private manifest, never committed. A public
+seed never goes to the held-out side.
 
 What is committed (``scenarios/held-out/<name>.commitment.json``) holds no seed, no scenario id
 (ids embed the seed) and no event text: only each held-out world's sha256 and public hash, its
@@ -60,22 +61,39 @@ def draw_seeds(count: int, *, rng: random.Random | None = None) -> list[int]:
     return sorted(seeds)
 
 
-def assign_seeds(seeds: Sequence[int], *, name: str, held_out_fraction: float) -> dict[int, str]:
-    """Each seed's side, ``held-out`` or ``open``; the same whatever the input order."""
+def assign_seeds(
+    seeds: Sequence[int],
+    *,
+    name: str,
+    held_out_fraction: float,
+    public: Iterable[int] = (),
+) -> dict[int, str]:
+    """Each seed's side, ``held-out`` or ``open``; the same whatever the input order.
+
+    Seeds in ``public`` are known to others and always go to the open side: a held-out world
+    made from a known seed could be regenerated, gold included. The held-out fraction applies
+    to the other (drawn, secret) seeds only, and at least one of them is held out.
+    """
     if not 0 < held_out_fraction < 1:
         raise ValueError("held_out_fraction must be strictly between 0 and 1")
     if len(set(seeds)) != len(seeds):
         raise ValueError("duplicate seeds")
     if not seeds:
         return {}
+    known = set(public)
+    secret = [seed for seed in seeds if seed not in known]
+    if not secret:
+        raise ValueError("the held-out side needs at least one drawn (secret) seed")
     ranked = sorted(
-        seeds,
+        secret,
         key=lambda seed: hashlib.sha256(f"{SPLIT_VERSION}\0{name}\0{seed}".encode()).hexdigest(),
     )
-    held = math.ceil(held_out_fraction * len(ranked))
-    if len(ranked) >= 2:
-        held = min(max(held, 1), len(ranked) - 1)
-    return {seed: ("held-out" if rank < held else "open") for rank, seed in enumerate(ranked)}
+    held = max(math.ceil(held_out_fraction * len(ranked)), 1)
+    if not known and len(ranked) >= 2:
+        held = min(held, len(ranked) - 1)
+    sides = {seed: ("held-out" if rank < held else "open") for rank, seed in enumerate(ranked)}
+    sides.update({seed: "open" for seed in seeds if seed in known})
+    return sides
 
 
 def seed_commitment(seeds: Sequence[int], nonce_hex: str) -> str:
@@ -174,29 +192,62 @@ def verify_commitment(
     }
 
 
-def find_committed_held_out(repo_root: Path, commitments: Sequence[dict[str, Any]]) -> list[Path]:
-    """Files under ``scenarios/`` or ``results/`` that hold a committed held-out world.
+TEXT_SUFFIXES = (".jsonl", ".json", ".md", ".txt", ".csv", ".tsv", ".yaml", ".yml", ".log")
+
+
+def held_out_secret_tokens(private: dict[str, Any], worlds: Iterable[Scenario] = ()) -> list[str]:
+    """Strings that reveal a held-out world: its seeds (decimal) and its scenario ids."""
+    seeds = [str(row["seed"]) for row in private.get("seeds", []) if row.get("side") == "held-out"]
+    names = [str(name).removesuffix(".jsonl") for name in private.get("held_out_files", [])]
+    ids = [world.public.scenario_id for world in worlds]
+    return sorted(set(seeds) | set(names) | set(ids))
+
+
+def find_committed_held_out(
+    repo_root: Path,
+    commitments: Sequence[dict[str, Any]],
+    *,
+    secret_tokens: Iterable[str] = (),
+) -> list[Path]:
+    """Text files under ``scenarios/`` or ``results/`` that reveal a committed held-out world.
 
     A JSONL line matches when its sha256 is a committed world hash, when it parses as a world
     whose public hash is committed, or when it is a result row whose ``scenario_public_hash``
-    is committed (raw rows carry the seed, so they must stay private until reveal).
+    is committed (raw rows carry the seed, so they must stay private until reveal). Any other
+    text file (``.json``, ``.md`` and so on) matches when it contains a committed world or
+    public hash, because reports and records name worlds next to their scenario ids.
+    Commitment files themselves are skipped. With ``secret_tokens`` (from the private manifest:
+    held-out seeds and scenario ids, which embed the seed), any file containing one matches.
     """
     world_hashes = {row["world_sha256"] for c in commitments for row in c["held_out_worlds"]}
     public_hashes = {row["public_hash"] for c in commitments for row in c["held_out_worlds"]}
-    if not world_hashes:
+    tokens = sorted({str(token) for token in secret_tokens if str(token)})
+    if not world_hashes and not tokens:
         return []
     found: list[Path] = []
     for folder in ("scenarios", "results"):
         base = Path(repo_root) / folder
         if not base.is_dir():
             continue
-        for path in sorted(base.rglob("*.jsonl")):
-            if _file_leaks(path, world_hashes, public_hashes):
+        for path in sorted(base.rglob("*")):
+            if not path.is_file() or path.suffix not in TEXT_SUFFIXES:
+                continue
+            if path.name.endswith(".commitment.json"):
+                continue
+            if _file_leaks(path, world_hashes, public_hashes, tokens):
                 found.append(path)
     return found
 
 
-def _file_leaks(path: Path, world_hashes: set[str], public_hashes: set[str]) -> bool:
+def _file_leaks(
+    path: Path, world_hashes: set[str], public_hashes: set[str], tokens: Sequence[str] = ()
+) -> bool:
+    if path.suffix != ".jsonl" or tokens:
+        text = path.read_text(encoding="utf-8", errors="replace")
+        if any(token in text for token in tokens):
+            return True
+        if path.suffix != ".jsonl":
+            return any(digest in text for digest in (*world_hashes, *public_hashes))
     with path.open(encoding="utf-8", errors="replace") as handle:
         for line in handle:
             if not line.strip():

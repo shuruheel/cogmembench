@@ -73,8 +73,8 @@ In this repository:
 - **Saved graphs.** A `mindgraph-natural` world's database can be kept with a manifest and read
   again without paying for extraction (`saved-graphs`, `replay-graph`;
   [saved graphs](docs/SAVED_GRAPHS.md)).
-- **Open and held-out worlds.** The split is made on generator seeds; held-out worlds are
-  committed only as hashes (`split-worlds`, `verify-held-out`; [held-out](docs/HELD_OUT.md)).
+- **Open and held-out worlds.** The split is made on generator seeds. Public seeds stay open;
+  held-out worlds come from drawn secret seeds and are committed only as hashes (`split-worlds`, `verify-held-out`; [held-out](docs/HELD_OUT.md)).
 - **Leaderboard rows.** A row is ranked only with deterministic and judged scores, the controls
   on the same worlds, repetitions, a passed headroom check, a reader-qualification record, cost
   and capture latency (`leaderboard-row`, `leaderboard`; [leaderboard](docs/LEADERBOARD.md)).

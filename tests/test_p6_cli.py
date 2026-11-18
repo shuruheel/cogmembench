@@ -26,7 +26,7 @@ def durable(monkeypatch, tmp_path):
 
 def test_split_and_verify_commands(durable, capsys):
     repo = durable / "repo"
-    argv = ["split-worlds", "--name", "c1", "--recipe", RECIPE, "--seed", "21", "--seed", "22",
+    argv = ["split-worlds", "--name", "c1", "--recipe", RECIPE, "--seed", "21", "--draw", "1",
             "--artifacts-dir", str(durable / "private"), "--open-dir", str(repo / "open"),
             "--commitment", str(repo / "c1.commitment.json"), "--created-at", "2026-11-17"]
     assert main(argv) == 0
@@ -40,16 +40,30 @@ def test_split_and_verify_commands(durable, capsys):
     report = json.loads(capsys.readouterr().out)
     assert report["missing"] and report["unexpected"]
     assert main(argv) == 2  # refuses to overwrite
+    capsys.readouterr()
+    leak = repo / "results" / "aggregated" / "r.md"
+    leak.parent.mkdir(parents=True)
+    held_id = min(private.glob("*.jsonl")).stem
+    leak.write_text(f"| {held_id} | 0.5 |\n")
+    assert main([*base, "--worlds", str(private), "--private",
+                 str(private / "split.private.json"), "--scan-repo", str(repo)]) == 1
+    assert json.loads(capsys.readouterr().out)["leaks"] == [str(leak)]
+    assert main([*base, "--worlds", str(private), "--scan-repo", str(repo)]) == 2
+    assert 21 in summary["open_seeds"] and summary["held_out_seed_count"] == 1
+    capsys.readouterr()
+    assert main(["split-worlds", "--name", "c2", "--recipe", RECIPE, "--seed", "21",
+                 "--artifacts-dir", str(durable / "private")]) == 2
+    assert "--draw" in capsys.readouterr().err
 
 
 def test_split_refuses_scratch_root_dirty_tree_and_seed_in_recipe(durable, monkeypatch, capsys):
     assert main(["split-worlds", "--name", "x", "--recipe", "--seed 3", "--seed", "1"]) == 2
     monkeypatch.setattr(store, "scratch_prefixes", lambda: (durable,))
-    assert main(["split-worlds", "--name", "x", "--recipe", RECIPE, "--seed", "1", "--seed", "2",
+    assert main(["split-worlds", "--name", "x", "--recipe", RECIPE, "--seed", "1", "--draw", "1",
                  "--artifacts-dir", str(durable / "a")]) == 2
     monkeypatch.setattr(store, "scratch_prefixes", lambda: ())
     monkeypatch.setattr(split_cli, "generator_state", lambda *a: {"sha": "1", "dirty": True})
-    assert main(["split-worlds", "--name", "x", "--recipe", RECIPE, "--seed", "1", "--seed", "2",
+    assert main(["split-worlds", "--name", "x", "--recipe", RECIPE, "--seed", "1", "--draw", "1",
                  "--artifacts-dir", str(durable / "a")]) == 2
     assert "uncommitted" in capsys.readouterr().err
 

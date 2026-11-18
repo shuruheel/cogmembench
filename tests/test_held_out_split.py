@@ -18,6 +18,7 @@ from cogmembench.scenarios.split import (
     commitment_sha256,
     draw_seeds,
     find_committed_held_out,
+    held_out_secret_tokens,
     line_sha256,
     load_commitments,
     seed_commitment,
@@ -60,6 +61,22 @@ def test_assignment_keeps_one_world_on_each_side():
         assign_seeds([1, 2], name="n", held_out_fraction=1.0)
     with pytest.raises(ValueError):
         assign_seeds([1, 1], name="n", held_out_fraction=0.5)
+
+
+def test_public_seeds_are_never_held_out():
+    drawn = draw_seeds(3, rng=random.Random(1))
+    for name in ("natural-20261120", "a", "b", "c", "d", "e"):
+        for fraction in (0.1, 0.5, 0.99):
+            sides = assign_seeds([20261112, *drawn], name=name, held_out_fraction=fraction,
+                                 public=[20261112])
+            assert sides[20261112] == "open"
+            assert any(sides[seed] == "held-out" for seed in drawn)
+    # With a public seed on the open side, every drawn seed may be held out.
+    assert assign_seeds([5, 6], name="n", held_out_fraction=0.99, public=[5]) == {
+        5: "open", 6: "held-out"
+    }
+    with pytest.raises(ValueError, match="drawn"):
+        assign_seeds([1, 2], name="n", held_out_fraction=0.5, public=[1, 2])
 
 
 def test_drawn_seeds_are_distinct_62_bit():
@@ -120,6 +137,30 @@ def test_guard_finds_held_out_worlds_and_raw_rows(worlds, tmp_path):
     assert found == [tmp_path / "scenarios" / "leak.jsonl", raw]
 
 
+def test_guard_scans_reports_records_and_secret_tokens(worlds, tmp_path):
+    held = worlds[12]
+    commitment = _commitment(held, [7])
+    results = tmp_path / "results" / "aggregated"
+    results.mkdir(parents=True)
+    (results / "ok.md").write_text("open world " + worlds[11][0].public.scenario_id + "\n")
+    record = results / "record.json"
+    record.write_text(json.dumps({"worlds": [held[0].public_hash()]}))
+    (tmp_path / "scenarios").mkdir()
+    (tmp_path / "scenarios" / "t.commitment.json").write_text(json.dumps(commitment))
+    assert find_committed_held_out(tmp_path, [commitment]) == [record]
+    report = results / "report.md"
+    report.write_text(f"| {held[1].public.scenario_id} | 0.9 |\n")
+    assert find_committed_held_out(tmp_path, [commitment]) == [record]
+    private = {"seeds": [{"seed": 12, "side": "held-out"}, {"seed": 11, "side": "open"}],
+               "held_out_files": [f"{w.public.scenario_id}.jsonl" for w in held]}
+    tokens = held_out_secret_tokens(private, held)
+    assert "12" in tokens and "11" not in tokens
+    assert held[1].public.scenario_id in tokens
+    assert find_committed_held_out(tmp_path, [commitment], secret_tokens=tokens) == [
+        record, report,
+    ]
+
+
 def test_repository_holds_no_committed_held_out_world():
     commitments = list(load_commitments([PROJECT / "scenarios" / "held-out"]).values())
     assert find_committed_held_out(PROJECT, commitments) == []
@@ -140,7 +181,7 @@ def durable(monkeypatch, tmp_path):
 
 def _split(tmp_path, **overrides):
     kwargs = {
-        "name": "t1", "recipe_argv": RECIPE, "public_seeds": [11, 12, 13], "draw": 0,
+        "name": "t1", "recipe_argv": RECIPE, "public_seeds": [11], "draw": 2, "rng": random.Random(5),
         "held_out_fraction": 0.3, "tiers": None, "open_dir": tmp_path / "repo" / "scenarios" / "open",
         "private_root": tmp_path / "private", "commitment_path": tmp_path / "repo" / "t1.json",
         "state": STATE, "created_at": "2026-11-17T00:00:00+00:00",
@@ -188,6 +229,7 @@ def test_split_worlds_refuses_overwrite_and_filters_tiers(durable):
 def test_split_with_drawn_seeds_keeps_them_out_of_the_commitment(durable):
     summary = _split(durable, public_seeds=[11], draw=2, rng=random.Random(4),
                      held_out_fraction=0.5)
+    assert 11 in summary["open_seeds"]
     private = json.loads(
         (durable / "private" / "held-out" / "t1" / "split.private.json").read_text()
     )
@@ -197,3 +239,9 @@ def test_split_with_drawn_seeds_keeps_them_out_of_the_commitment(durable):
     for row in drawn:
         assert (str(row["seed"]) in text) == (row["side"] == "open")
     assert summary["held_out_seed_count"] >= 1
+    assert {"seed": 11, "side": "open"} in private["seeds"]
+
+
+def test_split_refuses_public_seeds_only(durable):
+    with pytest.raises(ValueError, match="--draw"):
+        _split(durable, public_seeds=[11, 12], draw=0)

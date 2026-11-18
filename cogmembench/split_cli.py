@@ -28,6 +28,8 @@ from .scenarios.split import (
     commitment_sha256,
     difficulty_tier,
     draw_seeds,
+    find_committed_held_out,
+    held_out_secret_tokens,
     verify_commitment,
     world_sha256,
 )
@@ -113,6 +115,11 @@ def split_worlds(
         raise ValueError(f"bad split name {name!r}")
     if len(set(public_seeds)) != len(public_seeds):
         raise ValueError("duplicate --seed")
+    if draw < 1:
+        raise ValueError(
+            "held-out worlds come only from drawn seeds; give --draw 1 or more "
+            "(every --seed is public and goes to the open side)"
+        )
     seeds = sorted(set(public_seeds) | set(draw_seeds(draw, rng=rng)))
     if len(seeds) < 2:
         raise ValueError("a split needs at least two seeds")
@@ -122,7 +129,9 @@ def split_worlds(
     for path in (private_dir, commitment_path):
         if path.exists():
             raise FileExistsError(f"refusing to overwrite {path}")
-    sides = assign_seeds(seeds, name=name, held_out_fraction=held_out_fraction)
+    sides = assign_seeds(
+        seeds, name=name, held_out_fraction=held_out_fraction, public=public_seeds
+    )
     by_seed = {seed: _keep(generate_worlds(recipe_argv, seed), tiers) for seed in seeds}
     held_seeds = [seed for seed in seeds if sides[seed] == "held-out"]
     open_seeds = [seed for seed in seeds if sides[seed] == "open"]
@@ -197,8 +206,8 @@ def cmd_split_worlds(args: argparse.Namespace) -> int:
     except ValueError as error:
         print(str(error), file=sys.stderr)
         return 2
-    if not args.seed and not args.draw:
-        print("give --seed, --draw or both", file=sys.stderr)
+    if not args.draw:
+        print("give --draw (held-out worlds come only from drawn seeds)", file=sys.stderr)
         return 2
     try:
         root = check_durable_root(
@@ -292,10 +301,15 @@ def cmd_verify_held_out(args: argparse.Namespace) -> int:
             current = generator_state()["sha"]
         except (OSError, subprocess.CalledProcessError):
             current = None
+    if args.scan_repo and private is None:
+        print("--scan-repo needs --private (the scan looks for the held-out seeds and ids)",
+              file=sys.stderr)
+        return 2
+    worlds = _load_worlds(Path(args.worlds))
     try:
         report = verify_held_out(
             commitment,
-            _load_worlds(Path(args.worlds)),
+            worlds,
             private=private,
             regenerate=args.regenerate,
             current_sha=current,
@@ -303,6 +317,13 @@ def cmd_verify_held_out(args: argparse.Namespace) -> int:
     except ValueError as error:
         print(str(error), file=sys.stderr)
         return 2
+    if args.scan_repo:
+        leaks = find_committed_held_out(
+            Path(args.scan_repo), [commitment],
+            secret_tokens=held_out_secret_tokens(private, worlds),
+        )
+        report["leaks"] = [str(path) for path in leaks]
+        report["passed"] = report["passed"] and not leaks
     print(json.dumps(report, indent=2))
     return 0 if report["passed"] else 1
 
@@ -318,8 +339,13 @@ def register_split_commands(sub: Any) -> None:
         help='generate arguments, e.g. "--generator-version cognitive-v2 --scale development '
         '--history-pressure tiered"; no --seed or --output',
     )
-    split.add_argument("--seed", type=int, action="append", help="public seed; repeatable")
-    split.add_argument("--draw", type=int, default=0, help="number of secret seeds to draw")
+    split.add_argument(
+        "--seed", type=int, action="append", help="public seed, always open; repeatable"
+    )
+    split.add_argument(
+        "--draw", type=int, default=0,
+        help="number of secret seeds to draw; the held-out side comes only from these",
+    )
     split.add_argument("--held-out-fraction", type=float, default=0.5)
     split.add_argument("--tier", action="append", choices=["easy", "medium", "hard"])
     split.add_argument("--open-dir")
@@ -337,4 +363,9 @@ def register_split_commands(sub: Any) -> None:
     verify.add_argument("--private", help="private manifest; adds the seed commitment check")
     verify.add_argument("--regenerate", action="store_true",
                         help="with --private: regenerate the worlds from the seeds and compare")
+    verify.add_argument(
+        "--scan-repo",
+        help="with --private: fail if any text file under scenarios/ or results/ of this "
+        "directory names a held-out seed, scenario id or hash",
+    )
     verify.set_defaults(func=cmd_verify_held_out)
