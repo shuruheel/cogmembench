@@ -17,7 +17,14 @@ from dataclasses import dataclass, replace
 from typing import Any
 
 from .generators.bitemporal import _instantiate_case, generate_bitemporal_belief_revision
-from .history import ALIAS_FIRST, ALIAS_SECOND, INCIDENT, add_subject_alias, subject_of
+from .history import (
+    ALIAS_FIRST,
+    ALIAS_SECOND,
+    INCIDENT,
+    add_subject_alias,
+    observed_tokens,
+    subject_of,
+)
 from .realization import apply_publication_holdout_v1
 from .schema import Event, PublicScenario, Scenario
 
@@ -449,6 +456,258 @@ def lexical_trap_donors(
     return [apply_publication_holdout_v1(row) for row in pool] if publication else pool
 
 
+# ── (e) longer multi-turn sessions ───────────────────────────────────────────
+
+CLOCK_WORDS = frozenset({"logical", "valid", "at"})
+TIME_LITERAL = re.compile(r"\b(?:(\w+)\s+)?(time\s+)(\d+)\b", re.IGNORECASE)
+_KNOWN_AT = re.compile(r"knowledge available at time\s+(\d+)", re.IGNORECASE)
+# Hidden keys that hold clock values. Every one maps through the clock; any other key that looks
+# like a time and holds a number is refused, so a new time field cannot silently keep its old
+# value.
+CLOCK_KEYS = frozenset(
+    {
+        "event_time", "report_time", "logical_time", "valid_time", "transaction_time",
+        "valid_at", "known_at", "decision_time", "created_at", "retrieval_times",
+    }
+)  # fmt: skip
+CLOCK_RANGE_KEYS = frozenset({"start", "end"})
+# Subtrees that describe how the world was built. They keep pre-dilation numbers;
+# ``session_turns.clock`` maps them.
+UNDILATED_KEYS = frozenset(
+    {"background_history", "subject_alias", "subject_references", "lexical_trap"}
+)
+TURN_ROLES = ("user", "assistant")
+# Small talk with no digits, no clock word and no word the generators use, so a filler line
+# never matches a question and never states an answer.
+FILLER_TURNS = {
+    "user": (
+        "Thanks, that helps.",
+        "Okay, go on.",
+        "Got it.",
+        "Sure, sounds good.",
+        "Hold on a second.",
+        "Hmm, interesting.",
+        "Makes sense to me.",
+        "Sorry, I was away for a moment.",
+        "Let me grab a coffee first.",
+        "Alright, noted.",
+        "Perfect, thank you.",
+        "Okay, I am back.",
+    ),
+    "assistant": (
+        "Understood.",
+        "Happy to help.",
+        "No problem at all.",
+        "Of course.",
+        "Glad that was useful.",
+        "Ready when you are.",
+        "Okay, I am following.",
+        "Thanks for the heads up.",
+        "Noted, carry on.",
+        "Sounds good to me.",
+        "No rush, whenever you like.",
+        "Sure thing.",
+    ),
+}
+
+
+def _is_int(value: Any) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def _holds_int(value: Any) -> bool:
+    if _is_int(value):
+        return True
+    if isinstance(value, dict):
+        return any(_holds_int(item) for item in value.values())
+    if isinstance(value, list | tuple):
+        return any(_holds_int(item) for item in value)
+    return False
+
+
+def _time_like(key: str) -> bool:
+    return "time" in key or key.endswith("_at")
+
+
+def _dilate_text(text: str, clock: Any) -> str:
+    def replace_literal(match: re.Match[str]) -> str:
+        word = (match.group(1) or "").lower()
+        if word not in CLOCK_WORDS:
+            raise ValueError(
+                f"unexpected time phrase {match.group(0)!r}: cannot tell if it is a clock"
+            )
+        prefix = match.group(0)[: match.start(3) - match.start(0)]
+        return f"{prefix}{clock(int(match.group(3)))}"
+
+    return TIME_LITERAL.sub(replace_literal, text)
+
+
+def _dilate_clock_value(value: Any, clock: Any, path: str) -> Any:
+    if value is None:
+        return None
+    if _is_int(value):
+        return clock(value)
+    if isinstance(value, list | tuple):
+        return [_dilate_clock_value(item, clock, path) for item in value]
+    if isinstance(value, dict):
+        result = {}
+        for key, item in value.items():
+            if key not in CLOCK_RANGE_KEYS and _holds_int(item):
+                raise ValueError(f"unknown clock field {path}/{key}")
+            result[key] = _dilate_clock_value(item, clock, f"{path}/{key}")
+        return result
+    raise ValueError(f"unexpected clock value at {path}: {value!r}")
+
+
+def _dilate_hidden(value: Any, clock: Any, path: str) -> Any:
+    if isinstance(value, dict):
+        result = {}
+        for key, item in value.items():
+            where = f"{path}/{key}"
+            if key in CLOCK_KEYS:
+                result[key] = _dilate_clock_value(item, clock, where)
+            elif _time_like(str(key)) and _holds_int(item):
+                raise ValueError(f"unknown time field {where}: add it to CLOCK_KEYS or skip it")
+            else:
+                result[key] = _dilate_hidden(item, clock, where)
+        return result
+    if isinstance(value, list):
+        return [_dilate_hidden(item, clock, path) for item in value]
+    if isinstance(value, str):
+        return _dilate_text(value, clock)
+    return value
+
+
+def dilate_clock(scenario: Scenario, *, factor: int, offset: int) -> Scenario:
+    """Relabel every time ``t`` as ``t * factor + offset`` on both axes.
+
+    The map is strictly increasing, so every as-of and valid-time comparison keeps its answer.
+    It covers event and report times, ``time N`` phrases in event text and the hidden world's
+    clock fields. Build records (``UNDILATED_KEYS``) keep their numbers. Fails closed on a
+    time phrase or hidden time field it does not know.
+    """
+    if not _is_int(factor) or factor < 1 or not _is_int(offset) or not 0 <= offset < factor:
+        raise ValueError("the clock needs factor >= 1 and 0 <= offset < factor")
+
+    def clock(value: int) -> int:
+        return value * factor + offset
+
+    events = tuple(
+        replace(
+            event,
+            content=_dilate_text(event.content, clock),
+            event_time=None if event.event_time is None else clock(event.event_time),
+            report_time=None if event.report_time is None else clock(event.report_time),
+        )
+        for event in scenario.public.events
+    )
+    kept = {key: value for key, value in scenario.hidden_world.items() if key in UNDILATED_KEYS}
+    moved = {key: value for key, value in scenario.hidden_world.items() if key not in kept}
+    dilated = _dilate_hidden(moved, clock, "")
+    hidden = {key: kept[key] if key in kept else dilated[key] for key in scenario.hidden_world}
+    return replace(scenario, public=replace(scenario.public, events=events), hidden_world=hidden)
+
+
+def _known_by_checkpoint(scenario: Scenario, skip: set[str]) -> dict[str, frozenset[str]]:
+    """Per checkpoint, the events reported by its known-at time (its report time if unnamed)."""
+    result = {}
+    for question in scenario.public.events:
+        if not question.evaluate:
+            continue
+        found = _KNOWN_AT.search(question.content)
+        known_at = int(found.group(1)) if found else int(question.report_time or 0)
+        result[str(question.checkpoint_id)] = frozenset(
+            str(event.event_id)
+            for event in scenario.public.events
+            if event.event_id not in skip and int(event.report_time or 0) <= known_at
+        )
+    return result
+
+
+def filler_text(role: str, event_id: str, slot: int) -> str:
+    lines = FILLER_TURNS[role]
+    digest = hashlib.sha256(f"{event_id}:{slot}".encode()).hexdigest()
+    return lines[int(digest, 16) % len(lines)]
+
+
+def default_fact_turn(turns: int) -> int:
+    """The middle turn: 3 of 5, 2 of 3, 2 of 2."""
+    return turns // 2 + 1
+
+
+def add_session_turns(scenario: Scenario, *, turns: int, fact_turn: int | None = None) -> Scenario:
+    """Render every user or assistant event as ``turns`` turns of one session.
+
+    The original event keeps its id, text, role and phase at turn ``fact_turn``; the other
+    turns are small-talk fillers. Room for them comes from :func:`dilate_clock` with
+    ``factor = turns`` and ``offset = fact_turn - 1``: the fillers of an event at ``t`` take
+    the report times ``t * turns`` to ``t * turns + turns - 1`` around it. System events (the
+    holdout preface) and checkpoints stay single events. Gold values do not change. Background
+    sessions get turns too, so session length does not mark the target's sessions.
+    """
+    public = scenario.public
+    if public.schema_version != 2:
+        raise ValueError("session turns need schema-v2 worlds (report times)")
+    if not _is_int(turns) or turns < 2:
+        raise ValueError("session turns need turns >= 2")
+    fact_turn = default_fact_turn(turns) if fact_turn is None else fact_turn
+    if not _is_int(fact_turn) or not 1 <= fact_turn <= turns:
+        raise ValueError(f"fact_turn must be between 1 and {turns}")
+    if "session_turns" in scenario.hidden_world:
+        raise ValueError(f"{public.scenario_id} already has session turns")
+    before = _known_by_checkpoint(scenario, set())
+    dilated = dilate_clock(scenario, factor=turns, offset=fact_turn - 1)
+    events: list[Event] = []
+    fillers: set[str] = set()
+    expanded: set[str] = set()
+    for event in dilated.public.events:
+        if event.evaluate or event.role not in TURN_ROLES:
+            events.append(event)
+            continue
+        expanded.add(event.session_id)
+        base = int(event.report_time or 0) - (fact_turn - 1)
+        other = TURN_ROLES[1 - TURN_ROLES.index(event.role)]
+        for slot in range(1, turns + 1):
+            if slot == fact_turn:
+                events.append(event)
+                continue
+            role = event.role if (slot - fact_turn) % 2 == 0 else other
+            filler_id = f"{event.event_id}:turn-{slot}"
+            fillers.add(filler_id)
+            slot_time = base + slot - 1
+            events.append(
+                replace(
+                    event,
+                    role=role,
+                    content=filler_text(role, str(event.event_id), slot - 1),
+                    event_id=filler_id,
+                    event_time=slot_time,
+                    report_time=slot_time,
+                )
+            )
+    position: dict[str, int] = {}
+    numbered = []
+    for event in events:
+        if event.session_id in expanded:
+            position[event.session_id] = position.get(event.session_id, 0) + 1
+            event = replace(event, turn_id=position[event.session_id])
+        numbered.append(event)
+    hidden = dict(dilated.hidden_world)
+    result = replace(
+        dilated, public=replace(dilated.public, events=tuple(numbered)), hidden_world=hidden
+    )
+    hidden["session_turns"] = {
+        "turns": turns,
+        "fact_turn": fact_turn,
+        "clock": {"factor": turns, "offset": fact_turn - 1},
+        "filler_events": len(fillers),
+        "observed_tokens": observed_tokens(result),
+    }
+    if _known_by_checkpoint(result, fillers) != before:
+        raise ValueError(f"{public.scenario_id}: session turns changed what a checkpoint knows")
+    return result
+
+
 # ── options and orchestration ────────────────────────────────────────────────
 
 SUBJECT_REFERENCES = ("identifier", "alias", "disjoint")
@@ -461,10 +720,13 @@ class WorldTransformOptions:
     subject_references: str = "identifier"
     reference_styles: tuple[str, ...] = REFERENCE_STYLES
     lexical_traps: bool = False
+    session_turns: int = 1
 
     @property
     def active(self) -> bool:
-        return self.subject_references != "identifier" or self.lexical_traps
+        return (
+            self.subject_references != "identifier" or self.lexical_traps or self.session_turns > 1
+        )
 
 
 def add_arguments(parser: argparse.ArgumentParser) -> None:
@@ -491,6 +753,14 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
         "attribute. Needs --history-pressure tiered; recommended with --subject-references "
         "disjoint",
     )
+    parser.add_argument(
+        "--session-turns",
+        type=int,
+        default=1,
+        help="render each user or assistant event as N turns of one session, the fact in the "
+        "middle turn and small talk around it (default 1 = off). Relabels the clock: every time "
+        "t becomes t * N + (fact turn - 1). Needs --generator-version cognitive-v2",
+    )
 
 
 def options_from_args(args: argparse.Namespace) -> WorldTransformOptions:
@@ -510,16 +780,22 @@ def options_from_args(args: argparse.Namespace) -> WorldTransformOptions:
                 f"unknown reference style {', '.join(unknown) or '(none)'}; "
                 f"choose from {', '.join(REFERENCE_STYLES)}"
             )
+    turns = getattr(args, "session_turns", None)
+    turns = 1 if turns is None else turns
+    if isinstance(turns, bool) or not isinstance(turns, int) or turns < 1:
+        raise SystemExit(f"--session-turns must be a whole number >= 1, not {turns!r}")
     options = WorldTransformOptions(
         subject_references=references,
         reference_styles=styles,
         lexical_traps=bool(getattr(args, "lexical_traps", False)),
+        session_turns=turns,
     )
     if not options.active:
         return options
     if getattr(args, "generator_version", None) != "cognitive-v2":
         raise SystemExit("world transforms need --generator-version cognitive-v2")
-    if getattr(args, "history_pressure", "none") != "tiered":
+    needs_tiered = references != "identifier" or options.lexical_traps
+    if needs_tiered and getattr(args, "history_pressure", "none") != "tiered":
         if options.lexical_traps:
             raise SystemExit(
                 "--lexical-traps needs --history-pressure tiered: the trap's background "
@@ -542,7 +818,8 @@ def apply_world_transforms(
 ) -> list[Scenario]:
     """Apply the chosen transforms to every world. The same list when nothing is chosen.
 
-    Order per world: lexical trap (bitemporal), then subject references.
+    Order per world: lexical trap (bitemporal), then subject references, then session turns,
+    so background sessions get turns too and pronoun order is checked before fillers exist.
     """
     if not options.active:
         return scenarios
@@ -554,5 +831,7 @@ def apply_world_transforms(
             scenario = add_subject_alias(scenario)
         elif options.subject_references == "disjoint":
             scenario = add_disjoint_references(scenario, styles=options.reference_styles)
+        if options.session_turns > 1:
+            scenario = add_session_turns(scenario, turns=options.session_turns)
         result.append(scenario)
     return result

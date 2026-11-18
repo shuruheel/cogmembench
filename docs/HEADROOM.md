@@ -235,3 +235,66 @@ template's constraint verbatim ("Europe remains unscheduled"), and the target's 
 of many near-identical decision sentences, where its shorter handle wins on BM25 length
 normalisation (invalidated decision found in 2 of 3 worlds, against 0 of 3). Transcript
 containment stays 1.00. These are proxy numbers; no trapped world has been measured.
+
+## World transforms: session turns
+
+`--session-turns N` (needs `--generator-version cognitive-v2`; default 1 = off) renders every
+user or assistant event as N turns of one session. The original event keeps its id, text, role
+and phase at the middle turn (3 of 5). The other turns are small talk ("Got it.", "Of course.").
+Roles alternate outward from the fact's role. System events (the holdout preface) and checkpoints
+stay single events. Background sessions get turns too, so session length does not mark the
+target's sessions.
+
+```bash
+cogmembench generate --generator-version cognitive-v2 --scale smoke --seed 20261112 \
+  --v2-variants 7 --history-pressure tiered --subject-references disjoint --lexical-traps \
+  --session-turns 5 --output worlds.jsonl
+```
+
+- Room for the fillers comes from relabelling the clock (`transforms.dilate_clock`): every time
+  t becomes `t * N + (fact turn - 1)`, so 10 becomes 52 at 5 turns. The fillers of an event at t
+  take the report times `t * N` to `t * N + N - 1`. The map is strictly increasing, so every
+  as-of and valid-time comparison keeps its answer. It covers event and report times, the
+  "logical time", "valid time" and "at time" phrases in text, and the hidden ledger, probe and
+  decision times. Gold values do not change; the evaluator is unchanged.
+- It fails closed. A "time N" phrase after any other word, or a hidden time field outside the
+  allowlist (`CLOCK_KEYS`), raises `ValueError`. Build records (`background_history`,
+  `subject_alias`, `subject_references`, `lexical_trap`) keep their old numbers;
+  `session_turns.clock` records the map.
+- Filler lines carry no digits, no clock word and no word the generators use other than
+  function words. A test checks them against the vocabulary of every bank-recipe world.
+- A self-check compares, per checkpoint, the original events reported by its known-at time
+  before and after. Any difference raises `ValueError`.
+- The world records `session_turns` (`turns`, `fact_turn`, `clock`, `filler_events`,
+  `observed_tokens`). The recipe label gains `turns<N>`, e.g.
+  `v2+background+disjoint+traps+turns5`.
+- Turns run last: lexical trap, then references, then turns.
+- The decision-lineage oracle now retrieves one tick before `decision_time` (11 for every
+  generated world, as before) instead of at a fixed 11, so it works on a relabelled clock.
+
+Cost. On bank variants 0, 3 and 6 (tiered), five turns raise observed tokens from 5,637 to 9,418
+(bitemporal), 5,616 to 9,139 (decision lineage) and 10,551 to 13,064 (recursive), and events from
+516 to 2,484. The full-transcript arm reads all of it.
+
+Proxy, same worlds, transcript containment then search-given-transcript per family (bitemporal,
+decision lineage, recursive):
+
+| Recipe | Transcript | Search given transcript |
+|---|---|---|
+| tiered | 1.00 / 1.00 / 1.00 | 1.00 / 0.67 / 0.77 |
+| tiered + turns5 | 1.00 / 1.00 / 1.00 | 1.00 / 0.53 / 0.72 |
+| disjoint + traps | 1.00 / 1.00 / 1.00 | 0.78 / 0.40 / 0.77 |
+| disjoint + traps + turns5 | 1.00 / 1.00 / 1.00 | 0.72 / 0.47 / 0.69 |
+
+Fillers share only function words with the questions, so they rarely enter keyword search's top 8
+(one checkpoint of nine worlds, where only 6 events score at all). Why the control moves by up to
+0.14 was not investigated; BM25 length normalisation over many short events is a likely cause.
+No world with turns has been measured.
+
+## Recommended next measured run
+
+1. The nine bank worlds under `--subject-references disjoint --lexical-traps`, three arms
+   (stateless, `bm25-content`, transcript-full), then `cogmembench headroom`.
+2. If the transcript ceiling holds, the same with `--session-turns 5`.
+
+Both need model spend and an owner go-ahead.

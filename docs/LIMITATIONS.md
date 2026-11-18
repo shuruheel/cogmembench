@@ -16,6 +16,13 @@
   attribute template, so every donor states the target's constraint verbatim and the repair
   checkpoint gets easier: the proxy's bitemporal search-given-transcript rises from 0.67 to 0.78
   under disjoint references. The trap covers the current-value checkpoint, not the family.
+- Session turns pad each fact with generic small talk that a reader could learn to skip. They
+  relabel the clock, so time phrases carry new numbers (10 becomes 52 at 5 turns), while build
+  records in the hidden world keep the old ones. On the proxy they lower keyword search by at
+  most 0.14 and raise it by 0.07 in one case; the cause was not investigated. No world with
+  turns, traps or disjoint references has been measured.
+- The offline proxy measures containment, not accuracy: a context can hold the gold and the
+  superseded value together. It is a screen for which worlds to measure, not a headroom result.
 - The credential-free vector provider is deterministic feature hashing for contract and CI runs.
   It is not a semantic embedding model and its scores are not scientific vector-baseline evidence.
   Real vector/hybrid runs require a pinned embedding endpoint and model.

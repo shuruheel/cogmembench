@@ -71,7 +71,9 @@ questions name the subject; `disjoint` gives each session after the first its ow
 or pronoun. `--reference-styles` narrows the styles. The default `identifier` changes nothing.
 `--lexical-traps` (also with `--history-pressure tiered`) rewrites each bitemporal correction so
 the superseded report is the closer keyword match, and draws background from same-attribute
-worlds; use it with `--subject-references`. See `docs/HEADROOM.md`.
+worlds; use it with `--subject-references`. `--session-turns N` (default 1 = off) renders each
+user or assistant event as N turns of one session with the fact in the middle, and relabels the
+clock as `t * N + (fact turn - 1)`. See `docs/HEADROOM.md`.
 
 This inserts the observed events of sibling worlds from the same family (same templates,
 different entities) between the last observed event and the first checkpoint, until the history
