@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any
 
 from ..scenarios.schema import load_jsonl
+from .judge_ledger import LedgerJudge, load_verdicts
 from .judged import CachedVerdicts
 from .outcome_v2 import SCORING_VERSION, SCORING_VERSIONS, evaluate_outcome_v2
 
@@ -26,36 +27,19 @@ WORLDS = ROOT / "scenarios" / "diagnostic" / "natural-bank-20261112"
 VERDICTS = ROOT / "results" / "judged" / "verdicts-20261112.jsonl"
 
 
-class _UnjudgedRecorder:
-    """Recorded verdicts, and a list of the questions that have none.
-
-    Temporary: p4-judged replaces it with ``judge_ledger.LedgerJudge(assume=False)``. A
-    missing verdict returns a provisional ``False`` so scoring can finish; the caller then
-    reports that trial's judged score as ``None``. The provisional value is never published.
-    """
-
-    def __init__(self, judge: Any) -> None:
-        self._judge = judge
-        self.missing: list[dict[str, str]] = []
-
-    def __call__(self, field: str, expected: str, actual: str, rivals: tuple[str, ...]) -> bool:
-        try:
-            return self._judge(field, expected, actual, rivals)
-        except LookupError:
-            self.missing.append({"field": field, "expected": expected, "actual": actual})
-            return False
-
-
 def committed_scores(scoring_version: str = SCORING_VERSION) -> list[dict[str, Any]]:
     """One row per committed trial: run, world, arm, deterministic and judged accuracy.
 
     Under natural-v1 a missing verdict is an error (``LookupError``). Under a later version an
     answer that the new rule reads differently may need a verdict nobody recorded: that row's
-    judged score is ``None`` and ``unjudged`` lists the fields. It is never guessed.
+    judged score is ``None`` and ``unjudged`` lists the fields. It is never guessed: a
+    ``LedgerJudge(assume=False)`` answers a missing verdict with a provisional ``False`` that is
+    never published.
     """
     if scoring_version not in SCORING_VERSIONS:
         raise ValueError(f"unknown scoring version {scoring_version!r}")
     cached = CachedVerdicts(VERDICTS)
+    recorded = None if scoring_version == "natural-v1" else load_verdicts([VERDICTS])
     rows = []
     for path in sorted(RUNS.glob("*.jsonl")):
         run, world = path.stem.split("-", 1)
@@ -66,11 +50,14 @@ def committed_scores(scoring_version: str = SCORING_VERSION) -> list[dict[str, A
                 metrics = evaluate_outcome_v2(trial, scenario, cached)["metrics"]
                 missing: list[dict[str, str]] = []
             else:
-                judge = _UnjudgedRecorder(cached)
+                judge = LedgerJudge(recorded, assume=False)
                 metrics = evaluate_outcome_v2(
                     trial, scenario, judge, scoring_version=scoring_version
                 )["metrics"]
-                missing = judge.missing
+                missing = [
+                    {"field": item.field, "expected": item.expected, "actual": item.actual}
+                    for item in judge.missing
+                ]
             row = {
                 "run": run,
                 "world": world,

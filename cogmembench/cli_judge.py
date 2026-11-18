@@ -30,6 +30,7 @@ from .evaluators.judge_budget import (
 )
 from .evaluators.judge_ledger import load_scenarios, load_trials, load_verdicts
 from .evaluators.judged import JUDGE_MODEL, PROMPT_VERSION
+from .evaluators.outcome_v2 import SCORING_VERSION
 from .providers.base import ModelProvider
 from .reports import build_steering_report, render_steering_markdown
 
@@ -136,6 +137,7 @@ def _judge(
     verdict_paths: list[Path],
     cache_path: Path | None,
     provider: ModelProvider | None,
+    scoring_version: str = SCORING_VERSION,
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     _refuse_shadow_cache(budget, verdict_paths, cache_path)
     config = load_judge_config()
@@ -149,6 +151,7 @@ def _judge(
         provider=provider,
         cache_path=cache_path,
         config=config,
+        scoring_version=scoring_version,
     )
     return judged, ledger.as_dict()
 
@@ -200,6 +203,8 @@ def _judge_run(
         verdict_paths=verdict_paths,
         cache_path=cache_path,
         provider=provider,
+        # The run's own version (every manifest records it); older manifests are natural-v1.
+        scoring_version=str(manifest.get("scoring_version") or SCORING_VERSION),
     )
     _write_jsonl_atomic(evaluated, rows)
     _write_json(ledger_path, {"run_id": run_id, **ledger})

@@ -240,7 +240,7 @@ def test_config_must_name_the_frozen_judge(tmp_path) -> None:
         load_judge_config(altered)
 
 
-def _run(tmp_path: Path, run_id: str) -> tuple[dict, Path]:
+def _run(tmp_path: Path, run_id: str, **runner_kwargs) -> tuple[dict, Path]:
     scenarios = [
         generate_bitemporal_belief_revision(42, variants=1)[0],
         generate_recursive_investigation(42, variants=1)[0],
@@ -248,7 +248,7 @@ def _run(tmp_path: Path, run_id: str) -> tuple[dict, Path]:
     ]
     path = tmp_path / "suite.jsonl"
     save_jsonl(path, scenarios)
-    runner = CognitiveV2Runner(run_id=run_id, results_root=tmp_path / "results")
+    runner = CognitiveV2Runner(run_id=run_id, results_root=tmp_path / "results", **runner_kwargs)
     return runner.run(path), runner.evaluated_path
 
 
@@ -279,6 +279,17 @@ def test_judge_after_run_updates_rows_manifest_and_steering(tmp_path) -> None:
     steering = json.loads(Path(manifest["artifacts"]["steering_json"]).read_text())
     family = steering["families"]["decision_lineage"]
     assert family["answer_accuracy_judged_by_condition"]["transcript"]["status"] == "complete"
+
+
+def test_judge_after_run_judges_under_the_runs_scoring_version(tmp_path) -> None:
+    manifest, evaluated = _run(tmp_path, "judged-v2", scoring_version="natural-v2")
+    assert manifest["scoring_version"] == "natural-v2"
+    args = SimpleNamespace(judge_budget_usd=0.25, judge_verdicts=[])
+    manifest = cli_judge.judge_after_run(args, manifest, provider=FakeJudge())
+
+    rows = [json.loads(line) for line in evaluated.read_text().splitlines()]
+    blocks = [row["evaluation"]["judged"] for row in rows if "judged" in row["evaluation"]]
+    assert blocks and {block["scoring_version"] for block in blocks} == {"natural-v2"}
 
 
 def test_a_run_without_judge_flags_writes_no_judge_keys(tmp_path) -> None:
@@ -403,11 +414,25 @@ def test_judge_steps_reuse_the_committed_verdicts_by_default(tmp_path) -> None:
     assert args.no_recorded_verdicts is True
 
 
-def test_an_unsupported_scoring_version_is_refused(bank) -> None:
+def test_an_unknown_scoring_version_is_refused(bank) -> None:
     trials, scenarios = bank
     trial, scenario = match_scenarios(trials, scenarios)[0]
-    with pytest.raises(ValueError, match="unsupported scoring version"):
-        judge_requests(trial, scenario, scoring_version="natural-v2")
+    with pytest.raises(ValueError, match="unknown scoring version"):
+        judge_requests(trial, scenario, scoring_version="natural-v9")
+
+
+def test_natural_v2_asks_the_same_questions_on_the_committed_bank(bank) -> None:
+    # Scoring goes through trial_io.rescore, so every version in SCORING_VERSIONS is judged.
+    # The committed answers parse identically under natural-v2 (docs/SCORING.md), so the
+    # judge is asked exactly the same questions.
+    trials, scenarios = bank
+    for trial, scenario in match_scenarios(trials, scenarios):
+        v1 = [request.key for request in judge_requests(trial, scenario)]
+        v2 = [
+            request.key
+            for request in judge_requests(trial, scenario, scoring_version="natural-v2")
+        ]
+        assert v1 == v2
 
 
 def test_a_paid_step_without_recorded_verdicts_may_not_write_beside_them(tmp_path, bank) -> None:

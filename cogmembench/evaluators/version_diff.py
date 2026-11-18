@@ -15,13 +15,14 @@ from __future__ import annotations
 import argparse
 import json
 from collections import Counter, defaultdict
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
 from . import trial_io
 from .equivalence import parse_json_object_tolerant
-from .freeze import VERDICTS, _UnjudgedRecorder
-from .judged import CachedVerdicts
+from .freeze import VERDICTS
+from .judge_ledger import LedgerJudge, load_verdicts
 from .outcome_v2 import SCORING_VERSION, SCORING_VERSIONS
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -45,8 +46,10 @@ def _run_name(label: str, path: Path) -> str:
     return path.stem.split("-", 1)[0] if label.startswith("bank") else ""
 
 
-def _score(trial: dict[str, Any], scenario: Any, version: str, cached: Any) -> tuple[float, float | None]:
-    judge = _UnjudgedRecorder(cached)
+def _score(
+    trial: dict[str, Any], scenario: Any, version: str, verdicts: Mapping[str, bool]
+) -> tuple[float, float | None]:
+    judge = LedgerJudge(verdicts, assume=False)
     metrics = trial_io.rescore(trial, scenario, judge=judge, scoring_version=version)["metrics"]
     judged = None if judge.missing else float(metrics["answer_accuracy_judged"])
     return float(metrics["answer_accuracy"]), judged
@@ -74,7 +77,7 @@ def compare(
         if version not in SCORING_VERSIONS:
             raise ValueError(f"unknown scoring version {version!r}")
     worlds = list(trial_io.committed_worlds(root).values())
-    cached = CachedVerdicts(verdicts)
+    recorded = load_verdicts([verdicts])
     report_runs = []
     for label, pattern in runs:
         groups: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
@@ -93,8 +96,8 @@ def compare(
                 groups[(_run_name(label, path), arm)].append(
                     {
                         "trial_id": trial["trial_id"],
-                        old: _score(trial, scenario, old, cached),
-                        new: _score(trial, scenario, new, cached),
+                        old: _score(trial, scenario, old, recorded),
+                        new: _score(trial, scenario, new, recorded),
                     }
                 )
         arms = []

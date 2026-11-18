@@ -18,9 +18,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from ..scenarios.schema import Scenario, load_jsonl
+from ..scenarios.schema import Scenario
+from . import trial_io
 from .judged import JUDGE_MODEL, PROMPT_VERSION, verdict_key
-from .outcome_v2 import SCORING_VERSION, evaluate_outcome_v2
+from .outcome_v2 import SCORING_VERSION
 
 # The family of a verdict row seen only in a verdict file, with no trial behind it.
 FIELD_FAMILY = {
@@ -172,13 +173,9 @@ def _distinct(requests: Iterable[JudgeRequest]) -> list[JudgeRequest]:
 def _evaluate(
     trial: dict[str, Any], scenario: Scenario, judge: Any, scoring_version: str
 ) -> dict[str, Any]:
-    if scoring_version != SCORING_VERSION:
-        # evaluate_outcome_v2 scores only natural-v1; a later version needs its own evaluator.
-        raise ValueError(
-            f"unsupported scoring version {scoring_version!r}: the judge ledger scores "
-            f"{SCORING_VERSION} only"
-        )
-    return evaluate_outcome_v2(trial, scenario, judge)
+    # Any version in outcome_v2.SCORING_VERSIONS; an unknown one raises ValueError. Verdict keys
+    # carry the prompt version and judge model, not the scoring version, so they carry over.
+    return trial_io.rescore(trial, scenario, judge=judge, scoring_version=scoring_version)
 
 
 @dataclass(frozen=True)
@@ -265,65 +262,32 @@ def load_trials(
 ) -> list[dict[str, Any]]:
     """Trial rows from JSONL files or directories (searched recursively, sorted).
 
-    Rows without ``trial_id``, ``scenario_id`` and ``condition`` (manifests, ledgers) are
-    skipped. With ``with_source`` each row is a copy carrying ``_source``, its file.
+    Reads through ``trial_io.load_trials``, which skips rows without ``trial_id``,
+    ``scenario_id`` and ``condition`` (manifests, ledgers). With ``with_source`` each row is a
+    copy carrying ``_source``, its file.
     """
     rows = []
     for path in _jsonl_files(paths):
-        for line in path.read_text(encoding="utf-8").splitlines():
-            if not line.strip():
-                continue
-            row = json.loads(line)
-            if not isinstance(row, dict) or not all(
-                row.get(key) for key in ("trial_id", "scenario_id", "condition")
-            ):
-                continue
+        for row in trial_io.load_trials([path]):
             rows.append({**row, "_source": str(path)} if with_source else row)
     return rows
 
 
-def load_scenarios(paths: Iterable[Path | str]) -> list[Scenario]:
-    """Worlds from JSONL files or directories (searched recursively, sorted)."""
-    scenarios: list[Scenario] = []
-    for path in _jsonl_files(paths):
-        scenarios.extend(load_jsonl(path))
-    return scenarios
+load_scenarios = trial_io.load_scenarios
 
 
 def match_scenarios(
     trials: list[dict[str, Any]], scenarios: list[Scenario]
 ) -> list[tuple[dict[str, Any], Scenario]]:
-    """Pair each valid trial with its world by ``(scenario_id, scenario_public_hash)``.
+    """Pair each valid trial with its world through ``trial_io.match_trials``.
 
-    Worlds that share an id (the plain and nickname banks) are told apart by the hash. A
-    trial without a hash pairs by id only when that id is unique. Invalid trials are skipped.
-    Any trial left unmatched raises ``ValueError`` listing them.
+    Worlds that share an id (the plain and nickname banks) are told apart by the public hash.
+    A trial without a hash pairs by id only when that id is unique. Invalid trials are skipped.
+    A trial left unmatched raises ``ValueError`` (``trial_io.HashMismatch`` for a known id
+    with another hash).
     """
-    by_hash: dict[tuple[str, str], Scenario] = {}
-    by_id: dict[str, list[Scenario]] = {}
-    for scenario in scenarios:
-        scenario_id = scenario.public.scenario_id
-        by_hash[(scenario_id, scenario.public_hash())] = scenario
-        by_id.setdefault(scenario_id, []).append(scenario)
-    pairs: list[tuple[dict[str, Any], Scenario]] = []
-    unmatched: list[str] = []
-    for trial in trials:
-        if not trial.get("valid", True):
-            continue
-        scenario_id = str(trial.get("scenario_id"))
-        public_hash = trial.get("scenario_public_hash")
-        if public_hash:
-            scenario = by_hash.get((scenario_id, str(public_hash)))
-        else:
-            candidates = by_id.get(scenario_id, [])
-            scenario = candidates[0] if len(candidates) == 1 else None
-        if scenario is None:
-            unmatched.append(f"{trial.get('trial_id')} ({scenario_id}, {public_hash or 'no hash'})")
-            continue
-        pairs.append((trial, scenario))
-    if unmatched:
-        raise ValueError(
-            f"{len(unmatched)} trials match no world by id and public hash: "
-            + ", ".join(unmatched[:10])
-        )
-    return pairs
+    valid = [trial for trial in trials if trial.get("valid", True)]
+    try:
+        return trial_io.match_trials(valid, scenarios)
+    except ValueError as exc:
+        raise type(exc)(f"trials match no world by id and public hash: {exc}") from exc

@@ -6,7 +6,8 @@ from pathlib import Path
 import pytest
 
 from cogmembench.evaluators import freeze
-from cogmembench.evaluators.freeze import _UnjudgedRecorder, committed_scores
+from cogmembench.evaluators.freeze import committed_scores
+from cogmembench.evaluators.judge_ledger import LedgerJudge, load_verdicts
 from cogmembench.evaluators.judged import CachedVerdicts
 from cogmembench.evaluators.outcome_v2 import evaluate_outcome_v2
 from cogmembench.scenarios.generators import generate_recursive_investigation
@@ -67,11 +68,11 @@ def test_unjudged_fields_are_reported_not_guessed(tmp_path: Path) -> None:
     trial = {"answers": {"derive": "```json\n" + json.dumps(answer) + "\n```"}, "metrics": {}}
     verdicts = tmp_path / "verdicts.jsonl"
     verdicts.write_text("")
-    judge = _UnjudgedRecorder(CachedVerdicts(verdicts))
+    judge = LedgerJudge(load_verdicts([verdicts]), assume=False)
 
     result = evaluate_outcome_v2(trial, scenario, judge, scoring_version="natural-v2")
 
     assert result["answer_parse"] == {"derive": "recovered"}
-    assert [row["field"] for row in judge.missing] == ["root_cause"]
+    assert [request.field for request in judge.missing] == ["root_cause"]
     with pytest.raises(LookupError):
         evaluate_outcome_v2(trial, scenario, CachedVerdicts(verdicts), scoring_version="natural-v2")

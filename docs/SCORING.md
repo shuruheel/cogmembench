@@ -211,13 +211,12 @@ Every committed natural-mode run, rescored offline from its raw trials under bot
 (`python -m cogmembench.evaluators.version_diff --markdown`). Judged numbers come only from
 `results/judged/verdicts-20261112.jsonl`; no model was called.
 
-Provenance. The command needs `cogmembench.evaluators.trial_io` from the p0-contracts package,
-which is not on this branch yet; until it lands the command stops with an error and
-`tests/test_version_diff.py::test_every_committed_natural_answer_parses_the_same` is skipped.
-The six Bank, Re-run and Third run rows are checked here: they match the committed
-`scoring-natural-v1` and `natural-v2` golden files (54 trials, 0 differ). The other 13 rows and
-the parse counts below were computed with a stand-in trial loader kept outside the repository.
-Treat them as provisional until the command and that test run after p0-contracts lands.
+Provenance. The command reads trials through `cogmembench.evaluators.trial_io` and records
+missing verdicts with `judge_ledger.LedgerJudge`. Run in the repository on 2026-11-17, it
+reproduces every row below and the parse counts;
+`tests/test_version_diff.py::test_every_committed_natural_answer_parses_the_same` checks the
+counts. The six Bank, Re-run and Third run rows also match the committed `scoring-natural-v1`
+and `natural-v2` golden files (54 trials, 0 differ).
 
 | Run | Arm | Trials | v1 det. | v2 det. | v1 judged | v2 judged | Changed |
 |---|---|---:|---:|---:|---:|---:|---:|
