@@ -45,8 +45,12 @@
   only record of what the agent saw; to test a server change, replay the agent on a copy of
   the run's database and compare builds on that copy.
 - Extraction is not deterministic: two runs of one world named the same claim's subject
-  differently, which removed a marker the first run's context carried. One trial per world
-  cannot separate a server change from that variance.
+  differently, which removed a marker the first run's context carried. On the nine bank
+  worlds the extraction SD is about 0.12, the agent SD (same context, three trials) 0.04, and
+  the world x system SD 0.21 (`docs/REPETITIONS.md`). Nine worlds resolve about 0.25 between
+  systems; 0.10 needs 40 to 50 worlds. Each figure rests on 8 degrees of freedom. One
+  extraction per world still cannot separate a server change from extraction noise;
+  `run-campaign --extractions` repeats it.
 - `answer_accuracy` accepts a gold value stated with surrounding wording (the gold words in
   order, no competing gold value, no negation, bounded length). `answer_accuracy_strict` and
   `task_success` still require the gold phrase itself, which scored a full-transcript arm at
@@ -184,6 +188,8 @@
   25 attempts; resume produced one latest valid attempt for each of the 20 stable trial IDs.
 - `temperature=0` does not eliminate provider/model variance. Publication runs need repeated
   matched executions and should separate scenario variance from provider variance.
+  `run-campaign --agent-trials` asks the same context again and measures it (SD 0.04 on the
+  bank worlds).
 - Active memory made useful writes but never invoked explicit retrieval: appropriate retrieval
   was 0 and missed retrieval was 1.0. This is evidence about the tested Qwen tool policy, not a
   general upper bound on active cognitive memory.

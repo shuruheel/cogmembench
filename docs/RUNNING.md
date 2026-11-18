@@ -518,6 +518,25 @@ cogmembench export-trajectories --run-id latest
 Its stateless, transcript, flat BM25, MindGraph passive, and MindGraph active-prefetch conditions
 are compatibility coverage, not primary cognitive-v2 evidence.
 
+## Repeat extractions and compare by world
+
+One extraction per world cannot tell a server change from extraction noise. On the bank
+worlds the extraction SD is 0.12 and the agent SD 0.04. `run-campaign` repeats extraction
+under a cost guard; `analyze-paired-worlds` compares two arms by world.
+
+```bash
+cogmembench run-campaign --campaign-id mg-e3 --arm mindgraph \
+  --scenarios scenarios/diagnostic/natural-bank-20261112 --adapter mindgraph-natural \
+  --conditions transcript,automatic-passive --extractions 3 \
+  --server-command "mindgraph-server" --max-campaign-usd CAP --acknowledge-estimate ESTIMATE
+cogmembench analyze-paired-worlds --campaign results/campaigns/mg-e3 \
+  --treatment mindgraph@automatic-passive --baseline mindgraph@transcript
+```
+
+Run without `--acknowledge-estimate` first: the campaign prints its estimate and the cap it
+needs, and runs nothing. See [REPETITIONS.md](REPETITIONS.md) for the model, the cost guard
+and the bank figures.
+
 ## Artifacts
 
 Runs write checkpointed JSONL to `results/raw`, evaluated rows to `results/evaluated`, traces to

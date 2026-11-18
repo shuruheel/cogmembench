@@ -92,3 +92,83 @@ Caveats:
   Worlds with more headroom will likely need more worlds than shown.
 - The fourth run and bank5 also differ in build and in windows requested, so sigma2_e is an
   upper bound for a pure re-extraction.
+
+## Run a campaign
+
+`run-campaign` runs E fresh extractions of each world. One unit is one world and one
+extraction index. Units run one at a time, extraction index first, so a stopped campaign
+holds complete E=1 data before any E=2.
+
+```bash
+cogmembench run-campaign --campaign-id mg-e3 --arm mindgraph \
+  --scenarios scenarios/diagnostic/natural-bank-20261112 \
+  --adapter mindgraph-natural --conditions transcript,automatic-passive --extractions 3 \
+  --server-command "mindgraph-server" --dry-run
+```
+
+- `mindgraph-natural` gets a new server process on a new database for every unit
+  (`--server-command`). The port must be free; the server runs in its own process group and
+  is killed when the unit ends or the campaign exits. `--server-url` uses one server you
+  started and isolates units by `POST /clear` only; the ledger records that as `clear`.
+- `supermemory-natural` gets a separate namespace per extraction.
+- Other adapters are refused with `--extractions` above 1: the campaign cannot give them a
+  fresh, isolated extraction.
+- The natural adapters capture automatically only. `agent-directed-active` and
+  `oracle-passive` are refused for them. `--agent-trials` above 1 is refused with
+  answer-dependent context (`agent-directed-active`, `oracle-passive`).
+- Results go to `results/campaigns/<id>/` (`campaign.json`, `ledger.jsonl`, `estimates.jsonl`,
+  `evaluated/`, `units/<unit>/graph.json`). Graphs go outside the repository
+  (`$COGMEMBENCH_GRAPHS_DIR` or `~/.cache/cogmembench/graphs`).
+- To resume, run the same command again. A different plan under the same id is refused.
+  Finished units are skipped. A unit that wrote all its rows before the process died is
+  recorded as finished, not rerun. Other interrupted units are archived under `attempts/`
+  and rerun on a new database.
+
+Exit codes: 0 finished, 1 a unit failed, 2 refused, 3 stopped at the cap.
+
+## The cost guard
+
+Before anything runs, the campaign prints its estimate: extraction, sentinel and agent
+cost, by family, from `configs/campaign_rates.json`. A free campaign ($0, for example
+`deterministic-v1` on `bm25-content`) needs nothing more. A paid one needs:
+
+- `--acknowledge-estimate USD`, at least the printed estimate rounded up to the cent;
+- `--max-campaign-usd USD`, at least spend so far + estimate + 0.25 x the largest unit
+  estimate (with the default `--safety 1.25`). The refusal prints the number.
+
+An estimate with a missing rate is refused unless `--allow-unknown-cost` is given.
+
+While running:
+
+- Before each unit the campaign stops when spend so far + 1.25 x the unit's estimate would
+  pass the cap (exit 3).
+- Inside a unit the remaining budget becomes the unit's extraction-token and agent-cost
+  limits.
+- Spend is the server's usage ledger (`MINDGRAPH_LLM_USAGE_LOG`) plus the agent cost the
+  provider reports, replicate answers included. When a paid model's provider reports no
+  cost, the unit is charged its agent estimate.
+
+On a resume the estimate covers only the units left, and the cap counts what was spent.
+
+## Read `analyze-paired-worlds`
+
+```bash
+cogmembench analyze-paired-worlds --campaign results/campaigns/mg-e3 \
+  --treatment mindgraph@automatic-passive --baseline mindgraph@transcript \
+  --output results/aggregated/mg-e3-paired.json --markdown results/aggregated/mg-e3-paired.md
+```
+
+- `--arm LABEL=GLOB[@CONDITION]` reads run files; each file whose rows carry no
+  `extraction_index` counts as one extraction. `--replay LABEL=PATH_GLOB@ARM` reads RD1
+  replay JSON.
+- The contrast is chosen from the baseline: `one-extracted` when the baseline does not extract
+  (a control condition, or an adapter with no model in the write path), else
+  `both-extracted`; `same-graph` with `--pair-on extraction`. Set `--contrast` or
+  `--baseline-extracts` when the guess is wrong. A control rerun in every campaign unit is
+  read as agent trials, not extractions.
+- A term the data cannot identify is reported as `None`. Pass `--extraction-variance` (the
+  bank figure is 0.0150) or `--agent-variance` (0.0015) to borrow one. Otherwise the report
+  warns and marks tau2 as an upper bound.
+- `power-cognitive-v2 --design-extractions 1,3` adds the same design table. It withholds the
+  rows for E > 1 or A > 1 when the variance they need is unknown and none is given.
+- Stored scores from another scoring version are rescored with `--scenarios`, or refused.
