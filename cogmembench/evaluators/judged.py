@@ -37,6 +37,9 @@ PROMPT_VERSION = "v1"
 
 # The judge behind ``answer_accuracy_judged`` under natural-v1. configs/judge.yaml must name it.
 JUDGE_MODEL = "openai/gpt-5.5"
+# Output cap of every judge call. configs/judge.yaml judge.max_output_tokens must equal it,
+# because the spending cap's per-call bound is computed from the config value.
+MAX_OUTPUT_TOKENS = 1024
 
 SYSTEM = (
     "You grade one field of a structured answer against a reference value. Decide whether the "
@@ -101,7 +104,7 @@ class EquivalenceJudge:
                 {"role": "system", "content": SYSTEM},
                 {"role": "user", "content": _user(field, expected, actual, rivals)},
             ],
-            max_output_tokens=1024,
+            max_output_tokens=MAX_OUTPUT_TOKENS,
         )
         self.calls += 1
         self.cost_usd += response.cost_usd or 0.0

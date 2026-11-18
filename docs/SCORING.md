@@ -86,11 +86,15 @@ gold value for that field, with the rejected remediations listed as wrong values
 
 Judging is paid and capped. `judge-cognitive-v2 --budget-usd X`, or `--judge-budget-usd X` on
 `run-cognitive-v2`, first collects every pair the run needs judged, without a model. Pairs
-with a recorded verdict cost nothing; the same pair asked by two trials costs one call.
+with a recorded verdict cost nothing; the same pair asked by two trials costs one call. The
+committed verdicts in `results/judged` are always reused (`--no-recorded-verdicts` turns this
+off), so a recorded pair is never paid for twice and a new verdict cannot contradict a
+committed one.
 
 - Estimate: pending pairs times $0.0038, the observed cost per call (2026-11-12 rescoring,
   $0.152 over 40 calls), and an upper bound.
-- Bound per call: UTF-8 bytes of the prompt plus 64 as input tokens, 1024 output tokens,
+- Bound per call: UTF-8 bytes of the prompt plus 64 as input tokens, 1024 output tokens (the
+  cap every judge call sends; the config must say 1024),
   priced at $5 and $30 per million (the higher standard OpenRouter tier for
   `openai/gpt-5.5`, read 2026-11-17). That is about $0.036 per call for the committed pairs.
 - Before each call, if spend plus that call's bound would pass the cap, judging stops. A
@@ -109,14 +113,18 @@ Human labels on a few hundred pairs do. No human label exists yet. The threshold
 fixed on 2026-11-17, before any label, in the `labels` and `acceptance` sections of
 `configs/judge.yaml`.
 
-- Pairs come from committed raw trials and recorded verdict files: every pair the scorer
-  would send to the judge. The committed bank gives 72 distinct pairs (59 asked by trials,
-  13 more only in the verdict file). The target is 300, so the first packet is 228 short.
-- Sampling is stratified by family and field, round-robin, seed 1729. It never reads the
-  judge's verdict.
+- Pairs come from committed raw trials: every pair the scorer would send to the judge.
+  Recorded verdict files give them their verdicts. The committed bank gives 59 distinct
+  pairs. The target is 300, so the first packet is 241 short.
+- The verdict file has 13 more pairs that no committed trial asks; 7 are hand-written
+  fixture pairs. They join only with `--include-verdict-only-pairs`, marked in the answer key.
+- Sampling is stratified by family and field, round-robin, with the preregistered
+  `labels.seed` (1729). Another `--seed` is refused. It never reads the judge's verdict.
 - Two annotators label the same pairs, each in their own order. A packet shows the field,
   the reference, the wrong values and the answer. It hides the family, arm, run, world,
-  trial, verdict and verdict key. Those are in a separate answer key.
+  trial, verdict and verdict key. Those are in a separate answer key. The manifest, which
+  names the source runs and the family/field strata, is written next to the answer key, not
+  into the packet directory.
 - A label is `states` or `does_not_state`, with an optional `unsure` flag. Unsure labels
   count in kappa and are reported.
 - Two agreeing labels form the reference. A disagreement enters only through an
@@ -133,7 +141,7 @@ The judge counts as validated by humans when all of these hold:
 | Judge false rejects | at most 10 % of positives |
 | Resolved reference pairs | at least 200, and 40 per family |
 | Every reference pair has a recorded verdict | yes |
-| `labels` and `acceptance` unchanged since the packet was made | yes (sha256 in the manifest) |
+| `labels` and `acceptance` unchanged since the packet was made, and equal to the committed `configs/judge.yaml` | yes (sha256 in the manifest) |
 
 About 26 % of recorded verdicts are positive (19 of 72). At that rate kappa runs below raw
 agreement, so both are required, and PABAK is reported beside them. A false accept inflates a
@@ -143,8 +151,11 @@ score, so it has the tighter bound. With no false accept, the Wilson upper bound
 `validate-judge` checks a judge against any labelled set (`judge_pairs.jsonl` shape) from
 recorded verdicts only. It never calls a model. A pair with no recorded verdict makes the
 result incomplete. With `--min-pairs 20` it is the check a judge change must pass: the
-twenty fixture pairs give 20 of 20, and only the point rates are checked. The default minimum
-is 200 pairs; then the upper bound and the per-family minimum are checked too.
+twenty fixture pairs give 20 of 20, and only the point rates are checked. That result is
+`passed_reduced_gate`, not `passed`. The default minimum is 200 pairs; then the upper bound
+and the per-family minimum are checked too. A rate with no pairs under it (no negatives, or
+no positives) fails. A pair given twice with the same label counts once; with two labels it
+is an error. Thresholds from a config that differs from the committed one fail.
 
 ## The numbers this version produced
 

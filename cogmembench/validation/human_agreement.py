@@ -294,9 +294,14 @@ class EquivalenceCandidate:
 def equivalence_candidates(
     trials_with_scenarios: list[tuple[dict[str, Any], Scenario]],
     verdict_rows: list[dict[str, Any]],
+    *,
+    include_verdict_file_only: bool = False,
 ) -> list[EquivalenceCandidate]:
-    """Distinct by verdict key: every question the trials ask plus every verdict-file row.
+    """Distinct by verdict key: every question the trials ask.
 
+    Verdict rows give a candidate its recorded verdict. A verdict row with no trial behind it
+    (for example a hand-written fixture pair) joins the pool only with
+    ``include_verdict_file_only``, marked ``verdict_file_only`` in its provenance.
     A trial row may carry ``_source`` (its file); a verdict row may too.
     """
     recorded = {
@@ -321,7 +326,7 @@ def equivalence_candidates(
                     "arm": trial.get("condition"),
                 }
             )
-    for row in verdict_rows:
+    for row in verdict_rows if include_verdict_file_only else ():
         key = str(row["key"])
         if key not in recorded or key in requests:
             continue
@@ -476,9 +481,11 @@ def write_packet_files(
     out_dir: Path,
     key_path: Path,
 ) -> dict[str, str]:
-    """One JSONL and one CSV packet per annotator, the instructions and the manifest.
+    """One JSONL and one CSV packet per annotator and the instructions, in ``out_dir``.
 
-    The answer key goes to ``key_path``, which must be kept away from annotators.
+    The answer key goes to ``key_path`` and the manifest next to it
+    (``<key>.manifest.json``). Both stay away from annotators: the manifest names the
+    source run files and the family/field strata, which the packets hide.
     """
     out_dir.mkdir(parents=True, exist_ok=True)
     written: dict[str, str] = {}
@@ -519,9 +526,9 @@ def write_packet_files(
         )
         + "\n"
     )
-    manifest_path = out_dir / "manifest.json"
-    manifest_path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
     key_path.parent.mkdir(parents=True, exist_ok=True)
+    manifest_path = key_path.with_suffix(".manifest.json")
+    manifest_path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
     key_path.write_text(json.dumps(key, indent=2, sort_keys=True) + "\n")
     written.update(
         {"instructions": str(instructions), "manifest": str(manifest_path), "answer_key": str(key_path)}
@@ -540,13 +547,15 @@ def load_equivalence_labels(paths: Iterable[Path | str]) -> list[dict[str, Any]]
 
     Labels ``states/yes/true/1`` and ``does_not_state/no/false/0`` are accepted in any case.
     A blank label is a missing label, kept with ``label: None``. An unknown label, a
-    duplicate (task, annotator) and a row without ``annotator_id`` raise ``ValueError``.
+    duplicate (task, annotator) and a row without ``task_id`` or ``annotator_id`` raise
+    ``ValueError``. A UTF-8 byte-order mark at the start of a CSV is ignored.
     """
     rows: list[dict[str, Any]] = []
     for value in paths:
         path = Path(value)
         if path.suffix.lower() == ".csv":
-            with path.open(newline="", encoding="utf-8") as handle:
+            # utf-8-sig drops the byte-order mark that Excel and Numbers write.
+            with path.open(newline="", encoding="utf-8-sig") as handle:
                 raw_rows = list(csv.DictReader(handle))
         else:
             raw_rows = [
@@ -557,6 +566,8 @@ def load_equivalence_labels(paths: Iterable[Path | str]) -> list[dict[str, Any]]
         for raw in raw_rows:
             annotator = str(raw.get("annotator_id") or "").strip()
             task_id = str(raw.get("task_id") or "").strip()
+            if not task_id:
+                raise ValueError(f"{path}: a row has no task_id (annotator {annotator or '?'})")
             if not annotator:
                 raise ValueError(f"{path}: a row has no annotator_id (task {task_id})")
             label_text = raw.get("label")
@@ -641,8 +652,14 @@ def score_equivalence_agreement(
     *,
     packet_preregistration_sha256: str,
     adjudications: list[dict[str, Any]] | None = None,
+    committed_preregistration_sha256: str | None = None,
 ) -> dict[str, Any]:
-    """Human-human and judge-vs-human agreement against the preregistered thresholds."""
+    """Human-human and judge-vs-human agreement against the preregistered thresholds.
+
+    ``preregistration_intact`` needs the packet's sha256 to equal the passed config's and,
+    when given, ``committed_preregistration_sha256`` (the committed ``configs/judge.yaml``):
+    an edited config passed to both export and agreement does not count as intact.
+    """
     from ..evaluators.judge_budget import preregistration_sha256
 
     tasks = key["tasks"]
@@ -733,7 +750,10 @@ def score_equivalence_agreement(
     false_accept_ci = wilson_interval(overall["false_accepts"], overall["human_negative"])
     false_reject_ci = wilson_interval(overall["false_rejects"], overall["human_positive"])
     acceptance = config["acceptance"]
-    intact = preregistration_sha256(config) == packet_preregistration_sha256
+    intact = preregistration_sha256(config) == packet_preregistration_sha256 and (
+        committed_preregistration_sha256 is None
+        or committed_preregistration_sha256 == packet_preregistration_sha256
+    )
     per_family_min = int(acceptance["min_reference_pairs_per_family"])
     checks = {
         "preregistration_intact": intact,
@@ -806,7 +826,7 @@ def load_adjudications(path: Path | str) -> list[dict[str, Any]]:
     """
     file = Path(path)
     if file.suffix.lower() == ".csv":
-        with file.open(newline="", encoding="utf-8") as handle:
+        with file.open(newline="", encoding="utf-8-sig") as handle:
             rows = list(csv.DictReader(handle))
     else:
         rows = [
@@ -842,26 +862,34 @@ def validate_recorded_judge(
     acceptance: Mapping[str, Any],
     *,
     min_pairs: int | None = None,
+    preregistration_intact: bool = True,
 ) -> dict[str, Any]:
     """Judge-vs-label agreement over labelled pairs, from recorded verdicts only.
 
+    ``preregistration_intact`` is False when the acceptance thresholds come from a config
+    whose labels and acceptance sections differ from the committed ``configs/judge.yaml``;
+    it is a failing check.
+
     ``pairs`` have the ``judge_pairs.jsonl`` shape (``field, expected, actual, rivals,
     states``). A pair with no recorded verdict is unjudged and makes the result incomplete;
-    it is never scored as either label. The counts come from ``judged.validate``.
+    it is never scored as either label. A pair repeated with the same label is counted once
+    (``duplicate_pairs``); the same pair with two labels raises ``ValueError``.
 
-    The point rates are always checked. The Wilson upper bound on false accepts and the
-    per-family minimum are checked only when ``min_pairs`` is at least the preregistered
-    ``min_reference_pairs``: below that, the run is the 20-pair check for a judge change,
-    and 0 false accepts in 11 negatives cannot bring the upper bound under 0.10.
+    The point rates are always checked; a rate with no pairs under it fails. The Wilson upper
+    bound on false accepts and the per-family minimum are checked only when ``min_pairs`` is
+    at least the preregistered ``min_reference_pairs``. Below that, the run is the 20-pair
+    check for a judge change (0 false accepts in 11 negatives cannot bring the upper bound
+    under 0.10), and a pass is reported as ``passed_reduced_gate``, never ``passed``.
     """
-    from ..evaluators.judge_ledger import LedgerJudge
-    from ..evaluators.judged import validate, verdict_key
+    from ..evaluators.judged import verdict_key
 
     preregistered_min = int(acceptance["min_reference_pairs"])
     minimum = preregistered_min if min_pairs is None else int(min_pairs)
     full_gate = minimum >= preregistered_min
     judged_pairs: list[dict[str, Any]] = []
     unjudged: list[dict[str, Any]] = []
+    labels_by_key: dict[str, bool] = {}
+    duplicates = 0
     for pair in pairs:
         key = verdict_key(
             JUDGE_MODEL,
@@ -870,22 +898,38 @@ def validate_recorded_judge(
             str(pair["actual"]),
             tuple(pair.get("rivals") or ()),
         )
+        states = bool(pair["states"])
+        if key in labels_by_key:
+            if labels_by_key[key] != states:
+                raise ValueError(
+                    f"conflicting labels for one pair (verdict key {key}): "
+                    f"field {pair.get('field')!r}, expected {pair['expected']!r}, "
+                    f"actual {pair['actual']!r}"
+                )
+            duplicates += 1
+            continue
+        labels_by_key[key] = states
         family = str(pair.get("family") or FIELD_FAMILY.get(str(pair.get("field", "")), "unknown"))
-        row = {**pair, "family": family, "verdict_key": key}
+        row = {**pair, "states": states, "family": family, "verdict_key": key}
         (judged_pairs if key in verdicts else unjudged).append(row)
-    judge = LedgerJudge(verdicts)
-    counts = validate(judge, judged_pairs)
-    wrong_keys = {row["verdict_key"] for row in counts["disagreements"]}
+    # Each row's verdict is read directly by key; counts and rates come from the same rows.
     rows = [
         {
-            "family": pair["family"],
+            **pair,
             "field": str(pair.get("field", "")),
             "reference": "states" if pair["states"] else "does_not_state",
-            "judged": bool(pair["states"]) != (pair["verdict_key"] in wrong_keys),
+            "judged": bool(verdicts[pair["verdict_key"]]),
         }
         for pair in judged_pairs
     ]
+    disagreements = [row for row in rows if row["judged"] != row["states"]]
     overall = _judge_breakdown(rows)
+    counts = {
+        "pairs": len(rows),
+        "agreed": overall["agreed"],
+        "false_accepts": overall["false_accepts"],
+        "false_rejects": overall["false_rejects"],
+    }
     by_family = {
         family: _judge_breakdown([row for row in rows if row["family"] == family])
         for family in sorted({row["family"] for row in rows})
@@ -900,12 +944,14 @@ def validate_recorded_judge(
     family_counts = Counter(row["family"] for row in rows)
     fa_rate, fr_rate = overall["false_accept_rate"], overall["false_reject_rate"]
     checks: dict[str, bool] = {
+        "preregistration_intact": bool(preregistration_intact),
         "complete": not unjudged,
         "min_pairs": counts["pairs"] >= minimum,
-        "judge_false_accept_rate_max": fa_rate is None
-        or fa_rate <= float(acceptance["judge_false_accept_rate_max"]),
-        "judge_false_reject_rate_max": fr_rate is None
-        or fr_rate <= float(acceptance["judge_false_reject_rate_max"]),
+        # No negatives (or no positives) leaves a rate unmeasured, which is not a pass.
+        "judge_false_accept_rate_max": fa_rate is not None
+        and fa_rate <= float(acceptance["judge_false_accept_rate_max"]),
+        "judge_false_reject_rate_max": fr_rate is not None
+        and fr_rate <= float(acceptance["judge_false_reject_rate_max"]),
     }
     if full_gate:
         checks["judge_false_accept_upper95_max"] = false_accept_ci is not None and (
@@ -918,6 +964,7 @@ def validate_recorded_judge(
     failed = [name for name, ok in checks.items() if not ok]
     return {
         "pairs": len(pairs),
+        "duplicate_pairs": duplicates,
         "judged": counts["pairs"],
         "unjudged": len(unjudged),
         "unjudged_pairs": [
@@ -936,8 +983,8 @@ def validate_recorded_judge(
         "by_family": by_family,
         "by_field": by_field,
         "disagreements": [
-            {key: value for key, value in row.items() if key != "verdict_key"}
-            for row in counts["disagreements"]
+            {key: value for key, value in row.items() if key not in ("verdict_key", "reference")}
+            for row in disagreements
         ],
         "thresholds": {**dict(acceptance), "min_pairs": minimum},
         "full_gate": full_gate,
@@ -948,5 +995,9 @@ def validate_recorded_judge(
         "complete": not unjudged,
         "checks": checks,
         "failed_checks": failed,
-        "passed": not failed,
+        "gate": "full" if full_gate else "reduced",
+        # ``passed`` is the preregistered gate only; a run below min_reference_pairs that
+        # meets its own checks is ``passed_reduced_gate``.
+        "passed": full_gate and not failed,
+        "passed_reduced_gate": not full_gate and not failed,
     }

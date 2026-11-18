@@ -30,7 +30,9 @@ def test_the_twenty_pair_validation_reproduces_from_records(tmp_path) -> None:
     assert report["false_accepts"] == 0 and report["false_rejects"] == 0
     assert report["human_negative"] == 11 and report["human_positive"] == 9
     assert report["judge"]["calls"] == 0 and report["judge"]["cost_usd"] == 0
-    assert report["full_gate"] is False and report["passed"] is True
+    # Below the preregistered 200 pairs a pass is the reduced gate, never ``passed``.
+    assert report["full_gate"] is False and report["gate"] == "reduced"
+    assert report["passed"] is False and report["passed_reduced_gate"] is True
     # The upper bound is reported even where it is not checked.
     assert round(report["false_accept_ci95"][1], 3) == 0.259
 
@@ -70,6 +72,53 @@ def test_false_accepts_count_against_the_point_rate() -> None:
     assert report["false_accepts"] == 9 and report["human_negative"] == 20
     assert report["false_accept_rate"] == pytest.approx(0.45)
     assert "judge_false_accept_rate_max" in report["failed_checks"]
+
+
+def _pair(states: bool, actual: str = "a reworded answer") -> dict:
+    return {"field": "decision", "expected": "keep", "actual": actual, "rivals": [],
+            "states": states}
+
+
+def _key(pair: dict) -> str:
+    from cogmembench.evaluators.judged import JUDGE_MODEL, verdict_key
+
+    return verdict_key(JUDGE_MODEL, pair["field"], pair["expected"], pair["actual"], ())
+
+
+def test_repeated_pairs_count_once_and_conflicting_labels_raise() -> None:
+    acceptance = load_judge_config()["acceptance"]
+    yes, no = _pair(True), _pair(False, "another answer")
+    verdicts = {_key(yes): False, _key(no): False}
+    report = validate_recorded_judge([yes, yes, no], verdicts, acceptance, min_pairs=2)
+    assert report["duplicate_pairs"] == 1 and report["judged"] == 2
+    assert report["false_rejects"] == 1 and report["human_positive"] == 1
+    assert report["false_reject_rate"] == 1.0
+    assert report["false_accepts"] == 0 and report["false_accept_rate"] == 0.0
+    with pytest.raises(ValueError, match="conflicting labels"):
+        validate_recorded_judge([yes, _pair(False)], verdicts, acceptance, min_pairs=2)
+
+
+def test_a_rate_with_no_pairs_under_it_fails() -> None:
+    acceptance = load_judge_config()["acceptance"]
+    yes = _pair(True)
+    report = validate_recorded_judge([yes], {_key(yes): True}, acceptance, min_pairs=1)
+    assert report["false_accept_rate"] is None
+    assert "judge_false_accept_rate_max" in report["failed_checks"]
+    assert report["passed"] is False and report["passed_reduced_gate"] is False
+
+
+def test_an_edited_config_fails_the_preregistration_check(tmp_path) -> None:
+    from cogmembench.evaluators.judge_budget import JUDGE_CONFIG
+
+    edited = tmp_path / "judge.yaml"
+    edited.write_text(
+        JUDGE_CONFIG.read_text().replace("judge_false_reject_rate_max: 0.10",
+                                         "judge_false_reject_rate_max: 0.50")
+    )
+    code, report = _run(
+        tmp_path, "--pairs", str(FIXTURE), "--min-pairs", "20", "--judge-config", str(edited)
+    )
+    assert code == 1 and report["failed_checks"] == ["preregistration_intact"]
 
 
 def test_validate_judge_never_builds_a_provider(tmp_path, monkeypatch) -> None:

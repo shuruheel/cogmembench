@@ -486,8 +486,7 @@ Judge a run's wording misses under a cap (SCORING.md, "Judge budget"):
 
 ```bash
 # Free: which pairs are pending, the estimate, and judged ranges. No model call.
-python -m cogmembench.cli judge-cognitive-v2 --run-id <run> --budget-usd 0 \
-  --verdicts results/judged/verdicts-20261112.jsonl
+python -m cogmembench.cli judge-cognitive-v2 --run-id <run> --budget-usd 0
 # Paid, needs OPENROUTER_API_KEY: judge until $0.25 is spent.
 python -m cogmembench.cli judge-cognitive-v2 --run-id <run> --budget-usd 0.25
 # Or judge right after a run.
@@ -495,8 +494,15 @@ python -m cogmembench.cli run-cognitive-v2 ... --judge-budget-usd 0.25
 # Trials and worlds instead of a run: writes only --output.
 python -m cogmembench.cli judge-cognitive-v2 --trials results/raw/natural-bank-20261112 \
   --scenarios scenarios/diagnostic/natural-bank-20261112 --budget-usd 0 \
-  --verdicts results/judged/verdicts-20261112.jsonl --output /tmp/judged.json
+  --output /tmp/judged.json
 ```
+
+The judge step's run configuration is these options; the runner has no judge setting. Every
+judge step reuses the committed verdicts in `results/judged`, so the 59 recorded pairs of the
+bank cost nothing. `--verdicts` (or `--judge-verdicts` on a run) adds more files.
+`--no-recorded-verdicts` turns the reuse off. With a budget above 0 it is refused unless new
+verdicts go outside `results/judged` (`--cache` or `--results-root`): a second verdict for a
+committed pair could contradict it.
 
 With `--run-id` the evaluated rows, steering report and manifest are rewritten. New verdicts
 go to `results/judged/verdicts-<run>.jsonl` and the ledger to

@@ -172,10 +172,13 @@ def _distinct(requests: Iterable[JudgeRequest]) -> list[JudgeRequest]:
 def _evaluate(
     trial: dict[str, Any], scenario: Scenario, judge: Any, scoring_version: str
 ) -> dict[str, Any]:
-    if scoring_version == SCORING_VERSION:
-        return evaluate_outcome_v2(trial, scenario, judge)
-    # Later scoring versions are selected by keyword once the evaluator accepts one.
-    return evaluate_outcome_v2(trial, scenario, judge, scoring_version=scoring_version)
+    if scoring_version != SCORING_VERSION:
+        # evaluate_outcome_v2 scores only natural-v1; a later version needs its own evaluator.
+        raise ValueError(
+            f"unsupported scoring version {scoring_version!r}: the judge ledger scores "
+            f"{SCORING_VERSION} only"
+        )
+    return evaluate_outcome_v2(trial, scenario, judge)
 
 
 @dataclass(frozen=True)

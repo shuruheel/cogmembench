@@ -94,17 +94,20 @@ cogmembench export-cognitive-v2-annotations --task-type answer-equivalence \
 cogmembench agreement-cognitive-v2 --task-type answer-equivalence \
   --annotations reviews/labels-a.csv,reviews/labels-b.csv \
   --answer-key private/equivalence-key.json \
-  --packet-manifest reviews/equivalence/manifest.json \
+  --packet-manifest private/equivalence-key.manifest.json \
   --verdicts results/judged [--adjudications reviews/adjudications.csv] \
   --write-reference reviews/equivalence-reference.jsonl --output reviews/equivalence-agreement.json
 
 cogmembench validate-judge --pairs reviews/equivalence-reference.jsonl --verdicts results/judged
 ```
 
-- Export writes `packet-a` and `packet-b` as CSV and JSONL, `instructions.json` and
-  `manifest.json`. The manifest records the seed, the per-stratum counts, the sha256 of each
-  source file and of the preregistered thresholds. Over the committed bank it selects 72 pairs
-  and records a shortfall of 228 against the target of 300.
+- Export writes `packet-a` and `packet-b` as CSV and JSONL and `instructions.json` to
+  `--output`. The manifest goes next to the answer key (`<key>.manifest.json`), because it
+  names the source runs and strata. It records the seed (`labels.seed`), the per-stratum
+  counts, the sha256 of each source file and of the preregistered thresholds, and whether
+  `--target-pairs` overrode the preregistered target. Over the committed bank it selects 59
+  pairs and records a shortfall of 241 against the target of 300.
+- CSV files saved by Excel or Numbers as "CSV UTF-8" load as they are.
 - Annotators fill `label` (`states` or `does_not_state`; yes/no and 1/0 also work), `unsure`
   and `note`. A blank label counts as missing, not as an error.
 - Adjudications are CSV or JSONL with `task_id` and `label`.

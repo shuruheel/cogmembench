@@ -5,6 +5,11 @@ writes exactly what it wrote before. With ``--judge-budget-usd`` the run's evalu
 judged after the run: recorded verdicts are reused, pending pairs are judged until the cap,
 and every trial is marked complete or incomplete. A judged number never falls back to the
 deterministic one.
+
+The run configuration of the judge step is these command-line options; the runner itself
+has no judge setting. The committed verdicts in ``results/judged`` are reused by default, so
+a pair with a recorded verdict is never paid for twice and a new verdict cannot contradict
+a committed one.
 """
 
 from __future__ import annotations
@@ -28,6 +33,9 @@ from .evaluators.judged import JUDGE_MODEL, PROMPT_VERSION
 from .providers.base import ModelProvider
 from .reports import build_steering_report, render_steering_markdown
 
+# Committed recorded verdicts, reused by every judge step unless --no-recorded-verdicts.
+RECORDED_VERDICTS = ROOT / "results" / "judged"
+
 
 def add_run_options(parser: argparse.ArgumentParser) -> None:
     """Options of ``run-cognitive-v2``."""
@@ -41,7 +49,46 @@ def add_run_options(parser: argparse.ArgumentParser) -> None:
         "--judge-verdicts",
         action="append",
         default=[],
-        help="recorded verdict file or directory to reuse (repeatable)",
+        help="recorded verdict file or directory to reuse (repeatable); results/judged is "
+        "always reused unless --no-recorded-verdicts",
+    )
+    _add_no_recorded(parser)
+
+
+def _add_no_recorded(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "--no-recorded-verdicts",
+        action="store_true",
+        help="do not reuse the committed verdicts in results/judged",
+    )
+
+
+def _with_recorded(paths: list[Path], args: argparse.Namespace) -> list[Path]:
+    """``paths`` plus the committed verdict directory, unless the caller opted out."""
+    if getattr(args, "no_recorded_verdicts", False) or not RECORDED_VERDICTS.is_dir():
+        return paths
+    if any(path.resolve() == RECORDED_VERDICTS.resolve() for path in paths):
+        return paths
+    return [RECORDED_VERDICTS, *paths]
+
+
+def _inside_recorded(path: Path) -> bool:
+    return RECORDED_VERDICTS.resolve() in path.resolve().parents
+
+
+def _refuse_shadow_cache(budget: float, verdict_paths: list[Path], cache: Path | None) -> None:
+    """A paid step that ignores the committed verdicts may not write next to them.
+
+    Its new verdicts could contradict a committed one, and every later load of
+    ``results/judged`` as one set would then fail.
+    """
+    if not budget or cache is None or not _inside_recorded(cache):
+        return
+    if any(path.resolve() == RECORDED_VERDICTS.resolve() for path in verdict_paths):
+        return
+    raise SystemExit(
+        "--no-recorded-verdicts with a budget above 0 would write new verdicts into "
+        f"{RECORDED_VERDICTS}; give --cache (or --results-root) outside it"
     )
 
 
@@ -65,6 +112,9 @@ def preflight_run(args: argparse.Namespace) -> None:
     _check_budget(budget)
     load_judge_config()
     _needs_key(budget)
+    if getattr(args, "no_recorded_verdicts", False):
+        root = Path(args.results_root) if getattr(args, "results_root", None) else ROOT / "results"
+        _refuse_shadow_cache(budget, [], root / "judged" / "verdicts-run.jsonl")
 
 
 def _write_jsonl_atomic(path: Path, rows: list[dict[str, Any]]) -> None:
@@ -87,6 +137,7 @@ def _judge(
     cache_path: Path | None,
     provider: ModelProvider | None,
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    _refuse_shadow_cache(budget, verdict_paths, cache_path)
     config = load_judge_config()
     if provider is None and budget > 0:
         provider = build_judge_provider(config)
@@ -178,7 +229,9 @@ def judge_after_run(
     manifest, _ = _judge_run(
         manifest,
         budget=budget,
-        verdict_paths=[Path(path) for path in getattr(args, "judge_verdicts", None) or []],
+        verdict_paths=_with_recorded(
+            [Path(path) for path in getattr(args, "judge_verdicts", None) or []], args
+        ),
         provider=provider,
     )
     return manifest
@@ -201,7 +254,7 @@ def cmd_judge_cognitive_v2(
     _check_budget(budget)
     if provider is None:
         _needs_key(budget)
-    verdict_paths = _paths(args.verdicts)
+    verdict_paths = _with_recorded(_paths(args.verdicts), args)
     output = Path(args.output) if args.output else None
     cache = Path(args.cache) if args.cache else None
     if args.run_id:
@@ -267,7 +320,9 @@ def cmd_judge_cognitive_v2(
 
 RELATION_VOCABULARY = "relation-vocabulary"
 ANSWER_EQUIVALENCE = "answer-equivalence"
-DEFAULT_VERDICTS = ROOT / "results" / "judged"
+DEFAULT_VERDICTS = RECORDED_VERDICTS
+# Default of the shared ``--seed`` option of export-…-annotations (set in cli.py).
+_EXPORT_SEED_DEFAULT = 1729
 
 
 def add_annotation_options(
@@ -302,6 +357,12 @@ def add_annotation_options(
         "--target-pairs",
         type=int,
         help="answer-equivalence: pairs to sample (default labels.target_pairs)",
+    )
+    export_parser.add_argument(
+        "--include-verdict-only-pairs",
+        action="store_true",
+        help="answer-equivalence: also offer verdict-file rows that no trial asks "
+        "(hand-written fixture pairs among them)",
     )
     export_parser.add_argument(
         "--exclude-key",
@@ -346,6 +407,18 @@ def cmd_export_equivalence_packets(args: argparse.Namespace) -> int:
     config = load_judge_config(Path(args.judge_config) if args.judge_config else None)
     if not args.trials:
         raise SystemExit("--trials is required with --task-type answer-equivalence")
+    if getattr(args, "sample_size", 50) != 50:
+        raise SystemExit(
+            "--sample-size applies to relation-vocabulary; answer-equivalence samples "
+            "labels.target_pairs (override with --target-pairs)"
+        )
+    seed = int(config["labels"]["seed"])
+    if args.seed not in (_EXPORT_SEED_DEFAULT, seed):
+        raise SystemExit(
+            f"the answer-equivalence seed is preregistered as labels.seed = {seed}; "
+            f"--seed {args.seed} would draw a different sample"
+        )
+    preregistered_target = int(config["labels"]["target_pairs"])
     annotators = tuple(item.strip() for item in args.annotators.split(",") if item.strip())
     expected = int(config["labels"].get("annotators", 2))
     if len(annotators) != expected or len(set(annotators)) != expected:
@@ -356,15 +429,20 @@ def cmd_export_equivalence_packets(args: argparse.Namespace) -> int:
     load_verdicts(verdict_paths)  # raises on conflicting recorded verdicts
     trials = load_trials(_paths([args.trials]), with_source=True)
     pairs = match_scenarios(trials, load_scenarios(_paths([args.scenarios])))
-    candidates = equivalence_candidates(pairs, rows)
+    candidates = equivalence_candidates(
+        pairs, rows, include_verdict_file_only=bool(getattr(args, "include_verdict_only_pairs", False))
+    )
     packets, key, manifest = build_equivalence_packets(
         candidates,
         annotators=annotators,
-        target_pairs=args.target_pairs or int(config["labels"]["target_pairs"]),
-        seed=args.seed,
+        target_pairs=args.target_pairs or preregistered_target,
+        seed=seed,
         preregistration_sha256=preregistration_sha256(config),
         exclude_keys=answer_key_verdict_keys(_paths(args.exclude_key)),
     )
+    manifest["preregistered_target_pairs"] = preregistered_target
+    manifest["target_pairs_overridden"] = manifest["target_pairs"] != preregistered_target
+    manifest["verdict_file_only_included"] = bool(getattr(args, "include_verdict_only_pairs", False))
     written = write_packet_files(
         packets, key, manifest, Path(args.output), Path(args.answer_key)
     )
@@ -416,6 +494,7 @@ def cmd_equivalence_agreement(args: argparse.Namespace) -> int:
         config,
         packet_preregistration_sha256=str(manifest.get("preregistration_sha256")),
         adjudications=load_adjudications(args.adjudications) if args.adjudications else None,
+        committed_preregistration_sha256=_committed_preregistration(),
     )
     if args.write_reference:
         reference = Path(args.write_reference)
@@ -428,6 +507,12 @@ def cmd_equivalence_agreement(args: argparse.Namespace) -> int:
     summary = {name: value for name, value in result.items() if name != "reference_pairs"}
     print(json.dumps(summary, indent=2, sort_keys=True))
     return 0 if result["passed"] else 1
+
+
+def _committed_preregistration() -> str:
+    from .evaluators.judge_budget import preregistration_sha256
+
+    return preregistration_sha256(load_judge_config(JUDGE_CONFIG))
 
 
 def cmd_validate_judge(args: argparse.Namespace) -> int:
@@ -444,8 +529,14 @@ def cmd_validate_judge(args: argparse.Namespace) -> int:
     ]
     verdict_paths = _paths(args.verdicts) or [DEFAULT_VERDICTS]
     verdicts = load_verdicts(verdict_paths)
+    from .evaluators.judge_budget import preregistration_sha256
+
     result = validate_recorded_judge(
-        pairs, verdicts, config["acceptance"], min_pairs=args.min_pairs
+        pairs,
+        verdicts,
+        config["acceptance"],
+        min_pairs=args.min_pairs,
+        preregistration_intact=preregistration_sha256(config) == _committed_preregistration(),
     )
     result["judge"] = {
         "model": JUDGE_MODEL,
@@ -461,7 +552,7 @@ def cmd_validate_judge(args: argparse.Namespace) -> int:
     if args.output:
         _write_json(Path(args.output), result)
     print(json.dumps(result, indent=2, sort_keys=True))
-    return 0 if result["passed"] else 1
+    return 0 if result["passed"] or result["passed_reduced_gate"] else 1
 
 
 def register(sub: Any) -> None:
@@ -481,8 +572,13 @@ def register(sub: Any) -> None:
         help="most to spend on judge calls; 0 gives the estimate and bounds with no call",
     )
     judge.add_argument(
-        "--verdicts", action="append", default=[], help="recorded verdict files to reuse"
+        "--verdicts",
+        action="append",
+        default=[],
+        help="recorded verdict files to reuse; results/judged is always reused unless "
+        "--no-recorded-verdicts",
     )
+    _add_no_recorded(judge)
     judge.add_argument(
         "--cache",
         help="where new verdicts go (default with --run-id: results/judged/verdicts-<run>.jsonl)",
@@ -513,7 +609,7 @@ def register(sub: Any) -> None:
         "--min-pairs",
         type=int,
         help="judged pairs required (default acceptance.min_reference_pairs); below that "
-        "only the point rates are checked",
+        "only the point rates are checked and a pass is reported as passed_reduced_gate",
     )
     validate.add_argument("--judge-config")
     validate.add_argument("--output")

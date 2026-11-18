@@ -31,6 +31,7 @@ from cogmembench.validation.human_agreement import (
     build_equivalence_packets,
     cohen_kappa,
     equivalence_candidates,
+    load_adjudications,
     load_equivalence_labels,
     score_equivalence_agreement,
     wilson_interval,
@@ -80,14 +81,25 @@ def _candidate(n: int, family: str, field: str, verdict: bool | None = None):
     return EquivalenceCandidate(request, family, ({"trial_id": f"t{n}", "arm": "x"},), verdict)
 
 
-def test_committed_trials_give_72_candidates(committed_candidates) -> None:
-    assert len(committed_candidates) == 72
-    with_trials = [c for c in committed_candidates if any("trial_id" in p for p in c.provenance)]
-    assert len(with_trials) == 59
+def test_committed_trials_give_59_candidates(committed_candidates) -> None:
+    # Only pairs a trial asks; verdict-file rows give them their recorded verdicts.
+    assert len(committed_candidates) == 59
+    assert all(any("trial_id" in p for p in c.provenance) for c in committed_candidates)
     assert all(c.family in FAMILIES for c in committed_candidates)
-    assert Counter(c.recorded_verdict for c in committed_candidates) == {False: 53, True: 19}
+    assert Counter(c.recorded_verdict for c in committed_candidates) == {False: 44, True: 15}
     sources = {p["source"] for c in committed_candidates for p in c.provenance}
     assert all(not str(source).startswith("/") for source in sources)
+
+
+def test_verdict_file_only_pairs_join_only_on_request() -> None:
+    # 13 verdict rows have no trial behind them; 7 are hand-written fixture pairs.
+    trials = load_trials([RUNS], with_source=True)
+    pairs = match_scenarios(trials, load_scenarios([WORLDS, NICKNAME_WORLDS]))
+    widened = equivalence_candidates(pairs, _verdict_rows(), include_verdict_file_only=True)
+    assert len(widened) == 72
+    extra = [c for c in widened if not any("trial_id" in p for p in c.provenance)]
+    assert len(extra) == 13
+    assert all(p.get("verdict_file_only") for c in extra for p in c.provenance)
 
 
 def test_packets_hide_verdict_arm_and_world(committed_candidates, config, tmp_path) -> None:
@@ -96,10 +108,10 @@ def test_packets_hide_verdict_arm_and_world(committed_candidates, config, tmp_pa
     )
     assert set(packets) == {"a", "b"}
     for rows in packets.values():
-        assert len(rows) == 72
+        assert len(rows) == 59
         for row in rows:
             assert not HIDDEN & set(row)
-    assert manifest["selected"] == 72 and manifest["shortfall"] == 228
+    assert manifest["selected"] == 59 and manifest["shortfall"] == 241
     task = next(iter(key["tasks"].values()))
     assert {"verdict_key", "family", "provenance", "recorded_verdict"} <= set(task)
     # The task id is not the verdict key.
@@ -116,6 +128,11 @@ def test_packets_hide_verdict_arm_and_world(committed_candidates, config, tmp_pa
     for value in key["tasks"].values():
         assert value["verdict_key"] not in packet_text
     assert not (tmp_path / "out" / "key.json").exists()
+    # The manifest names source runs and strata, so it stays with the key.
+    assert sorted(path.name for path in (tmp_path / "out").iterdir()) == [
+        "instructions.json", "packet-a.csv", "packet-a.jsonl", "packet-b.csv", "packet-b.jsonl",
+    ]
+    assert written["manifest"] == str(tmp_path / "key.manifest.json")
 
 
 def test_packets_stratify_by_family_and_field(config) -> None:
@@ -368,8 +385,11 @@ def test_export_and_agreement_commands_round_trip(tmp_path) -> None:
         ]
     )
     assert code == 0
-    manifest = json.loads((out / "manifest.json").read_text())
-    assert manifest["selected"] == 72
+    assert not (out / "manifest.json").exists()
+    manifest_path = answer_key.with_suffix(".manifest.json")
+    manifest = json.loads(manifest_path.read_text())
+    assert manifest["selected"] == 59 and manifest["seed"] == 1729
+    assert manifest["target_pairs_overridden"] is False
     key = json.loads(answer_key.read_text())
     # Both annotators label every task as the recorded judge did.
     labelled = {}
@@ -397,7 +417,7 @@ def test_export_and_agreement_commands_round_trip(tmp_path) -> None:
             "--answer-key",
             str(answer_key),
             "--packet-manifest",
-            str(out / "manifest.json"),
+            str(manifest_path),
             "--verdicts",
             str(VERDICTS),
             "--write-reference",
@@ -407,7 +427,7 @@ def test_export_and_agreement_commands_round_trip(tmp_path) -> None:
         ]
     )
     result = json.loads(report.read_text())
-    # 72 pairs are below the preregistered 200, so the check fails on size alone.
+    # 59 pairs are below the preregistered 200, so the check fails on size alone.
     assert code == 1
     assert result["human"]["cohen_kappa"] == pytest.approx(1.0)
     assert result["judge"]["false_accepts"] == 0 and result["judge"]["false_rejects"] == 0
@@ -415,7 +435,66 @@ def test_export_and_agreement_commands_round_trip(tmp_path) -> None:
         "min_reference_pairs",
         "min_reference_pairs_per_family",
     }
-    assert len(reference.read_text().splitlines()) == 72
+    assert len(reference.read_text().splitlines()) == 59
+
+
+def _export_args(tmp_path: Path, *extra: str) -> list[str]:
+    return [
+        "export-cognitive-v2-annotations", "--task-type", "answer-equivalence",
+        "--scenarios", f"{WORLDS},{NICKNAME_WORLDS}", "--trials", str(RUNS),
+        "--verdicts", str(VERDICTS), "--output", str(tmp_path / "out"),
+        "--answer-key", str(tmp_path / "key.json"), *extra,
+    ]
+
+
+def test_export_uses_the_preregistered_seed_and_refuses_another(tmp_path) -> None:
+    with pytest.raises(SystemExit, match="labels.seed"):
+        main(_export_args(tmp_path, "--seed", "7"))
+    with pytest.raises(SystemExit, match="--sample-size"):
+        main(_export_args(tmp_path, "--sample-size", "20"))
+    assert main(_export_args(tmp_path, "--seed", "1729", "--target-pairs", "10")) == 0
+    manifest = json.loads((tmp_path / "key.manifest.json").read_text())
+    assert manifest["seed"] == 1729 and manifest["target_pairs_overridden"] is True
+    assert manifest["preregistered_target_pairs"] == 300
+
+
+def test_export_offers_verdict_only_pairs_on_request(tmp_path) -> None:
+    assert main(_export_args(tmp_path, "--include-verdict-only-pairs")) == 0
+    manifest = json.loads((tmp_path / "key.manifest.json").read_text())
+    assert manifest["selected"] == 72 and manifest["verdict_file_only_included"] is True
+
+
+def test_csv_with_a_byte_order_mark_loads(tmp_path) -> None:
+    path = tmp_path / "a.csv"
+    path.write_text("task_id,annotator_id,label\nt1,a,states\nt2,a,no\n", encoding="utf-8-sig")
+    rows = load_equivalence_labels([path])
+    assert [row["task_id"] for row in rows] == ["t1", "t2"]
+    adjudications = tmp_path / "adj.csv"
+    adjudications.write_text("task_id,label\nt1,states\n", encoding="utf-8-sig")
+    assert load_adjudications(adjudications)[0]["task_id"] == "t1"
+    blank = tmp_path / "blank.csv"
+    blank.write_text("task_id,annotator_id,label\n,a,states\n")
+    with pytest.raises(ValueError, match="no task_id"):
+        load_equivalence_labels([blank])
+
+
+def test_agreement_with_an_edited_config_is_not_intact(config) -> None:
+    edited = {**config, "labels": {**config["labels"], "target_pairs": 50}}
+    sha = preregistration_sha256(edited)
+    # Export and agreement both used the edited config, so only the committed one catches it.
+    task = {"verdict_key": "k1", "family": FAMILIES[0], "field": "value", "expected": "r",
+            "actual": "a", "rivals": [], "recorded_verdict": True}
+    key = {"tasks": {"t1": task}}
+    labels = [
+        {"task_id": "t1", "annotator_id": who, "label": "states", "unsure": False, "note": ""}
+        for who in ("a", "b")
+    ]
+    result = score_equivalence_agreement(
+        labels, key, {"k1": True}, edited, packet_preregistration_sha256=sha,
+        committed_preregistration_sha256=preregistration_sha256(config),
+    )
+    assert result["preregistration_intact"] is False
+    assert "preregistration_intact" in result["failed_checks"]
 
 
 def test_agreement_refuses_relation_thresholds_with_answer_equivalence(tmp_path) -> None:

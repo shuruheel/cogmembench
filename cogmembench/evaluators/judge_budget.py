@@ -28,7 +28,14 @@ from .judge_ledger import (
     load_verdicts,
     match_scenarios,
 )
-from .judged import JUDGE_MODEL, PROMPT_VERSION, SYSTEM, EquivalenceJudge, _user
+from .judged import (
+    JUDGE_MODEL,
+    MAX_OUTPUT_TOKENS,
+    PROMPT_VERSION,
+    SYSTEM,
+    EquivalenceJudge,
+    _user,
+)
 from .outcome_v2 import SCORING_VERSION
 
 JUDGE_CONFIG = ROOT / "configs" / "judge.yaml"
@@ -67,6 +74,11 @@ def load_judge_config(path: Path | None = None) -> dict[str, Any]:
         number = isinstance(value, (int, float)) and not isinstance(value, bool)
         if not number or value <= 0:
             raise ValueError(f"configs/judge.yaml judge.{name} must be a positive number")
+    if judge["max_output_tokens"] != MAX_OUTPUT_TOKENS:
+        raise ValueError(
+            f"configs/judge.yaml judge.max_output_tokens is {judge['max_output_tokens']}, but "
+            f"every judge call sends {MAX_OUTPUT_TOKENS}; the cost bound would not hold"
+        )
     missing = [name for name in ("labels", "acceptance") if not isinstance(config.get(name), dict)]
     if missing:
         raise ValueError(f"configs/judge.yaml needs sections: {', '.join(missing)}")
@@ -253,9 +265,11 @@ def judge_pending(
         except Exception as exc:  # noqa: BLE001 - a judge failure stops judging, not the run
             ledger.stopped = f"error: {type(exc).__name__}: {exc}"
             if recorder.last is not None:
+                # The provider answered (and billed) before the error: count the call.
                 cost, source = _spend(recorder.last, bound, config)
                 ledger.spent_usd += cost
                 ledger.cost_source[source] += 1
+                ledger.calls += 1
             unjudged(pending[index:], "error")
             break
         cost, source = _spend(recorder.last, bound, config)

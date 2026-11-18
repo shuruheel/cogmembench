@@ -322,9 +322,18 @@ def test_judge_command_from_records_is_free_and_complete(tmp_path, capsys) -> No
     assert all(row["judged"]["complete"] for row in document["trials"])
     assert document["ledger"]["calls"] == 0
 
+    # The committed verdicts in results/judged are reused without --verdicts.
     code = cli.main(
         ["judge-cognitive-v2", "--trials", trials, "--scenarios", scenarios,
          "--budget-usd", "0", "--output", str(output)]
+    )
+    assert code == 0
+    ledger = json.loads(output.read_text())["ledger"]
+    assert ledger["unjudged_pairs"] == 0 and ledger["estimate"]["pending_pairs"] == 0
+
+    code = cli.main(
+        ["judge-cognitive-v2", "--trials", trials, "--scenarios", scenarios,
+         "--budget-usd", "0", "--no-recorded-verdicts", "--output", str(output)]
     )
     assert code == 1
     assert json.loads(output.read_text())["ledger"]["unjudged_pairs"] == 59
@@ -340,3 +349,76 @@ def test_judge_command_with_a_run_id_rewrites_the_run(tmp_path, capsys) -> None:
     saved = json.loads((tmp_path / "results/raw/later.manifest.json").read_text())
     assert saved["judge"]["calls"] == 0
     assert (tmp_path / "results/judged/later-ledger.json").exists()
+
+
+class BilledThenBroken:
+    """Answers and bills, but the answer cannot be read."""
+
+    model_id = JUDGE_MODEL
+
+    def complete(self, messages, **kwargs):
+        return ProviderResponse(content=None, cost_usd=0.02)
+
+
+def test_a_billed_call_that_errors_is_counted(bank, config, tmp_path) -> None:
+    verdicts, ledger = judge_pending(
+        _pending(bank)[:2], provider=BilledThenBroken(), cap_usd=5.0,
+        cache_path=tmp_path / "verdicts.jsonl", config=config,
+    )
+    assert verdicts == {} and ledger.stopped.startswith("error:")
+    assert ledger.calls == 1 and ledger.spent_usd == pytest.approx(0.02)
+
+
+def test_config_output_cap_must_match_the_judge_call(tmp_path) -> None:
+    from cogmembench.evaluators.judge_budget import JUDGE_CONFIG
+    from cogmembench.evaluators.judged import MAX_OUTPUT_TOKENS
+
+    assert config_value(JUDGE_CONFIG) == MAX_OUTPUT_TOKENS
+    altered = tmp_path / "judge.yaml"
+    altered.write_text(
+        JUDGE_CONFIG.read_text().replace("max_output_tokens: 1024", "max_output_tokens: 512")
+    )
+    with pytest.raises(ValueError, match="max_output_tokens"):
+        load_judge_config(altered)
+
+
+def config_value(path: Path) -> int:
+    return int(load_judge_config(path)["judge"]["max_output_tokens"])
+
+
+def test_judge_steps_reuse_the_committed_verdicts_by_default(tmp_path) -> None:
+    extra = tmp_path / "more.jsonl"
+    assert cli_judge._with_recorded([extra], SimpleNamespace()) == [
+        cli_judge.RECORDED_VERDICTS, extra,
+    ]
+    assert cli_judge._with_recorded(
+        [extra], SimpleNamespace(no_recorded_verdicts=True)
+    ) == [extra]
+    already = [cli_judge.RECORDED_VERDICTS]
+    assert cli_judge._with_recorded(already, SimpleNamespace()) == already
+    assert VERDICTS.parent == cli_judge.RECORDED_VERDICTS
+    args = cli.build_parser().parse_args(
+        ["run-cognitive-v2", "--scenarios", "x", "--no-recorded-verdicts"]
+    )
+    assert args.no_recorded_verdicts is True
+
+
+def test_an_unsupported_scoring_version_is_refused(bank) -> None:
+    trials, scenarios = bank
+    trial, scenario = match_scenarios(trials, scenarios)[0]
+    with pytest.raises(ValueError, match="unsupported scoring version"):
+        judge_requests(trial, scenario, scoring_version="natural-v2")
+
+
+def test_a_paid_step_without_recorded_verdicts_may_not_write_beside_them(tmp_path, bank) -> None:
+    inside = cli_judge.RECORDED_VERDICTS / "verdicts-new.jsonl"
+    with pytest.raises(SystemExit, match="no-recorded-verdicts"):
+        cli_judge._refuse_shadow_cache(0.25, [], inside)
+    cli_judge._refuse_shadow_cache(0.25, [cli_judge.RECORDED_VERDICTS], inside)
+    cli_judge._refuse_shadow_cache(0.25, [], tmp_path / "verdicts.jsonl")
+    cli_judge._refuse_shadow_cache(0.0, [], inside)
+    with pytest.raises(SystemExit, match="no-recorded-verdicts"):
+        cli_judge._judge(
+            [], [], budget=0.25, verdict_paths=[], cache_path=inside, provider=NoCalls()
+        )
+    assert not inside.exists()
