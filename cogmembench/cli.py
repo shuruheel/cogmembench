@@ -139,6 +139,7 @@ def _with_background_history(
     max_agent_steps: int,
     read_budget_tokens: int,
     publication: bool,
+    lexical_traps: bool = False,
 ) -> list[Scenario]:
     """Lengthen the families whose worlds otherwise fit inside the read budget."""
     donors: dict[str, list[Scenario]] = {}
@@ -150,18 +151,30 @@ def _with_background_history(
             continue
         tier = str(scenario.hidden_world.get("difficulty_tier", "easy"))
         target = int(DEFAULT_PRESSURE[tier] * read_budget_tokens)
-        if family not in donors:
+        trapped = lexical_traps and family == world_transforms.TRAP_FAMILY
+        # Trap donors share the target's attribute and avoid its gold values: one pool per world.
+        key = scenario.public.scenario_id if trapped else family
+        if key not in donors:
             smallest = min(
                 observed_tokens(row) for row in scenarios if row.public.family == family
             )
             needed = int(max(DEFAULT_PRESSURE.values()) * read_budget_tokens / smallest) + 8
-            pool = _BACKGROUND_GENERATORS[family](
-                seed + _BACKGROUND_DONOR_SEED_OFFSET, max_agent_steps, needed, True
-            )
-            donors[family] = (
-                [apply_publication_holdout_v1(row) for row in pool] if publication else pool
-            )
-        pool = donors[family]
+            if trapped:
+                donors[key] = world_transforms.lexical_trap_donors(
+                    scenario,
+                    seed=seed + _BACKGROUND_DONOR_SEED_OFFSET,
+                    max_agent_steps=max_agent_steps,
+                    count=needed,
+                    publication=publication,
+                )
+            else:
+                pool = _BACKGROUND_GENERATORS[family](
+                    seed + _BACKGROUND_DONOR_SEED_OFFSET, max_agent_steps, needed, True
+                )
+                donors[key] = (
+                    [apply_publication_holdout_v1(row) for row in pool] if publication else pool
+                )
+        pool = donors[key]
         start = scenario.public.variant % len(pool)
         result.append(
             add_background_history(
@@ -245,6 +258,7 @@ def cmd_generate(args: argparse.Namespace) -> int:
             max_agent_steps=int(config["max_agent_steps"]),
             read_budget_tokens=int(cognitive_config["retrieval"]["default_context_tokens"]),
             publication=args.scale == "publication",
+            lexical_traps=world_options.lexical_traps,
         )
     scenarios = world_transforms.apply_world_transforms(scenarios, world_options)
     path = Path(args.output) if args.output else _scenario_path(args.scale, args.seed)

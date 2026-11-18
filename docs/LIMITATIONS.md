@@ -11,6 +11,11 @@
   bridge cannot answer, and a real team rarely names one thing four ways in one breath. A pronoun
   reference is resolvable only by its place in the transcript. On the proxy, disjoint references
   alone do not lower keyword search below the nickname worlds (0.67, 0.40, 0.77).
+- Bitemporal lexical traps push the correction out of keyword search's top 8 only together with
+  alias or disjoint references (7 of 7 worlds; 3 of 7 alone). Their background repeats one
+  attribute template, so every donor states the target's constraint verbatim and the repair
+  checkpoint gets easier: the proxy's bitemporal search-given-transcript rises from 0.67 to 0.78
+  under disjoint references. The trap covers the current-value checkpoint, not the family.
 - The credential-free vector provider is deterministic feature hashing for contract and CI runs.
   It is not a semantic embedding model and its scores are not scientific vector-baseline evidence.
   Real vector/hybrid runs require a pinned embedding endpoint and model.

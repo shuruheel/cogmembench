@@ -5,18 +5,30 @@ bridge session, no two sessions about a subject share a token that identifies th
 no question shares one with any session but the bridge. Shared tokens that are not identifiers
 (a service named in both evidence and decision) are reported, not failed: they are the world's
 content.
+
+``lexical_trap_report`` checks the claim behind bitemporal lexical traps: for the "current"
+question, keyword search ranks the superseded report above the correction.
 """
 
 from __future__ import annotations
 
+import re
 from collections import defaultdict
 from itertools import combinations
-from statistics import mean
+from statistics import mean, median
 from typing import Any
 
 from ..scenarios.history import subject_of
 from ..scenarios.schema import Scenario
-from ..scenarios.transforms import pronoun_forms, text_tokens
+from ..scenarios.transforms import (
+    TRAP_FAMILY,
+    lexical_trap_pool_key,
+    pronoun_forms,
+    stratum_of,
+    text_tokens,
+    trap_attribute_terms,
+)
+from ..substrate.flat import bm25_scores
 
 STOPWORDS = frozenset(
     (
@@ -154,5 +166,120 @@ def reference_overlap_summary(scenarios: list[Scenario]) -> dict[str, Any]:
             ),
             "max_shared_tokens": max(report["max_shared_tokens"] for report in reports),
             "passed": all(report["passed"] for report in reports),
+        }
+    return summary
+
+
+# ── (d) lexical traps ────────────────────────────────────────────────────────
+
+TRAP_CHECKPOINT = "current"
+_KNOWN_AT = re.compile(r"knowledge available at time\s+(\d+)", re.IGNORECASE)
+
+
+def _donor_texts(scenario: Scenario) -> dict[str, str]:
+    """Background text grouped by donor world (session prefix ``bgNNN``)."""
+    texts: dict[str, list[str]] = defaultdict(list)
+    for event in scenario.public.events:
+        if event.evaluate or not _background(event.event_id):
+            continue
+        texts[event.session_id.split("-", 1)[0]].append(event.content)
+    return {donor: " ".join(parts) for donor, parts in texts.items()}
+
+
+def keyword_ranks(scenario: Scenario, checkpoint_id: str) -> tuple[list[str], int | None]:
+    """Event ids by BM25 score for a checkpoint's question, and the known-at time used.
+
+    The scorer and as-of rule of the bm25-content control: Okapi BM25 over each observed
+    event's text, over the events reported by the question's known-at time (the checkpoint's
+    report time when the question names none), ties broken by id, zero scores left out.
+    """
+    question = next(
+        (
+            event
+            for event in scenario.public.events
+            if event.evaluate and event.checkpoint_id == checkpoint_id
+        ),
+        None,
+    )
+    if question is None:
+        raise ValueError(f"{scenario.public.scenario_id} has no checkpoint {checkpoint_id!r}")
+    found = _KNOWN_AT.search(question.content)
+    known_at = int(found.group(1)) if found else int(question.report_time or 0)
+    observed = [
+        event
+        for event in scenario.public.events
+        if not event.evaluate and int(event.report_time or 0) <= known_at
+    ]
+    scores = bm25_scores(question.content, [event.content for event in observed])
+    ranked = sorted(
+        ((score, str(event.event_id)) for score, event in zip(scores, observed) if score > 0),
+        key=lambda pair: (-pair[0], pair[1]),
+    )
+    return [event_id for _, event_id in ranked], known_at
+
+
+def lexical_trap_report(scenario: Scenario, *, retrieval_k: int = 8) -> dict[str, Any]:
+    """Where keyword search puts the superseded report and the correction (bitemporal worlds).
+
+    ``passed`` means the superseded report ranks above the correction for the "current"
+    question, the trap's claim. Report-only: generation does not fail on it. Worlds without a
+    trap get the same numbers, which shows what the trap changes.
+    """
+    public = scenario.public
+    if public.family != TRAP_FAMILY:
+        raise ValueError("lexical trap reports exist only for bitemporal worlds")
+    trap = scenario.hidden_world.get("lexical_trap") or {}
+    old_id = str(trap.get("superseded_event_id") or f"{public.scenario_id}:event:old")
+    correction_id = str(trap.get("correction_event_id") or f"{public.scenario_id}:event:correction")
+    ranking, known_at = keyword_ranks(scenario, TRAP_CHECKPOINT)
+
+    def rank(event_id: str) -> int | None:
+        return ranking.index(event_id) + 1 if event_id in ranking else None
+
+    old_rank, correction_rank = rank(old_id), rank(correction_id)
+    terms = trap.get("attribute_terms")
+    if terms is None:
+        key = lexical_trap_pool_key(scenario)
+        terms = trap_attribute_terms(key[1], key[2]) if isinstance(key, tuple) else []
+    donors = _donor_texts(scenario)
+    holding = sum(1 for text in donors.values() if set(terms) <= set(text_tokens(text)))
+    return {
+        "scenario_id": public.scenario_id,
+        "trapped": bool(trap),
+        "checkpoint": TRAP_CHECKPOINT,
+        "known_at": known_at,
+        "ranked_events": len(ranking),
+        "retrieval_k": retrieval_k,
+        "old_rank": old_rank,
+        "correction_rank": correction_rank,
+        "correction_outside_top_k": correction_rank is None or correction_rank > retrieval_k,
+        "attribute_terms": list(terms),
+        "background_donors": len(donors),
+        "attribute_background_share": round(holding / len(donors), 4) if donors else None,
+        "passed": old_rank is not None and (correction_rank is None or old_rank < correction_rank),
+    }
+
+
+def lexical_trap_summary(scenarios: list[Scenario], *, retrieval_k: int = 8) -> dict[str, Any]:
+    """Per stratum of bitemporal worlds: how often the trap holds and where the correction ranks."""
+    groups: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for scenario in scenarios:
+        if scenario.public.family == TRAP_FAMILY:
+            report = lexical_trap_report(scenario, retrieval_k=retrieval_k)
+            groups[stratum_of(scenario)].append(report)
+    summary = {}
+    for stratum, reports in sorted(groups.items()):
+        ranks = [
+            report["correction_rank"] for report in reports if report["correction_rank"] is not None
+        ]
+        summary[stratum] = {
+            "worlds": len(reports),
+            "worlds_passed": sum(1 for report in reports if report["passed"]),
+            "correction_outside_top_k": sum(
+                1 for report in reports if report["correction_outside_top_k"]
+            ),
+            "correction_ranks": [report["correction_rank"] for report in reports],
+            "old_ranks": [report["old_rank"] for report in reports],
+            "median_correction_rank": median(ranks) if ranks else None,
         }
     return summary

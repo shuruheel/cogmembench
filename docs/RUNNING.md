@@ -69,7 +69,9 @@ cogmembench validate-cognitive-v2 --require-history-pressure \
 `--subject-references alias|disjoint` (with `--history-pressure tiered`) changes how sessions and
 questions name the subject; `disjoint` gives each session after the first its own nickname, role
 or pronoun. `--reference-styles` narrows the styles. The default `identifier` changes nothing.
-See `docs/HEADROOM.md`.
+`--lexical-traps` (also with `--history-pressure tiered`) rewrites each bitemporal correction so
+the superseded report is the closer keyword match, and draws background from same-attribute
+worlds; use it with `--subject-references`. See `docs/HEADROOM.md`.
 
 This inserts the observed events of sibling worlds from the same family (same templates,
 different entities) between the last observed event and the first checkpoint, until the history

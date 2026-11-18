@@ -174,5 +174,64 @@ family). The proxy's search-given-transcript on the nine bank worlds under `disj
 
 Token-disjoint references alone do not lower the screen below the nickname worlds. Keyword
 search still finds the bitemporal correction and the recursive evidence by their other words.
-The bitemporal lexical trap and longer sessions are the next transforms. These are proxy
+The bitemporal lexical trap is below; longer sessions are the next transform. These are proxy
 numbers, not measured results; no transformed world has been measured.
+
+## World transforms: bitemporal lexical traps
+
+`--lexical-traps` (needs `--generator-version cognitive-v2 --history-pressure tiered`) changes
+bitemporal worlds only. The other families come out byte for byte the same.
+
+```bash
+cogmembench generate --generator-version cognitive-v2 --scale smoke --seed 20261112 \
+  --v2-variants 7 --history-pressure tiered --subject-references disjoint --lexical-traps \
+  --output worlds.jsonl
+```
+
+- The question asks for "{entity}'s {subject} for {scope}". The superseded report says exactly
+  that. The generator's correction says it too, so keyword search ranks it 5th of 51.
+- `transforms.apply_lexical_trap` rewrites the correction to drop the attribute and the scope:
+  "Retroactive correction for {entity} from the {new source}: the entry in the {old source} was
+  wrong. It has been {new value} since logical time 5; review decisions that depended on it."
+  The correction still names the subject, the source it overrides and the new value; the old
+  report states the scope. No event is added, no time moves and the evaluator is unchanged.
+  The transform first checks that the correction is the text the generator writes for that
+  world, and raises if not. It runs before subject references and refuses a world that already
+  has them.
+- Background donors come from `transforms.lexical_trap_donors`: same-template bitemporal worlds
+  (same subject and scope, other entities), each trapped too. A donor is skipped when its text
+  states one of the target's per-world gold answers (current value, superseded value, invalidated
+  decision). One pool is built per target world.
+- The world records `lexical_trap` (template `bitemporal-trap-v1`, the correction and superseded
+  event ids, the attribute terms). The recipe label gains `traps`.
+
+`validation/world_transforms.lexical_trap_report` ranks the observed events known at the
+current-value question's as-of time by BM25, the same scorer, as-of rule and tie order as the
+`bm25-content` control (a test checks the order against the adapter). It reports `old_rank`,
+`correction_rank`, `correction_outside_top_k` (k = 8), `attribute_background_share` (share of
+background donors whose text holds every attribute term) and `passed` (superseded report above
+the correction). It is report-only. `headroom-proxy` writes it per world under `lexical_traps`
+and per stratum under `lexical_trap_summary`.
+
+Correction ranks on the seven bitemporal worlds of the bank recipe (seed 20261112):
+
+| Recipe | Correction ranks | Outside top 8 |
+|---|---|---:|
+| identifier | 5, 8, 15, 5, 8, 15, 5 | 2 of 7 |
+| disjoint | 8, 20, 14, 8, 14, 14, 11 | 5 of 7 |
+| identifier + traps | 18, 2, 4, 17, 2, 65, 2 | 3 of 7 |
+| alias + traps | 32, 58, 124, 36, 62, 132, 30 | 7 of 7 |
+| disjoint + traps | 32, 58, 66, 36, 62, 70, 30 | 7 of 7 |
+
+The superseded report ranks first in every trapped world with references. Background share of the
+attribute terms is 1.00 with traps and 0.20 without. The trap alone does not work: the entity
+token is rare and the question still carries it. Use it with `--subject-references`.
+
+On the proxy (bank variants 0, 3 and 6, disjoint + traps) the current value leaves the control's
+context in 3 of 3 worlds and the superseded value is there instead (disjoint alone: 1 of 3 left).
+The family's search-given-transcript does not fall, though: 0.78 against 0.67 for disjoint
+alone. Same-template background makes the repair checkpoint easier. Every donor repeats the
+template's constraint verbatim ("Europe remains unscheduled"), and the target's decision is one
+of many near-identical decision sentences, where its shorter handle wins on BM25 length
+normalisation (invalidated decision found in 2 of 3 worlds, against 0 of 3). Transcript
+containment stays 1.00. These are proxy numbers; no trapped world has been measured.

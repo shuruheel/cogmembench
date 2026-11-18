@@ -29,7 +29,12 @@ from ..scenarios.schema import Scenario
 from ..substrate import ContentSearchAdapter
 from ..substrate.conditions import COGNITIVE_V2_CONDITIONS
 from .headroom import MAX_CONTROL
-from .world_transforms import reference_overlap_summary
+from .world_transforms import (
+    TRAP_FAMILY,
+    lexical_trap_report,
+    lexical_trap_summary,
+    reference_overlap_summary,
+)
 
 PROXY_KIND = "headroom-proxy"
 PROXY_LABEL = (
@@ -424,6 +429,12 @@ def headroom_proxy_report(
         "families": {name: _summary(group) for name, group in sorted(families.items())},
         "strata": {name: _summary(group) for name, group in sorted(strata.items())},
         "reference_overlap": reference_overlap_summary(scenarios),
+        "lexical_traps": {
+            scenario.public.scenario_id: lexical_trap_report(scenario, retrieval_k=retrieval_k)
+            for scenario in scenarios
+            if scenario.public.family == TRAP_FAMILY
+        },
+        "lexical_trap_summary": lexical_trap_summary(scenarios, retrieval_k=retrieval_k),
         "checkpoints": rows,
     }
 
@@ -528,6 +539,36 @@ def render_headroom_proxy_markdown(report: dict[str, Any]) -> str:
                 f"| {family} | {row['worlds_passed']} of {row['worlds']} | {row['pairs']} | "
                 f"{row['pairs_sharing_identifier']} | {row['mean_shared_tokens']:.2f} | "
                 f"{row['max_shared_tokens']} |"
+            )
+        lines.append("")
+    traps = report.get("lexical_trap_summary") or {}
+    if traps:
+        k = report["settings"].get("retrieval_k", 8)
+        lines.extend(
+            [
+                "## Superseded report against correction (bitemporal)",
+                "",
+                (
+                    "Keyword (BM25) ranks for the current-value question over the events known "
+                    "by its as-of time. A lexical trap holds when the superseded report ranks "
+                    "above the correction."
+                ),
+                "",
+                (
+                    f"| Stratum | Worlds | Superseded report first | Correction outside top "
+                    f"{k} | Correction ranks | Median correction rank |"
+                ),
+                "|---|---:|---:|---:|---|---:|",
+            ]
+        )
+        for stratum, row in traps.items():
+            ranks = ", ".join("-" if value is None else str(value)
+                              for value in row["correction_ranks"])  # fmt: skip
+            median_rank = row["median_correction_rank"]
+            lines.append(
+                f"| {stratum} | {row['worlds']} | {row['worlds_passed']} | "
+                f"{row['correction_outside_top_k']} | {ranks} | "
+                f"{'-' if median_rank is None else median_rank} |"
             )
         lines.append("")
     return "\n".join(lines)

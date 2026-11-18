@@ -16,7 +16,9 @@ from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from typing import Any
 
+from .generators.bitemporal import _instantiate_case, generate_bitemporal_belief_revision
 from .history import ALIAS_FIRST, ALIAS_SECOND, INCIDENT, add_subject_alias, subject_of
+from .realization import apply_publication_holdout_v1
 from .schema import Event, PublicScenario, Scenario
 
 SCHEMA_KEYS = ("cognitive_world_schema", "recursive_world_schema", "decision_world_schema")
@@ -288,6 +290,165 @@ def add_disjoint_references(
     return result
 
 
+# ── (d) bitemporal lexical traps ─────────────────────────────────────────────
+
+TRAP_FAMILY = "bitemporal_belief_revision"
+TRAP_TEMPLATE = "bitemporal-trap-v1"
+# Donor pools are generated with this many times the variants needed, then filtered to the
+# target's attribute template. The bitemporal generator cycles through its five templates.
+TRAP_POOL_FACTOR = 5
+
+
+def _trap_case(scenario: Scenario) -> dict[str, str]:
+    return _instantiate_case(int(scenario.public.seed), int(scenario.public.variant))
+
+
+def _correction_texts(case: dict[str, str]) -> dict[str, str]:
+    """What the generator writes for the correction, keyed by the ``whose`` phrase it used."""
+    texts = {}
+    for whose in (f" for {case['entity']}", ""):
+        texts[whose] = (
+            f"Retroactive correction{whose} from the {case['new_source']}: the {case['subject']} "
+            f"has been {case['new']} for {case['scope']} since logical time 5. The earlier "
+            "report is superseded; review decisions that depended on it."
+        )
+    return texts
+
+
+def trap_attribute_terms(subject: str, scope: str) -> list[str]:
+    """The distinctive words of the asked attribute: subject and scope, without stopwords."""
+    from ..validation.world_transforms import STOPWORDS
+
+    terms: list[str] = []
+    for token in text_tokens(f"{subject} {scope}"):
+        if token not in STOPWORDS and token not in terms:
+            terms.append(token)
+    return terms
+
+
+def apply_lexical_trap(scenario: Scenario) -> Scenario:
+    """Return a bitemporal world whose correction no longer repeats the asked attribute.
+
+    Why. The question asks for "{entity}'s {subject} for {scope}". The superseded report says
+    exactly that; the generator's correction says it too, so keyword search ranks the
+    correction near the top (5th of 51 on the bank worlds) and the control answers. Here the
+    correction keeps the subject and the source it overrides and drops the attribute and scope
+    words, so the superseded report is the closer keyword match. With background donors that
+    share the attribute template (``lexical_trap_donors``) the attribute words lose their weight
+    as well. Gold stays answerable from the transcript: the correction names the subject, the
+    source it overrides and the new value; the old report states the scope.
+
+    Other families come back unchanged. No event is added, no time moves and the evaluator is
+    unchanged. Raises ``ValueError`` when the correction is not the text the generator writes
+    for this world (fail closed if the generator changes), or when the world already refers to
+    its subject by another name (traps run before references).
+    """
+    public = scenario.public
+    if public.family != TRAP_FAMILY:
+        return scenario
+    hidden = scenario.hidden_world
+    if "lexical_trap" in hidden:
+        raise ValueError(f"{public.scenario_id} already has a lexical trap")
+    if hidden.get("subject_alias") or hidden.get("subject_references"):
+        raise ValueError("lexical traps must be applied before subject references")
+    case = _trap_case(scenario)
+    correction_id = f"{public.scenario_id}:event:correction"
+    positions = [
+        index for index, event in enumerate(public.events) if event.event_id == correction_id
+    ]
+    if len(positions) != 1:
+        raise ValueError(f"{public.scenario_id}: expected one correction event {correction_id}")
+    position = positions[0]
+    event = public.events[position]
+    whose = next(
+        (key for key, text in _correction_texts(case).items() if text == event.content), None
+    )
+    if whose is None:
+        raise ValueError(
+            f"{public.scenario_id}: the correction is not the text the bitemporal generator "
+            "writes for this world; refusing to rewrite it"
+        )
+    content = (
+        f"Retroactive correction{whose} from the {case['new_source']}: the entry in the "
+        f"{case['old_source']} was wrong. It has been {case['new']} since logical time 5; "
+        "review decisions that depended on it."
+    )
+    events = list(public.events)
+    events[position] = replace(event, content=content)
+    return Scenario(
+        replace(public, events=tuple(events)),
+        scenario.evaluator,
+        {
+            **hidden,
+            "lexical_trap": {
+                "template": TRAP_TEMPLATE,
+                "correction_event_id": correction_id,
+                "superseded_event_id": f"{public.scenario_id}:event:old",
+                "attribute_terms": trap_attribute_terms(case["subject"], case["scope"]),
+            },
+        },
+    )
+
+
+def lexical_trap_pool_key(scenario: Scenario) -> str | tuple[str, str, str]:
+    """Background pool key: ``(family, subject, scope)`` for bitemporal worlds, else the family."""
+    family = scenario.public.family
+    if family != TRAP_FAMILY:
+        return family
+    for probe in scenario.hidden_world.get("temporal_probes", ()):
+        parts = [part.strip() for part in str(probe.get("subject_key", "")).split("::")]
+        if len(parts) == 3 and all(parts):
+            return (family, parts[1], parts[2])
+    raise ValueError(f"{scenario.public.scenario_id}: no subject key on a temporal probe")
+
+
+# Gold answers that change from world to world. A donor that states one of the target's would
+# put the target's answer, or its superseded value, in another world's words. (The constraint,
+# scope and knowledge state are fixed per template, so every same-template donor repeats them.)
+_TRAP_WORLD_GOLD = (("current", "value"), ("historical", "value"), ("repair", "invalidated"))
+
+
+def _trap_gold(scenario: Scenario) -> list[str]:
+    answers = scenario.evaluator.expected_answers or {}
+    return [
+        str(answers[checkpoint][field])
+        for checkpoint, field in _TRAP_WORLD_GOLD
+        if answers.get(checkpoint, {}).get(field)
+    ]
+
+
+def lexical_trap_donors(
+    scenario: Scenario, *, seed: int, max_agent_steps: int, count: int, publication: bool
+) -> list[Scenario]:
+    """``count`` trapped bitemporal donors that ask about the same attribute as ``scenario``.
+
+    Generated at ``seed`` with ``TRAP_POOL_FACTOR`` times the variants (twice over, for
+    spares), kept when their subject and scope match the target's and none of their text states
+    one of the target's per-world gold answers, each passed through ``apply_lexical_trap`` (and
+    the publication holdout when ``publication``). Their entities differ, so background history
+    still keeps them off the target's subject.
+    """
+    if scenario.public.family != TRAP_FAMILY:
+        raise ValueError("lexical trap donors exist only for bitemporal worlds")
+    key = lexical_trap_pool_key(scenario)
+    gold = _trap_gold(scenario)
+    generated = generate_bitemporal_belief_revision(
+        seed, max_agent_steps, 2 * count * TRAP_POOL_FACTOR, True
+    )
+    pool = []
+    for row in generated:
+        if len(pool) == count:
+            break
+        if lexical_trap_pool_key(row) != key:
+            continue
+        if any(value in event.content for event in row.public.events for value in gold):
+            continue
+        pool.append(apply_lexical_trap(row))
+    if len(pool) < count:
+        raise ValueError(f"only {len(pool)} trap donors for {key}; need {count}")
+    return [apply_publication_holdout_v1(row) for row in pool] if publication else pool
+
+
 # ── options and orchestration ────────────────────────────────────────────────
 
 SUBJECT_REFERENCES = ("identifier", "alias", "disjoint")
@@ -299,10 +460,11 @@ class WorldTransformOptions:
 
     subject_references: str = "identifier"
     reference_styles: tuple[str, ...] = REFERENCE_STYLES
+    lexical_traps: bool = False
 
     @property
     def active(self) -> bool:
-        return self.subject_references != "identifier"
+        return self.subject_references != "identifier" or self.lexical_traps
 
 
 def add_arguments(parser: argparse.ArgumentParser) -> None:
@@ -320,6 +482,14 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
         "--reference-styles",
         help="comma-separated styles used in turn with --subject-references disjoint "
         f"(default {','.join(REFERENCE_STYLES)})",
+    )
+    parser.add_argument(
+        "--lexical-traps",
+        action="store_true",
+        help="bitemporal worlds: the correction drops the asked attribute's words, so the "
+        "superseded report is the closer keyword match, and background donors share the "
+        "attribute. Needs --history-pressure tiered; recommended with --subject-references "
+        "disjoint",
     )
 
 
@@ -340,12 +510,21 @@ def options_from_args(args: argparse.Namespace) -> WorldTransformOptions:
                 f"unknown reference style {', '.join(unknown) or '(none)'}; "
                 f"choose from {', '.join(REFERENCE_STYLES)}"
             )
-    options = WorldTransformOptions(subject_references=references, reference_styles=styles)
+    options = WorldTransformOptions(
+        subject_references=references,
+        reference_styles=styles,
+        lexical_traps=bool(getattr(args, "lexical_traps", False)),
+    )
     if not options.active:
         return options
     if getattr(args, "generator_version", None) != "cognitive-v2":
         raise SystemExit("world transforms need --generator-version cognitive-v2")
     if getattr(args, "history_pressure", "none") != "tiered":
+        if options.lexical_traps:
+            raise SystemExit(
+                "--lexical-traps needs --history-pressure tiered: the trap's background "
+                "donors share the asked attribute"
+            )
         raise SystemExit(
             f"--subject-references {references} needs --history-pressure tiered, so every "
             "question names its subject"
@@ -361,11 +540,16 @@ def options_from_args(args: argparse.Namespace) -> WorldTransformOptions:
 def apply_world_transforms(
     scenarios: list[Scenario], options: WorldTransformOptions
 ) -> list[Scenario]:
-    """Apply the chosen transforms to every world. The same list when nothing is chosen."""
+    """Apply the chosen transforms to every world. The same list when nothing is chosen.
+
+    Order per world: lexical trap (bitemporal), then subject references.
+    """
     if not options.active:
         return scenarios
     result = []
     for scenario in scenarios:
+        if options.lexical_traps:
+            scenario = apply_lexical_trap(scenario)
         if options.subject_references == "alias":
             scenario = add_subject_alias(scenario)
         elif options.subject_references == "disjoint":
