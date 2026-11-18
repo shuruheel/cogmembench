@@ -17,6 +17,7 @@ from cogmembench.reports.capture_cost import (
     trial_memory_cost,
 )
 from cogmembench.reports.comparison import (
+    ComparisonError,
     ComparisonInput,
     build_comparison_report,
     checkpoint_budget,
@@ -61,7 +62,7 @@ def test_budget_breakdown_on_the_bank(bank_report) -> None:
     assert bm25["1200"]["checkpoints"] == 18
     recursive = bank_report["by_family_budget"]["bm25-content"]["recursive_investigation"]
     assert set(recursive) == {"100", "1200"}
-    assert bank_report["by_budget"]["not_broken_down"]["bm25-content"] == 0
+    assert bank_report["not_broken_down"]["bm25-content"] == 0
     # The by-family means are those of the evidence record.
     assert round(bank_report["by_family"]["bm25-content"]["all"]["mean"], 2) == 0.79
     assert round(bank_report["by_family"]["supermemory-natural"]["all"]["mean"], 2) == 0.72
@@ -285,7 +286,7 @@ def test_a_row_without_budgets_is_grouped_as_unrecorded_and_judged_rows_are_coun
     report = build_comparison_report(
         [ComparisonInput(judged_rows, "c", "controls")], metric="answer_accuracy_judged"
     )
-    assert report["by_budget"]["not_broken_down"]["stateless"] == 1
+    assert report["not_broken_down"]["stateless"] == 1
     assert "per-checkpoint answer_accuracy_judged not recorded" in render_comparison_markdown(
         report
     )
@@ -329,3 +330,95 @@ def test_the_price_file_loads_and_rejects_unknown_rules(tmp_path: Path) -> None:
     bad.write_text(json.dumps({"schema_version": 1, "adapters": {"x": {"kind": "free"}}}))
     with pytest.raises(ValueError, match="unknown cost rule"):
         load_prices(bad)
+
+
+def _controls(worlds=("w1", "w2"), **extra) -> list[dict]:
+    rows = [
+        _row(world, "none", condition, **extra)
+        for world in worlds
+        for condition in ("stateless", "transcript-full")
+    ]
+    return rows + [
+        _row(world, backend, capabilities={"asynchronous_ingestion": False}, **extra)
+        for world in worlds
+        for backend in ("bm25-content", "dense-content")
+    ]
+
+
+def test_a_system_at_another_read_budget_or_model_is_refused_unless_allowed() -> None:
+    controls = ComparisonInput(_controls(model="strong-model"), "c", "controls")
+    system = ComparisonInput(
+        [
+            _row(world, "summary", retrievals={"audit": {"budget_tokens": 300}}, model="strong-model")
+            for world in ("w1", "w2")
+        ],
+        "s",
+        "system",
+    )
+    with pytest.raises(ComparisonError, match="read budget differs at 1 checkpoint"):
+        build_comparison_report([controls, system])
+
+    report = build_comparison_report([controls, system], allow_mismatched_conditions=True)
+    assert report["conditions"]["matched"] is False
+    assert any("not comparable" in item for item in report["warnings"])
+
+    other_model = ComparisonInput(
+        [_row(world, "summary", model="deterministic-v1") for world in ("w1", "w2")], "s", "system"
+    )
+    with pytest.raises(ComparisonError, match="model differs"):
+        build_comparison_report([controls, other_model])
+    same = ComparisonInput(
+        [_row(world, "summary", model="strong-model") for world in ("w1", "w2")], "s", "system"
+    )
+    assert build_comparison_report([controls, same])["conditions"]["matched"] is True
+
+
+def test_an_invalid_system_trial_is_warned_shown_and_paired(bank) -> None:
+    rows = []
+    for item in bank:
+        if item.role == "system":
+            rows += [row for row in item.rows if row["backend"] == "supermemory-natural"]
+    worst = min(rows, key=lambda row: row["evaluation"]["metrics"]["answer_accuracy"])
+    changed = [
+        ComparisonInput(
+            [{**row, "valid": False} if row is worst else row for row in item.rows],
+            item.source,
+            item.role,
+        )
+        for item in bank
+    ]
+
+    report = build_comparison_report(changed, require_controls=False)
+
+    assert report["by_family"]["supermemory-natural"]["all"]["worlds"] == 8
+    assert any(
+        item.startswith("supermemory-natural: no valid trial on 1 world") for item in report["warnings"]
+    )
+    paired = report["paired"]["supermemory-natural"]
+    assert paired["worlds"] == 8
+    assert paired["means"]["bm25-content"]["worlds"] == 8
+    markdown = render_comparison_markdown(report)
+    assert "Invalid trials, left out of the means: supermemory-natural 1" in markdown
+    assert "## On each system's scored worlds" in markdown
+
+
+def test_an_arm_with_only_absent_rows_is_absent_in_capture_and_cost() -> None:
+    controls = ComparisonInput(_controls(), "c", "controls")
+    absent = ComparisonInput(
+        [
+            _row(world, "mem0-natural", "agent-directed", valid=False, capability_absent=True)
+            for world in ("w1", "w2")
+        ],
+        "s",
+        "system",
+    )
+
+    report = build_comparison_report([controls, absent])
+
+    assert report["by_family"]["mem0-natural/agent-directed"]["all"]["status"] == "absent"
+    assert report["capture"]["mem0-natural/agent-directed"] == {"status": "absent"}
+    assert report["cost"]["mem0-natural/agent-directed"]["memory_cost_status"] == "absent"
+    assert report["invalid_trials"]["mem0-natural/agent-directed"] == 0
+    row = _capture_row(render_comparison_markdown(report), "mem0-natural/agent-directed")
+    assert "not run" not in row
+    assert row.count("absent") == 6

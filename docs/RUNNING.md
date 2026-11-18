@@ -599,8 +599,13 @@ python -m cogmembench.cli compare-v2 --bundle results/raw/20261117-controls.cont
 ```
 
 `compare-v2` refuses a table where a control arm is missing on a world a system arm covers.
-`--allow-missing-controls` prints `not run` and a warning instead. A family mean is the mean
-over worlds of each world's mean, and the `All` column is the mean over all worlds.
+`--allow-missing-controls` prints `not run` and a warning instead. It also refuses arms that
+differ in tested model, operating mode, observation turns, scaffold or the read budget of any
+checkpoint. `--allow-mismatched-conditions` compares them anyway and prints each difference as
+a warning. A family mean is the mean over worlds of each world's mean over its valid trials,
+and the `All` column is the mean over the worlds the arm scored. Invalid trials are counted in
+the report header. When a system arm scored fewer worlds than the table covers, the report warns
+and adds a table with every arm's mean on that system's scored worlds.
 
 The report also has a table by read budget (see SCORING.md, "Views by read budget") and a
 capture and cost table. To compare committed raw rows that were never evaluated, pass them with
@@ -620,4 +625,5 @@ synchronous adapter shows `immediate`, an arm without memory `n/a`, and older ro
 `not recorded`. Memory cost per world follows `configs/capture_prices.json` (`--prices` reads
 another file). An adapter without a known price shows `unknown`, never 0; Supermemory's is a
 lower bound, printed `>= $x`. Agent cost per world is the trial's
-`metrics.estimated_inference_cost_usd`.
+`metrics.estimated_inference_cost_usd`: token counts priced at the list prices in
+`configs/models.yaml`, not billed spend. An arm whose adapter lacks the capability shows `absent`.

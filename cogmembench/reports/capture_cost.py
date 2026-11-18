@@ -169,11 +169,18 @@ def _round(value: float | None, digits: int = 3) -> float | None:
 
 
 def arm_capture(
-    rows: list[dict[str, Any]], world_of: Callable[[dict[str, Any]], str] = _world
+    rows: list[dict[str, Any]],
+    world_of: Callable[[dict[str, Any]], str] = _world,
+    *,
+    empty_status: str = "not run",
 ) -> dict[str, Any]:
-    """Pooled capture latency of an arm's valid trials."""
+    """Pooled capture latency of an arm's valid trials.
+
+    ``empty_status`` names an arm with no valid trial: ``not run``, or ``absent`` when the
+    adapter lacks the capability.
+    """
     if not rows:
-        return {"status": "not run"}
+        return {"status": empty_status}
     cells = [(world_of(row), trial_capture(row)) for row in rows]
     if not any(cell.memory for _, cell in cells):
         return {"status": "n/a", "synchronous": None}
@@ -219,14 +226,16 @@ def arm_cost(
     rows: list[dict[str, Any]],
     prices: dict[str, Any],
     world_of: Callable[[dict[str, Any]], str] = _world,
+    *,
+    empty_status: str = "not run",
 ) -> dict[str, Any]:
     """Agent and memory cost per world of an arm's valid trials; unknown stays unknown."""
     if not rows:
         return {
             "agent_usd_per_world": None,
-            "agent_cost_status": "not run",
+            "agent_cost_status": empty_status,
             "memory_usd_per_world": None,
-            "memory_cost_status": "not run",
+            "memory_cost_status": empty_status,
             "source": "",
         }
     agent = [
@@ -265,8 +274,8 @@ def format_usd(usd: float | None, status: str) -> str:
         return "local"
     if status == "non_scientific":
         return "not evidence"
-    if status == "not run":
-        return "not run"
+    if status in {"not run", "absent"}:
+        return status
     if usd is None or status == "unknown":
         return "unknown"
     text = f"${usd:.4f}"

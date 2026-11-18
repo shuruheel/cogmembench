@@ -76,6 +76,7 @@ def cmd_compare_v2(args: argparse.Namespace) -> int:
             prices=load_prices(Path(args.prices) if args.prices else None),
             require_controls=not args.allow_missing_controls,
             include_system_run_controls=args.include_system_run_controls,
+            allow_mismatched_conditions=args.allow_mismatched_conditions,
         )
     except ComparisonError as exc:
         raise SystemExit(f"compare-v2: {exc}") from exc
@@ -155,6 +156,12 @@ def register(sub: argparse._SubParsersAction) -> None:
         "--include-system-run-controls",
         action="store_true",
         help="also take control arms from the system runs",
+    )
+    compare.add_argument(
+        "--allow-mismatched-conditions",
+        action="store_true",
+        help="compare arms run with different models, modes, turns, scaffolds or read budgets, "
+        "with a warning, instead of refusing",
     )
     compare.add_argument("--output-json")
     compare.add_argument("--output-markdown")

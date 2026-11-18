@@ -1,10 +1,16 @@
 """Comparison report: system arms next to the four standard controls, on the same worlds.
 
 Every table includes ``stateless``, ``bm25-content``, ``dense-content`` and ``transcript-full``.
-A report without all four is refused unless the caller allows it; a missing arm then shows as
-``not run`` with a warning. A family mean is the mean over worlds of each world's mean over its
-trials, so worlds weigh equally when repetitions differ. The ``all`` column is the mean over all
-worlds, not the mean of the family means.
+The table covers every world any system arm ran on (with no system arm, every world). A report
+where a control did not run on one of those worlds is refused unless the caller allows it; the
+missing arm then shows as ``not run`` with a warning. A family mean is the mean over worlds of
+each world's mean over its valid trials, so worlds weigh equally when repetitions differ. The
+``all`` column is the mean over all worlds the arm scored, not the mean of the family means.
+
+An arm that scored fewer worlds than the table covers (an invalid trial, or a world it did not
+run) gets a warning, and ``paired`` holds each control's mean on that arm's own scored worlds.
+Arms must also share the tested model, operating mode, observation turns, scaffold and the read
+budget of each checkpoint; a report that mixes them is refused unless the caller allows it.
 
 An arm whose embedder says it is not evidence (the hash embedder used for deterministic-v1 runs)
 is labelled ``[hash embedder, not evidence]`` and named in the warnings.
@@ -43,12 +49,16 @@ BUDGET_NOTES = (
         "these means differ from the by-family table."
     ),
 )
+CONDITION_FIELDS = ("model", "operating_mode", "observation_turns", "scaffold_version")
 CAPTURE_NOTES = (
     (
         "- Ready is the time from the ingest call to the first poll that saw the memory "
         "readable, observed by the client. Measured submissions were seen pending at least "
         "once; censored ones were already ready at the first poll, so their time is only an "
-        "upper bound and is left out of p50 and p90."
+        "upper bound and is left out of p50 and p90. The Supermemory, Mem0 and Zep adapters "
+        "poll the oldest pending submission until it is ready, so later ones are usually "
+        "censored and their measured values are mostly the first submission of each wait. "
+        "MindGraph polls every pending job on each pass."
     ),
     (
         "- `immediate`: the adapter ingests synchronously. `n/a`: the arm has no memory. "
@@ -57,6 +67,10 @@ CAPTURE_NOTES = (
     (
         "- Memory cost follows configs/capture_prices.json. `unknown` means no price is known; "
         "`>= $x` is a lower bound; `local` runs in process."
+    ),
+    (
+        "- Agent cost is estimated from the token counts and the list prices in "
+        "configs/models.yaml. It is not billed spend."
     ),
 )
 FAMILY_TITLES = {
@@ -242,6 +256,56 @@ def checkpoint_budget(
     return default
 
 
+def _condition_value(row: dict[str, Any], field: str) -> Any:
+    value = row.get(field)
+    if field == "scaffold_version" and value is None and isinstance(row.get("scaffold"), dict):
+        value = row["scaffold"].get("version")
+    return value
+
+
+def condition_differences(
+    rows_by_arm: dict[str, list[dict[str, Any]]], worlds: set[str]
+) -> list[str]:
+    """What the arms did not share: tested model, mode, turns, scaffold, checkpoint budgets.
+
+    A field a row does not record is not compared. Rows of an absent capability are skipped.
+    """
+    values: dict[str, dict[str, set[str]]] = defaultdict(lambda: defaultdict(set))
+    budgets: dict[str, dict[str, set[int]]] = defaultdict(lambda: defaultdict(set))
+    for arm, rows in rows_by_arm.items():
+        for row in rows:
+            if _world(row) not in worlds or row.get("capability_absent"):
+                continue
+            for field in CONDITION_FIELDS:
+                value = _condition_value(row, field)
+                if value is not None:
+                    values[field][arm].add(str(value))
+            for checkpoint in row.get("retrievals") or {}:
+                budget = checkpoint_budget(row, checkpoint)
+                if budget is not None:
+                    budgets[f"{row.get('family')}/{checkpoint}"][arm].add(budget)
+    differences = []
+    for field in CONDITION_FIELDS:
+        by_arm = values.get(field, {})
+        if len(set().union(*by_arm.values())) > 1:
+            detail = "; ".join(f"{arm} {'/'.join(sorted(v))}" for arm, v in sorted(by_arm.items()))
+            differences.append(f"{field} differs: {detail}")
+    mixed = {
+        checkpoint: by_arm
+        for checkpoint, by_arm in sorted(budgets.items())
+        if len(set().union(*by_arm.values())) > 1
+    }
+    if mixed:
+        checkpoint, by_arm = next(iter(mixed.items()))
+        detail = "; ".join(
+            f"{arm} {'/'.join(str(b) for b in sorted(v))}" for arm, v in sorted(by_arm.items())
+        )
+        differences.append(
+            f"read budget differs at {len(mixed)} checkpoint(s), e.g. {checkpoint}: {detail}"
+        )
+    return differences
+
+
 def _budget_key(budget: int | None) -> str:
     return UNRECORDED_BUDGET if budget is None else str(budget)
 
@@ -287,8 +351,9 @@ def build_comparison_report(
     prices: dict[str, Any] | None = None,
     require_controls: bool = True,
     include_system_run_controls: bool = False,
+    allow_mismatched_conditions: bool = False,
 ) -> dict[str, Any]:
-    """Arm means by family on the worlds every arm shares; refuses an unfair table."""
+    """Arm means by family on the worlds the system arms ran; refuses an unfair table."""
     prices = prices if prices is not None else load_prices()
     rows_by_arm: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for item in inputs:
@@ -334,6 +399,20 @@ def build_comparison_report(
         raise ComparisonError(f"standard controls missing: {detail}")
     for item in missing:
         warnings.append(f"{item['arm']} not run on {len(item['worlds'])} world(s)")
+    for arm in systems:
+        uncovered = required - worlds_by_arm[arm]
+        if uncovered:
+            warnings.append(f"{arm} not run on {len(uncovered)} world(s)")
+
+    differences = condition_differences(rows_by_arm, required)
+    if differences and not allow_mismatched_conditions:
+        raise ComparisonError(
+            "arms ran under different conditions: "
+            + " | ".join(differences)
+            + " (pass --allow-mismatched-conditions to compare anyway)"
+        )
+    for difference in differences:
+        warnings.append(f"cells are not comparable, {difference}")
 
     family_of = {world: family for world, family in family_of.items() if world in required}
     present = set(family_of.values())
@@ -348,6 +427,7 @@ def build_comparison_report(
     capture: dict[str, dict[str, Any]] = {}
     cost: dict[str, dict[str, Any]] = {}
     invalid_trials: dict[str, int] = {}
+    world_means: dict[str, dict[str, float]] = {}
     dense_model: str | None = None
     for arm in _arm_order(arms_present):
         rows = [row for row in rows_by_arm.get(arm, []) if _world(row) in required]
@@ -378,17 +458,28 @@ def build_comparison_report(
                 "notes": notes,
             }
         )
-        by_family[arm] = _family_cells(rows, valid, metric, families, family_of)
+        scored = _scored(valid, metric)
+        world_means[arm] = {world: fmean(values) for world, values in scored.items()}
+        by_family[arm] = _family_cells(rows, scored, families, family_of)
+        absent = {_world(row) for row in rows if row.get("capability_absent")}
+        unscored = {_world(row) for row in rows} - set(world_means[arm]) - absent
+        if unscored:
+            warnings.append(
+                f"{arm}: no valid trial on {len(unscored)} world(s); its means leave them out"
+            )
+        empty = "absent" if absent and not valid else "not run"
         by_budget[arm], by_family_budget[arm], not_broken_down[arm] = _budget_cells(
             valid, metric, family_of
         )
-        capture[arm] = arm_capture(valid, _world)
-        cost[arm] = arm_cost(valid, prices, _world)
+        capture[arm] = arm_capture(valid, _world, empty_status=empty)
+        cost[arm] = arm_cost(valid, prices, _world, empty_status=empty)
         if capture[arm]["status"] == "partial":
             warnings.append(
                 f"{arm}: capture timing recorded on {capture[arm]['trials_recorded']} of "
                 f"{capture[arm]['trials_recorded'] + capture[arm]['trials_not_recorded']} trials"
             )
+
+    paired = _paired(world_means, systems, set(family_of))
 
     return {
         "kind": REPORT_KIND,
@@ -408,8 +499,11 @@ def build_comparison_report(
         },
         "arms": arm_docs,
         "by_family": by_family,
-        "by_budget": {**by_budget, "not_broken_down": not_broken_down},
+        "conditions": {"matched": not differences, "differences": differences},
+        "by_budget": by_budget,
+        "not_broken_down": not_broken_down,
         "by_family_budget": by_family_budget,
+        "paired": paired,
         "capture": capture,
         "cost": cost,
         "invalid_trials": invalid_trials,
@@ -417,23 +511,44 @@ def build_comparison_report(
     }
 
 
+def _scored(valid: list[dict[str, Any]], metric: str) -> dict[str, list[float]]:
+    per_world: dict[str, list[float]] = defaultdict(list)
+    for row in valid:
+        value = row.get("evaluation", {}).get("metrics", {}).get(metric)
+        if value is not None:
+            per_world[_world(row)].append(float(value))
+    return per_world
+
+
+def _paired(
+    world_means: dict[str, dict[str, float]], systems: list[str], worlds: set[str]
+) -> dict[str, Any]:
+    """Each arm's mean on a system arm's own scored worlds, when it scored fewer than all."""
+    paired: dict[str, Any] = {}
+    for system in systems:
+        own = set(world_means.get(system, {}))
+        if not own or own == worlds:
+            continue
+        means = {}
+        for arm in _arm_order(set(world_means)):
+            shared = sorted(own & set(world_means[arm]))
+            means[arm] = {
+                "mean": fmean(world_means[arm][world] for world in shared) if shared else None,
+                "worlds": len(shared),
+            }
+        paired[system] = {"worlds": len(own), "means": means}
+    return paired
+
+
 def _family_cells(
     rows: list[dict[str, Any]],
-    valid: list[dict[str, Any]],
-    metric: str,
+    per_world: dict[str, list[float]],
     families: list[str],
     family_of: dict[str, str],
 ) -> dict[str, Any]:
-    per_world: dict[str, list[float]] = defaultdict(list)
-    trials: dict[str, int] = defaultdict(int)
-    for row in valid:
-        value = row.get("evaluation", {}).get("metrics", {}).get(metric)
-        if value is None:
-            continue
-        per_world[_world(row)].append(float(value))
-        trials[_world(row)] += 1
-    absent = {_world(row) for row in rows if row.get("capability_absent")}
     world_means = {world: fmean(values) for world, values in per_world.items()}
+    trials = {world: len(values) for world, values in per_world.items()}
+    absent = {_world(row) for row in rows if row.get("capability_absent")}
 
     def cell(worlds: list[str]) -> dict[str, Any]:
         scored = [world for world in worlds if world in world_means]
@@ -472,6 +587,10 @@ def render_comparison_markdown(report: dict[str, Any]) -> str:
         + ("complete" if controls["complete"] else "incomplete")
         + ("" if controls["scientific"] else "; not evidence (hash embedder)"),
     ]
+    invalid = {arm: count for arm, count in report["invalid_trials"].items() if count}
+    if invalid:
+        detail = ", ".join(f"{arm} {count}" for arm, count in invalid.items())
+        lines.append(f"- Invalid trials, left out of the means: {detail}")
     lines += [f"- Warning: {warning}" for warning in report["warnings"]]
     header = ["Arm", *(FAMILY_TITLES.get(family, family) for family in families), "All", "Worlds"]
     lines += ["", "## By family", "", "| " + " | ".join(header) + " |"]
@@ -484,9 +603,42 @@ def render_comparison_markdown(report: dict[str, Any]) -> str:
             + " | ".join([arm["label"], *values, _fmt(cells["all"]), str(cells["all"]["worlds"])])
             + " |"
         )
+    lines += _paired_markdown(report)
     lines += _budget_markdown(report)
     lines += _capture_cost_markdown(report)
     return "\n".join(lines) + "\n"
+
+
+def _paired_markdown(report: dict[str, Any]) -> list[str]:
+    paired = report.get("paired") or {}
+    if not paired:
+        return []
+    lines = [
+        "",
+        "## On each system's scored worlds",
+        "",
+        (
+            "A system arm scored fewer worlds than the table covers. Each row gives every arm's "
+            "mean on that system's scored worlds, then the number of those worlds the arm scored."
+        ),
+        "",
+    ]
+    labels = {arm["arm"]: arm["label"] for arm in report["arms"]}
+    for system, entry in paired.items():
+        lines += [f"### {labels.get(system, system)} ({entry['worlds']} worlds)", ""]
+        lines += _table(
+            ["Arm", "Mean", "Worlds"],
+            [
+                [
+                    labels.get(arm, arm),
+                    "-" if cell["mean"] is None else f"{cell['mean']:.2f}",
+                    str(cell["worlds"]),
+                ]
+                for arm, cell in entry["means"].items()
+            ],
+        )
+        lines.append("")
+    return lines[:-1]
 
 
 def _table(header: list[str], body: list[list[str]]) -> list[str]:
@@ -512,7 +664,7 @@ def _budget_title(key: str) -> str:
 
 def _not_broken_down_note(report: dict[str, Any]) -> list[str]:
     skipped = {
-        arm: count for arm, count in report["by_budget"]["not_broken_down"].items() if count
+        arm: count for arm, count in report["not_broken_down"].items() if count
     }
     if not skipped:
         return []
@@ -560,7 +712,7 @@ def _seconds(value: float | None) -> str:
 
 def _capture_cells(capture: dict[str, Any]) -> list[str]:
     status = capture["status"]
-    if status in {"n/a", "immediate", "not run", "not recorded"}:
+    if status in {"n/a", "immediate", "not run", "absent", "not recorded"}:
         return [status] * 4
     p50 = capture["ready_p50_s"]
     if p50 is None and capture["censored"]:
@@ -583,7 +735,7 @@ def _capture_cost_markdown(report: dict[str, Any]) -> list[str]:
         "Measured / censored",
         "Read wait per world (s)",
         "Memory $ per world",
-        "Agent $ per world",
+        "Agent $ per world (est.)",
     ]
     body = []
     for arm in report["arms"]:

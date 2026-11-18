@@ -221,7 +221,9 @@
   is not a meaningful control.
 - Capture latency is observed by the client, polling lazily at the next read. A submission
   already ready at its first poll is censored: its time is only an upper bound and is kept out
-  of p50 and p90. Server-reported times exist only when the service returns them.
+  of p50 and p90. The Supermemory, Mem0 and Zep adapters poll the oldest pending submission until
+  it is ready, so later submissions are usually censored and their measured values are mostly
+  the first submission of each wait. MindGraph polls every pending job on each pass. Server-reported times exist only when the service returns them.
 - Memory cost per world is unknown for MindGraph until extraction model prices are filled in
   `configs/capture_prices.json`. It is unknown for Mem0 and Zep (plan and credit billing).
   Supermemory's figure counts submitted tokens only, so it is a lower bound.
