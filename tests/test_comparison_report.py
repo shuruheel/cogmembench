@@ -462,3 +462,75 @@ def test_the_judged_metric_is_refused_over_incomplete_judged_rows() -> None:
     system = ComparisonInput([_row(world, "summary") for world in ("w1", "w2")], "s", "system")
     with pytest.raises(ComparisonError, match="no complete judged score"):
         build_comparison_report([controls, system], metric="answer_accuracy_judged")
+
+
+def test_with_worlds_the_report_has_strata_headroom_and_world_inference(bank) -> None:
+    from cogmembench.evaluators import trial_io
+
+    worlds = trial_io.load_scenarios([WORLDS])
+    report = build_comparison_report(bank, require_controls=False, scenarios=worlds)
+    assert report["headroom"]["status"] == "measured"
+    assert report["headroom"]["source"] == "these control rows"
+    # The committed bank fails the gate (transcript near the top, keyword search too high).
+    assert report["headroom"]["passed"] is False
+    assert any(w.startswith("headroom gate: stratum") for w in report["warnings"])
+    strata = set(report["headroom"]["strata"])
+    some_arm = next(iter(report["by_stratum"]))
+    assert set(report["by_stratum"][some_arm]) - {"all"} <= strata
+    for cell in report["system_minus_best_control"].values():
+        assert cell["control"] in {"stateless", "bm25-content", "dense-content", "transcript-full"}
+        assert cell["worlds"] > 0 and cell["ci95"] is not None
+        assert 0 < cell["sign_flip_p"] <= 1
+    markdown = render_comparison_markdown(report)
+    assert "## Headroom gate" in markdown and "## System minus the best control" in markdown
+    assert "## By stratum" in markdown
+
+
+def test_without_worlds_headroom_is_not_checked_and_proxies_are_refused(bank) -> None:
+    from cogmembench.evaluators import trial_io
+
+    report = build_comparison_report(bank, require_controls=False)
+    assert report["headroom"]["status"] == "not checked"
+    assert any("worlds not given" in w for w in report["warnings"])
+    worlds = trial_io.load_scenarios([WORLDS])
+    with pytest.raises(ComparisonError, match="proxy"):
+        build_comparison_report(
+            bank, require_controls=False, scenarios=worlds,
+            headroom_report={"kind": "headroom-proxy"},
+        )
+
+
+def test_rows_without_a_public_hash_need_the_worlds() -> None:
+    row = {
+        "scenario_id": "w1",
+        "family": "decision_lineage",
+        "condition": "stateless",
+        "valid": True,
+        "evaluation": {"metrics": {"answer_accuracy": 1.0}, "scoring_version": "natural-v1"},
+    }
+    with pytest.raises(ComparisonError, match="scenario_public_hash"):
+        build_comparison_report(
+            [ComparisonInput([row], "old.jsonl", "controls")], require_controls=False
+        )
+
+
+def test_a_family_mixing_recipes_is_split_by_stratum(monkeypatch, bank) -> None:
+    from cogmembench.evaluators import trial_io
+    from cogmembench.reports import comparison
+
+    worlds = trial_io.load_scenarios([WORLDS])
+    # Alternate classic and apply worlds within each family.
+    seen: dict[str, list[str]] = {}
+    recipe = {}
+    for world in worlds:
+        members = seen.setdefault(world.public.family, [])
+        members.append(world.public_hash())
+        recipe[world.public_hash()] = "apply" if len(members) % 2 else "classic"
+
+    def fake_stratum(scenario):
+        return f"{scenario.public.family}/t/{recipe[scenario.public_hash()]}"
+
+    monkeypatch.setattr(comparison, "stratum_of", fake_stratum)
+    report = build_comparison_report(bank, require_controls=False, scenarios=worlds)
+    assert any("recipe strata" in w for w in report["warnings"])
+    assert all("/" in family for family in report["families"])

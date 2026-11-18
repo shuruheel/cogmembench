@@ -24,6 +24,7 @@ from ..evaluators.outcome_v2 import SCORING_VERSION, SCORING_VERSIONS
 from ..runners.controls import CONTROL_ARMS
 from ..scenarios.schema import Scenario
 from ..scenarios.split import commitment_sha256, world_set_sha256
+from ..scenarios.transforms import stratum_of
 from ..validation.headroom import MIN_WORLDS
 from ..validation.headroom_gate import GATE_KIND, release_headroom_check
 from ..validation.reader_qualification import RECORD_VERSION
@@ -496,9 +497,20 @@ def _arm_summary(
     missing = sum(1 for scores in by_world.values() for _, j in scores if j is None)
     low_world = {w: mean(d if j is None else j for d, j in s) for w, s in by_world.items()}
     high_world = {w: mean(1.0 if j is None else j for _, j in s) for w, s in by_world.items()}
+    # Plan 8.10: a family that mixes recipe strata (classic and apply recursive worlds) is
+    # split into its strata, never averaged into one cell. Needs the worlds.
+    cell_of = dict(family)
+    if scenarios is not None:
+        strata = {world: stratum_of(scenarios[world]) for world in by_world}
+        mixed = {
+            name
+            for name in set(family.values())
+            if len({strata[w] for w in by_world if family[w] == name}) > 1
+        }
+        cell_of = {w: (strata[w] if family[w] in mixed else family[w]) for w in by_world}
     per_family: dict[str, list[float]] = defaultdict(list)
     for world, value in det_world.items():
-        per_family[family[world]].append(value)
+        per_family[cell_of[world]].append(value)
     families: dict[str, int] = defaultdict(int)
     for world in by_world:
         families[family[world]] += 1

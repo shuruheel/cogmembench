@@ -33,8 +33,12 @@ from typing import Any
 from ..evaluators import trial_io
 from ..evaluators.outcome_v2 import SCORING_VERSION
 from ..runners.controls import BUNDLE_KIND, CONTROL_ARMS, MATCHED_TRANSCRIPT_ARM
+from ..scenarios.schema import Scenario
+from ..scenarios.transforms import stratum_of
+from ..validation.headroom_gate import gate_verdict, headroom_gate, release_headroom_check
 from .capture_cost import arm_capture, arm_cost, format_usd, load_prices
 from .judged_columns import require_complete_judged
+from .world_paired import sign_flip_test, world_bootstrap_ci
 
 REPORT_KIND = "cogmembench-comparison"
 REPORT_SCHEMA_VERSION = 1
@@ -148,6 +152,8 @@ def load_raw_and_score(
             rows = [
                 {
                     **trial,
+                    "scenario_public_hash": trial.get("scenario_public_hash")
+                    or scenario.public_hash(),
                     "evaluation": (
                         trial_io.rescore(trial, scenario, scoring_version=scoring_version)
                         if trial.get("valid")
@@ -171,7 +177,42 @@ def comparison_arm(row: dict[str, Any]) -> str:
 
 
 def _world(row: dict[str, Any]) -> str:
+    # build_comparison_report refuses rows without a public hash (or stamps it from the given
+    # worlds), so this never falls back to the id, which the bank and nickname worlds share.
     return str(row.get("scenario_public_hash") or row.get("scenario_id"))
+
+
+def _with_hashes(
+    inputs: list[ComparisonInput], scenarios: list[Scenario] | None
+) -> list[ComparisonInput]:
+    """Every row with its world's public hash; plan 8.2: worlds are matched by hash.
+
+    With ``scenarios`` each row is matched through ``trial_io.match_trials`` (an id shared by
+    several worlds on a row without a hash is refused; another hash raises ``HashMismatch``)
+    and stamped with the hash. Without them a row lacking a hash is refused.
+    """
+    out: list[ComparisonInput] = []
+    for item in inputs:
+        if scenarios is not None:
+            try:
+                matched = trial_io.match_trials([dict(row) for row in item.rows], scenarios)
+            except ValueError as exc:
+                if isinstance(exc, trial_io.HashMismatch):
+                    raise
+                raise ComparisonError(f"{item.source}: {exc}") from exc
+            rows = [
+                {**row, "scenario_public_hash": scenario.public_hash()} for row, scenario in matched
+            ]
+        else:
+            lacking = sum(1 for row in item.rows if not row.get("scenario_public_hash"))
+            if lacking:
+                raise ComparisonError(
+                    f"{item.source}: {lacking} row(s) carry no scenario_public_hash; give the "
+                    "worlds (--worlds) so they are matched by id and hash"
+                )
+            rows = item.rows
+        out.append(ComparisonInput(rows, item.source, item.role))
+    return out
 
 
 def _public_hashes(rows: list[dict[str, Any]]) -> set[str]:
@@ -357,9 +398,21 @@ def build_comparison_report(
     require_controls: bool = True,
     include_system_run_controls: bool = False,
     allow_mismatched_conditions: bool = False,
+    scenarios: list[Scenario] | None = None,
+    headroom_report: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Arm means by family on the worlds the system arms ran; refuses an unfair table."""
+    """Arm means by family on the worlds the system arms ran; refuses an unfair table.
+
+    With ``scenarios`` (the worlds the rows ran on) the report also has ``by_stratum``
+    (``family/tier/recipe``, ``transforms.stratum_of``), splits a family that mixes recipes
+    into its strata in ``by_family`` (plan 8.10: classic and apply recursive worlds are never
+    averaged together), and a ``headroom`` section: p1's ``headroom_gate`` measured on the
+    comparison's own control rows, or, with ``headroom_report``, that report checked through
+    ``release_headroom_check`` (which refuses a proxy). A failing stratum is a warning.
+    """
     prices = prices if prices is not None else load_prices()
+    scenarios = list(scenarios) if scenarios is not None else None
+    inputs = _with_hashes(inputs, scenarios)
     rows_by_arm: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for item in inputs:
         for row in item.rows:
@@ -420,6 +473,26 @@ def build_comparison_report(
         warnings.append(f"cells are not comparable, {difference}")
 
     family_of = {world: family for world, family in family_of.items() if world in required}
+    strata_of: dict[str, str] = {}
+    if scenarios is not None:
+        by_hash = trial_io.index_by_public_hash(scenarios)
+        strata_of = {world: stratum_of(by_hash[world]) for world in family_of}
+        recipes: dict[str, set[str]] = defaultdict(set)
+        for world, family in family_of.items():
+            recipes[family].add(strata_of[world])
+        for family, strata in sorted(recipes.items()):
+            if len(strata) > 1:
+                warnings.append(
+                    f"{family} mixes {len(strata)} recipe strata; its by_family cells are "
+                    "split by stratum, never averaged together"
+                )
+                for world in [w for w, f in family_of.items() if f == family]:
+                    family_of[world] = strata_of[world]
+    else:
+        warnings.append(
+            "worlds not given (--worlds): recipe strata and the headroom gate are not checked; "
+            "a family mixing recipes (classic and apply recursive worlds) is one cell"
+        )
     present = set(family_of.values())
     families = [name for name in FAMILY_TITLES if name in present]
     families += sorted(present - set(FAMILY_TITLES))
@@ -433,6 +506,8 @@ def build_comparison_report(
     cost: dict[str, dict[str, Any]] = {}
     invalid_trials: dict[str, int] = {}
     world_means: dict[str, dict[str, float]] = {}
+    by_stratum: dict[str, dict[str, Any]] = {}
+    stratum_names = sorted(set(strata_of.values()))
     dense_model: str | None = None
     for arm in _arm_order(arms_present):
         rows = [row for row in rows_by_arm.get(arm, []) if _world(row) in required]
@@ -473,6 +548,8 @@ def build_comparison_report(
         scored = _scored(valid, metric)
         world_means[arm] = {world: fmean(values) for world, values in scored.items()}
         by_family[arm] = _family_cells(rows, scored, families, family_of)
+        if strata_of:
+            by_stratum[arm] = _family_cells(rows, scored, stratum_names, strata_of)
         absent = {_world(row) for row in rows if row.get("capability_absent")}
         unscored = {_world(row) for row in rows} - set(world_means[arm]) - absent
         if unscored:
@@ -492,11 +569,22 @@ def build_comparison_report(
             )
 
     paired = _paired(world_means, systems, set(family_of))
+    versus_controls = _versus_best_control(world_means, systems, family_of)
+    version = next(iter(versions), None)
+    headroom = _headroom(
+        rows_by_arm, required, scenarios, headroom_report, metric, version or SCORING_VERSION
+    )
+    for name, cell in sorted((headroom.get("strata") or {}).items()):
+        if not cell["passed"]:
+            warnings.append(
+                f"headroom gate: stratum {name} {cell['verdict']}; system-minus-control "
+                "differences there cannot separate memory from search"
+            )
 
     return {
         "kind": REPORT_KIND,
         "schema_version": REPORT_SCHEMA_VERSION,
-        "scoring_version": next(iter(versions), None),
+        "scoring_version": version,
         "metric": metric,
         "worlds": len(required),
         "families": families,
@@ -516,6 +604,9 @@ def build_comparison_report(
         "not_broken_down": not_broken_down,
         "by_family_budget": by_family_budget,
         "paired": paired,
+        "by_stratum": by_stratum,
+        "headroom": headroom,
+        "system_minus_best_control": versus_controls,
         "capture": capture,
         "cost": cost,
         "invalid_trials": invalid_trials,
@@ -550,6 +641,112 @@ def _paired(
             }
         paired[system] = {"worlds": len(own), "means": means}
     return paired
+
+
+def _versus_best_control(
+    world_means: dict[str, dict[str, float]], systems: list[str], family_of: dict[str, str]
+) -> dict[str, Any]:
+    """Per system arm: minus the best standard control, by world, with p3's world inference.
+
+    The best control is the standard control with the highest mean on the worlds both arms
+    scored. The interval is ``world_paired.world_bootstrap_ci`` (worlds resampled within
+    family) and the p value ``world_paired.sign_flip_test``.
+    """
+    out: dict[str, Any] = {}
+    for system in systems:
+        own = world_means.get(system, {})
+        best: tuple[float, str, list[str]] | None = None
+        for control in CONTROL_ARMS:
+            shared = sorted(set(own) & set(world_means.get(control, {})))
+            if not shared:
+                continue
+            mean = fmean(world_means[control][world] for world in shared)
+            if best is None or mean > best[0]:
+                best = (mean, control, shared)
+        if best is None:
+            out[system] = {"control": None, "worlds": 0}
+            continue
+        _, control, shared = best
+        differences = [own[world] - world_means[control][world] for world in shared]
+        ci = world_bootstrap_ci(differences, [family_of.get(world, "all") for world in shared])
+        out[system] = {
+            "control": control,
+            "worlds": len(shared),
+            "mean_difference": fmean(differences),
+            "ci95": list(ci) if ci else None,
+            "sign_flip_p": sign_flip_test(differences)["p_value"],
+        }
+    return out
+
+
+def _headroom(
+    rows_by_arm: dict[str, list[dict[str, Any]]],
+    required: set[str],
+    scenarios: list[Scenario] | None,
+    report: dict[str, Any] | None,
+    metric: str,
+    scoring_version: str,
+) -> dict[str, Any]:
+    """The headroom gate for the comparison's worlds (plan 5 and 8.3)."""
+    if scenarios is None:
+        if report is not None:
+            raise ComparisonError("a headroom report is checked on the worlds; give --worlds")
+        return {"status": "not checked", "reason": "worlds not given"}
+    worlds = [s for s in scenarios if s.public_hash() in required]
+    if report is not None:
+        try:
+            check = release_headroom_check(worlds, dict(report))
+        except ValueError as exc:  # a proxy, other thresholds or another scoring version
+            raise ComparisonError(f"headroom report: {exc}") from exc
+        return {
+            "status": "checked",
+            "source": "headroom report",
+            "report_sha256": check["report_sha256"],
+            "passed": check["releasable"],
+            "strata": {
+                name: {
+                    "passed": cell["passed"],
+                    "verdict": (
+                        f"passed on {cell['evidence']}" if cell["passed"] else "fails or unmeasured"
+                    ),
+                    "worlds": cell["release_worlds"],
+                    "measured_worlds": cell["release_worlds_measured"],
+                }
+                for name, cell in check["strata"].items()
+            },
+        }
+    controls = [
+        row
+        for arm in CONTROL_SET
+        for row in rows_by_arm.get(arm, [])
+        if _world(row) in required
+    ]
+    gate_metric = metric if metric in ("answer_accuracy", "answer_accuracy_judged") else (
+        "answer_accuracy"
+    )
+    try:
+        gate = headroom_gate(
+            worlds, controls, metric=gate_metric, scoring_version=scoring_version
+        )
+    except ValueError as exc:
+        return {"status": "not computed", "reason": str(exc)}
+    return {
+        "status": "measured",
+        "source": "these control rows",
+        "metric": gate_metric,
+        "passed": gate["passed"],
+        "strata": {
+            name: {
+                "passed": cell["passed"],
+                "verdict": gate_verdict(cell),
+                "control": cell["control"],
+                "ceiling": cell["ceiling"],
+                "worlds": cell["worlds"],
+                "measured_worlds": cell["measured_worlds"],
+            }
+            for name, cell in gate["strata"].items()
+        },
+    }
 
 
 def _family_cells(
@@ -616,6 +813,9 @@ def render_comparison_markdown(report: dict[str, Any]) -> str:
             + " |"
         )
     lines += _paired_markdown(report)
+    lines += _stratum_markdown(report)
+    lines += _headroom_markdown(report)
+    lines += _versus_markdown(report)
     lines += _budget_markdown(report)
     lines += _capture_cost_markdown(report)
     return "\n".join(lines) + "\n"
@@ -651,6 +851,72 @@ def _paired_markdown(report: dict[str, Any]) -> list[str]:
         )
         lines.append("")
     return lines[:-1]
+
+
+def _stratum_markdown(report: dict[str, Any]) -> list[str]:
+    by_stratum = report.get("by_stratum") or {}
+    if not by_stratum:
+        return []
+    names = sorted({name for cells in by_stratum.values() for name in cells if name != "all"})
+    lines = ["", "## By stratum (family/tier/recipe)", ""]
+    body = []
+    for arm in report["arms"]:
+        cells = by_stratum.get(arm["arm"])
+        if cells:
+            body.append([arm["label"], *(_fmt(cells[name]) for name in names)])
+    return lines + _table(["Arm", *names], body)
+
+
+def _headroom_markdown(report: dict[str, Any]) -> list[str]:
+    headroom = report.get("headroom") or {}
+    lines = ["", "## Headroom gate", ""]
+    if headroom.get("status") not in ("measured", "checked"):
+        reason = headroom.get("reason", "")
+        return lines + [f"Not checked: {reason}. Give --worlds to measure it on these controls."]
+    lines.append(
+        f"Source: {headroom['source']}. "
+        + ("Every stratum passes." if headroom["passed"] else "Some strata fail: read their "
+           "system-minus-control differences as search, not memory.")
+    )
+    lines.append("")
+    body = [
+        [name, cell["verdict"], str(cell["measured_worlds"]), str(cell["worlds"])]
+        for name, cell in sorted(headroom["strata"].items())
+    ]
+    return lines + _table(["Stratum", "Verdict", "Measured worlds", "Worlds"], body)
+
+
+def _versus_markdown(report: dict[str, Any]) -> list[str]:
+    versus = report.get("system_minus_best_control") or {}
+    if not versus:
+        return []
+    labels = {arm["arm"]: arm["label"] for arm in report["arms"]}
+    body = []
+    for system, cell in versus.items():
+        if cell.get("control") is None:
+            body.append([labels.get(system, system), "-", "-", "-", "-", "0"])
+            continue
+        ci = cell["ci95"]
+        body.append(
+            [
+                labels.get(system, system),
+                labels.get(cell["control"], cell["control"]),
+                f"{cell['mean_difference']:+.3f}",
+                "-" if ci is None else f"[{ci[0]:+.3f}, {ci[1]:+.3f}]",
+                "-" if cell["sign_flip_p"] is None else f"{cell['sign_flip_p']:.3f}",
+                str(cell["worlds"]),
+            ]
+        )
+    lines = [
+        "",
+        "## System minus the best control",
+        "",
+        "World-level: 95% bootstrap interval resampling worlds within family; sign-flip p.",
+        "",
+    ]
+    return lines + _table(
+        ["System", "Best control", "Difference", "95% CI", "Sign-flip p", "Worlds"], body
+    )
 
 
 def _table(header: list[str], body: list[list[str]]) -> list[str]:

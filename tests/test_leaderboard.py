@@ -254,6 +254,7 @@ def test_rescoring_uses_worlds_by_public_hash(monkeypatch):
 
     versions = set()
     monkeypatch.setattr(lb.trial_io, "rescore", fake_eval)
+    monkeypatch.setattr(lb, "stratum_of", lambda scenario: "one-stratum")
     worlds = [World(h) for h, _ in WORLDS]
     raw = [{k: v for k, v in r.items() if k != "evaluation"} for r in _rows()]
     row = _row(raw, scenarios=worlds, judge="fake")
@@ -498,3 +499,26 @@ def test_board_tables_split_by_world_set_and_judge():
     assert len(board["tables"]) == 3
     assert all(len(t["rows"]) == 1 for t in board["tables"])
     assert {t["judge_model"] for t in board["tables"]} == {"openai/gpt-5.5", "other/judge"}
+
+
+def test_per_family_splits_a_family_that_mixes_recipes(monkeypatch):
+    worlds, _, _ = _bank_gate()
+    family = worlds[0].public.family
+    members = [w for w in worlds if w.public.family == family]
+    recipe = {w.public_hash(): ("apply" if i % 2 else "classic") for i, w in enumerate(members)}
+    monkeypatch.setattr(
+        lb, "stratum_of", lambda s: f"{s.public.family}/t/{recipe.get(s.public_hash(), 'v')}"
+    )
+    rows = [
+        {"trial_id": f"t{i}", "scenario_public_hash": w.public_hash(), "family": family,
+         "extraction_index": 0,
+         "evaluation": {"metrics": {"answer_accuracy": float(i % 2), "answer_accuracy_judged": 0.5}}}
+        for i, w in enumerate(members)
+    ]
+    by_hash = {w.public_hash(): w for w in members}
+    summary = lb._arm_summary(rows, None, None)
+    assert set(summary["per_family"]) == {family}
+    monkeypatch.setattr(lb.trial_io, "rescore", lambda row, *_a, **_k: row["evaluation"])
+    summary = lb._arm_summary(rows, by_hash, None)
+    assert set(summary["per_family"]) == {f"{family}/t/apply", f"{family}/t/classic"}
+    assert summary["families"] == {family: len(members)}

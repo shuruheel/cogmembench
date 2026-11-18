@@ -12,10 +12,10 @@ import json
 import sys
 from pathlib import Path
 
+from .evaluators import trial_io
 from .evaluators.outcome_v2 import SCORING_VERSION, SCORING_VERSIONS
 from .reports.capture_cost import load_prices
 from .reports.comparison import (
-    ComparisonError,
     build_comparison_report,
     load_bundle,
     load_evaluated,
@@ -84,7 +84,15 @@ def cmd_compare_v2(args: argparse.Namespace) -> int:
         raise SystemExit(f"compare-v2: {exc}") from exc
     if not inputs:
         raise SystemExit("compare-v2 needs --bundle, --controls, --system or raw rows")
+    if args.headroom_report and not args.worlds:
+        raise SystemExit("compare-v2: --headroom-report is checked on the worlds; give --worlds")
     try:
+        scenarios = trial_io.load_scenarios([Path(args.worlds)]) if args.worlds else None
+        headroom = (
+            json.loads(Path(args.headroom_report).read_text(encoding="utf-8"))
+            if args.headroom_report
+            else None
+        )
         report = build_comparison_report(
             inputs,
             metric=args.metric,
@@ -92,8 +100,10 @@ def cmd_compare_v2(args: argparse.Namespace) -> int:
             require_controls=not args.allow_missing_controls,
             include_system_run_controls=args.include_system_run_controls,
             allow_mismatched_conditions=args.allow_mismatched_conditions,
+            scenarios=scenarios,
+            headroom_report=headroom,
         )
-    except ComparisonError as exc:
+    except ValueError as exc:  # ComparisonError, or trial_io.HashMismatch
         raise SystemExit(f"compare-v2: {exc}") from exc
     markdown = render_comparison_markdown(report)
     if args.output_json:
@@ -159,7 +169,17 @@ def register(sub: argparse._SubParsersAction) -> None:
         action="append",
         help="raw trial rows (file or directory) of system runs, scored here under --scoring-version",
     )
-    compare.add_argument("--worlds", help="scenario .jsonl or directory that raw rows ran on")
+    compare.add_argument(
+        "--worlds",
+        help="scenario .jsonl or directory the rows ran on. Needed for raw rows; with it the "
+        "report also has strata (family/tier/recipe) and the headroom gate measured on these "
+        "control rows",
+    )
+    compare.add_argument(
+        "--headroom-report",
+        help="`cogmembench headroom` report, checked on --worlds through the release check "
+        "instead of measuring the gate here; a proxy is refused",
+    )
     compare.add_argument(
         "--scoring-version",
         choices=SCORING_VERSIONS,
