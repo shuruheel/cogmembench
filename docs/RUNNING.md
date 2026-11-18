@@ -314,6 +314,9 @@ require provider-native snapshot pinning wherever available; unpinned router ali
 iteration evidence only. A real-model run should set `--max-inference-cost-usd`; the runner pins
 the configured provider with fallbacks disabled, records provider-reported request costs, and
 refuses the next request when its conservative catalog-price bound would cross the run cap.
+That bound is 2 x ((UTF-8 bytes of the request + 4,096) x input price + 1,024 output tokens x
+output price), many times a typical call's cost, so a cap equal to the run's expected spend
+refuses the run's last calls. Give a run room for one such call above what it should spend.
 Development catalogs can be versioned separately and selected with, for example,
 `--model-config models-calibration-20260827.yaml`; the manifest records the selected path and hash
 without changing historical protocol-locked `configs/models.yaml`.
@@ -729,13 +732,21 @@ cost shows `unknown`, since only the default model's price is known. A real-mode
 
 With a model other than `deterministic-v1`, `run-controls-v2` first prints an estimate: agent
 calls from the campaign rates (`configs/campaign_rates.json`, through `estimate_agent_calls`)
-plus the embedding tokens of every event at the pinned price. It exits 2 without running
-unless `--max-inference-cost-usd` is at least the estimate; when the model or embedding has no
-price, a cap is still required and must cover the priced part. The cap is the bundle's total
-exposure, not a per-run cap: the estimated embedding spend is reserved (the runtime guard wraps
-only the agent), and the rest is split between the two runs in proportion to their estimated
+plus the embedding tokens of every event at the pinned price, then a `Guard headroom` line. The
+headroom is one conservative call per runner run, priced as the runtime guard prices it, at the
+run's largest request: about 4 bytes per token of 500 prompt tokens plus min(B, H) read tokens
+(H, the longest history, for `transcript-full`), plus 4,096, at the model's catalog prices, x 2.
+It is not expected spend. Without it, a run whose share of the cap is its estimate has its last
+calls refused (`inference_cost_limit_exceeded`): one bound is about $0.02 to $0.04 for a
+budget-bound read with `strong-model` and about $0.31 for `transcript-full` on 48,000-token
+histories, against about $0.002 a call. It exits 2 without running unless
+`--max-inference-cost-usd` is at least the estimate plus the headroom; when the model or
+embedding has no price, a cap is still required and must cover the priced part (an unpriced
+model has no headroom). The cap is the bundle's total exposure, not a per-run cap: the
+estimated embedding spend is reserved (the runtime guard wraps only the agent), each run gets
+its own headroom, and the rest is split between the two runs in proportion to their estimated
 agent spend. Unpriced spend is not bounded by the estimate, so read the run's recorded cost. The
-bundle records the estimate. `--scoring-version`, `--reader-qualification` and
+bundle records the estimate and the headroom (`headroom_usd`, `headroom_usd_by_adapter`). `--scoring-version`, `--reader-qualification` and
 `--reader-qualification-record` work as on `run-cognitive-v2`.
 
 ```bash
@@ -837,11 +848,20 @@ ingestion of the history per world and per budget: MindGraph at its rate per ses
 Supermemory at $0.005 per 1,000 tokens (a lower bound). A paid sweep exits 2 unless
 `--acknowledge-estimate` covers the estimate and `--max-sweep-usd` covers the required cap
 (the estimate plus 0.25 x the largest runner run, the unit the stop check uses; the budget-free
-run, stateless plus transcript-full, is usually the largest). The cap is split between runner
-runs by their estimates, and a run that could pass the cap is not started. A named system's run
-gets the campaign's limits (`campaign_cost.unit_limits`) from its share: MindGraph a
+run, stateless plus transcript-full, is usually the largest; plus the guard headroom). The
+guard headroom is one conservative call per runner run at the run's largest request, priced as
+the runtime guard prices it (see `run-controls-v2` above); it is printed on its own line
+(`Guard headroom: $X, one conservative call per runner run`) and recorded as
+`estimate.headroom_usd` and `estimate.headroom_by_run`. It is room for each run's guard to
+allow the run's last call, not expected spend: the guard refuses any call whose bound would
+cross the run's cap, and a run whose cap is close to its estimate (a small sweep: a 12-world
+pilot refused 38 control trials) would otherwise lose its last calls. The cap less the headroom
+is split between runner runs by their estimates, each run's agent cap then gets its own
+headroom, and a run that could pass the cap is not started. A named system's run gets the
+campaign's limits (`campaign_cost.unit_limits`) from its share: MindGraph a
 `max_extraction_tokens` cap, Supermemory a `max_ingest_tokens` cap from its capture price, and
-the agent a cap of twice its own estimate. MindGraph's extraction count restarts at each run.
+the agent a cap of twice its own estimate plus its headroom. MindGraph's extraction count
+restarts at each run.
 With `--usage-log` (the server's `MINDGRAPH_LLM_USAGE_LOG`), each run is charged the ledger's
 extraction spend; without it, the estimate. Without `--shared-ingestion`, start the dedicated
 server yourself, with `COGMEMBENCH_MINDGRAPH_DEDICATED=1`; the sweep does not start one. Named
@@ -851,8 +871,9 @@ free adapters the sweep is free and needs no flags.
 
 On the default tier (72 worlds, 144 checkpoints, 48,000-token histories) with `strong-model`,
 the estimate is $9.06 for the controls: $1.09 per budget-bound arm over four budgets, $1.37 for
-dense with embeddings, $0.15 stateless and $5.36 for `transcript-full`. The required cap is
-$10.44 (the budget-free run is $5.51). MindGraph would add $4,268 ($1,067 per budget: sessions x
+dense with embeddings, $0.15 stateless and $5.36 for `transcript-full`. The guard headroom is
+$0.51 over 9 runner runs ($0.31 of it for the budget-free run), and the required cap is $10.95
+(the budget-free run is $5.51). MindGraph would add $4,268 ($1,067 per budget: sessions x
 the family rate, plus a $0.01 sentinel per run) and Supermemory at least $70.55, because each
 re-ingests the history at every budget. With `--shared-ingestion` MindGraph adds $92.55
 instead (next section).
@@ -917,8 +938,8 @@ snapshots, not the trials. The sweep writes every server's log to
 Cost guard. The estimate counts H's sessions once per group, each member's own sessions once
 per server, one $0.01 preflight sentinel per group and the agent reads at every budget. Each
 group is one block of the guard: before it, a group that could pass the cap is not started.
-The system's share of the cap sets one `max_extraction_tokens` cap over all its servers. Each
-budget's agent gets twice its estimate. Each group is charged its servers' usage logs; a group
+The system's share of the cap (without headroom) sets one `max_extraction_tokens` cap over all
+its servers. Each budget's agent gets twice its estimate plus its guard headroom. Each group is charged its servers' usage logs; a group
 whose servers wrote no log is charged its estimate. The estimate prints the shared total next to
 the unshared one.
 
@@ -938,9 +959,11 @@ temporary or scratchpad directory.
 
 Default tier with `strong-model` (72 worlds): $101.61 for the whole sweep. MindGraph is $92.55
 of it: $91.46 to extract 6 histories and 288 member sessions (9,741 sessions in all) and $1.09
-for its reads at four budgets. Unshared it was $4,267.92. The required cap is $105.59.
-Decision lineage only (36 worlds): $47.23 for the sweep, MindGraph $44.89 against $2,142.07,
-required cap $50.98. Each history is about 1,530 to 1,620 one-event sessions. The rate per
+for its reads at four budgets. Unshared it was $4,267.92. The required cap is $106.20, $0.61 of
+it guard headroom over 13 runner runs. Decision lineage only (36 worlds): $47.23 for the sweep,
+MindGraph $44.89 against $2,142.07, required cap $51.59. One decision-lineage group (12 worlds):
+$15.75, required cap $20.11 (it was $19.49 before the headroom, and at that cap 38 control
+trials were refused). Each history is about 1,530 to 1,620 one-event sessions. The rate per
 session was measured on the bank worlds' longer sessions, so treat the extraction figure as a
 rough guide until the first snapshot's usage log is in.
 

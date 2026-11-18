@@ -383,11 +383,13 @@ def check_acknowledgement(
     rendered: str = "",
     safety: float = DEFAULT_SAFETY,
     cap_flag: str = "--max-campaign-usd",
+    headroom_usd: float = 0.0,
 ) -> None:
     """Raise :class:`CampaignRefused` unless the campaign may start.
 
     ``cap_flag`` names the cap option in the messages (the budget sweep's is
-    ``--max-sweep-usd``).
+    ``--max-sweep-usd``). ``headroom_usd`` is added to the required cap: the budget sweep's
+    guard headroom, one conservative call per runner run.
 
     - A free campaign ($0, fidelity ``free``) needs nothing.
     - An ``unknown`` fidelity is refused unless ``allow_unknown``.
@@ -407,7 +409,9 @@ def check_acknowledgement(
             "configs/campaign_rates.json, or allow unknown costs explicitly."
         )
     needed = cents_up(total)
-    required = required_cap(estimate, spent_usd=spent_usd, safety=safety)
+    required = required_cap(
+        estimate, spent_usd=spent_usd, safety=safety, headroom_usd=headroom_usd
+    )
     if acknowledged_usd is None:
         raise CampaignRefused(
             f"{prefix}Nothing was run. Re-run with --acknowledge-estimate {needed:.2f} to start "
@@ -424,23 +428,31 @@ def check_acknowledgement(
             f"({cap_flag})."
         )
     if cap_usd < required:
+        headroom = f" plus the ${headroom_usd:.2f} guard headroom" if headroom_usd else ""
         raise CampaignRefused(
             f"{prefix}Nothing was run. The cap ${cap_usd:.2f} is below the spend so far plus "
-            f"the estimate plus the {safety:g}x margin on the largest unit (${required:.2f})."
+            f"the estimate plus the {safety:g}x margin on the largest unit{headroom} "
+            f"(${required:.2f})."
         )
 
 
 def required_cap(
-    estimate: CampaignEstimate, *, spent_usd: float = 0.0, safety: float = DEFAULT_SAFETY
+    estimate: CampaignEstimate,
+    *,
+    spent_usd: float = 0.0,
+    safety: float = DEFAULT_SAFETY,
+    headroom_usd: float = 0.0,
 ) -> float:
     """The smallest cap with which every unit can run if each costs its estimate.
 
     The last unit runs only when ``spent + safety x its estimate <= cap``; with every unit at
     its estimate that is ``spent + total + (safety - 1) x last``. The largest unit stands in
-    for the last one, since resumes can reorder what is left. Rounded up to the cent.
+    for the last one, since resumes can reorder what is left. ``headroom_usd`` (the budget
+    sweep's guard headroom: one conservative call per runner run, so no run's guard refuses
+    its last calls) is added on top. Rounded up to the cent.
     """
     largest = max((unit.total_usd for unit in estimate.units.values()), default=0.0)
-    return cents_up(spent_usd + estimate.total_usd + (safety - 1) * largest)
+    return cents_up(spent_usd + estimate.total_usd + (safety - 1) * largest + headroom_usd)
 
 
 def must_stop_before(

@@ -72,6 +72,53 @@ from ..validation.reader_qualification import (
 )
 from .run import _repo_state
 
+# The cost guard's conservative bound on one request. UTF-8 bytes stand in for input tokens
+# (deliberately high), plus a fixed allowance for chat framing and provider wrappers, at the
+# catalog prices, times a safety multiplier.
+GUARD_FRAMING_TOKENS = 4_096
+GUARD_SAFETY_MULTIPLIER = 2.0
+# The agents' ``max_output_tokens`` (``agents.base`` and ``cognitive_agent_v2`` default).
+AGENT_MAX_OUTPUT_TOKENS = 1024
+# UTF-8 bytes per model token assumed when a request is known only by its token count.
+BYTES_PER_TOKEN = 4
+
+
+def conservative_request_usd(
+    input_bytes: int,
+    max_output_tokens: int,
+    *,
+    input_cost_per_million: float,
+    output_cost_per_million: float,
+    safety_multiplier: float = GUARD_SAFETY_MULTIPLIER,
+) -> float:
+    """The guard's upper bound, in USD, on a request of ``input_bytes`` serialized bytes."""
+    input_token_upper_bound = input_bytes + GUARD_FRAMING_TOKENS
+    catalog_cost = (
+        input_token_upper_bound * input_cost_per_million
+        + max_output_tokens * output_cost_per_million
+    ) / 1_000_000
+    return catalog_cost * safety_multiplier
+
+
+def call_headroom_usd(
+    input_tokens: int, *, input_cost_per_million: float, output_cost_per_million: float
+) -> float:
+    """The guard's bound on one call of about ``input_tokens`` input tokens; 0 when unpriced.
+
+    The guard refuses a call whose bound would cross the run's cap, so a cap equal to the
+    run's estimate refuses its last calls even when every call costs its estimate. A run's
+    cap needs this much on top of its estimate for its largest request
+    (``controls.run_headroom_usd``). Bytes are taken as ``BYTES_PER_TOKEN`` per token.
+    """
+    if input_cost_per_million <= 0 or output_cost_per_million <= 0:
+        return 0.0
+    return conservative_request_usd(
+        BYTES_PER_TOKEN * max(int(input_tokens), 0),
+        AGENT_MAX_OUTPUT_TOKENS,
+        input_cost_per_million=input_cost_per_million,
+        output_cost_per_million=output_cost_per_million,
+    )
+
 
 class _CostGuardedProvider:
     """Sequential provider wrapper that refuses requests which could cross a USD ceiling."""
@@ -83,7 +130,7 @@ class _CostGuardedProvider:
         budget_usd: float,
         input_cost_per_million: float,
         output_cost_per_million: float,
-        safety_multiplier: float = 2.0,
+        safety_multiplier: float = GUARD_SAFETY_MULTIPLIER,
     ) -> None:
         if budget_usd <= 0:
             raise ValueError("inference cost limit must be positive")
@@ -115,12 +162,13 @@ class _CostGuardedProvider:
             ensure_ascii=False,
             separators=(",", ":"),
         ).encode()
-        input_token_upper_bound = len(serialized) + 4_096
-        catalog_cost = (
-            input_token_upper_bound * self.input_cost_per_million
-            + max_output_tokens * self.output_cost_per_million
-        ) / 1_000_000
-        return catalog_cost * self.safety_multiplier
+        return conservative_request_usd(
+            len(serialized),
+            max_output_tokens,
+            input_cost_per_million=self.input_cost_per_million,
+            output_cost_per_million=self.output_cost_per_million,
+            safety_multiplier=self.safety_multiplier,
+        )
 
     def complete(
         self,

@@ -15,12 +15,18 @@ and is a ceiling over budget, never the best control.
 Guard (p3's campaign guard): a ``CampaignEstimate`` whose units are (arm, budget) cells is
 printed first. A paid sweep exits 2 unless ``--acknowledge-estimate`` covers the estimate and
 ``--max-sweep-usd`` covers ``required_cap`` over the runner runs (blocks), the unit the
-between-run check uses. The cap is split between runner runs in proportion to their estimates,
-and ``must_stop_before`` is checked before each one. The estimate counts tokens: a read arm
-sends about ``o + min(B, H)`` input tokens per call, ``transcript-full`` ``o + H``. Named
-systems ingest the history once per world and per budget in today's runner, so they are
-refused unless ``allow_reingestion``; a priced one runs under an extraction token cap derived
-from its share (``campaign_cost.unit_limits``), and its agent cap is the agent part only.
+between-run check uses, plus the guard headroom. The cap less the headroom is split between
+runner runs in proportion to their estimates, and ``must_stop_before`` is checked before each
+one. The estimate counts tokens: a read arm sends about ``o + min(B, H)`` input tokens per call,
+``transcript-full`` ``o + H``. Named systems ingest the history once per world and per budget in
+today's runner, so they are refused unless ``allow_reingestion``; a priced one runs under an
+extraction token cap derived from its share (``campaign_cost.unit_limits``), and its agent cap
+is the agent part only.
+
+Guard headroom (``sweep_headroom``): the runtime guard refuses a call whose conservative bound
+would cross its run's cap, so every runner run's agent cap is its old cap plus one conservative
+call at the run's largest request (``controls.run_headroom_usd``). The headroom is not expected
+spend; it is printed on its own line and counted in ``required_cap``.
 
 Worlds must be efficiency worlds (``efficiency_history``) unless ``allow_plain_worlds``, and
 no budget may pass their ``ratio_budget`` or leave the history under ``ratio x budget``.
@@ -80,7 +86,13 @@ from .campaign_cost import (
     worst_fidelity,
 )
 from .cognitive_v2 import COGNITIVE_V2_ADAPTERS, CognitiveV2Runner
-from .controls import ControlsSpec, _dense_embedding, run_standard_controls
+from .controls import (
+    PROMPT_OVERHEAD_TOKENS,
+    ControlsSpec,
+    _dense_embedding,
+    run_headroom_usd,
+    run_standard_controls,
+)
 from .shared_ingestion import (
     PENDING_AUDIT,
     SNAPSHOT_ADAPTERS,
@@ -98,8 +110,8 @@ SWEEP_SCHEMA_VERSION = 1
 DEFAULT_BUDGETS = (300, 600, 1200, 2400)
 BUDGET_ARMS = ("bm25-content", "dense-content", "transcript")
 FREE_ARMS = ("stateless", "transcript-full")
-# Assumed until measured from committed rows: prompt tokens around the context, answer tokens.
-PROMPT_OVERHEAD_TOKENS = 500
+# Assumed until measured from committed rows: prompt tokens around the context
+# (``controls.PROMPT_OVERHEAD_TOKENS``, 500), answer tokens.
 ANSWER_TOKENS = 150
 TRUNCATION_RULE = (
     (
@@ -544,6 +556,58 @@ def estimate_sweep(
     return estimate, detail
 
 
+def _runner_run(cell: Cell, sweep_id: str) -> str | None:
+    """The runner run a cell's agent calls go to; ``None`` for an ingestion cell.
+
+    A controls block runs one run per adapter (``<block>-<adapter>``); a named system's block
+    is its run; a shared system has one run per budget over all its history groups.
+    """
+    if cell.ingestion:
+        return None
+    if cell.group is not None:
+        return f"{bundle_id(sweep_id, cell.budget)}-{cell.arm}"
+    if cell.system is not None:
+        return cell.run
+    return f"{cell.run}-{cell.adapter}"
+
+
+def sweep_headroom(
+    spec: SweepSpec, worlds: list[Scenario], cells: list[Cell]
+) -> dict[str, float]:
+    """Guard headroom per runner run: one conservative call at the run's largest request.
+
+    The run's largest request is ``o + min(B, H)`` for its read cells and ``o + H`` with
+    ``transcript-full`` (H the longest observed history), priced as the runtime guard prices it
+    (``controls.run_headroom_usd``). Without it, a run whose cap is close to its estimate has
+    its last calls refused. 0 for a free model.
+    """
+    conditions: dict[str, list[str]] = {}
+    budgets: dict[str, int] = {}
+    for cell in cells:
+        run = _runner_run(cell, spec.sweep_id)
+        if run is None:
+            continue
+        conditions.setdefault(run, []).append(cell.condition)
+        budgets[run] = int(cell.budget) if cell.budget is not None else max(spec.budgets)
+    return {
+        run: run_headroom_usd(
+            worlds,
+            run_conditions,
+            budgets[run],
+            model=spec.model,
+            model_config=spec.model_config,
+            prompt_overhead_tokens=spec.prompt_overhead_tokens,
+        )
+        for run, run_conditions in conditions.items()
+    }
+
+
+def _block_headroom(headroom: Mapping[str, float], block: str, cells: list[Cell]) -> float:
+    """The headroom of the runs a (non-shared) block holds."""
+    runs = {cell.run if cell.system is not None else f"{block}-{cell.adapter}" for cell in cells}
+    return sum(headroom.get(run, 0.0) for run in runs)
+
+
 def render_sweep_estimate(
     spec: SweepSpec,
     estimate: CampaignEstimate,
@@ -551,13 +615,17 @@ def render_sweep_estimate(
     worlds: list[Scenario],
     cells: list[Cell] | None = None,
     unshared: Mapping[str, float] | None = None,
+    headroom: Mapping[str, float] | None = None,
 ) -> str:
     """``render_estimate`` plus one line per cell and the re-ingestion multiplier.
 
     Shared-ingestion cells are summed per system and budget; ``unshared`` gives each such
-    system's estimate if every world were ingested again at every budget.
+    system's estimate if every world were ingested again at every budget. ``headroom`` (by
+    runner run; default ``sweep_headroom``) is printed on its own line and counted in the
+    required cap.
     """
     cells = plan_sweep(spec, worlds) if cells is None else cells
+    headroom = sweep_headroom(spec, worlds, cells) if headroom is None else headroom
     lines = [render_estimate(estimate, spec.max_sweep_usd).replace("units (", "cells (", 1)]
     lines.append(
         f"Assumed {spec.prompt_overhead_tokens} prompt and {spec.answer_tokens} answer tokens "
@@ -606,9 +674,18 @@ def render_sweep_estimate(
             f"({len(worlds)} worlds x {len(spec.budgets)} budgets = "
             f"{len(worlds) * len(spec.budgets)} ingestions per system) in today's runner."
         )
+    margin = sum(headroom.values())
+    if margin:
+        largest = max(headroom, key=lambda run: headroom[run])
+        lines.append(
+            f"Guard headroom: ${margin:.4f}, one conservative call per runner run "
+            f"({len(headroom)} runs; largest ${headroom[largest]:.4f}, {largest}). Not expected "
+            "spend: room for each run's guard to allow its last call."
+        )
+    required = required_cap(block_estimate(estimate, cells), headroom_usd=margin)
     lines.append(
-        f"Required cap: ${required_cap(block_estimate(estimate, cells)):.2f} (--max-sweep-usd: "
-        "the estimate plus 0.25 x the largest runner run)."
+        f"Required cap: ${required:.2f} (--max-sweep-usd: the estimate plus 0.25 x the largest "
+        "runner run" + (" plus the guard headroom)." if margin else ").")
     )
     return "\n".join(lines)
 
@@ -812,6 +889,7 @@ def _run_shared_system(
     *,
     total: float,
     spent: float,
+    headroom: Mapping[str, float],
     worlds: list[Scenario],
     runner_factory: Callable[..., Any],
     launcher: Any,
@@ -825,24 +903,25 @@ def _run_shared_system(
     The runs ``<sweep>-b<B>-<name>`` are opened once and filled group by group. Before each
     group, a group that could pass the cap is not started. The system's share of the cap
     gives one extraction token cap for all its servers, and each budget's agent a cap of
-    twice its estimate.
+    twice its estimate plus its guard headroom (``headroom``, by runner run).
     """
     from ..substrate.mindgraph_natural import MindGraphNaturalAdapter
 
     plans = {plan.index: plan for plan in plan_groups(worlds)}
     # One extraction run over all groups' sessions: unit_limits multiplies sessions by runs.
     combined = replace(_block_unit(estimate, cells), extraction_runs=1)
-    share = (
-        spec.max_sweep_usd * combined.total_usd / total
-        if spec.max_sweep_usd is not None and combined.total_usd > 0
-        else None
-    )
+    # The extraction cap comes from the share without headroom; the agents get theirs below.
+    share = _cap_share(spec, combined.total_usd, total, headroom, 0.0)
     settings, _ = _system_limits(system, combined, share, rates, prices)
     agent = {
         budget: sum(estimate.units[c.cell_id].agent_usd for c in cells if c.budget == budget)
         for budget in spec.budgets
     }
-    caps = {budget: (2 * usd if usd > 0 else None) for budget, usd in agent.items()}
+    runs = {budget: f"{bundle_id(spec.sweep_id, budget)}-{system.name}" for budget in spec.budgets}
+    caps = {
+        budget: (2 * usd + headroom.get(runs[budget], 0.0) if usd > 0 else None)
+        for budget, usd in agent.items()
+    }
     blocks = _blocks(cells)
     root = _artifacts_root(spec)
     # Beside the store (one filesystem, so keeping a snapshot is a rename), not inside it.
@@ -875,7 +954,7 @@ def _run_shared_system(
     ledgers: list[Path] = []
     with _patched_env(env):
         for budget in spec.budgets:
-            run_id = f"{bundle_id(spec.sweep_id, budget)}-{system.name}"
+            run_id = runs[budget]
             runners[budget] = runner_factory(
                 adapter=system.adapter,
                 conditions=["automatic-passive"],
@@ -1031,6 +1110,23 @@ def _system_limits(
     return settings, limits.max_inference_cost_usd
 
 
+def _cap_share(
+    spec: SweepSpec,
+    unit_usd: float,
+    total: float,
+    headroom: Mapping[str, float],
+    block_headroom: float,
+) -> float | None:
+    """A block's share of ``--max-sweep-usd``: the cap less all guard headroom, split by
+    estimate, plus the block's own headroom. The shares sum to the cap.
+
+    A block estimated at $0 (free model and adapters) runs without a runtime cap.
+    """
+    if spec.max_sweep_usd is None or unit_usd <= 0:
+        return None
+    return (spec.max_sweep_usd - sum(headroom.values())) * unit_usd / total + block_headroom
+
+
 def _ledger_usd(path: Path | None) -> float | None:
     ledger = read_usage_ledger(path) if path is not None else None
     return None if ledger is None else float(ledger["usd"])
@@ -1086,7 +1182,8 @@ def run_budget_sweep(
             )
             for system in spec.systems
         }
-    rendered = render_sweep_estimate(spec, estimate, detail, worlds, cells, unshared)
+    headroom = sweep_headroom(spec, worlds, cells)
+    rendered = render_sweep_estimate(spec, estimate, detail, worlds, cells, unshared, headroom)
     print(rendered, file=out)
     check_sweep(spec, worlds, estimate, rates)
     by_block = block_estimate(estimate, cells)
@@ -1095,6 +1192,7 @@ def run_budget_sweep(
         spec.acknowledge_estimate,
         spec.max_sweep_usd,
         cap_flag="--max-sweep-usd",
+        headroom_usd=sum(headroom.values()),
     )
 
     blocks = _blocks(cells)
@@ -1111,6 +1209,7 @@ def run_budget_sweep(
         "scoring_version": spec.scoring_version,
         "reader_qualification": spec.reader_qualification,
         "reader_qualification_record": spec.reader_qualification_record,
+        "prompt_overhead_tokens": spec.prompt_overhead_tokens,
     }
     spent = 0.0
     extraction_spent: dict[str, float] = {}
@@ -1136,6 +1235,7 @@ def run_budget_sweep(
                 estimate,
                 total=total,
                 spent=spent,
+                headroom=headroom,
                 worlds=worlds,
                 runner_factory=runner_factory,
                 launcher=launcher,
@@ -1162,15 +1262,13 @@ def run_budget_sweep(
                 file=out,
             )
             break
-        # A block estimated at $0 (free model and adapters) runs without a runtime cap.
-        share = (
-            spec.max_sweep_usd * unit.total_usd / total
-            if spec.max_sweep_usd is not None and unit.total_usd > 0
-            else None
-        )
+        block_headroom = _block_headroom(headroom, block, block_cells)
         first = block_cells[0]
         if first.system is not None:
             system = first.system
+            # Extraction and agent limits from the share without headroom; then the agent
+            # gets the run's headroom, so the run's exposure stays within its share.
+            share = _cap_share(spec, unit.total_usd, total, headroom, 0.0)
             settings, agent_cap = _system_limits(system, unit, share, rates, prices)
             if (agent_cap is not None and agent_cap <= 0) or any(
                 settings.get(key) == 0 for key in ("max_extraction_tokens", "max_ingest_tokens")
@@ -1178,6 +1276,8 @@ def run_budget_sweep(
                 stopped_before = block
                 print(f"Stopped before {block}: its share of the cap leaves nothing.", file=out)
                 break
+            if agent_cap is not None:
+                agent_cap += block_headroom
             if system.adapter == "mindgraph-natural":
                 # The adapter's extraction count is process-wide; each run starts at zero.
                 from ..substrate.mindgraph_natural import MindGraphNaturalAdapter
@@ -1229,7 +1329,11 @@ def run_budget_sweep(
                     bundle_id=block,
                     retrieval_k=first.k if not free else spec.retrieval_k,
                     retrieval_tokens=budget if not free else max(spec.budgets),
-                    max_inference_cost_usd=share,
+                    # The block's share includes its runs' headroom; run_standard_controls
+                    # computes the same headroom and hands each run its own.
+                    max_inference_cost_usd=_cap_share(
+                        spec, unit.total_usd, total, headroom, block_headroom
+                    ),
                     keyword_conditions=(
                         ("stateless", "transcript-full")
                         if free
@@ -1284,7 +1388,9 @@ def run_budget_sweep(
         "truncation_rule": truncation_rule(worlds, spec.budgets),
         "estimate": {
             **estimate.to_dict(),
-            "required_cap": required_cap(by_block),
+            "required_cap": required_cap(by_block, headroom_usd=sum(headroom.values())),
+            "headroom_usd": sum(headroom.values()),
+            "headroom_by_run": headroom,
             "cells": detail,
             "prompt_overhead_tokens": spec.prompt_overhead_tokens,
             "answer_tokens": spec.answer_tokens,

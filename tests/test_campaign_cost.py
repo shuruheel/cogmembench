@@ -427,6 +427,20 @@ def test_cap_equal_to_the_estimate_is_refused_and_the_required_cap_finishes(
     assert len(result.finished) == 2 and not result.stopped_at_cap and result.exit_code == 0
 
 
+def test_the_required_cap_adds_the_guard_headroom(worlds) -> None:
+    """The budget sweep's guard headroom sits on top of the estimate and the 0.25 x margin."""
+    rates = _flat_rates()
+    spec = _spec(worlds, conditions=("automatic-passive",))
+    estimate = cc.estimate_campaign(cp.plan_units(spec), spec, rates)
+    assert cc.required_cap(estimate, headroom_usd=0.3) == pytest.approx(1.43)
+    assert cc.required_cap(estimate, headroom_usd=0.0) == cc.required_cap(estimate)
+    with pytest.raises(cc.CampaignRefused, match=r"plus the \$0.30 guard headroom \(\$1.43\)"):
+        cc.check_acknowledgement(estimate, 1.0, 1.13, headroom_usd=0.3)
+    with pytest.raises(cc.CampaignRefused, match="--max-campaign-usd 1.43"):
+        cc.check_acknowledgement(estimate, None, None, headroom_usd=0.3)
+    cc.check_acknowledgement(estimate, 1.0, 1.43, headroom_usd=0.3)
+
+
 def test_unit_killed_after_its_last_row_is_recovered_not_rerun(worlds, tmp_path) -> None:
     rates = _flat_rates()
     spec = _spec(worlds, conditions=("automatic-passive",))
