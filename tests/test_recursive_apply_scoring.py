@@ -259,6 +259,18 @@ def test_apply_scoring_keeps_the_frozen_version() -> None:
     assert committed_scores() == golden["trials"]
 
 
+def test_apply_worlds_are_scored_after_natural_v2_canonicalisation() -> None:
+    fenced = {
+        checkpoint: f"Here it is:\n```json\n{answer}\n```"
+        for checkpoint, answer in _gold_answers(WORLD).items()
+    }
+    result = evaluate_outcome_v2({"answers": fenced}, WORLD, scoring_version="natural-v2")
+    assert result["scoring_version"] == "natural-v2"
+    assert result["world_variant"] == "apply"
+    assert result["metrics"]["answer_accuracy"] == 1.0
+    assert set(result["answer_parse"].values()) == {"recovered"}
+
+
 def test_an_unaggregated_world_reports_no_aggregate() -> None:
     answers = _gold_answers(WORLD)
     answers["apply"] = json.dumps({"runbook": "RB-00000", "target_service": "x", "confidence": 0.5})

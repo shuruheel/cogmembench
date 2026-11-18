@@ -33,6 +33,7 @@ BANK_RECIPES = {"smoke-7": BANK_RECIPE, "development-9": BANK_RECIPE_DEVELOPMENT
 DEFAULT_FLAG_ROWS: list[list[str]] = [
     [],
     ["--answer-schema", "1"],  # p2-reader
+    ["--recursive-variant", "classic"],  # p1b-recursive
 ]
 
 

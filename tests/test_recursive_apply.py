@@ -26,7 +26,7 @@ from cogmembench.scenarios.generators.recursive_apply import (
     recursive_generator_from_args,
 )
 from cogmembench.scenarios.history import add_subject_alias, history_pressure_report
-from cogmembench.scenarios.schema import load_jsonl, save_jsonl
+from cogmembench.scenarios.schema import load_jsonl
 from cogmembench.substrate.conditions import COGNITIVE_V2_CONDITIONS
 from cogmembench.telemetry import EventLog
 from cogmembench.telemetry.tokens import count_tokens
@@ -38,7 +38,6 @@ from cogmembench.validation.transcript_oracle import (
 )
 
 SEED = 20261112
-BANK = Path(__file__).resolve().parents[1] / "scenarios" / "diagnostic" / "natural-bank-20261112"
 RUNBOOK = re.compile(r"RB-\d{5}")
 
 
@@ -69,39 +68,11 @@ def _configurations():
 CONFIGURATIONS = _configurations()
 
 
-def test_default_generation_reproduces_the_committed_bank_worlds_byte_for_byte(
-    tmp_path: Path,
-) -> None:
-    output = tmp_path / "bank.jsonl"
-    assert (
-        cli.main(
-            [
-                "generate",
-                "--generator-version",
-                "cognitive-v2",
-                "--scale",
-                "development",
-                "--seed",
-                str(SEED),
-                "--v2-variants",
-                "9",
-                "--history-pressure",
-                "tiered",
-                "--output",
-                str(output),
-            ]
-        )
-        == 0
-    )
-    regenerated = {world.public.scenario_id: world for world in load_jsonl(output)}
-    committed = sorted(BANK.glob("*.jsonl"))
-    assert len(committed) == 9
-    for path in committed:
-        (world,) = load_jsonl(path)
-        copy = tmp_path / path.name
-        save_jsonl(copy, [regenerated[world.public.scenario_id]])
-        assert copy.read_bytes() == path.read_bytes(), path.name
+def test_the_classic_variant_is_the_unchanged_generator() -> None:
+    # Byte identity of default generation is checked once, in tests/test_default_generation.py,
+    # whose DEFAULT_FLAG_ROWS carries ``--recursive-variant classic``.
     assert recursive_generator() is generate_recursive_investigation
+    assert recursive_generator("classic") is generate_recursive_investigation
 
 
 def test_apply_options_are_refused_where_they_mean_nothing() -> None:
