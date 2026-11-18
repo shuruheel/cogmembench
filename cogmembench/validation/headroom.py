@@ -28,7 +28,40 @@ MAX_CONTROL = 0.40
 # and so the gap between them is at least this.
 MIN_HEADROOM = MIN_CEILING - MAX_CONTROL
 
+# A stratum is measured only when at least this many worlds each have a valid control trial
+# and a valid transcript-full trial.
+MIN_WORLDS = 3
+
 ARMS = ("stateless", "control", "transcript-full")
+# The arms that decide the gate. The stateless floor is reported, not gated.
+GATING_ARMS = ("control", "transcript-full")
+CONTROL_ADAPTER = "bm25-content"
+# How a trial row maps to an arm: (condition, adapter). ``None`` accepts any adapter.
+# ``dense-control`` is shown beside the gate and does not decide it.
+ARM_CONDITIONS: dict[str, tuple[str, str | None]] = {
+    "stateless": ("stateless", None),
+    "control": ("automatic-passive", CONTROL_ADAPTER),
+    "transcript-full": ("transcript-full", None),
+    "dense-control": ("automatic-passive", "dense-content"),
+}
+
+
+def thresholds() -> dict[str, Any]:
+    """The gate's thresholds, as a report records them."""
+    return {"min_ceiling": MIN_CEILING, "max_control": MAX_CONTROL, "min_worlds": MIN_WORLDS}
+
+
+def arm_of(trial: dict[str, Any]) -> str | None:
+    """The arm a trial row belongs to, or ``None`` for any other condition or adapter.
+
+    The adapter is read from the row's ``backend``, which the runner sets to the adapter name.
+    """
+    condition = trial.get("condition")
+    backend = trial.get("backend")
+    for arm, (arm_condition, adapter) in ARM_CONDITIONS.items():
+        if condition == arm_condition and (adapter is None or backend == adapter):
+            return arm
+    return None
 
 
 def headroom_report(

@@ -5,6 +5,8 @@
 - Actual session extraction and vector retrieval require configured providers.
 - HTTP instrumentation observes request timing and snapshots, not internal database timing.
 - BM25 uses fixed, auditable Okapi parameters (`k1=1.5`, `b=0.75`); it is not tuned per family.
+- The headroom gate passes a stratum on 3 measured worlds. Of the committed strata, only nickname
+  decision lineage passes; the bank fails on the keyword-search control (0.68 to 0.94).
 - The credential-free vector provider is deterministic feature hashing for contract and CI runs.
   It is not a semantic embedding model and its scores are not scientific vector-baseline evidence.
   Real vector/hybrid runs require a pinned embedding endpoint and model.

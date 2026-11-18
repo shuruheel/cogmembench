@@ -1,4 +1,9 @@
-"""Headroom commands. ``headroom-proxy``: the free offline screen (no model, no service)."""
+"""Headroom commands.
+
+``headroom-proxy``: the free offline screen (no model, no service), not a headroom result.
+``headroom``: the measured gate, from evaluated or raw runs of the three arms.
+``--headroom-report`` on ``prepare-cognitive-v2-release``: the release condition.
+"""
 
 from __future__ import annotations
 
@@ -8,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from .scenarios.schema import Scenario, load_jsonl
+from .validation import headroom_gate
 from .validation.headroom_proxy import (
     PRIOR_ANSWERS,
     headroom_proxy_report,
@@ -57,7 +63,72 @@ def cmd_headroom_proxy(args: argparse.Namespace) -> int:
     return 0
 
 
+GATED_SPLITS = ("publication", "challenge")
+MEASURE_HINT = (
+    "measure it first: run-cognitive-v2 --adapter bm25-content --operating-mode natural "
+    "--conditions stateless,transcript-full,automatic-passive on worlds of the same recipe, "
+    "then `cogmembench headroom --scenarios WORLDS --runs RUNS --output PREFIX`"
+)
+
+
+def cmd_headroom(args: argparse.Namespace) -> int:
+    try:
+        scenarios = headroom_gate.load_scenarios(args.scenarios)
+        trials = headroom_gate.load_trials(args.runs)
+        inputs = {
+            "runs": headroom_gate.describe_inputs(args.runs),
+            "scenarios": [
+                {"path": row["path"], "sha256": row["sha256"]}
+                for row in headroom_gate.describe_inputs(args.scenarios)
+            ],
+        }
+        report = headroom_gate.headroom_gate(
+            scenarios, trials, metric=args.metric, inputs=inputs
+        )
+    except ValueError as error:
+        raise SystemExit(str(error)) from error
+    json_path, md_path = write_report(
+        args.output, report, headroom_gate.render_headroom_gate_markdown(report)
+    )
+    for label, row in report["strata"].items():
+        print(f"{label}: {headroom_gate.gate_verdict(row)}")
+    print(f"wrote {json_path} and {md_path}")
+    return 0 if report["passed"] else 1
+
+
+def add_release_arguments(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "--headroom-report",
+        help="measured gate JSON from `cogmembench headroom`; required for publication and "
+        "challenge splits",
+    )
+
+
+def release_headroom_kwargs(args: argparse.Namespace) -> dict[str, Any]:
+    """``prepare_release`` keywords: the report, and whether this split requires it to pass."""
+    required = args.split in GATED_SPLITS
+    path = getattr(args, "headroom_report", None)
+    if path is None:
+        if required:
+            raise SystemExit(f"--split {args.split} needs --headroom-report; {MEASURE_HINT}")
+        return {}
+    report = json.loads(Path(path).read_text(encoding="utf-8"))
+    return {"headroom": report, "require_headroom": required}
+
+
 def register(sub: Any) -> None:
+    gate = sub.add_parser(
+        "headroom",
+        help="measured headroom gate from runs of the stateless, bm25-content and "
+        "transcript-full arms; exit 1 unless every stratum passes",
+    )
+    gate.add_argument("--scenarios", action="append", required=True, help="JSONL file or directory")
+    gate.add_argument(
+        "--runs", action="append", required=True, help="run JSONL file or directory (raw or evaluated)"
+    )
+    gate.add_argument("--metric", choices=headroom_gate.METRICS, default="answer_accuracy")
+    gate.add_argument("--output", required=True, help="prefix for PREFIX.json and PREFIX.md")
+    gate.set_defaults(func=cmd_headroom)
     proxy = sub.add_parser(
         "headroom-proxy",
         help="offline containment screen; no model or service; not a headroom result",

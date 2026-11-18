@@ -17,7 +17,9 @@ from .agents import (
 )
 from .config import ROOT, load_config
 from .evaluators import evaluate_trial, evaluate_trial_v2
+from .headroom_cli import add_release_arguments as add_release_headroom_arguments
 from .headroom_cli import register as register_headroom
+from .headroom_cli import release_headroom_kwargs
 from .memory import OpenAIEmbeddingProvider
 from .protocol_v2 import freeze_protocol, verify_protocol_freeze
 from .reports import (
@@ -720,6 +722,7 @@ def cmd_prepare_release_v2(args: argparse.Namespace) -> int:
         references=references,
         canary_guid=args.canary_guid,
         ngram_size=args.ngram_size,
+        **release_headroom_kwargs(args),
     )
     print(json.dumps(result, indent=2, sort_keys=True))
     return 0
@@ -1054,6 +1057,7 @@ def build_parser() -> argparse.ArgumentParser:
     prepare_release_v2.add_argument("--canary-guid")
     prepare_release_v2.add_argument("--ngram-size", type=int, default=8)
     prepare_release_v2.add_argument("--output", required=True)
+    add_release_headroom_arguments(prepare_release_v2)
     prepare_release_v2.set_defaults(func=cmd_prepare_release_v2)
     freeze_v2 = sub.add_parser("freeze-cognitive-v2-protocol")
     freeze_mode = freeze_v2.add_mutually_exclusive_group(required=True)
