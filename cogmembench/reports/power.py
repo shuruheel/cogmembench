@@ -6,6 +6,8 @@ from collections import defaultdict
 from statistics import NormalDist
 from typing import Any
 
+from .judged_columns import require_complete_judged
+
 
 def paired_world_differences(
     rows: list[dict[str, Any]],
@@ -77,6 +79,7 @@ def build_power_analysis(
     frozen_pilot: bool = False,
     minimum_pilot_pairs: int = 12,
 ) -> dict[str, Any]:
+    require_complete_judged(rows, metric)
     differences = paired_world_differences(
         rows,
         metric=metric,

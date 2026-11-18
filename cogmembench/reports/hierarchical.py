@@ -6,6 +6,8 @@ import statistics
 from collections import defaultdict
 from typing import Any, Iterable
 
+from .judged_columns import require_complete_judged
+
 
 Record = tuple[str, str, str, float]
 
@@ -232,6 +234,7 @@ def build_hierarchical_analysis(
     seed: int = 1729,
 ) -> dict[str, Any]:
     """World-first nested bootstrap and paired cognitive-v2 treatment analysis."""
+    require_complete_judged(rows, metric)
     if not rows:
         raise ValueError("hierarchical analysis requires evaluated rows")
     if iterations < 100:

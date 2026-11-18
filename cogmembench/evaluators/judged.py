@@ -35,6 +35,9 @@ from ..providers.base import ModelProvider
 
 PROMPT_VERSION = "v1"
 
+# The judge behind ``answer_accuracy_judged`` under natural-v1. configs/judge.yaml must name it.
+JUDGE_MODEL = "openai/gpt-5.5"
+
 SYSTEM = (
     "You grade one field of a structured answer against a reference value. Decide whether the "
     "answer states the reference value.\n\n"
@@ -61,6 +64,14 @@ def _user(field: str, expected: str, actual: str, rivals: tuple[str, ...]) -> st
     )
 
 
+def verdict_key(
+    model: str, field: str, expected: str, actual: str, rivals: tuple[str, ...]
+) -> str:
+    """The cache key of one verdict: prompt version, judge model and the exact texts."""
+    material = [PROMPT_VERSION, model, field, expected, actual, list(rivals)]
+    return hashlib.sha256(json.dumps(material).encode("utf-8")).hexdigest()
+
+
 class EquivalenceJudge:
     """Callable ``(field, expected, actual, rivals) -> bool`` backed by a model and a cache."""
 
@@ -78,8 +89,7 @@ class EquivalenceJudge:
                     self._verdicts[row["key"]] = bool(row["states"])
 
     def _key(self, field: str, expected: str, actual: str, rivals: tuple[str, ...]) -> str:
-        material = [PROMPT_VERSION, self.provider.model_id, field, expected, actual, list(rivals)]
-        return hashlib.sha256(json.dumps(material).encode("utf-8")).hexdigest()
+        return verdict_key(self.provider.model_id, field, expected, actual, rivals)
 
     def __call__(self, field: str, expected: str, actual: str, rivals: tuple[str, ...]) -> bool:
         key = self._key(field, expected, actual, rivals)
@@ -122,7 +132,7 @@ class CachedVerdicts:
     the score of a run whose answers were never judged.
     """
 
-    def __init__(self, cache_path: Path, model: str = "openai/gpt-5.5"):
+    def __init__(self, cache_path: Path, model: str = JUDGE_MODEL):
         self.model_id = model
         self._judge = EquivalenceJudge(self, cache_path)
 
@@ -177,7 +187,7 @@ def main(argv: list[str] | None = None) -> int:
 
     parser = argparse.ArgumentParser(prog="cogmembench.evaluators.judged")
     parser.add_argument("command", choices=("validate", "rescore"))
-    parser.add_argument("--model", default="openai/gpt-5.5")
+    parser.add_argument("--model", default=JUDGE_MODEL)
     parser.add_argument("--base-url", default="https://openrouter.ai/api/v1")
     parser.add_argument("--cache", type=Path, default=Path("results/judged/verdicts.jsonl"))
     parser.add_argument("--pairs", type=Path)

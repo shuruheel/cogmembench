@@ -1,0 +1,28 @@
+# The judge behind answer_accuracy_judged under natural-v1. model and prompt_version must
+# equal evaluators/judged.py; changing either is a rule change (docs/SCORING.md).
+judge:
+  model: openai/gpt-5.5
+  prompt_version: v1
+  base_url: https://openrouter.ai/api/v1
+  max_output_tokens: 1024
+  # Prices for the cap, USD per million tokens: the higher standard OpenRouter tier, read
+  # 2026-11-17 ($2.50/$15 and $5/$30 listed).
+  input_cost_per_million: 5.0
+  output_cost_per_million: 30.0
+  # Point estimate per call: 2026-11-12 rescoring, $0.152 over 40 calls.
+  observed_cost_per_call_usd: 0.0038
+# Preregistered 2026-11-17, before any human label exists. A packet records the sha256 of
+# the labels and acceptance sections; agreement fails if they changed after export.
+labels:
+  preregistered: 2026-11-17
+  target_pairs: 300
+  annotators: 2
+  seed: 1729
+acceptance:
+  human_kappa_min: 0.70
+  human_raw_agreement_min: 0.90
+  judge_false_accept_rate_max: 0.05
+  judge_false_accept_upper95_max: 0.10
+  judge_false_reject_rate_max: 0.10
+  min_reference_pairs: 200
+  min_reference_pairs_per_family: 40
