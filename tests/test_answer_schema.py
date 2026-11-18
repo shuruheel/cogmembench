@@ -57,31 +57,9 @@ def test_schema_1_is_the_default_and_the_identity(tmp_path: Path) -> None:
             assert out.read_bytes() == path.read_bytes()
 
 
-def test_default_generation_is_byte_identical(tmp_path: Path) -> None:
-    base = [
-        "generate",
-        "--generator-version",
-        "cognitive-v2",
-        "--family",
-        "decision_lineage",
-        "--history-pressure",
-        "tiered",
-        "--seed",
-        "20261112",
-        "--v2-variants",
-        "2",
-    ]
-    parser = cli.build_parser()
-    outputs = {}
-    for name, extra in (("none", []), ("one", ["--answer-schema", "1"])):
-        path = tmp_path / f"{name}.jsonl"
-        args = parser.parse_args([*base, *extra, "--output", str(path)])
-        assert args.answer_schema == 1
-        assert args.func(args) == 0
-        outputs[name] = path.read_bytes()
-    assert outputs["none"] == outputs["one"]
-    assert b"later_evidence_excluded" in outputs["none"]
-
+def test_the_schema_1_audit_prompt_is_pinned() -> None:
+    # Byte identity of default generation, including --answer-schema 1, is checked by
+    # tests/test_default_generation.py (DEFAULT_FLAG_ROWS).
     world = generate_decision_lineage(42, variants=1)[0]
     digest = hashlib.sha256(_audit(world).encode()).hexdigest()
     assert digest == SEED_42_AUDIT_SHA256

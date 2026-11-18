@@ -18,10 +18,11 @@ from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any
 
+from . import trial_io
 from .equivalence import parse_json_object_tolerant
 from .freeze import VERDICTS, _UnjudgedRecorder
 from .judged import CachedVerdicts
-from .outcome_v2 import SCORING_VERSION, SCORING_VERSIONS, evaluate_outcome_v2
+from .outcome_v2 import SCORING_VERSION, SCORING_VERSIONS
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -39,14 +40,6 @@ COMMITTED_NATURAL_RUNS = (
 )
 
 
-def _trial_io() -> Any:
-    try:
-        from . import trial_io
-    except ImportError as exc:  # pragma: no cover - only before p0-contracts merges
-        raise RuntimeError("requires p0-contracts: cogmembench.evaluators.trial_io") from exc
-    return trial_io
-
-
 def _run_name(label: str, path: Path) -> str:
     # The bank directory holds three runs, named by the file prefix (bank-, rerun-, third-).
     return path.stem.split("-", 1)[0] if label.startswith("bank") else ""
@@ -54,7 +47,7 @@ def _run_name(label: str, path: Path) -> str:
 
 def _score(trial: dict[str, Any], scenario: Any, version: str, cached: Any) -> tuple[float, float | None]:
     judge = _UnjudgedRecorder(cached)
-    metrics = evaluate_outcome_v2(trial, scenario, judge, scoring_version=version)["metrics"]
+    metrics = trial_io.rescore(trial, scenario, judge=judge, scoring_version=version)["metrics"]
     judged = None if judge.missing else float(metrics["answer_accuracy_judged"])
     return float(metrics["answer_accuracy"]), judged
 
@@ -80,7 +73,6 @@ def compare(
     for version in (old, new):
         if version not in SCORING_VERSIONS:
             raise ValueError(f"unknown scoring version {version!r}")
-    trial_io = _trial_io()
     worlds = list(trial_io.committed_worlds(root).values())
     cached = CachedVerdicts(verdicts)
     report_runs = []

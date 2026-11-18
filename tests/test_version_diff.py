@@ -1,7 +1,7 @@
-"""version_diff on a small synthetic record, with a stand-in for p0's ``trial_io``.
+"""version_diff on a small synthetic record, through ``trial_io`` with a stand-in world set.
 
 The committed-record check (118 trials, 299 strict, 2 invalid) lives in
-``test_scoring_freeze_v2.py`` and needs the real ``trial_io``. This file checks the report
+``test_scoring_freeze_v2.py`` and reads the committed worlds. This file checks the report
 itself: a changed trial is counted, and a field that newly needs a verdict is reported as
 unjudged instead of guessed.
 """
@@ -9,7 +9,6 @@ unjudged instead of guessed.
 from __future__ import annotations
 
 import json
-import types
 from pathlib import Path
 from typing import Any
 
@@ -17,29 +16,6 @@ import pytest
 
 from cogmembench.evaluators import version_diff
 from cogmembench.scenarios.generators import generate_recursive_investigation
-
-
-def _stub_trial_io(worlds: dict[str, Any]) -> types.SimpleNamespace:
-    def load_trials(paths: list[Path]) -> list[dict[str, Any]]:
-        rows = []
-        for path in paths:
-            for line in Path(path).read_text(encoding="utf-8").splitlines():
-                rows.append(json.loads(line))
-        return rows
-
-    def match_trials(trials, scenarios, *, unmatched="raise"):
-        by_hash = {scenario.public_hash(): scenario for scenario in scenarios}
-        return [
-            (trial, by_hash[trial["scenario_public_hash"]])
-            for trial in trials
-            if trial.get("scenario_public_hash") in by_hash
-        ]
-
-    return types.SimpleNamespace(
-        load_trials=load_trials,
-        match_trials=match_trials,
-        committed_worlds=lambda root: worlds,
-    )
 
 
 def _record(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
@@ -61,7 +37,13 @@ def _record(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
             "trial_id": "fenced",
             "answers": {"derive": "```json\n" + json.dumps(reworded) + "\n```"},
         },
-        {**base, "trial_id": "orphan", "scenario_public_hash": "0" * 64, "answers": {}},
+        {
+            **base,
+            "trial_id": "orphan",
+            "scenario_id": "no-such-world",
+            "scenario_public_hash": "0" * 64,
+            "answers": {},
+        },
         {**base, "trial_id": "broken", "valid": False, "answers": {}},
     ]
     raw = tmp_path / "results" / "raw" / "run.jsonl"
@@ -69,8 +51,9 @@ def _record(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
     raw.write_text("".join(json.dumps(trial) + "\n" for trial in trials))
     verdicts = tmp_path / "verdicts.jsonl"
     verdicts.write_text("")
-    stub = _stub_trial_io({scenario.public_hash(): scenario})
-    monkeypatch.setattr(version_diff, "_trial_io", lambda: stub)
+    monkeypatch.setattr(
+        version_diff.trial_io, "committed_worlds", lambda root: {scenario.public_hash(): scenario}
+    )
     return version_diff.compare(
         "natural-v1",
         "natural-v2",

@@ -30,7 +30,10 @@ BANK_RECIPE_DEVELOPMENT = [
 BANK_RECIPES = {"smoke-7": BANK_RECIPE, "development-9": BANK_RECIPE_DEVELOPMENT}
 
 # One row per package: its new generation flags at their defaults. ``[]`` is no extra flags.
-DEFAULT_FLAG_ROWS: list[list[str]] = [[]]
+DEFAULT_FLAG_ROWS: list[list[str]] = [
+    [],
+    ["--answer-schema", "1"],  # p2-reader
+]
 
 
 def _generated_lines(tmp_path: Path, recipe: list[str], flags: list[str]) -> dict[str, str]:

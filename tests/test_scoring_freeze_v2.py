@@ -42,7 +42,6 @@ def test_the_freeze_command_writes_the_requested_version(tmp_path: Path) -> None
 
 
 def test_every_committed_natural_answer_parses_the_same() -> None:
-    pytest.importorskip("cogmembench.evaluators.trial_io")
     from cogmembench.evaluators.version_diff import compare
 
     report = compare("natural-v1", "natural-v2")
