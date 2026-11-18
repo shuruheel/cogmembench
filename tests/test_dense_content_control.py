@@ -3,6 +3,7 @@ from __future__ import annotations
 import pytest
 
 from cogmembench.memory import OpenAIEmbeddingProvider
+from cogmembench.reports.capture_cost import load_prices, trial_memory_cost
 from cogmembench.scenarios.schema import Event
 from cogmembench.substrate import RetrievalBudget
 from cogmembench.substrate.adapter import RetrievalRepresentation
@@ -116,3 +117,13 @@ def test_a_real_model_run_needs_an_embedding_key_and_pins_the_model() -> None:
         env={"COGMEMBENCH_EMBEDDING_API_KEY": "k", DENSE_MODEL_ENV: "text-embedding-3-large"},
     )
     assert override.embedding_provider.model == "text-embedding-3-large"
+    # Only the pinned model has a known price; the override's cost is unknown, not $0.02/M.
+    assert adapter.embedding_provider.telemetry()["estimated_embedding_cost_usd"] == 0.0
+    assert override.embedding_provider.telemetry()["estimated_embedding_cost_usd"] is None
+    override.reset("world")
+    row = {
+        "backend": "dense-content",
+        "condition": "automatic-passive",
+        "usage": {"metadata": override.usage_report().metadata},
+    }
+    assert trial_memory_cost(row, load_prices()).status == "unknown"

@@ -431,7 +431,11 @@ def test_a_stalled_add_is_not_resent_when_the_service_already_lists_it() -> None
     adds = [path for _, path, _ in server.calls if path == "/v3/memories/add/"]
     assert len(adds) == 1
     assert _texts(result) == ["[2030-01-02] The vault code is ORCHID-11."]
-    assert adapter.usage_report().metadata["stalled_requests_repeated"] == 1
+    usage = adapter.usage_report().metadata
+    assert usage["stalled_requests_repeated"] == 1
+    # The add was taken as accepted without its event: counted, and its updates unverified.
+    assert usage["adds_assumed_accepted"] == 1
+    assert usage["touch_map_unverified"] is True
 
 
 def test_the_ingest_budget_stops_the_run() -> None:
@@ -510,6 +514,37 @@ def test_a_memory_a_later_session_updated_is_dropped_from_an_earlier_read() -> N
     usage = adapter.usage_report().metadata
     assert usage["results_dropped"] == {"updated_by_later_session": 1}
     assert usage["memory_events"]["UPDATE"] == 1
+
+
+def test_an_update_whose_results_carry_no_ids_hides_results_from_earlier_reads() -> None:
+    class Updating(FakeMem0):
+        def _event(self, event_id):
+            answer = super()._event(event_id)
+            event = self.events[event_id]
+            if event["kind"] == "add" and "MAPLE" in event["rows"][0]["memory"]:
+                store = self.users[event["user"]]
+                first = next(iter(store))
+                store[first] = {**store[first], "memory": "The vault code changed to MAPLE-22."}
+                del store[event["rows"][0]["id"]]
+                # The update is reported without a memory id.
+                answer["results"] = [{"event": "UPDATE", "memory": "changed"}]
+            return answer
+
+    adapter = _adapter(Updating())
+    adapter.reset("world")
+    adapter.observe(_event("s1", 1, "The vault code is ORCHID-11."), 1)
+    adapter.close_session("s1", 2)
+    adapter.observe(_event("s2", 6, "The vault code is MAPLE-22."), 6)
+    adapter.close_session("s2", 7)
+
+    assert adapter.retrieve("vault code", BUDGET, 9, known_at=3).items == ()
+    # A read after the update still shows it.
+    assert _texts(adapter.retrieve("vault code", BUDGET, 9)) == [
+        "[2030-01-02] The vault code changed to MAPLE-22."
+    ]
+    usage = adapter.usage_report().metadata
+    assert usage["results_dropped"] == {"later_update_unverified": 1}
+    assert usage["touch_map_unverified"] is True
 
 
 def test_undated_results_are_dropped_and_an_unverified_touch_map_is_reported() -> None:
@@ -664,3 +699,23 @@ def test_cli_validation_needs_live_and_a_key(monkeypatch, capsys) -> None:
     printed = capsys.readouterr().out
     assert json.loads(printed)["contract"]["contract"] == "capture-only"
     assert "m0_test_key" not in printed
+
+
+def test_a_stalled_add_stops_the_trial_when_the_listing_cannot_name_the_part() -> None:
+    class Stalling(FakeMem0):
+        def _add(self, body):
+            if "MAPLE" in body["messages"][0]["content"]:
+                super()._add(body)
+                raise urllib.error.URLError("timed out")
+            return super()._add(body)
+
+    # The fake listing ignores the part filter, so it lists the first session's memory.
+    adapter = _adapter(Stalling())
+    adapter.reset("world")
+    adapter.observe(_event("s1", 1, "The vault code is ORCHID-11."), 1)
+    adapter.close_session("s1", 2)
+    adapter.retrieve("vault code", BUDGET, 3)
+    adapter.observe(_event("s2", 6, "The vault code is MAPLE-22."), 6)
+    with pytest.raises(SubstrateError, match="cannot show whether it was accepted"):
+        adapter.close_session("s2", 7)
+        adapter.retrieve("vault code", BUDGET, 9)

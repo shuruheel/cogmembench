@@ -47,6 +47,14 @@
   `created_at` and episode lists.
 - Mem0 search has no valid-time parameter; Zep's valid-time filter is sent. A fact that a later
   session updated (Mem0) or expired (Zep) may be missing from an earlier-dated read.
+- `mem0-natural` learns which memories a session updated from the memory ids in its add event.
+  If an event names no ids, or a stalled add is taken as accepted without its event, that
+  session could have updated any memory. Every result is then dropped from reads dated before
+  it (`later_update_unverified` in the usage metadata). Without this, a later value could leak
+  into an earlier-dated read. If the live service never returns ids, earlier-dated reads after
+  a later session are empty. `adds_assumed_accepted` counts stalled adds taken as accepted
+  because a listed memory named that session part. When the listing names no such part, the
+  trial stops, since the add may or may not have been accepted.
 - `zep-natural`'s as-of fence assumes Zep processes one user's messages in order. If it does
   not, an earlier fact created after a later session started is dropped from earlier-dated
   reads. Zep entity and thread summaries without an episode list are always dropped from such

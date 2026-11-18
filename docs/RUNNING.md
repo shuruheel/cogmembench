@@ -588,7 +588,8 @@ control.
 
 `dense-content` embeds with `text-embedding-3-small` (1536 dimensions, $0.02 per million
 tokens). `COGMEMBENCH_DENSE_EMBEDDING_MODEL` overrides it; the model in use is written to the
-manifest notes, every row's usage metadata and the report label. A real-model run needs
+manifest notes, every row's usage metadata and the report label. With an override the memory
+cost shows `unknown`, since only the default model's price is known. A real-model run needs
 `COGMEMBENCH_EMBEDDING_API_KEY` or `OPENAI_API_KEY` and fails before any run without one. With
 `deterministic-v1` the arm uses the hash embedder. Rows, the bundle and the report mark it
 `scientific_evidence: false`, and the report labels it "[hash embedder, not evidence]".

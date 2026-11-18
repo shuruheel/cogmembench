@@ -31,7 +31,7 @@ made with it. Every request and response shape below is unverified until the fir
     Token authentication: ``Authorization: Token <key>``
 
 Each call lives in one small method (``_add``, ``_event``, ``_search``, ``_list_count``,
-``_delete_user_memories``) so that a correction after the first live call touches one place.
+``_part_listed``, ``_delete_user_memories``) so that a correction after the first live call touches one place.
 
 Isolation is one Mem0 user per benchmark namespace, ``<user_prefix>-<sha256(namespace)[:32]>``.
 ``reset`` deletes that user's memories, waits for the delete event, and then confirms that the
@@ -197,6 +197,10 @@ class Mem0NaturalAdapter(NaturalVendorBase):
         self._touched: dict[str, int] = {}
         self._event_session: dict[str, int] = {}
         self._touch_map_unverified = False
+        # Latest session timestamp whose add event named no memory ids: it may have updated
+        # any memory, so no earlier-dated read can show a result once it has been submitted.
+        self._unverified_through = 0
+        self._adds_assumed_accepted = 0
         self._results_admitted = 0
 
     # ── isolation ────────────────────────────────────────────────────────────
@@ -247,15 +251,12 @@ class Mem0NaturalAdapter(NaturalVendorBase):
         )
         return not found
 
-    def _list_count(self, user_id: str, *, part: str | None = None) -> int:
-        """``POST /v3/memories/``: how many memories the user holds (optionally of one part)."""
-        conditions: list[dict[str, Any]] = [{"user_id": user_id}]
-        if part is not None:
-            conditions.append({"metadata": {PART_FIELD: part}})
+    def _list_count(self, user_id: str) -> int:
+        """``POST /v3/memories/``: how many memories the user holds."""
         result = self._request(
             "POST",
             "/v3/memories/",
-            {"filters": {"AND": conditions}, "page": 1, "page_size": 1},
+            {"filters": {"AND": [{"user_id": user_id}]}, "page": 1, "page_size": 1},
             allow_not_found=True,
         )
         if result is None:
@@ -268,6 +269,36 @@ class Mem0NaturalAdapter(NaturalVendorBase):
         if isinstance(count, int) and not isinstance(count, bool):
             return count
         return len(result.get("results") or [])
+
+    def _part_listed(self, user_id: str, part: str) -> bool | None:
+        """Whether the user lists a memory of this session part; ``None`` when it cannot tell.
+
+        The listing is filtered on the part, but whether the service applies a metadata filter
+        is unverified. A listed row counts only when its own metadata names the part; rows that
+        do not carry the part mean the filter was ignored or the metadata was dropped.
+        """
+        result = self._request(
+            "POST",
+            "/v3/memories/",
+            {
+                "filters": {"AND": [{"user_id": user_id}, {"metadata": {PART_FIELD: part}}]},
+                "page": 1,
+                "page_size": 1,
+            },
+            allow_not_found=True,
+        )
+        if result is None:
+            return False
+        rows = result if isinstance(result, list) else (result or {}).get("results")
+        if not isinstance(rows, list):
+            raise SubstrateError("POST /v3/memories/ returned no listing")
+        if not rows:
+            return False
+        for row in rows:
+            metadata = row.get("metadata") if isinstance(row, dict) else None
+            if isinstance(metadata, dict) and metadata.get(PART_FIELD) == part:
+                return True
+        return None
 
     # ── write path ───────────────────────────────────────────────────────────
 
@@ -295,6 +326,12 @@ class Mem0NaturalAdapter(NaturalVendorBase):
         }
         event_id = self._add(user_id, part_key, body)
         if event_id is None:
+            # The stalled add was taken as accepted because the user already lists a memory
+            # of this part. Its event is unknown: nothing is polled or timed, and what it
+            # updated is not in the touch map.
+            self._adds_assumed_accepted += 1
+            self._touch_map_unverified = True
+            self._unverified_through = max(self._unverified_through, self._timestamp(logical_time))
             return
         self._inflight[event_id] = self._monotonic()
         self._event_session[event_id] = self._timestamp(logical_time)
@@ -304,8 +341,10 @@ class Mem0NaturalAdapter(NaturalVendorBase):
         """``POST /v3/memories/add/``; returns the event id to poll.
 
         An add that stalls may or may not have been accepted. It is sent again only when the
-        user lists no memory of that session part. Unverified: whether the list endpoint
-        filters on metadata, and whether a pending add is listed at all.
+        user lists no memory of that session part, and taken as accepted only when a listed
+        memory names the part. A listing that cannot tell stops the trial rather than risk a
+        lost or doubled session. Unverified: whether the list endpoint filters on metadata,
+        and whether a pending add is listed at all.
         """
         result = None
         for attempt in range(STALL_ATTEMPTS):
@@ -317,7 +356,13 @@ class Mem0NaturalAdapter(NaturalVendorBase):
                 if attempt == STALL_ATTEMPTS - 1:
                     raise
                 self._sleep(max(self.settings.poll_seconds, 1.0) * (attempt + 1))
-                if self._list_count(user_id, part=part_key):
+                listed = self._part_listed(user_id, part_key)
+                if listed is None:
+                    raise SubstrateError(
+                        f"Mem0: an add of {part_key} stalled and the memory listing cannot "
+                        "show whether it was accepted (no listed memory names the part)"
+                    ) from None
+                if listed:
                     return None
         row = result[0] if isinstance(result, list) and result else result
         if not isinstance(row, dict) or not row.get("event_id"):
@@ -364,9 +409,10 @@ class Mem0NaturalAdapter(NaturalVendorBase):
         """Note which memories each session added or updated, by the session's date."""
         session = self._event_session.pop(event_id, 0)
         rows = results if isinstance(results, list) else []
-        if not rows or not any(isinstance(row, dict) and row.get("id") for row in rows):
+        # Results with no rows, or a row without a memory id, leave the touch map incomplete.
+        if not rows or not all(isinstance(row, dict) and row.get("id") for row in rows):
             self._touch_map_unverified = True
-            return
+            self._unverified_through = max(self._unverified_through, session)
         for row in rows:
             if not isinstance(row, dict) or not row.get("id"):
                 continue
@@ -456,6 +502,10 @@ class Mem0NaturalAdapter(NaturalVendorBase):
             if self._touched.get(str(row.get("id") or ""), 0) > as_of:
                 self._drop("updated_by_later_session")
                 continue
+            if self._unverified_through > as_of:
+                # A later session's add named no memory ids, so this memory may hold its value.
+                self._drop("later_update_unverified")
+                continue
             shown = text.strip()
             if self.settings.show_dates:
                 day = metadata.get(DATE_FIELD) if isinstance(metadata.get(DATE_FIELD), str) else None
@@ -488,6 +538,7 @@ class Mem0NaturalAdapter(NaturalVendorBase):
                 "results_dropped": dict(self._dropped),
                 "touch_map_unverified": self._touch_map_unverified,
                 "stalled_requests_repeated": self._stalled_requests,
+                "adds_assumed_accepted": self._adds_assumed_accepted,
                 "capture_timing": self._timer.summary(),
                 "settings": self.settings.to_manifest(),
             },

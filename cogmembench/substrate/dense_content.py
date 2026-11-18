@@ -35,6 +35,8 @@ from .schema import CognitiveArtifact
 
 DENSE_CONTENT_MODEL = "text-embedding-3-small"
 DENSE_CONTENT_DIMENSIONS = 1536
+# USD per million input tokens, for DENSE_CONTENT_MODEL only. Another model's price is unknown.
+DENSE_CONTENT_PRICE_PER_MILLION = 0.02
 DENSE_MODEL_ENV = "COGMEMBENCH_DENSE_EMBEDDING_MODEL"
 EMBEDDING_KEY_ENVS = ("COGMEMBENCH_EMBEDDING_API_KEY", "OPENAI_API_KEY")
 EMBEDDING_BASE_URL_ENV = "COGMEMBENCH_EMBEDDING_BASE_URL"
@@ -148,10 +150,15 @@ def build_dense_content_adapter(
             f"dense-content needs an embedding key ({' or '.join(EMBEDDING_KEY_ENVS)}) for a "
             "real-model run; the hash embedder is for deterministic-v1 only"
         )
+    embedding_model = env.get(DENSE_MODEL_ENV, "").strip() or DENSE_CONTENT_MODEL
     return DenseContentAdapter(
         OpenAIEmbeddingProvider(
             key,
-            model=env.get(DENSE_MODEL_ENV, "").strip() or DENSE_CONTENT_MODEL,
+            model=embedding_model,
             base_url=env.get(EMBEDDING_BASE_URL_ENV, "").strip() or "https://api.openai.com/v1",
+            # Only the pinned model has a known price; an override reports cost as unknown.
+            cost_per_million_tokens=(
+                DENSE_CONTENT_PRICE_PER_MILLION if embedding_model == DENSE_CONTENT_MODEL else None
+            ),
         )
     )
