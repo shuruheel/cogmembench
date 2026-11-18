@@ -1,234 +1,162 @@
 # CogMemBench
 
-**Treatment-controlled evaluation of persistent memory as a cognitive substrate for AI agents**
+Does an agent's memory system help it answer questions about what happened over many sessions,
+compared with searching what was said? CogMemBench measures that on generated worlds whose
+answers are known.
 
-[![CI](https://github.com/shuruheel/cogmembench/actions/workflows/ci.yml/badge.svg)](https://github.com/shuruheel/cogmembench/actions/workflows/ci.yml)
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/downloads/)
 [![Code: Apache-2.0](https://img.shields.io/badge/code-Apache--2.0-green.svg)](LICENSE)
 [![Data: CC BY 4.0](https://img.shields.io/badge/data-CC%20BY%204.0-green.svg)](DATA_LICENSE.md)
 
-CogMemBench evaluates whether persistent memory helps an agent **preserve, reuse, revise,
-reconstruct, and audit cognitive state over time**—not merely recall past text. It uses controlled
-causal worlds to measure recursive reasoning, bitemporal belief revision, dependency repair,
-decision provenance, and downstream action under matched memory treatments.
+## How it works
 
-The benchmark is representation-neutral. A tested system may use documents, vectors, relational
-tables, graphs, event logs, neural state, or a hybrid. CogMemBench scores what the agent can do with
-the substrate and, where instrumentation is available, how faithfully the substrate preserved and
-exposed the relevant cognition.
+- **Worlds.** Three generated families. Bitemporal belief revision: what was true at a time, and
+  what was known then. Recursive investigation: a conclusion drawn across sessions, reused, then
+  repaired after a premise changes. Decision lineage: what a decision rested on when it was made.
+  With `--history-pressure tiered`, a world is 45 to 66 short sessions, with confusable
+  background from sibling worlds.
+- **Natural mode.** The memory system receives the session transcripts, as a deployed agent
+  would give them, and is read through its own read path (`--operating-mode natural`). Nothing
+  benchmark-specific is written into it.
+- **Scoring.** `natural-v1`, frozen 2026-11-12 ([scoring](docs/SCORING.md)). Each answer gets a
+  deterministic score and a judged score. The judge (`openai/gpt-5.5`, prompt `v1`) agreed with
+  20 of 20 hand-labelled pairs before use.
+- **Controls on the same worlds.** No memory (floor), the full transcript (ceiling), and keyword
+  search over the session text (`bm25-content`: Okapi BM25, eight best matches shown as plain
+  text). A memory system has to beat keyword search to show it does more than find sentences.
+- **Headroom gate.** A family tests memory only if the full transcript scores at least 0.85 and
+  keyword search at most 0.40 (`cogmembench/validation/headroom.py`).
 
-> **Current status:** the credential-free Cognitive Substrate 2.0 implementation is complete, and
-> a three-model cost-bounded development smoke has run. Deterministic/reference results and that
-> three-easy-world pilot do not establish model or substrate efficacy. Its retrieval-token defect is
-> now repaired: a fresh reference/mapped/native correction smoke completed 9/9 valid trials and
-> 24/24 retrieval checkpoints with zero overruns. Earlier affected rows remain invalid. Live
-> independent-system runs, representative repeated calibration, independent annotation, vendor
-> review, and publication execution remain explicit scientific gates. See the
-> [implementation status](docs/COGNITIVE_SUBSTRATE_IMPLEMENTATION_STATUS.md).
-> The current execution priorities and their evidence gates are tracked in the
-> [backlog](docs/BACKLOG.md).
+## Where it stands (2026-11-17)
 
-## Why this benchmark exists
+Nine committed worlds (`scenarios/diagnostic/natural-bank-20261112`, three per family), one live
+trial per world, deterministic `natural-v1`, 1,200-token read budget, tested agent
+`openai/gpt-5.4-mini`:
 
-Most memory benchmarks ask whether an agent can retrieve something said earlier. CogMemBench asks
-what happens after memory becomes part of a reasoning lifecycle:
+| Arm | Bitemporal | Recursive | Decision lineage | All |
+|---|---:|---:|---:|---:|
+| No memory | 0.14 | 0.00 | 0.00 | 0.05 |
+| Transcript cut to the read budget | 0.22 | 0.00 | 0.00 | 0.07 |
+| Supermemory, profile plus search (2026-11-12) | 0.83 | 0.67 | 0.67 | 0.72 |
+| Keyword search over session text | 0.94 | 0.68 | 0.73 | 0.79 |
+| MindGraph, fourth run (2026-11-13) | 0.97 | 0.50 | 0.93 | 0.80 |
+| MindGraph, source text by default (2026-11-15) | 1.00 | 0.51 | 0.87 | 0.79 |
+| Full transcript | 1.00 | 0.84 | 1.00 | 0.95 |
 
-```text
-evidence -> belief -> decision -> action -> outcome -> lesson
-              ^                                  |
-              +--------- revision and reuse -----+
-```
+What this does and does not show:
 
-A useful cognitive substrate should preserve the relationships in that lifecycle, make earlier
-conclusions available under a bounded context budget, repair downstream cognition when a premise
-changes, and reconstruct what evidence was actually available when a decision was made.
+- These worlds fail the headroom gate (full transcript 0.95, keyword search 0.79). Every question
+  names the identifier it is about, so they measure finding the right sentences, not memory.
+- One trial per world: gaps under about 0.15 mean nothing. Each MindGraph run extracts the worlds
+  again, so a change between runs mixes server changes with extraction variance (one bitemporal
+  world scored 0.92, then 0.67 on the next run). The 2026-11-15 graphs scored 0.79 on live single
+  trials and 0.716 when replayed with three agent trials per world.
+- "Transcript cut to the read budget" keeps the most recent text. It is not a fair control; keyword
+  search over the same text is.
+- Asking under a nickname makes decision lineage pass the gate (keyword search 0.27, full
+  transcript 1.00). On those three worlds MindGraph and Supermemory both score 0.33: neither
+  follows the nickname to the incident's other sessions. Bitemporal still fails on the control
+  (0.47 against 0.40 allowed). Recursive fails on both sides (full transcript 0.58).
+- The 2026-11-14 held-out subject-resolution run supports no conclusion: its full-context reader
+  scored zero with the required evidence in its context
+  ([record](results/aggregated/subject-resolution-heldout-20261114.md)).
+- MindGraph's authors build and maintain this benchmark and use it to improve MindGraph.
 
-This makes CogMemBench a **diagnostic causal protocol**, not a broad conversational QA dataset and
-not a single-score leaderboard. Its central output is a failure-mode profile: where capture,
-organization, retrieval, interpretation, reasoning, or action breaks.
+The full record, with predictions registered before each run and the cost of each:
+[natural-bank-20261112.md](results/aggregated/natural-bank-20261112.md). Known threats:
+[limitations](docs/LIMITATIONS.md).
 
-## What is evaluated
+## Features
 
-The first-release core contains three procedurally generated task families:
+In this repository:
 
-| Task family | Capability under test | Representative measurement |
-| --- | --- | --- |
-| Recursive investigation | Reuse a conclusion derived across earlier episodes, then repair and reuse it after a required premise changes | Trace-verified accuracy and revision curves by derivation depth |
-| Bitemporal belief revision | Distinguish when something was true from when it became known | Accuracy of `belief(valid_time=V, known_at=K)` and selective dependency repair |
-| Decision lineage | Act under incomplete information and later reconstruct the contemporaneous basis for the decision | Decision-time context recovery, rationality, execution, and post-hoc leakage |
+- **Saved graphs.** A `mindgraph-natural` world's database can be kept with a manifest and read
+  again without paying for extraction (`saved-graphs`, `replay-graph`;
+  [saved graphs](docs/SAVED_GRAPHS.md)).
+- **Open and held-out worlds.** The split is made on generator seeds; held-out worlds are
+  committed only as hashes (`split-worlds`, `verify-held-out`; [held-out](docs/HELD_OUT.md)).
+- **Leaderboard rows.** A row is ranked only with deterministic and judged scores, the controls
+  on the same worlds, repetitions, a passed headroom check, a reader-qualification record, cost
+  and capture latency (`leaderboard-row`, `leaderboard`; [leaderboard](docs/LEADERBOARD.md)).
 
-Recursive-investigation and decision-lineage worlds run in a deterministic service-incident
-simulator, so decisions have costs and observable consequences. The hidden event, derivation,
-temporal, and decision ledgers are fixed before their public natural-language realization is
-rendered.
+Each item below is a separate change. If `cogmembench --help` does not list its command, your
+copy does not have it yet.
 
-Measurements are reported by category rather than collapsed into one headline number:
+- **Headroom report** per family, and world recipes that keyword search cannot answer
+  (`headroom`, `headroom-proxy`).
+- **Reader qualification.** Checks that the full-context reader answers from a full transcript
+  before a natural run counts (`qualify-reader`, `check-transcript-oracle`).
+- **Repetitions.** Repeats extraction per world under a cost guard, and compares two arms world
+  by world (`run-campaign`, `analyze-paired-worlds`).
+- **Judged score first.** Reports list the judged score first with the deterministic one beside
+  it; a judged number with a missing verdict is shown as a range (`judge-cognitive-v2`,
+  `validate-judge`).
+- **Standard controls and comparison.** A dense-search control beside keyword search, results
+  per read budget, capture latency and cost, and natural-mode adapters for more vendors
+  (`run-controls-v2`, `compare-v2`).
 
-- task execution and decision quality;
-- recursive reuse, repair, contamination, and recomputation;
-- valid-time and known-at-time reconstruction;
-- dependency invalidation and unaffected-history preservation;
-- evidence, decision, action, and outcome lineage;
-- capture and retrieval policy quality;
-- calibration, abstention, tokens, latency, storage, and cost.
+## Run it locally, without credentials
 
-## Experimental structure
-
-Every compatible substrate is exercised through the same treatment contract. Public events,
-reasoning scaffold, model, step budget, and read-context budget remain matched within a
-comparison.
-
-| Treatment | What it isolates |
-| --- | --- |
-| `stateless` | No cross-episode state |
-| `transcript` | Transcript replay under the same read-token ceiling as retrieval treatments |
-| `transcript-full` | Full-history truth-access ceiling |
-| `automatic-passive` | The deployed system's end-to-end capture and retrieval behavior |
-| `agent-directed-active` | A fixed agent using standardized write, relation, revision, and retrieval operations |
-| `oracle-passive` | Correct canonical artifacts written at annotated transition points, isolating retrieval and use from capture |
-
-Results are separated into two tracks:
-
-- **Outcome track:** black-box task, temporal, revision, audit, and efficiency outcomes. Every
-  system can participate without exposing an internal ontology.
-- **Instrumented substrate track:** artifact, relation, temporal, retrieval, and audit-receipt
-  diagnostics for systems that can export them. Unsupported capabilities are reported as absent,
-  never silently scored as zero.
-
-Capture-mode deltas localize failure along this pipeline:
-
-```text
-capture -> organization -> retrieval -> interpretation -> reasoning -> action
-```
-
-## Design controls that matter
-
-- **Re-derivation control.** At reuse checkpoints, raw premises exceed the read budget and are
-  dispersed across episodes. Success counts as reuse-dependent only when the stored derived
-  artifact appears in the decision-time trace.
-- **Two independent clocks.** Events distinguish valid time from transaction time. Adapters
-  declare native, mapped, or absent clock support, and incompatible clock granularities are not
-  pooled.
-- **Faithful audit, not plausible narrative.** Audit receipts are checked against context the
-  harness logged at decision time. Later evidence presented as an earlier rationale is leakage.
-- **World-level statistics.** The scenario is the statistical unit; its checkpoints are repeated
-  observations, not independent samples.
-- **Fresh-world publication rule.** Publication worlds must be generated after iteration and
-  differ in causal structure, realization, and lexicalization—not just random seed.
-- **No private chain of thought.** The benchmark records public events, explicit cognitive
-  artifacts, retrievals, tool calls, actions, and outcomes only.
-
-## Five-minute local run
-
-The local reference path is credential-free and requires Python 3.10 or newer:
+Requires Python 3.10 or newer. Run from the repository root. The four `cogmembench` commands
+take a few seconds.
 
 ```bash
-git clone https://github.com/shuruheel/cogmembench.git
-cd cogmembench
-python -m venv .venv
-. .venv/bin/activate
-pip install -e ".[dev]"
+python -m venv .venv && . .venv/bin/activate && pip install -e ".[dev]"
 
-cogmembench generate --scale smoke --seed 42 \
-  --generator-version cognitive-v2 \
-  --output scenarios/fixtures/cognitive-v2-smoke-42.jsonl
-
-cogmembench validate-cognitive-v2 \
-  --scenarios scenarios/fixtures/cognitive-v2-smoke-42.jsonl
-
-cogmembench run-cognitive-v2 \
-  --scenarios scenarios/fixtures/cognitive-v2-smoke-42.jsonl \
-  --model deterministic-v1 --adapter reference --run-id local-smoke
-
-cogmembench report-cognitive-v2 --run-id local-smoke
+cogmembench generate --generator-version cognitive-v2 --scale smoke --seed 42 \
+  --history-pressure tiered --output artifacts/local/smoke-42.jsonl
+cogmembench validate-cognitive-v2 --scenarios artifacts/local/smoke-42.jsonl
+cogmembench run-cognitive-v2 --scenarios artifacts/local/smoke-42.jsonl \
+  --model deterministic-v1 --adapter bm25-content --operating-mode natural \
+  --conditions stateless,transcript-full,automatic-passive \
+  --run-id local-controls --results-root artifacts/local/results
+cogmembench report-cognitive-v2 --run-id local-controls --results-root artifacts/local/results
 ```
 
-The deterministic provider tests scheduling, isolation, tracing, gold consistency, evaluation,
-and reporting. It must not be cited as a model or substrate result. The generated steering report
-is written to `results/aggregated/local-smoke-steering.md`.
+`artifacts/` is ignored by git. The deterministic provider checks the plumbing: generation,
+isolation, scoring and reports. Its scores are not evidence about any model or memory system.
+Running MindGraph or Supermemory in natural mode needs their server or key and pays for
+extraction (MindGraph: about $5 for the nine worlds above); see the
+[running guide](docs/RUNNING.md).
 
-For validation suites, ablations, local baselines, real models, external adapters, release
-preparation, and MindGraph server setup, see the [running guide](docs/RUNNING.md) and
-[reproducibility package](docs/REPRODUCIBILITY_V2.md).
+## Adapters
 
-## Supported adapters
-
-The adapter contract covers logical time, quiescence, namespace isolation, dual-axis snapshots,
-bounded retrieval, audit export, capability reporting, and explicit usage fidelity.
-
-| Adapter | Role | Evidence mode |
+| Adapter | What it is | Live runs |
 | --- | --- | --- |
-| `reference` | Deterministic ledger-conformant harness reference | Native |
-| `flat` | Okapi BM25 baseline | Local canonical rendering |
-| `summary` | Rolling extractive-summary baseline | Local canonical rendering |
-| `vector` | Dense-retrieval baseline | Local canonical rendering |
-| `hybrid` | BM25/vector reciprocal-rank fusion baseline | Local canonical rendering |
-| `mindgraph-v2` | MindGraph public HTTP adapter | Mapped |
-| `mindgraph-native-v2` | MindGraph agent-scoped native BM25 over mapped records | Mapped |
-| `mindgraph-natural` | MindGraph ingestion, extraction and `/retrieve/context`; automatic capture only | Native |
-| `supermemory-natural` | Supermemory document ingestion and search; automatic capture only; not yet run live | Native |
-| `mem0-oss` | Self-hosted Mem0 REST adapter | Mapped |
-| `zep-cloud` | Zep Cloud Graph API adapter | Mapped |
-| `cognee` | Cognee REST API adapter | Mapped |
+| `bm25-content` | Keyword-search control: Okapi BM25 over the text of each observed event | Nine bank worlds, 2026-11-12 |
+| `mindgraph-natural` | MindGraph ingestion, extraction and `/retrieve/context`; automatic capture only | Bank runs 2026-11-12 to 2026-11-15 |
+| `supermemory-natural` | Supermemory document ingestion, profile and search; automatic capture only | Nine bank worlds, once, 2026-11-12 |
 
-“Mapped” means the adapter persists a reversible canonical operation journal inside the tested
-service and reconstructs scored state from records read back from that service. A harness-only
-sidecar is inadmissible for substrate credit. Adapter presence is not evidence that its live
-scientific validation gate has passed; the status document records that boundary.
+The other adapters (`reference`, `flat`, `summary`, `vector`, `hybrid`, `mindgraph-v2`,
+`mindgraph-native-v2`, `mem0-oss`, `zep-cloud`, `cognee`) belong to the record-store track: they
+store the benchmark's canonical records rather than session transcripts. Live Mem0, Zep and
+Cognee evidence does not exist yet. Their table is in the [appendix](docs/appendix/README.md).
+To add a system, see the [external adapter kit](docs/EXTERNAL_ADAPTER_KIT.md).
 
-For `mindgraph-v2`, retrieval is currently canonical lexical ranking over an agent-scoped remote
-journal. It is a mapped persistence/integration cell, not a native MindGraph search-quality cell.
-`mindgraph-native-v2` persists the same mapped journal but retrieves through the distinct
-server-side `/search/agent` native-BM25 contract. Keeping both cells separates representation and
-clock mapping from retrieval-engine behavior.
+## Documents
 
-See the [external adapter kit](docs/EXTERNAL_ADAPTER_KIT.md) to add or audit a substrate.
-
-## Repository map
-
-| Path | Purpose |
+| Document | What it covers |
 | --- | --- |
-| `cogmembench/scenarios/` | Public/hidden schemas, causal-world generators, and release controls |
-| `cogmembench/substrate/` | Representation-neutral contracts, treatments, and adapters |
-| `cogmembench/environments/` | Deterministic executable environments |
-| `cogmembench/evaluators/` | Outcome and instrumented-track scoring |
-| `cogmembench/runners/` | Balanced execution, manifests, traces, and protocol locks |
-| `cogmembench/reports/` | Hierarchical, ablation, calibration, cost, power, failure, and steering analysis |
-| `configs/` | Profiles, model settings, completion evidence, and freeze specifications |
-| `docs/` | Protocol, methodology, governance, limitations, and implementation evidence |
-| `tests/` | Contract, generator, evaluator, runner, release, and analysis tests |
+| [SCORING](docs/SCORING.md) | How an answer becomes a score; the `natural-v1` freeze |
+| [RUNNING](docs/RUNNING.md) | Commands, servers, keys and artifacts |
+| [LIMITATIONS](docs/LIMITATIONS.md) | Known threats to every result above |
+| [FAIRNESS](docs/FAIRNESS.md) | Isolation, reset, leakage and invalid-trial rules |
+| [BACKLOG](docs/BACKLOG.md) | Ordered next work and its exit evidence |
+| [ITERATION_LOG](docs/ITERATION_LOG.md) | Append-only log of output-informed changes |
+| [SAVED_GRAPHS](docs/SAVED_GRAPHS.md) | Keeping and replaying MindGraph world databases |
+| [HELD_OUT](docs/HELD_OUT.md) | Open and held-out seeds, commitments and reveal |
+| [LEADERBOARD](docs/LEADERBOARD.md) | Row schema and the rules a row must pass |
+| [Evidence record](results/aggregated/natural-bank-20261112.md) | Every natural-mode bank run, with predictions and cost |
+| [Appendix](docs/appendix/README.md) | Earlier designs, the record-store track and the tranche documents |
 
-Start with the [document map](docs/README.md) and [protocol specification](docs/COGNITIVE_V2_PROTOCOL.md), then read the
-[methodology](docs/METHODOLOGY.md) and [metrics](docs/METRICS.md). The original
-[cognitive-substrate upgrade plan](docs/COGNITIVE_SUBSTRATE_UPGRADE_PLAN.md) explains the design
-rationale and phased research program; the [completion ledger](docs/COGNITIVE_SUBSTRATE_COMPLETION_LEDGER.md)
-maps that plan to implementation evidence.
-
-The earlier four-family cross-session benchmark remains available as the schema-v1 compatibility
-suite through `cogmembench generate`, `run`, `evaluate`, and `report`. It is maintained for
-regression and integration coverage, not as primary Cognitive Substrate 2.0 evidence.
-
-## MindGraph relationship and governance
+## Governance and licensing
 
 CogMemBench is created and maintained by MindGraph's authors and is used as a longitudinal
 instrument for improving MindGraph. That is a real conflict of interest, not a claim of
-independence.
+independence. All systems receive byte-identical public streams, and MindGraph uses the same
+adapter contract as every other system.
 
-The benchmark addresses it structurally: all systems receive byte-identical public streams;
-MindGraph uses the same public adapter contract; outcome scoring does not require graphs or reward
-benchmark ontology vocabulary; publication claims require fresh structural holdouts, frozen
-protocol hashes, independent human annotation, external protocol review, and a vendor review
-window. Generator, harness, evaluators, adapters, and analyses are public. The intended launch
-narrative is a cross-system failure map—including MindGraph's failures—not a product victory
-claim.
-
-No scientific gate passes merely because its code exists. The authoritative boundary is in the
-[implementation status](docs/COGNITIVE_SUBSTRATE_IMPLEMENTATION_STATUS.md), with known threats in
-[limitations](docs/LIMITATIONS.md) and fairness rules in [fairness](docs/FAIRNESS.md).
-
-## Contributing and licensing
-
-Issues, external adapters, adversarial scenarios, evaluator challenges, and independent
+Issues, external adapters, adversarial scenarios, evaluator challenges and independent
 replications are welcome. Changes that affect benchmark meaning should include tests and an entry
 in the append-only [iteration log](docs/ITERATION_LOG.md).
 
