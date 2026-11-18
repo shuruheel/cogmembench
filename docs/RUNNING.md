@@ -888,6 +888,7 @@ Steps:
    `<artifacts root>/graphs/<group id>/<S>--<name>--prefix/`. The manifest records the prefix
    hash, the group hash, each member's public hash and the extraction usage. A rerun with the
    same sweep id reuses a matching snapshot without extraction, and refuses one that differs.
+   It runs the members again; what an earlier attempt left is moved to `<dir>.attempt-<n>`.
 3. **Members.** Each member gets a copy of the snapshot (an APFS clone on macOS) and a server
    on it. The adapter never clears the graph and skips the sessions the server holds. It sends
    the member's own sessions just before the next read, in order.
