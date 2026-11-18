@@ -116,3 +116,63 @@ passed, and how many release worlds were themselves measured.
 The check refuses a proxy report (`kind: headroom-proxy`), a report with other thresholds, and a
 report scored under a scoring version other than the current default. Without a report the
 manifest records `{"status": "unchecked", "releasable": false}`.
+
+## World transforms: subject references
+
+All transforms are off by default. Without the new flags `generate` writes the same bytes as
+before: the bank recipe below reproduces the nine committed bank worlds, and with
+`--subject-references alias` the nine committed nickname worlds (`tests/test_world_transforms.py`).
+
+```bash
+cogmembench generate --generator-version cognitive-v2 --scale smoke --seed 20261112 \
+  --v2-variants 7 --history-pressure tiered --subject-references disjoint \
+  --output worlds.jsonl
+```
+
+`--subject-references` takes three values. All but `identifier` need `--generator-version
+cognitive-v2 --history-pressure tiered`, so that every question names its subject.
+
+- `identifier` (default): every session and question names the subject the same way.
+- `alias`: `history.add_subject_alias`. The questions use a nickname; the first session about the
+  subject says what it means. Every other session still carries the identifier.
+- `disjoint`: `transforms.add_disjoint_references`. The first session about the subject (the
+  bridge) keeps its text and gains one sentence that lists every name used for it. Each later
+  session about the subject uses its own nickname, a role ("the Tuesday handover") or a pronoun,
+  in turn; the questions use one more nickname. A pronoun ("it", or "this incident" in incident
+  worlds) is used only when the event just before is about the subject; otherwise a nickname.
+  `--reference-styles nickname,role,pronoun` narrows the styles. Handles are drawn in a fixed
+  order from the world's id and skip any word that occurs anywhere in the world. No event is
+  added, no time moves and the evaluator is unchanged. The world records the handles under
+  `subject_references`. `--recursive-variant apply` is refused with `disjoint`.
+
+`validation/world_transforms.reference_overlap_report` checks the claim. Per world it compares
+the subject's own sessions after the bridge, pair by pair, on distinctive tokens: lower-case
+`[a-z0-9]+` tokens minus a short stopword list minus tokens found in at least 10% of the
+background sessions. Identifier tokens are the distinctive tokens of the subject and of every
+handle; a pronoun's category word is not one. A world passes when no pair shares an identifier
+token and no question shares one with any session but the bridge. Shared tokens that are not
+identifiers (a service named in both evidence and decision) are reported, not failed. The
+transform raises if its output does not pass. `headroom-proxy` reports the per-family summary
+under `reference_overlap`.
+
+On the 21 worlds of the bank recipe:
+
+| References | Worlds passing | Pairs sharing an identifier |
+|---|---:|---:|
+| identifier (the nine bank worlds) | 0 of 9 | 96 of 96 |
+| alias (the nine nickname worlds) | 0 of 9 | 96 of 96 |
+| disjoint (all 21) | 21 of 21 | 0 of 282 |
+
+The full transcript still states every gold field (transcript containment 1.00 in every
+family). The proxy's search-given-transcript on the nine bank worlds under `disjoint`:
+
+| Family | identifier | alias | disjoint |
+|---|---:|---:|---:|
+| bitemporal | 1.00 | 0.67 | 0.67 |
+| decision lineage | 0.67 | 0.27 | 0.40 |
+| recursive | 0.77 | 0.77 | 0.77 |
+
+Token-disjoint references alone do not lower the screen below the nickname worlds. Keyword
+search still finds the bitemporal correction and the recursive evidence by their other words.
+The bitemporal lexical trap and longer sessions are the next transforms. These are proxy
+numbers, not measured results; no transformed world has been measured.

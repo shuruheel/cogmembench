@@ -39,6 +39,7 @@ from .reports import (
 )
 from .reports.plots import write_task_success_svg
 from .runners import BenchmarkRunner, CognitiveV2Runner
+from .scenarios import transforms as world_transforms
 from .scenarios.generators import (
     generate_bitemporal_belief_revision,
     generate_decision_lineage,
@@ -175,6 +176,7 @@ def _with_background_history(
 
 def cmd_generate(args: argparse.Namespace) -> int:
     generator_version = getattr(args, "generator_version", None)
+    world_options = world_transforms.options_from_args(args)
     if generator_version == "cognitive-v2":
         cognitive_config = load_config("cognitive_v2.yaml")
         profiles = cognitive_config["profiles"]
@@ -244,6 +246,7 @@ def cmd_generate(args: argparse.Namespace) -> int:
             read_budget_tokens=int(cognitive_config["retrieval"]["default_context_tokens"]),
             publication=args.scale == "publication",
         )
+    scenarios = world_transforms.apply_world_transforms(scenarios, world_options)
     path = Path(args.output) if args.output else _scenario_path(args.scale, args.seed)
     save_jsonl(path, scenarios)
     print(
@@ -824,6 +827,7 @@ def build_parser() -> argparse.ArgumentParser:
         "histories exceed the matched read budget (1.5x easy, 3x medium, 6x hard); "
         "none reproduces the committed fixtures",
     )
+    world_transforms.add_arguments(generate)
     generate.set_defaults(func=cmd_generate)
     run = sub.add_parser("run")
     run.add_argument("--scale", default="smoke")

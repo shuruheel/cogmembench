@@ -66,6 +66,11 @@ cogmembench validate-cognitive-v2 --require-history-pressure \
   --scenarios scenarios/fixtures/cognitive-v2-pressure-42.jsonl
 ```
 
+`--subject-references alias|disjoint` (with `--history-pressure tiered`) changes how sessions and
+questions name the subject; `disjoint` gives each session after the first its own nickname, role
+or pronoun. `--reference-styles` narrows the styles. The default `identifier` changes nothing.
+See `docs/HEADROOM.md`.
+
 This inserts the observed events of sibling worlds from the same family (same templates,
 different entities) between the last observed event and the first checkpoint, until the history
 is 1.5× (easy), 3× (medium) or 6× (hard) the matched budget, and makes every event and question

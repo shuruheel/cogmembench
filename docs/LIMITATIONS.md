@@ -7,6 +7,10 @@
 - BM25 uses fixed, auditable Okapi parameters (`k1=1.5`, `b=0.75`); it is not tuned per family.
 - The headroom gate passes a stratum on 3 measured worlds. Of the committed strata, only nickname
   decision lineage passes; the bank fails on the keyword-search control (0.68 to 0.94).
+- Disjoint subject references put every handle in one bridge sentence. A reader that misses the
+  bridge cannot answer, and a real team rarely names one thing four ways in one breath. A pronoun
+  reference is resolvable only by its place in the transcript. On the proxy, disjoint references
+  alone do not lower keyword search below the nickname worlds (0.67, 0.40, 0.77).
 - The credential-free vector provider is deterministic feature hashing for contract and CI runs.
   It is not a semantic embedding model and its scores are not scientific vector-baseline evidence.
   Real vector/hybrid runs require a pinned embedding endpoint and model.

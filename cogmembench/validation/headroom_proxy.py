@@ -29,6 +29,7 @@ from ..scenarios.schema import Scenario
 from ..substrate import ContentSearchAdapter
 from ..substrate.conditions import COGNITIVE_V2_CONDITIONS
 from .headroom import MAX_CONTROL
+from .world_transforms import reference_overlap_summary
 
 PROXY_KIND = "headroom-proxy"
 PROXY_LABEL = (
@@ -422,6 +423,7 @@ def headroom_proxy_report(
         ],
         "families": {name: _summary(group) for name, group in sorted(families.items())},
         "strata": {name: _summary(group) for name, group in sorted(strata.items())},
+        "reference_overlap": reference_overlap_summary(scenarios),
         "checkpoints": rows,
     }
 
@@ -502,4 +504,30 @@ def render_headroom_proxy_markdown(report: dict[str, Any]) -> str:
                 f"{_cell(cells['control'])} |"
             )
     lines.append("")
+    overlap = report.get("reference_overlap") or {}
+    if overlap:
+        lines.extend(
+            [
+                "## Identifier overlap between sessions",
+                "",
+                (
+                    "Pairs of sessions after the first one about the subject that share a token "
+                    "naming it. Passing means no such pair, and no question shares such a token "
+                    "with any session but the first."
+                ),
+                "",
+                (
+                    "| Family | Worlds passing | Pairs | Pairs sharing an identifier | "
+                    "Mean shared tokens | Max shared tokens |"
+                ),
+                "|---|---:|---:|---:|---:|---:|",
+            ]
+        )
+        for family, row in overlap.items():
+            lines.append(
+                f"| {family} | {row['worlds_passed']} of {row['worlds']} | {row['pairs']} | "
+                f"{row['pairs_sharing_identifier']} | {row['mean_shared_tokens']:.2f} | "
+                f"{row['max_shared_tokens']} |"
+            )
+        lines.append("")
     return "\n".join(lines)
