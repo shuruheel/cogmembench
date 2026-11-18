@@ -6,6 +6,7 @@ import json
 import os
 import socket
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -173,13 +174,37 @@ def test_namespace_adapter_gets_a_namespace_per_extraction(worlds) -> None:
 
 
 def test_non_extracting_adapter_runs_one_extraction(worlds) -> None:
-    spec = _spec(worlds, adapter="bm25-content", extractions=3)
+    spec = _spec(worlds, adapter="bm25-content", extractions=1)
     units = cp.plan_units(spec)
     assert len(units) == len(worlds)
     assert {u.isolation for u in units} == {"none"}
     assert all(u.adapter_env == {} for u in units)
     with pytest.raises(ValueError, match="adapter_settings"):
-        _spec(worlds, adapter="bm25-content", adapter_settings={"x": 1})
+        _spec(worlds, adapter="bm25-content", extractions=1, adapter_settings={"x": 1})
+    # E > 1 on an adapter the campaign cannot isolate is refused, not collapsed to 1.
+    for adapter in ("bm25-content", "mem0-oss", "zep-cloud", "cognee", "vector", "hybrid"):
+        with pytest.raises(ValueError, match="repeated extraction"):
+            _spec(worlds, adapter=adapter, extractions=3)
+
+
+def test_spec_refuses_conditions_the_unit_could_never_complete(worlds) -> None:
+    # Answer-dependent context with agent replicates: the runner would raise after launch.
+    for condition in ("agent-directed-active", "oracle-passive"):
+        with pytest.raises(ValueError, match="does not depend on the answer"):
+            _spec(
+                worlds,
+                adapter="bm25-content",
+                extractions=1,
+                conditions=(condition,),
+                agent_trials=2,
+            )
+    # The natural adapters expose automatic capture only: these would be capability_absent.
+    for adapter in ("mindgraph-natural", "supermemory-natural"):
+        for condition in ("agent-directed-active", "oracle-passive"):
+            with pytest.raises(ValueError, match="captures automatically only"):
+                _spec(worlds, adapter=adapter, conditions=("automatic-passive", condition))
+    spec = _spec(worlds, conditions=("transcript", "automatic-passive"), agent_trials=3)
+    assert len(cp.plan_units(spec)) == 2 * len(worlds)
 
 
 def test_plan_hash_ignores_paths_and_pins_world_content(worlds) -> None:
@@ -357,7 +382,7 @@ def test_launcher_rules_and_dry_run(worlds, tmp_path: Path) -> None:
         )
     with pytest.raises(ValueError, match="does not run against"):
         cp.run_campaign(
-            _spec(worlds, adapter="reference"),
+            _spec(worlds, adapter="reference", extractions=1),
             campaign_dir=tmp_path / "b",
             executor=cp.InProcessUnitExecutor(),
             launcher=FakeLauncher(),
@@ -454,3 +479,47 @@ def test_subprocess_server_reports_an_early_exit(tmp_path: Path) -> None:
     )
     with pytest.raises(RuntimeError, match="code 3"):
         server.start(tmp_path / "unit", tmp_path / "db", _free_port())
+
+
+def test_subprocess_server_refuses_a_port_another_server_holds(tmp_path: Path) -> None:
+    """An orphan or foreign server on the port must not stand in for the unit's fresh graph."""
+    with socket.socket() as busy:
+        busy.bind(("127.0.0.1", 0))
+        busy.listen()
+        port = busy.getsockname()[1]
+        server = cp.SubprocessServer(
+            [sys.executable, "-c", "import time; time.sleep(30)"], poll_interval=0.05
+        )
+        with pytest.raises(RuntimeError, match="already in use"):
+            server.start(tmp_path / "unit", tmp_path / "graphs" / "db", port)
+    assert server._process is None
+    assert not (tmp_path / "graphs").exists()
+
+
+def test_subprocess_server_stop_kills_the_process_group(tmp_path: Path) -> None:
+    """A child the server spawned dies with it, so no orphan keeps the port."""
+    script = tmp_path / "fake_server.py"
+    script.write_text(FAKE_SERVER)
+    pid_file = tmp_path / "child.pid"
+    wrapper = tmp_path / "wrapper.py"
+    wrapper.write_text(
+        "import os, subprocess, sys\n"
+        f"child = subprocess.Popen([sys.executable, {str(script)!r}])\n"
+        f"open({str(pid_file)!r}, 'w').write(str(child.pid))\n"
+        "child.wait()\n"
+    )
+    server = cp.SubprocessServer(
+        [sys.executable, str(wrapper)], health_timeout=20, stop_timeout=5, poll_interval=0.05
+    )
+    port = _free_port()
+    server.start(tmp_path / "unit", tmp_path / "graphs" / "db", port)
+    child = int(pid_file.read_text())
+    server.stop()
+    deadline = time.monotonic() + 5
+    while time.monotonic() < deadline and not cp._port_free("127.0.0.1", port):
+        time.sleep(0.05)
+    assert cp._port_free("127.0.0.1", port)
+    with pytest.raises(ProcessLookupError):
+        for _ in range(100):
+            os.kill(child, 0)
+            time.sleep(0.05)

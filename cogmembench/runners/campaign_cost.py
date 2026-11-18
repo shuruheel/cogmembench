@@ -376,13 +376,17 @@ def check_acknowledgement(
     spent_usd: float = 0.0,
     allow_unknown: bool = False,
     rendered: str = "",
+    safety: float = DEFAULT_SAFETY,
 ) -> None:
     """Raise :class:`CampaignRefused` unless the campaign may start.
 
     - A free campaign ($0, fidelity ``free``) needs nothing.
     - An ``unknown`` fidelity is refused unless ``allow_unknown``.
     - Otherwise the acknowledgement must be at least the estimate rounded up to the cent, and
-      the cap must be given and be at least ``spent + estimate``.
+      the cap must be given and be at least :func:`required_cap`: spend so far, plus the
+      estimate, plus the margin the between-unit rule (:func:`must_stop_before`) keeps for the
+      largest unit. A smaller cap would stop the campaign before its last unit even when every
+      unit costs exactly its estimate.
     """
     total = estimate.total_usd
     prefix = f"{rendered}\n" if rendered else ""
@@ -394,9 +398,11 @@ def check_acknowledgement(
             "configs/campaign_rates.json, or allow unknown costs explicitly."
         )
     needed = cents_up(total)
+    required = required_cap(estimate, spent_usd=spent_usd, safety=safety)
     if acknowledged_usd is None:
         raise CampaignRefused(
-            f"{prefix}Nothing was run. Re-run with --acknowledge-estimate {needed:.2f} to start."
+            f"{prefix}Nothing was run. Re-run with --acknowledge-estimate {needed:.2f} to start "
+            f"(and a cap of at least --max-campaign-usd {required:.2f})."
         )
     if acknowledged_usd < needed:
         raise CampaignRefused(
@@ -404,12 +410,28 @@ def check_acknowledgement(
             f"estimate ${needed:.2f}."
         )
     if cap_usd is None:
-        raise CampaignRefused(f"{prefix}Nothing was run. A paid campaign needs a cap.")
-    if cap_usd < spent_usd + total:
+        raise CampaignRefused(
+            f"{prefix}Nothing was run. A paid campaign needs a cap of at least ${required:.2f} "
+            "(--max-campaign-usd)."
+        )
+    if cap_usd < required:
         raise CampaignRefused(
             f"{prefix}Nothing was run. The cap ${cap_usd:.2f} is below the spend so far plus "
-            f"the estimate (${spent_usd + total:.2f})."
+            f"the estimate plus the {safety:g}x margin on the largest unit (${required:.2f})."
         )
+
+
+def required_cap(
+    estimate: CampaignEstimate, *, spent_usd: float = 0.0, safety: float = DEFAULT_SAFETY
+) -> float:
+    """The smallest cap with which every unit can run if each costs its estimate.
+
+    The last unit runs only when ``spent + safety x its estimate <= cap``; with every unit at
+    its estimate that is ``spent + total + (safety - 1) x last``. The largest unit stands in
+    for the last one, since resumes can reorder what is left. Rounded up to the cent.
+    """
+    largest = max((unit.total_usd for unit in estimate.units.values()), default=0.0)
+    return cents_up(spent_usd + estimate.total_usd + (safety - 1) * largest)
 
 
 def must_stop_before(

@@ -396,3 +396,59 @@ def test_interrupted_unit_without_usage_ledger_is_charged_its_estimate(worlds, t
     assert abandoned["spend_usd"] == pytest.approx(0.5)
     # Both finished units are charged their estimate too: the fake server writes no ledger.
     assert result.spent_usd == pytest.approx(1.5)
+
+
+def test_cap_equal_to_the_estimate_is_refused_and_the_required_cap_finishes(
+    worlds, tmp_path
+) -> None:
+    """The between-unit rule keeps (safety - 1) x a unit in reserve; the preflight agrees.
+
+    Two units at $0.50 each: the estimate is $1.00. With a $1.00 cap the second unit could
+    never start (0.50 + 1.25 x 0.50 > 1.00), so that cap is refused up front. The required cap
+    is 1.00 + 0.25 x 0.50 = $1.13, and with it both units run at exactly their estimate.
+    """
+    rates = _flat_rates()
+    spec = _spec(worlds, conditions=("automatic-passive",))
+    estimate = cc.estimate_campaign(cp.plan_units(spec), spec, rates)
+    assert estimate.total_usd == pytest.approx(1.0)
+    assert cc.required_cap(estimate) == pytest.approx(1.13)
+    with pytest.raises(cc.CampaignRefused, match=r"margin on the largest unit \(\$1.13\)"):
+        cc.check_acknowledgement(estimate, 1.0, 1.0)
+    with pytest.raises(cc.CampaignRefused, match="--max-campaign-usd 1.13"):
+        cc.check_acknowledgement(estimate, None, None)
+    result, _ = _run(
+        spec,
+        tmp_path,
+        launcher=FakeLauncher(usage_usd=0.5),
+        rates=rates,
+        acknowledged_usd=1.0,
+        cap_usd=cc.required_cap(estimate),
+    )
+    assert len(result.finished) == 2 and not result.stopped_at_cap and result.exit_code == 0
+
+
+def test_unit_killed_after_its_last_row_is_recovered_not_rerun(worlds, tmp_path) -> None:
+    rates = _flat_rates()
+    spec = _spec(worlds, conditions=("automatic-passive",))
+    _run(
+        spec,
+        tmp_path,
+        launcher=FakeLauncher(usage_usd=0.5),
+        rates=rates,
+        acknowledged_usd=1.0,
+        cap_usd=2.0,
+    )
+    ledger = tmp_path / "campaign" / "ledger.jsonl"
+    events = [json.loads(line) for line in ledger.read_text().splitlines()]
+    last = cp.plan_units(spec)[-1].unit_id
+    # The process died between the unit's last row and its "finished" event.
+    kept = [e for e in events if not (e["unit_id"] == last and e["event"] == "finished")]
+    ledger.write_text("".join(json.dumps(e) + "\n" for e in kept))
+    factory, launcher = Factory(), FakeLauncher(usage_usd=0.5)
+    result, _ = _run(spec, tmp_path, factory=factory, launcher=launcher, rates=rates)
+    assert factory.calls == 0 and launcher.starts == 0
+    assert last in result.skipped and not result.finished
+    recovered = _ledger(tmp_path)[-1]
+    assert recovered["event"] == "finished" and recovered["recovered"] is True
+    assert recovered["unit_id"] == last and recovered["spend_usd"] == pytest.approx(0.5)
+    assert result.spent_usd == pytest.approx(1.0)

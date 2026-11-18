@@ -20,10 +20,13 @@ moving its old run files to ``attempts/``.
 
 from __future__ import annotations
 
+import atexit
 import hashlib
 import json
 import os
 import shutil
+import signal
+import socket
 import subprocess
 import sys
 import time
@@ -37,7 +40,7 @@ from typing import Any, Protocol, TextIO
 
 from ..config import ROOT
 from ..scenarios.schema import Scenario
-from ..substrate.conditions import COGNITIVE_V2_CONDITIONS
+from ..substrate.conditions import COGNITIVE_V2_CONDITIONS, CaptureMode, RetrievalPolicy
 from .campaign_cost import (
     DEFAULT_SAFETY,
     CampaignEstimate,
@@ -56,6 +59,10 @@ EXTRACTING_ADAPTERS: dict[str, str] = {
     "mindgraph-natural": "server",
     "supermemory-natural": "namespace",
 }
+# The natural adapters' capability manifests expose automatic capture only
+# (agent_directed_capture=False, oracle_capture=False). A condition that needs another
+# capture mode would write capability_absent rows, so the unit could never complete.
+NATURAL_CAPTURE_MODES = {CaptureMode.NONE, CaptureMode.AUTOMATIC}
 CAMPAIGN_SCHEMA = "cogmembench-campaign-v1"
 UNIT_SCHEMA = "cogmembench-campaign-unit-v1"
 GRAPH_SCHEMA = "cogmembench-campaign-graph-v1"
@@ -180,6 +187,35 @@ class CampaignSpec:
             raise ValueError(f"unknown or empty conditions: {sorted(unknown)}")
         if self.adapter_settings and self.adapter not in EXTRACTING_ADAPTERS:
             raise ValueError(f"adapter_settings apply only to {sorted(EXTRACTING_ADAPTERS)}")
+        if self.extractions > 1 and self.adapter not in EXTRACTING_ADAPTERS:
+            raise ValueError(
+                f"repeated extraction (extractions={self.extractions}) needs a fresh, isolated "
+                f"extraction per unit; campaigns provide that only for "
+                f"{sorted(EXTRACTING_ADAPTERS)}, not {self.adapter!r}"
+            )
+        if self.agent_trials > 1:
+            dependent = [
+                condition
+                for condition in self.conditions
+                if condition == "oracle-passive"
+                or COGNITIVE_V2_CONDITIONS[condition].retrieval_policy
+                is RetrievalPolicy.ACTIVE_PULL
+            ]
+            if dependent:
+                raise ValueError(
+                    f"agent_trials > 1 needs a context that does not depend on the answer; "
+                    f"refused conditions: {dependent}"
+                )
+        if self.adapter in EXTRACTING_ADAPTERS:
+            unsupported = [
+                condition
+                for condition in self.conditions
+                if COGNITIVE_V2_CONDITIONS[condition].capture_mode not in NATURAL_CAPTURE_MODES
+            ]
+            if unsupported:
+                raise ValueError(
+                    f"{self.adapter} captures automatically only; it cannot run {unsupported}"
+                )
         if self.max_extraction_tokens is not None:
             _check_count("max_extraction_tokens", self.max_extraction_tokens, 1)
 
@@ -189,7 +225,11 @@ class CampaignSpec:
 
     @property
     def effective_extractions(self) -> int:
-        """Repeated extraction only means something for adapters that extract."""
+        """Repeated extraction only means something for adapters that extract.
+
+        ``__post_init__`` refuses ``extractions > 1`` for any other adapter, so this equals
+        ``extractions``; it stays a property for specs read back from older campaign.json.
+        """
         return self.extractions if self.adapter in EXTRACTING_ADAPTERS else 1
 
     def to_dict(self) -> dict[str, Any]:
@@ -382,6 +422,15 @@ def _healthy(base_url: str) -> bool:
         return False
 
 
+def _port_free(host: str, port: int) -> bool:
+    """True when nothing accepts connections on ``host:port``."""
+    try:
+        with socket.create_connection((host, port), timeout=1):
+            return False
+    except OSError:
+        return True
+
+
 def _file_sha256(path: Path) -> str | None:
     if not path.is_file():
         return None
@@ -434,6 +483,12 @@ class SubprocessServer:
     def start(self, unit_dir: Path, db_dir: Path, port: int) -> str:
         if db_dir.exists():
             raise FileExistsError(f"refusing to reuse a database directory: {db_dir}")
+        if not _port_free(self.host, port):
+            # Another server (perhaps an orphan of a killed campaign) would answer /health,
+            # get this unit's POST /clear and be recorded as its fresh database.
+            raise RuntimeError(
+                f"port {port} on {self.host} is already in use; stop that server first"
+            )
         db_dir.parent.mkdir(parents=True, exist_ok=True)
         unit_dir.mkdir(parents=True, exist_ok=True)
         env = {
@@ -444,9 +499,16 @@ class SubprocessServer:
             "MINDGRAPH_LLM_USAGE_LOG": str(unit_dir / "llm-usage.jsonl"),
         }
         self._log = (unit_dir / "server.log").open("ab")
+        # Its own process group, so stop() (and exit of this process) reaches the server's
+        # children too, and no orphan keeps the port or the database open.
         self._process = subprocess.Popen(
-            self.command, env=env, stdout=self._log, stderr=subprocess.STDOUT
+            self.command,
+            env=env,
+            stdout=self._log,
+            stderr=subprocess.STDOUT,
+            start_new_session=True,
         )
+        atexit.register(self._kill_at_exit)
         base_url = f"http://{self.host}:{port}"
         deadline = time.monotonic() + self.health_timeout
         while time.monotonic() < deadline:
@@ -460,19 +522,34 @@ class SubprocessServer:
         self.stop()
         raise RuntimeError(f"server did not become healthy within {self.health_timeout:g} s")
 
+    @staticmethod
+    def _signal_group(process: subprocess.Popen[bytes], sig: int) -> None:
+        try:
+            os.killpg(process.pid, sig)
+        except (ProcessLookupError, PermissionError):
+            pass
+
+    def _kill_at_exit(self) -> None:
+        process = self._process
+        if process is not None and process.poll() is None:
+            self._signal_group(process, signal.SIGKILL)
+
     def stop(self) -> dict[str, Any]:
         process, self._process = self._process, None
+        atexit.unregister(self._kill_at_exit)
         result: dict[str, Any] = {"server_exit_code": None, "stopped_cleanly": None}
         if process is not None:
             clean = True
             if process.poll() is None:
-                process.terminate()
+                self._signal_group(process, signal.SIGTERM)
                 try:
                     process.wait(timeout=self.stop_timeout)
                 except subprocess.TimeoutExpired:
                     clean = False
-                    process.kill()
+                    self._signal_group(process, signal.SIGKILL)
                     process.wait()
+            else:
+                self._signal_group(process, signal.SIGKILL)  # children left behind
             result = {"server_exit_code": process.returncode, "stopped_cleanly": clean}
         if self._log is not None:
             self._log.close()
@@ -679,14 +756,16 @@ def _with_limits(spec: CampaignSpec, unit: UnitSpec, limits: UnitLimits) -> Unit
     )
 
 
+def _done(campaign_dir: Path, unit: UnitSpec, state: UnitState) -> bool:
+    """Finished, or killed after its last row was written but before the ledger said so."""
+    return state.status in {"finished", "started"} and unit_complete(campaign_dir, unit)
+
+
 def _remaining(campaign_dir: Path, units: list[UnitSpec], states: Mapping[str, UnitState]):
     return [
         unit
         for unit in units
-        if not (
-            states.get(unit.unit_id, UnitState()).status == "finished"
-            and unit_complete(campaign_dir, unit)
-        )
+        if not _done(campaign_dir, unit, states.get(unit.unit_id, UnitState()))
     ]
 
 
@@ -791,6 +870,7 @@ def run_campaign(
         spent_usd=spent,
         allow_unknown=allow_unknown_cost,
         rendered=rendered,
+        safety=safety,
     )
     campaign_dir.mkdir(parents=True, exist_ok=True)
     _prepare(spec, campaign_dir)
@@ -809,7 +889,19 @@ def run_campaign(
         unit_dir = campaign_dir / "units" / unit.unit_id
         db_dir = graphs_dir / unit.unit_id / "db"
         state = states.get(unit.unit_id, UnitState())
-        if state.status == "finished" and unit_complete(campaign_dir, unit):
+        if _done(campaign_dir, unit, state):
+            if state.status == "started":
+                # Every row is there: keep them and the graph instead of paying again.
+                rows = _evaluated_rows(campaign_dir, unit.run_id)
+                ledger.record(
+                    unit.unit_id,
+                    "finished",
+                    attempt=state.attempts,
+                    valid_trials=len(rows),
+                    invalid_trials=0,
+                    recovered=True,
+                    **_unit_spend(unit_dir, rows, unit_estimate),
+                )
             result.skipped.append(unit.unit_id)
             continue
         if state.attempts:
