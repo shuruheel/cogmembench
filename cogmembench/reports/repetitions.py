@@ -75,8 +75,8 @@ def _world_clustered_contrast(
             )
             for manifest, rows in model_runs
             for row in rows
-            if row["condition"] == arm and row.get("evaluation", {}).get("metrics", {}).get(metric)
-            is not None
+            if row["condition"] == arm
+            and row.get("evaluation", {}).get("metrics", {}).get(metric) is not None
         ]
 
     paired = world_differences(observations(condition), observations(baseline))

@@ -407,8 +407,18 @@ def _design_section(
         world_differences,
     )
 
-    treatment_obs = observations_from_rows(rows, arm=treatment, metric=metric, condition=treatment)
-    baseline_obs = observations_from_rows(rows, arm=baseline, metric=metric, condition=baseline)
+    # Like paired_world_differences: rows without a stored numeric metric are left out.
+    scored = [
+        row
+        for row in rows
+        if row.get("scenario_id")
+        and not isinstance(row.get("evaluation", {}).get("metrics", {}).get(metric), bool)
+        and isinstance(row.get("evaluation", {}).get("metrics", {}).get(metric), (int, float))
+    ]
+    treatment_obs = observations_from_rows(
+        scored, arm=treatment, metric=metric, condition=treatment
+    )
+    baseline_obs = observations_from_rows(scored, arm=baseline, metric=metric, condition=baseline)
     treatment_components = variance_components(treatment_obs)
     baseline_components = variance_components(baseline_obs)
     paired = world_differences(treatment_obs, baseline_obs)

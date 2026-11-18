@@ -14,12 +14,15 @@ mean-square coefficients rather than harmonic means.
 from __future__ import annotations
 
 import itertools
+import json
 import math
 import random
 import statistics
 from collections import defaultdict
+from collections.abc import Iterable, Mapping
 from dataclasses import asdict, dataclass, field
-from typing import Any, Iterable, Mapping
+from pathlib import Path
+from typing import Any
 
 from ..evaluators.outcome_v2 import SCORING_VERSION, evaluate_outcome_v2
 
@@ -169,6 +172,51 @@ def observations_from_rows(
                     raise ValueError(f"{metric} is missing on a row for {world}")
                 continue
             observations.append(Observation(family, world, arm, key, index, value))
+    return observations
+
+
+def observations_from_replay_file(
+    path: str | Path,
+    *,
+    arm_label: str,
+    replay_arm: str,
+    metric: str = DEFAULT_METRIC,
+    family: str | None = None,
+    extraction: str = "x0",
+    scenarios: Mapping[str, Any] | None = None,
+) -> list[Observation]:
+    """Observations from one RD1 replay JSON: one saved graph, trials as agent trials.
+
+    The file holds ``world``, ``scoring_version`` and ``arms[replay_arm]["trials"]``, each
+    trial with ``metrics[metric]``. The scores were computed when the replay ran, so the
+    file's scoring version must be the current one. With ``scenarios`` the file's
+    ``scenario_public_hash`` is checked and the family is taken from the world.
+    """
+    document = json.loads(Path(path).read_text(encoding="utf-8"))
+    version = document.get("scoring_version")
+    if version != SCORING_VERSION:
+        raise ValueError(f"{path}: replay scored with {version!r}, not {SCORING_VERSION!r}")
+    world = str(document["world"])
+    if scenarios is not None:
+        if world not in scenarios:
+            raise ValueError(f"{path}: no scenario for {world}")
+        scenario = scenarios[world]
+        if document.get("scenario_public_hash") != scenario.public_hash():
+            raise ValueError(f"{path}: replay was run on another version of {world}")
+        family = family or scenario.public.family
+    arms = document.get("arms") or {}
+    if replay_arm not in arms:
+        raise ValueError(f"{path}: no replay arm {replay_arm!r} (has {', '.join(sorted(arms))})")
+    observations = []
+    for index, trial in enumerate(arms[replay_arm].get("trials") or []):
+        value = _metric_value(trial, metric)
+        if value is None and metric in trial:
+            value = _metric_value({"metrics": {metric: trial[metric]}}, metric)
+        if value is None:
+            raise ValueError(f"{path}: trial {index} of {replay_arm} has no {metric}")
+        observations.append(
+            Observation(family or "unspecified", world, arm_label, extraction, index, value)
+        )
     return observations
 
 
@@ -429,7 +477,11 @@ def variance_components(
             elif extraction is not None:  # extraction_plus_agent: S_e already holds agent/A
                 term += extraction / count
             else:
-                world_label = "world_plus_extraction"
+                world_label = (
+                    "world_plus_extraction"
+                    if agent is not None
+                    else "world_plus_extraction_plus_agent"
+                )
                 if agent is not None:
                     term += agent * inverse_trials / count**2
             noise.append(term)
@@ -552,9 +604,15 @@ def contrast_components(
 # ── assembled analysis ───────────────────────────────────────────────────────
 
 
-def _auto_contrast(pair_on: str, baseline_components: Components) -> str:
+def _auto_contrast(
+    pair_on: str, baseline_components: Components, baseline_extraction_variance: float | None
+) -> str:
+    """same-graph when paired on extraction; one-extracted when the baseline shows no
+    extraction variance (and none is given for it); else both-extracted."""
     if pair_on == "extraction":
         return "same-graph"
+    if baseline_extraction_variance:
+        return "both-extracted"
     if baseline_components.extraction is None or baseline_components.extraction == 0:
         return "one-extracted"
     return "both-extracted"
@@ -592,6 +650,21 @@ def build_paired_analysis(
     paired = world_differences(treatment_obs, baseline_obs, pair_on=pair_on)
     t_comp = variance_components(treatment_obs, agent_variance=agent_variance)
     b_comp = variance_components(baseline_obs, agent_variance=agent_variance)
+    if contrast == "auto":
+        chosen = _auto_contrast(pair_on, b_comp, baseline_extraction_variance)
+    else:
+        from .power import CONTRASTS
+
+        if contrast not in CONTRASTS:
+            raise ValueError(f"unknown contrast {contrast!r}")
+        chosen = contrast
+    if (
+        chosen == "one-extracted"
+        and baseline_extraction_variance is None
+        and b_comp.extraction is None
+    ):
+        # One-extracted means the baseline does not extract: its extraction term is zero.
+        baseline_extraction_variance = 0.0
     contrast_result = contrast_components(
         treatment_obs,
         baseline_obs,
@@ -601,7 +674,7 @@ def build_paired_analysis(
         treatment_extraction_variance=treatment_extraction_variance,
         baseline_extraction_variance=baseline_extraction_variance,
     )
-    chosen = _auto_contrast(pair_on, b_comp) if contrast == "auto" else contrast
+    warnings = list(paired.warnings)
     mean_difference = statistics.fmean(paired.differences) if paired.differences else None
     ci = world_bootstrap_ci(
         paired.differences, paired.families, iterations=iterations, seed=seed, level=1 - alpha
@@ -625,6 +698,18 @@ def build_paired_analysis(
         extraction_term = t_comp.extraction
         if extraction_term is None:
             extraction_term = treatment_extraction_variance
+        if extraction_term is None and chosen != "same-graph":
+            warnings.append(
+                "extraction variance is not identifiable (one extraction per world) and none "
+                "was given; the design table leaves it out and is optimistic"
+            )
+        if t_comp.agent is None:
+            warnings.append(
+                "agent variance is not identifiable (one agent trial per extraction) and none "
+                "was given; the design table leaves it out"
+            )
+        if contrast_result.get("interaction_is_upper_bound"):
+            warnings.append("the interaction is an upper bound (a noise term was left out)")
         design = build_design_power(
             {
                 "interaction": interaction,
@@ -687,7 +772,7 @@ def build_paired_analysis(
         },
         "design": design,
         "missing": list(missing or []),
-        "warnings": paired.warnings,
+        "warnings": warnings,
     }
 
 
@@ -705,8 +790,10 @@ def render_paired_markdown(analysis: Mapping[str, Any]) -> str:
     lines = [
         f"## {analysis['treatment']} minus {analysis['baseline']}, by world",
         "",
-        f"Metric `{analysis['metric']}` ({analysis['scoring_version']}). Paired on "
-        f"{analysis['pair_on']}. {len(analysis['per_world'])} worlds.",
+        (
+            f"Metric `{analysis['metric']}` ({analysis['scoring_version']}). Paired on "
+            f"{analysis['pair_on']}. {len(analysis['per_world'])} worlds."
+        ),
         "",
         "| Mean difference | " + f"{level}% world bootstrap CI | Sign-flip p | Test |",
         "|---:|---:|---:|---|",
@@ -759,8 +846,10 @@ def render_design_markdown(design: Mapping[str, Any]) -> str:
         + f" | MDE at n={design.get('observed_worlds') or 'n/a'} |"
     )
     lines = [
-        f"Design ({design['contrast']}, alpha {design['alpha']:g} two-sided, power "
-        f"{design['power']:g}):",
+        (
+            f"Design ({design['contrast']}, alpha {design['alpha']:g} two-sided, power "
+            f"{design['power']:g}):"
+        ),
         "",
         header,
         "|" + "---:|" * (3 + len(effects) + 1),
