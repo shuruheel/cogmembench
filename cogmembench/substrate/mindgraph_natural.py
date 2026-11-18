@@ -32,7 +32,7 @@ import time
 import urllib.parse
 from collections.abc import Callable
 from dataclasses import dataclass, field, fields
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
 from ..scenarios.schema import Event
@@ -63,6 +63,7 @@ from .schema import (
     TimeInterval,
     Visibility,
 )
+from .capture_timing import CaptureTimer
 from .vendors import HTTPJSONTransport, JSONTransport
 
 DEDICATED_ENV = "COGMEMBENCH_MINDGRAPH_DEDICATED"
@@ -222,6 +223,7 @@ class MindGraphNaturalAdapter:
         self._reads = 0
         self._retrieval_sequence = 0
         self._by_model: dict[str, dict[str, float]] = {}
+        self._timer = CaptureTimer(self._monotonic)
 
     def _require_namespace(self) -> str:
         if self._namespace is None:
@@ -340,6 +342,7 @@ class MindGraphNaturalAdapter:
             self._sessions_deduplicated += 1
             return
         self._inflight[job_id] = self._monotonic()
+        self._timer.submitted(job_id)
 
     def _poll(self, *, block: bool) -> None:
         """Record finished jobs. With ``block``, return only once at least one has finished."""
@@ -348,6 +351,11 @@ class MindGraphNaturalAdapter:
             for job_id in list(self._inflight):
                 job = self.http.request("GET", f"/jobs/{job_id}")
                 status = str((job or {}).get("status") or "")
+                self._timer.polled(
+                    job_id,
+                    ready=status in TERMINAL_JOB_STATES,
+                    server_seconds=_job_seconds(job),
+                )
                 if status not in TERMINAL_JOB_STATES:
                     if self._monotonic() - self._inflight[job_id] > self.settings.job_timeout_seconds:
                         raise SubstrateError(
@@ -390,10 +398,11 @@ class MindGraphNaturalAdapter:
         """
 
     def _drain(self) -> None:
-        for session_id in list(self._open):
-            self._submit(session_id, self._open.pop(session_id))
-        while self._inflight:
-            self._poll(block=True)
+        with self._timer.waiting():
+            for session_id in list(self._open):
+                self._submit(session_id, self._open.pop(session_id))
+            while self._inflight:
+                self._poll(block=True)
 
     # ── read path ────────────────────────────────────────────────────────────
 
@@ -623,6 +632,7 @@ class MindGraphNaturalAdapter:
                 "extraction_by_model": self._by_model,
                 "sessions_deduplicated": self._sessions_deduplicated,
                 "jobs_with_errors": self._jobs_with_errors,
+                "capture_timing": self._timer.summary(),
                 "settings": self.settings.to_manifest(),
             },
         )
@@ -675,3 +685,28 @@ def _graph_items(context_text: str, *, with_quotes: bool = True) -> list[str]:
         else:
             in_item = False
     return items
+
+
+def _job_seconds(job: Any) -> float | None:
+    """Server processing time of a job, when it reports two parseable ISO timestamps.
+
+    The field names are not documented for ``/jobs/{id}``; ``started_at`` with ``finished_at``
+    or ``completed_at`` is read when present, and anything else gives ``None``.
+    """
+    if not isinstance(job, dict):
+        return None
+    started = _parse_instant(job.get("started_at"))
+    finished = _parse_instant(job.get("finished_at") or job.get("completed_at"))
+    if started is None or finished is None or finished < started:
+        return None
+    return (finished - started).total_seconds()
+
+
+def _parse_instant(value: Any) -> datetime | None:
+    if not isinstance(value, str) or not value.strip():
+        return None
+    try:
+        parsed = datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return parsed if parsed.tzinfo is not None else parsed.replace(tzinfo=timezone.utc)

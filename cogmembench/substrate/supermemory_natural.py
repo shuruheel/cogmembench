@@ -95,6 +95,7 @@ from .schema import (
     TimeInterval,
     Visibility,
 )
+from .capture_timing import CaptureTimer
 from .vendors import HTTPJSONTransport, JSONTransport
 
 SETTINGS_ENV = "COGMEMBENCH_SUPERMEMORY_NATURAL"
@@ -293,6 +294,7 @@ class SupermemoryNaturalAdapter:
         self._profile_reads = 0
         self._profile_entries = {"static": 0, "dynamic": 0}
         self._profile_dropped_later = 0
+        self._timer = CaptureTimer(self._monotonic)
 
     def _require_namespace(self) -> tuple[str, str]:
         if self._namespace is None or self._tag is None:
@@ -501,6 +503,7 @@ class SupermemoryNaturalAdapter:
         self._tokens_submitted += tokens
         SupermemoryNaturalAdapter.ingest_tokens_submitted += tokens
         self._inflight[document_id] = self._monotonic()
+        self._timer.submitted(document_id)
 
     def _add_document(self, tag: str, document_id: str, content: str, logical_time: int) -> str:
         """``POST /ns/{namespace}/document``: one session transcript as one dated document."""
@@ -567,11 +570,17 @@ class SupermemoryNaturalAdapter:
     def _drain(self) -> None:
         """Submit open sessions, then wait until every document and its memories are ready."""
         _, tag = self._require_namespace()
+        with self._timer.waiting():
+            self._drain_inflight(tag)
+
+    def _drain_inflight(self, tag: str) -> None:
         for session_id in list(self._open):
             self._submit(session_id, self._open.pop(session_id))
         while self._inflight:
             document_id, submitted_at = next(iter(self._inflight.items()))
             status, dreaming = self._document_state(tag, document_id)
+            # Supermemory's document has no processing time in its documented shape.
+            self._timer.polled(document_id, ready=status == "done" and dreaming == "done")
             if status == "failed":
                 raise SubstrateError(f"Supermemory failed to process document {document_id}")
             if status == "done" and dreaming == "done":
@@ -829,6 +838,7 @@ class SupermemoryNaturalAdapter:
                 "profile_reads": self._profile_reads,
                 "profile_entries_shown_or_offered": dict(self._profile_entries),
                 "profile_entries_dropped_as_later": self._profile_dropped_later,
+                "capture_timing": self._timer.summary(),
                 "settings": self.settings.to_manifest(),
             },
         )
