@@ -407,10 +407,14 @@ def test_launcher_rules_and_dry_run(worlds, tmp_path: Path) -> None:
 
 
 def test_default_graphs_dir_is_outside_the_repository(monkeypatch, tmp_path: Path) -> None:
-    monkeypatch.setenv(cp.GRAPHS_DIR_ENV, str(tmp_path))
-    assert cp.default_graphs_dir("c9") == tmp_path / "c9"
-    monkeypatch.delenv(cp.GRAPHS_DIR_ENV)
-    assert cp.default_graphs_dir("c9") == Path.home() / ".cache" / "cogmembench" / "graphs" / "c9"
+    from cogmembench.artifacts import ARTIFACTS_ENV
+
+    monkeypatch.setenv(ARTIFACTS_ENV, str(tmp_path))
+    assert cp.default_graphs_dir("c9") == tmp_path / "graphs" / ".campaign-work" / "c9"
+    monkeypatch.delenv(ARTIFACTS_ENV)
+    default = Path.home() / ".local" / "share" / "cogmembench" / "graphs" / ".campaign-work"
+    assert cp.default_graphs_dir("c9") == default / "c9"
+    assert not cp.default_graphs_dir("c9").is_relative_to(cp.ROOT)
 
 
 def test_subprocess_unit_executor_runs_the_unit_entry_point(worlds, tmp_path: Path) -> None:
@@ -484,6 +488,18 @@ def test_subprocess_server_reports_an_early_exit(tmp_path: Path) -> None:
     )
     with pytest.raises(RuntimeError, match="code 3"):
         server.start(tmp_path / "unit", tmp_path / "db", _free_port())
+
+
+def test_subprocess_server_refuses_to_start_on_a_full_disk(tmp_path: Path) -> None:
+    from cogmembench.artifacts import InsufficientDisk
+
+    server = cp.SubprocessServer(
+        [sys.executable, "-c", "import time; time.sleep(30)"], min_free_bytes=1 << 62
+    )
+    with pytest.raises(InsufficientDisk):
+        server.start(tmp_path / "unit", tmp_path / "graphs" / "db", _free_port())
+    assert server._process is None
+    assert not (tmp_path / "graphs").exists()
 
 
 def test_subprocess_server_refuses_a_port_another_server_holds(tmp_path: Path) -> None:

@@ -30,7 +30,6 @@ import socket
 import subprocess
 import sys
 import time
-import urllib.request
 from collections.abc import Callable, Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass, field, replace
@@ -38,6 +37,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Protocol, TextIO
 
+from ..artifacts import check_free_space, default_artifacts_root, graphs_root, wait_for_health
 from ..config import ROOT
 from ..scenarios.schema import Scenario
 from ..substrate.conditions import COGNITIVE_V2_CONDITIONS, CaptureMode, RetrievalPolicy
@@ -69,7 +69,8 @@ GRAPH_SCHEMA = "cogmembench-campaign-graph-v1"
 MINDGRAPH_SETTINGS_ENV = "COGMEMBENCH_MINDGRAPH_NATURAL"
 MINDGRAPH_DEDICATED_ENV = "COGMEMBENCH_MINDGRAPH_DEDICATED"
 SUPERMEMORY_SETTINGS_ENV = "COGMEMBENCH_SUPERMEMORY_NATURAL"
-GRAPHS_DIR_ENV = "COGMEMBENCH_GRAPHS_DIR"
+# Working graphs sit beside the saved graphs (same filesystem), so saving one is a rename.
+CAMPAIGN_WORK_DIR = ".campaign-work"
 
 
 def _now() -> str:
@@ -416,12 +417,9 @@ class ServerLauncher(Protocol):
     def stop(self) -> dict[str, Any]: ...
 
 
-def _healthy(base_url: str) -> bool:
-    try:
-        with urllib.request.urlopen(f"{base_url}/health", timeout=2) as response:
-            return 200 <= response.status < 300
-    except OSError:
-        return False
+class _ExitedDuringStartup(RuntimeError):
+    def __init__(self, code: int | None) -> None:
+        super().__init__(f"server exited during startup with code {code}")
 
 
 def _port_free(host: str, port: int) -> bool:
@@ -447,8 +445,10 @@ class SubprocessServer:
     """A fresh MindGraph server process on a new database directory, one per unit.
 
     Mirrors ``start_server``/``stop_server`` in the rd1 ``server-env.sh``: the server gets
-    ``MINDGRAPH_DB_PATH``, ``MINDGRAPH_PORT`` and ``MINDGRAPH_LLM_USAGE_LOG``; startup waits
-    for ``/health``; stop sends TERM, then KILL after ``stop_timeout`` seconds.
+    ``MINDGRAPH_DB_PATH``, ``MINDGRAPH_PORT`` and ``MINDGRAPH_LLM_USAGE_LOG``; startup checks
+    free disk (``artifacts.check_free_space``, at least ``min_free_bytes`` left) and waits for
+    ``/health`` (``artifacts.wait_for_health``); stop sends TERM, then KILL after
+    ``stop_timeout`` seconds.
     """
 
     isolation = "server"
@@ -462,6 +462,7 @@ class SubprocessServer:
         stop_timeout: float = 60.0,
         host: str = "127.0.0.1",
         poll_interval: float = 1.0,
+        min_free_bytes: int = 1 << 30,
     ) -> None:
         if not command:
             raise ValueError("server command is empty")
@@ -471,6 +472,7 @@ class SubprocessServer:
         self.stop_timeout = stop_timeout
         self.host = host
         self.poll_interval = poll_interval
+        self.min_free_bytes = min_free_bytes
         self._process: subprocess.Popen[bytes] | None = None
         self._log: Any = None
 
@@ -491,6 +493,7 @@ class SubprocessServer:
             raise RuntimeError(
                 f"port {port} on {self.host} is already in use; stop that server first"
             )
+        check_free_space(db_dir, min_free_bytes=self.min_free_bytes)
         db_dir.parent.mkdir(parents=True, exist_ok=True)
         unit_dir.mkdir(parents=True, exist_ok=True)
         env = {
@@ -512,17 +515,26 @@ class SubprocessServer:
         )
         atexit.register(self._kill_at_exit)
         base_url = f"http://{self.host}:{port}"
-        deadline = time.monotonic() + self.health_timeout
-        while time.monotonic() < deadline:
-            if self._process.poll() is not None:
-                code = self._process.returncode
-                self.stop()
-                raise RuntimeError(f"server exited during startup with code {code}")
-            if _healthy(base_url):
-                return base_url
-            time.sleep(self.poll_interval)
-        self.stop()
-        raise RuntimeError(f"server did not become healthy within {self.health_timeout:g} s")
+        process = self._process
+
+        def pause(seconds: float) -> None:
+            if process.poll() is not None:
+                raise _ExitedDuringStartup(process.returncode)
+            time.sleep(seconds)
+
+        try:
+            wait_for_health(
+                base_url, timeout=self.health_timeout, poll=self.poll_interval, sleep=pause
+            )
+        except _ExitedDuringStartup as exited:
+            self.stop()
+            raise RuntimeError(str(exited)) from None
+        except TimeoutError:
+            self.stop()
+            raise RuntimeError(
+                f"server did not become healthy within {self.health_timeout:g} s"
+            ) from None
+        return base_url
 
     @staticmethod
     def _signal_group(process: subprocess.Popen[bytes], sig: int) -> None:
@@ -695,10 +707,12 @@ class CampaignResult:
 
 
 def default_graphs_dir(campaign_id: str) -> Path:
-    """Outside the repository: ``$COGMEMBENCH_GRAPHS_DIR`` or ``~/.cache``."""
-    root = os.environ.get(GRAPHS_DIR_ENV)
-    base = Path(root) if root else Path.home() / ".cache" / "cogmembench" / "graphs"
-    return base / campaign_id
+    """Outside the repository: ``<artifacts root>/graphs/.campaign-work/<campaign_id>``.
+
+    The root is ``artifacts.default_artifacts_root()`` (``$COGMEMBENCH_ARTIFACTS_DIR``, else
+    ``~/.local/share/cogmembench``).
+    """
+    return graphs_root(default_artifacts_root()) / CAMPAIGN_WORK_DIR / campaign_id
 
 
 def _run_files(results_root: Path, run_id: str) -> list[Path]:

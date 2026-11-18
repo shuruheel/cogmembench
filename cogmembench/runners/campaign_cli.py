@@ -83,7 +83,11 @@ def add_campaign_parser(sub: Any) -> argparse.ArgumentParser:
     parser.add_argument(
         "--parallel", type=int, default=1, help="units at a time; only 1 is supported"
     )
-    parser.add_argument("--graphs-dir", help="default: $COGMEMBENCH_GRAPHS_DIR or ~/.cache")
+    parser.add_argument(
+        "--graphs-dir",
+        help="default: <$COGMEMBENCH_ARTIFACTS_DIR or ~/.local/share/cogmembench>"
+        "/graphs/.campaign-work/<campaign-id>",
+    )
     parser.add_argument("--discard-graphs", action="store_true")
     parser.add_argument("--keep-failed-graphs", action="store_true")
     parser.add_argument("--max-campaign-usd", type=float, help="spend cap for the campaign")

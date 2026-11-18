@@ -117,8 +117,10 @@ cogmembench run-campaign --campaign-id mg-e3 --arm mindgraph \
   `oracle-passive` are refused for them. `--agent-trials` above 1 is refused with
   answer-dependent context (`agent-directed-active`, `oracle-passive`).
 - Results go to `results/campaigns/<id>/` (`campaign.json`, `ledger.jsonl`, `estimates.jsonl`,
-  `evaluated/`, `units/<unit>/graph.json`). Graphs go outside the repository
-  (`$COGMEMBENCH_GRAPHS_DIR` or `~/.cache/cogmembench/graphs`).
+  `evaluated/`, `units/<unit>/graph.json`). Graphs go outside the repository, under the
+  artifacts root (`$COGMEMBENCH_ARTIFACTS_DIR` or `~/.local/share/cogmembench`) in
+  `graphs/.campaign-work/<id>/`, beside the saved graphs, so saving one is a rename. A server
+  does not start when less than 1 GiB of disk would stay free.
 - To resume, run the same command again. A different plan under the same id is refused.
   Finished units are skipped. A unit that wrote all its rows before the process died is
   recorded as finished, not rerun. Other interrupted units are archived under `attempts/`
