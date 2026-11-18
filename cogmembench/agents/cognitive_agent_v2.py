@@ -57,6 +57,8 @@ RECURSIVE_LIFECYCLE_POLICIES = (
 # event and moves on: the model is called only where it can act (a checkpoint, or any event in
 # an active-pull treatment, where the turn is its only chance to write memory).
 OBSERVATION_TURNS = ("respond", "silent")
+# Apply-variant reuse checkpoints and the classic checkpoints the selection policies key on.
+APPLY_REUSE_CHECKPOINTS = {"apply": "reuse", "apply_repaired": "reuse_repaired"}
 
 RECURSIVE_SELECTION_POLICIES = (
     "adapter-default",
@@ -149,6 +151,10 @@ class CognitiveAgentTrialExecutor:
         )
 
     def _checkpoint_budget(self, scenario: Scenario, checkpoint_id: str | None) -> int:
+        # A world may declare a checkpoint's read budget (recursive apply variant).
+        declared = scenario.hidden_world.get("checkpoint_read_budgets") or {}
+        if checkpoint_id in declared:
+            return int(declared[checkpoint_id])
         if checkpoint_id in {"reuse", "reuse_repaired"}:
             control = scenario.hidden_world.get("rederivability_control", {})
             return int(control.get("read_budget_tokens", self.retrieval_tokens))
@@ -178,13 +184,19 @@ class CognitiveAgentTrialExecutor:
             return "", [], 0, [], {}
         valid_at, known_at = self._temporal_axes(event.content)
         budget_tokens = self._checkpoint_budget(scenario, event.checkpoint_id)
+        # Apply-variant worlds name their reuse checkpoints apply and apply_repaired.
+        checkpoint_kind = (
+            APPLY_REUSE_CHECKPOINTS.get(str(event.checkpoint_id), event.checkpoint_id)
+            if scenario.hidden_world.get("recursive_variant") == "apply"
+            else event.checkpoint_id
+        )
         conclusion_aware = scenario.public.family == "recursive_investigation" and (
             self.recursive_selection_policy == "conclusion-aware-v1"
-            and event.checkpoint_id == "reuse"
+            and checkpoint_kind == "reuse"
             or self.recursive_selection_policy == "current-conclusion-aware-v1"
-            and event.checkpoint_id in {"reuse", "reuse_repaired"}
+            and checkpoint_kind in {"reuse", "reuse_repaired"}
             or self.recursive_selection_policy == "revision-evidence-aware-v1"
-            and event.checkpoint_id in {"reuse", "reuse_repaired"}
+            and checkpoint_kind in {"reuse", "reuse_repaired"}
         )
         repair_evidence_aware = (
             scenario.public.family == "recursive_investigation"
@@ -511,11 +523,13 @@ class CognitiveAgentTrialExecutor:
             parsed = json.loads(content)
         except (json.JSONDecodeError, TypeError):
             return None
-        if not isinstance(parsed, dict) or not {
-            "root_service",
-            "root_cause",
-            "remediation",
-        }.issubset(parsed):
+        # Apply-variant worlds ask for a runbook code instead of a cause and a remediation.
+        required = (
+            {"root_service", "runbook"}
+            if scenario.hidden_world.get("recursive_variant") == "apply"
+            else {"root_service", "root_cause", "remediation"}
+        )
+        if not isinstance(parsed, dict) or not required.issubset(parsed):
             return None
         confidence = parsed.get("confidence")
         if (

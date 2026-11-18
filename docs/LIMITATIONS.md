@@ -54,9 +54,18 @@
   after reading those outputs and has not been audited by a human annotator.
 - In the bitemporal family the question names the scope, so the `scope` field can be answered
   without memory.
-- In the recursive family nothing intervenes between the stored conclusion and its reuse, so a
-  matched transcript still holds the conclusion as its most recent message. Background history
-  is not yet inserted there.
+- In classic recursive worlds no event of the world itself sits between the stored conclusion
+  and its reuse. Only background history does: in the bank (natural-bank-20261112) two
+  sessions from other incidents are inserted before each reuse question. Without
+  `--history-pressure`, a matched transcript still holds the conclusion as its most recent
+  message. The opt-in apply variant adds follow-up sessions and the session opening the new
+  case (13 to 16 follow-ups per world for seed 20261112), so a transcript cut to the 256-token
+  reuse budget does not hold the stored runbook, with or without background history. The
+  first follow-up is sized so the window has less room left than the smallest JSON answer
+  that carries the runbook (`{"runbook": "RB-12345"}`, 11 tokens). This holds for answers of
+  any length, checked with gold, `confidence` 1, no `confidence` and runbook-only answers at
+  budgets 64 to 1,024. Background history re-sizes that follow-up after it inserts donor
+  events.
 - MindGraph will not render context under 256 tokens. Before rs #139, at 256 its legend and
   reader rule used the whole budget; a server built from #139 renders evidence there. For
   smaller budgets `mindgraph-natural` keeps only top-ranked graph item
@@ -206,3 +215,41 @@
   question, so deterministic scores on schema-2 worlds mean nothing.
 - The `strong-reader` profile uses `openai/gpt-5.5`, the same model as the judge. It has not
   been called.
+
+### Recursive apply variant
+
+- The apply variant (`--recursive-variant apply`) and its aggregation checkpoint
+  (`--aggregation-checkpoints`) have not been run with a model. That every answer is present
+  and unambiguous is shown by a template-reading oracle over the public transcript
+  (`check-transcript-oracle`). It is not a model ceiling.
+- The stale-conclusion trap (keyword search ranks a session stating the outdated runbook
+  above every session stating the corrected one) is shown on `bm25-content` only, for seed
+  20261112: 36 of 36 world setups (9 worlds; plain, background, nickname, both), with and
+  without aggregation. Dense or hybrid retrievers may rank differently.
+- The window guarantee and the trap assume silent observation mode. In respond mode the agent
+  adds assistant turns that the generator's window check does not model.
+- Aggregation exists in one family (recursive, apply variant) and one kind: which logged cases
+  were closed with the original runbook, and how many. Counts of revisions in bitemporal worlds
+  and "which incidents used this remediation" in decision-lineage worlds are not built: both
+  need new events that move existing gold or take gold from background donors.
+- The aggregate is not search-proof. The share of the needed case logs in the control's top 8
+  for the aggregate question is 0 to 1 per world, mean 0.45 over the 36 setups above. It is
+  reported per world as a diagnostic (`aggregate_keyword_coverage`), not gated.
+- `count` must be a numeral: "three" is refused under the natural-v1 string rules.
+- The reuse budget (`--recursive-reuse-budget`) must be 64 to 1,024 tokens. Below 64 the
+  stored conclusion does not fit; at 1,024 a world needs 90 to 92 follow-ups.
+- Background donors whose original or corrected cause matches the world's are skipped, so the
+  remediation catalog never maps one cause to two runbooks.
+- The recursive selection policies act at `apply` and `apply_repaired` as they do at `reuse`
+  and `reuse_repaired`.
+- `oracle-passive` is not defined for apply worlds; those trials stay recorded invalid. The
+  failure report lists apply trials as `unsupported_world_variant` and gives them no classic
+  schema findings. Their primary label and flags come from the apply metrics
+  (`derivation`, `apply`, `dependency_repair`, `apply_repaired`, `aggregate`, and
+  `stale_or_contaminated_memory` from `stale_conclusion_applied`).
+- `validate-cognitive-v2` reports apply worlds under `recursive_investigation:apply` in
+  `primary_ceiling_metrics`, gated on `answer_accuracy` from the transcript oracle, not on the
+  classic trace metrics.
+- The transcript oracle refuses worlds with disjoint subject references. Refusing
+  `--subject-references disjoint` together with `--recursive-variant apply` at the CLI is not
+  done yet.

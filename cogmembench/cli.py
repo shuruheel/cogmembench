@@ -4,6 +4,7 @@ import argparse
 import json
 import os
 import sys
+from collections.abc import Callable, Mapping
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -44,6 +45,13 @@ from .scenarios.generators import (
     generate_development_v2,
     generate_recursive_investigation,
     generate_suite,
+)
+from .scenarios.generators.recursive_apply import (
+    add_generate_arguments as add_recursive_variant_arguments,
+)
+from .scenarios.generators.recursive_apply import (
+    background_donor_generator,
+    recursive_generator_from_args,
 )
 from .scenarios.history import (
     DEFAULT_PRESSURE,
@@ -90,6 +98,7 @@ from .validation.reader_qualification import (
     add_run_arguments,
     run_kwargs,
 )
+from .validation.transcript_oracle import add_parser as add_check_transcript_oracle_parser
 
 
 def _latest(run_id: str) -> str:
@@ -143,8 +152,12 @@ def _with_background_history(
     max_agent_steps: int,
     read_budget_tokens: int,
     publication: bool,
+    generators: Mapping[str, Callable[..., list[Scenario]]] | None = None,
 ) -> list[Scenario]:
-    """Lengthen the families whose worlds otherwise fit inside the read budget."""
+    """Lengthen the families whose worlds otherwise fit inside the read budget.
+
+    ``generators`` replaces a family's donor generator (apply worlds take apply donors).
+    """
     donors: dict[str, list[Scenario]] = {}
     result = []
     for scenario in scenarios:
@@ -159,7 +172,7 @@ def _with_background_history(
                 observed_tokens(row) for row in scenarios if row.public.family == family
             )
             needed = int(max(DEFAULT_PRESSURE.values()) * read_budget_tokens / smallest) + 8
-            pool = _BACKGROUND_GENERATORS[family](
+            pool = {**_BACKGROUND_GENERATORS, **(generators or {})}[family](
                 seed + _BACKGROUND_DONOR_SEED_OFFSET, max_agent_steps, needed, True
             )
             donors[family] = (
@@ -180,6 +193,7 @@ def _with_background_history(
 
 def cmd_generate(args: argparse.Namespace) -> int:
     generator_version = getattr(args, "generator_version", None)
+    recursive = recursive_generator_from_args(args)
     if generator_version == "cognitive-v2":
         cognitive_config = load_config("cognitive_v2.yaml")
         profiles = cognitive_config["profiles"]
@@ -221,9 +235,7 @@ def cmd_generate(args: argparse.Namespace) -> int:
             )
         if family in {"all", "recursive_investigation"}:
             scenarios.extend(
-                generate_recursive_investigation(
-                    args.seed, int(config["max_agent_steps"]), variants, explicit_subjects
-                )
+                recursive(args.seed, int(config["max_agent_steps"]), variants, explicit_subjects)
             )
         if family in {"all", "decision_lineage"}:
             scenarios.extend(
@@ -248,6 +260,7 @@ def cmd_generate(args: argparse.Namespace) -> int:
             max_agent_steps=int(config["max_agent_steps"]),
             read_budget_tokens=int(cognitive_config["retrieval"]["default_context_tokens"]),
             publication=args.scale == "publication",
+            generators={"recursive_investigation": background_donor_generator(recursive)},
         )
     scenarios = apply_answer_schema_all(scenarios, getattr(args, "answer_schema", 1))
     path = Path(args.output) if args.output else _scenario_path(args.scale, args.seed)
@@ -835,6 +848,7 @@ def build_parser() -> argparse.ArgumentParser:
         "none reproduces the committed fixtures",
     )
     add_generate_argument(generate)
+    add_recursive_variant_arguments(generate)
     generate.set_defaults(func=cmd_generate)
     run = sub.add_parser("run")
     run.add_argument("--scale", default="smoke")
@@ -1077,6 +1091,7 @@ def build_parser() -> argparse.ArgumentParser:
     agreement_v2.add_argument("--output")
     agreement_v2.set_defaults(func=cmd_agreement_v2)
     add_qualify_reader_parser(sub)
+    add_check_transcript_oracle_parser(sub)
     return parser
 
 

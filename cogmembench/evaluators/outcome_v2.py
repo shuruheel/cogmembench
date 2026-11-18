@@ -21,6 +21,7 @@ from .equivalence import (
     states_value,
     structured_field_accuracy,
 )
+from .recursive_apply import evaluate_recursive_apply
 
 # The rules behind ``answer_accuracy`` and ``answer_accuracy_judged`` in natural mode. Frozen:
 # a change that moves any score in tests/fixtures/scoring-natural-v1-golden.json needs a new
@@ -524,6 +525,9 @@ def evaluate_outcome_v2(
         evaluator = evaluators[scenario.public.family]
     except KeyError as exc:
         raise ValueError(f"unsupported cognitive-v2 family: {scenario.public.family}") from exc
+    if scenario.hidden_world.get("recursive_variant") == "apply":
+        # Generated with --recursive-variant apply; committed worlds never carry the key.
+        evaluator = evaluate_recursive_apply
     result = evaluator(trial, scenario, judge)
     result["scoring_version"] = scoring_version
     if answer_parse is not None:

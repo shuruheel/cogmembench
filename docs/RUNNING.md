@@ -542,3 +542,27 @@ A second reader profile, `strong-reader` (`openai/gpt-5.5`, reasoning effort `me
 standard tier only, no fallback), is in `configs/models-readers.yaml`; select it with
 `--model-config models-readers.yaml`. See
 `docs/READER_QUALIFICATION.md` for both.
+
+## Recursive apply variant
+
+Opt-in recursive worlds whose answers are identifiers, with a stale-conclusion trap and an
+optional aggregation checkpoint. Default generation is unchanged. Scoring is in
+[SCORING.md](SCORING.md) under "Additions"; limits are in [LIMITATIONS.md](LIMITATIONS.md).
+
+```bash
+cogmembench generate --scale development --seed 20261112 \
+  --generator-version cognitive-v2 --family recursive_investigation \
+  --recursive-variant apply --aggregation-checkpoints --history-pressure tiered \
+  --output scenarios/fixtures/recursive-apply-20261112.jsonl
+
+cogmembench check-transcript-oracle --with-alias \
+  --scenarios scenarios/fixtures/recursive-apply-20261112.jsonl
+
+cogmembench validate-cognitive-v2 --require-history-pressure \
+  --scenarios scenarios/fixtures/recursive-apply-20261112.jsonl
+```
+
+`--recursive-reuse-budget` sets the read budget of the two apply checkpoints: 64 to 1,024
+tokens, 256 by default. On seed 20261112 the development scale gives 5 worlds; the oracle
+check passes on all 10 (each world and its nickname version), and validation reports
+`answer_accuracy` 1.0 for each. The oracle reads templates; it is not a model ceiling.
