@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "note": "Prices for accounting after a run: what a trial's memory cost, per adapter. Forward estimates live elsewhere. A missing price means unknown, never zero.",
+  "adapters": {
+    "none": {"kind": "none", "note": "no memory"},
+    "bm25-content": {"kind": "local", "note": "in-process keyword index"},
+    "dense-content": {
+      "kind": "embedding_telemetry",
+      "note": "usage.metadata.embedding.estimated_embedding_cost_usd; the hash embedder is not evidence"
+    },
+    "supermemory-natural": {
+      "kind": "per_1k_submitted_tokens",
+      "usd": 0.005,
+      "lower_bound": true,
+      "source": "https://supermemory.ai/docs/overview/billing",
+      "read_on": "2026-11-12",
+      "note": "operations are billed as well and are not counted"
+    },
+    "mindgraph-natural": {
+      "kind": "per_model_tokens",
+      "models": {},
+      "note": "USD per million prompt and completion tokens per extraction model, as {\"<model>\": {\"prompt_per_million\": x, \"completion_per_million\": y}}; empty means unknown"
+    },
+    "mem0-natural": {"kind": "unknown", "note": "plan-based billing"},
+    "zep-natural": {"kind": "unknown", "note": "credit-based billing"}
+  }
+}

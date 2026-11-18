@@ -129,3 +129,24 @@ the record (`results/aggregated/natural-bank-20261112.md`) gives the numbers bef
 | 2026-11-11 | `basis` counts only with the conclusion it describes | The stateless arm had scored 0.13 on a recursive world by repeating the question |
 | 2026-11-12 | `decision` no longer needs the service | Full transcript 0.88 → 0.95 |
 | 2026-11-12 | Naming the excluded evidence is not leaking it | Bank MindGraph 0.31 → 0.35 |
+
+## Views by read budget
+
+The comparison report (`compare-v2`) also breaks `answer_accuracy` down by each checkpoint's
+read budget. Nothing is rescored; the view reads the natural-v1 per-checkpoint stated checks
+already in each evaluation.
+
+- Bitemporal: `evaluation.stated_checks[checkpoint]`. Recursive:
+  `evaluation.checks.stated[checkpoint]`. A checkpoint's score is the mean of its field
+  booleans, after the `basis` rule; a checkpoint with no fields scores 0.
+- Decision lineage has one checkpoint (`audit`). It takes the trial's `answer_accuracy`.
+- The budget is the trial's own `retrievals[checkpoint].budget_tokens`. A row without one is
+  shown under "Budget unrecorded".
+- A cell is the unweighted mean over checkpoints at that budget, then their count. Bitemporal's
+  trial score counts `repair` twice, so its checkpoint means differ from the by-family table.
+- The full transcript ignores the budget. It is grouped by the budget the checkpoint declares.
+- On the committed bank, recursive `reuse` and `reuse_repaired` read at 100 tokens and every
+  other checkpoint at 1,200: keyword search scores 0.42 over six 100-token checkpoints and 0.90
+  over eighteen 1,200-token ones.
+- Judged scores are not recorded per checkpoint. With `--metric answer_accuracy_judged`, only
+  one-checkpoint rows are broken down; the others are counted as "not broken down".

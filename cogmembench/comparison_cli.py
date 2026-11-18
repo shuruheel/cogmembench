@@ -11,11 +11,13 @@ import argparse
 import json
 from pathlib import Path
 
+from .reports.capture_cost import load_prices
 from .reports.comparison import (
     ComparisonError,
     build_comparison_report,
     load_bundle,
     load_evaluated,
+    load_raw_and_score,
     render_comparison_markdown,
 )
 from .runners.controls import ControlsSpec, run_standard_controls
@@ -54,12 +56,24 @@ def cmd_compare_v2(args: argparse.Namespace) -> int:
         inputs.extend(load_bundle(Path(bundle)))
     inputs.extend(load_evaluated([Path(path) for path in args.controls or []], "controls"))
     inputs.extend(load_evaluated([Path(path) for path in args.system or []], "system"))
+    if (args.raw_controls or args.raw_system) and not args.worlds:
+        raise SystemExit("compare-v2: --raw-controls and --raw-system need --worlds")
+    try:
+        if args.raw_controls:
+            raw = [Path(path) for path in args.raw_controls]
+            inputs.extend(load_raw_and_score(raw, Path(args.worlds), "controls"))
+        if args.raw_system:
+            raw = [Path(path) for path in args.raw_system]
+            inputs.extend(load_raw_and_score(raw, Path(args.worlds), "system"))
+    except ComparisonError as exc:
+        raise SystemExit(f"compare-v2: {exc}") from exc
     if not inputs:
-        raise SystemExit("compare-v2 needs --bundle, --controls or --system")
+        raise SystemExit("compare-v2 needs --bundle, --controls, --system or raw rows")
     try:
         report = build_comparison_report(
             inputs,
             metric=args.metric,
+            prices=load_prices(Path(args.prices) if args.prices else None),
             require_controls=not args.allow_missing_controls,
             include_system_run_controls=args.include_system_run_controls,
         )
@@ -117,6 +131,20 @@ def register(sub: argparse._SubParsersAction) -> None:
     compare.add_argument("--bundle", action="append", help="a .controls.json bundle manifest")
     compare.add_argument("--controls", action="append", help="evaluated rows of control runs")
     compare.add_argument("--system", action="append", help="evaluated rows of system runs")
+    compare.add_argument(
+        "--raw-controls",
+        action="append",
+        help="raw trial rows (file or directory) of control runs, scored here with natural-v1",
+    )
+    compare.add_argument(
+        "--raw-system",
+        action="append",
+        help="raw trial rows (file or directory) of system runs, scored here with natural-v1",
+    )
+    compare.add_argument("--worlds", help="scenario .jsonl or directory that raw rows ran on")
+    compare.add_argument(
+        "--prices", help="capture price file (default configs/capture_prices.json)"
+    )
     compare.add_argument("--metric", default="answer_accuracy")
     compare.add_argument(
         "--allow-missing-controls",

@@ -31,6 +31,7 @@ import re
 import time
 import urllib.parse
 from collections.abc import Callable
+from contextlib import nullcontext
 from dataclasses import dataclass, field, fields
 from datetime import date, datetime, timedelta, timezone
 from typing import Any
@@ -53,6 +54,7 @@ from .adapter import (
     UsageFidelity,
     UsageReport,
 )
+from .capture_timing import CaptureTimer
 from .schema import (
     ArtifactKind,
     AuditReceipt,
@@ -63,7 +65,6 @@ from .schema import (
     TimeInterval,
     Visibility,
 )
-from .capture_timing import CaptureTimer
 from .vendors import HTTPJSONTransport, JSONTransport
 
 DEDICATED_ENV = "COGMEMBENCH_MINDGRAPH_DEDICATED"
@@ -397,8 +398,9 @@ class MindGraphNaturalAdapter:
         the contract needs is "a read sees everything observed", which ``_drain`` gives.
         """
 
-    def _drain(self) -> None:
-        with self._timer.waiting():
+    def _drain(self, *, read: bool = True) -> None:
+        # Only a read's wait counts as read wait; the drain before the usage report does not.
+        with self._timer.waiting() if read else nullcontext():
             for session_id in list(self._open):
                 self._submit(session_id, self._open.pop(session_id))
             while self._inflight:
@@ -609,7 +611,7 @@ class MindGraphNaturalAdapter:
         # Sessions closed after the last read are still extracting. Wait for them, so the
         # trial's extraction cost is complete and nothing is in flight at the next reset.
         if self._namespace is not None:
-            self._drain()
+            self._drain(read=False)
 
         def total(*keys: str) -> int | None:
             values = [

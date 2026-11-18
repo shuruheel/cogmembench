@@ -557,3 +557,23 @@ python -m cogmembench.cli compare-v2 --bundle results/raw/20261117-controls.cont
 `compare-v2` refuses a table where a control arm is missing on a world a system arm covers.
 `--allow-missing-controls` prints `not run` and a warning instead. A family mean is the mean
 over worlds of each world's mean, and the `All` column is the mean over all worlds.
+
+The report also has a table by read budget (see SCORING.md, "Views by read budget") and a
+capture and cost table. To compare committed raw rows that were never evaluated, pass them with
+the worlds they ran on; they are scored here with natural-v1, without a judge:
+
+```bash
+python -m cogmembench.cli compare-v2 \
+  --raw-controls results/raw/natural-bank-20261112 \
+  --raw-controls results/raw/natural-bank-20261112-comparison/bm25content-recursive-20261112-00.jsonl \
+  --raw-system results/raw/natural-bank-20261112-comparison/supermemory-recursive-20261112-00.jsonl \
+  --worlds scenarios/diagnostic/natural-bank-20261112 --allow-missing-controls
+```
+
+Capture latency is the time from an ingest call to the first poll that saw the memory readable.
+`mindgraph-natural` and `supermemory-natural` record it in `usage.metadata.capture_timing`. A
+synchronous adapter shows `immediate`, an arm without memory `n/a`, and older rows
+`not recorded`. Memory cost per world follows `configs/capture_prices.json` (`--prices` reads
+another file). An adapter without a known price shows `unknown`, never 0; Supermemory's is a
+lower bound, printed `>= $x`. Agent cost per world is the trial's
+`metrics.estimated_inference_cost_usd`.

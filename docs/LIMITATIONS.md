@@ -207,3 +207,9 @@
   reaches both controls only through the question's words.
 - The controls bundle does not run the matched transcript by default. Earlier evidence found it
   is not a meaningful control.
+- Capture latency is observed by the client, polling lazily at the next read. A submission
+  already ready at its first poll is censored: its time is only an upper bound and is kept out
+  of p50 and p90. Server-reported times exist only when the service returns them.
+- Memory cost per world is unknown for MindGraph until extraction model prices are filled in
+  `configs/capture_prices.json`. It is unknown for Mem0 and Zep (plan and credit billing).
+  Supermemory's figure counts submitted tokens only, so it is a lower bound.
