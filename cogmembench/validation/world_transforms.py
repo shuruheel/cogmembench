@@ -83,11 +83,20 @@ def _names(scenario: Scenario) -> tuple[str, list[str], str | None]:
 
 
 def reference_overlap_report(scenario: Scenario, *, common_share: float = 0.10) -> dict[str, Any]:
-    """Shared-token overlap between the sessions of one world and its questions."""
+    """Shared-token overlap between the sessions of one world and its questions.
+
+    ``passed`` covers only the tokens that name the subject (its identifier and handles). Other
+    world-unique tokens that sessions still share are counted in ``pairs_sharing_world_unique``
+    and listed in ``world_unique_shared_tokens``; they do not decide ``passed``.
+    """
     public = scenario.public
     entity, handles, bridge_event = _names(scenario)
     own = _sessions(scenario, background=False)
-    common = _common_vocabulary(_sessions(scenario, background=True), common_share)
+    background_sessions = _sessions(scenario, background=True)
+    common = _common_vocabulary(background_sessions, common_share)
+    background_vocabulary = {
+        token for text in background_sessions.values() for token in text_tokens(text)
+    }
 
     def distinctive(text: str) -> set[str]:
         return set(text_tokens(text)) - STOPWORDS - common
@@ -119,6 +128,18 @@ def reference_overlap_report(scenario: Scenario, *, common_share: float = 0.10) 
             session for session in own if tokens[session] & asked
         ]
     sharing = sum(1 for pair in pairs if pair["identifier"])
+    # Tokens of this world that no background session has (service hash suffixes, ids). They
+    # are not names of the subject, so the gate ignores them, but search can still use them to
+    # link the subject's sessions. Reported, not gated.
+    unique_counts: dict[str, int] = defaultdict(int)
+    for pair in pairs:
+        for token in set(pair["shared"]) - background_vocabulary - set(pair["identifier"]):
+            unique_counts[token] += 1
+    pairs_sharing_unique = sum(
+        1
+        for pair in pairs
+        if set(pair["shared"]) - background_vocabulary - set(pair["identifier"])
+    )
     sizes = [len(pair["shared"]) for pair in pairs]
     ranked = sorted(pairs, key=lambda pair: -len(pair["shared"]))[:TOP_PAIRS]
     return {
@@ -143,6 +164,10 @@ def reference_overlap_report(scenario: Scenario, *, common_share: float = 0.10) 
             for pair in ranked
         ],
         "question_identifier_sessions": questions,
+        "pairs_sharing_world_unique": pairs_sharing_unique,
+        "world_unique_shared_tokens": sorted(
+            unique_counts.items(), key=lambda item: (-item[1], item[0])
+        )[:TOP_PAIRS],
         "passed": sharing == 0 and all(set(found) <= {bridge} for found in questions.values()),
     }
 
@@ -165,6 +190,9 @@ def reference_overlap_summary(scenarios: list[Scenario]) -> dict[str, Any]:
                 mean(report["mean_shared_tokens"] for report in reports), 4
             ),
             "max_shared_tokens": max(report["max_shared_tokens"] for report in reports),
+            "pairs_sharing_world_unique": sum(
+                report["pairs_sharing_world_unique"] for report in reports
+            ),
             "passed": all(report["passed"] for report in reports),
         }
     return summary

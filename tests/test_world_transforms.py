@@ -221,6 +221,9 @@ def test_identifier_and_nickname_worlds_fail_the_overlap_check() -> None:
     disjoint = reference_overlap_summary(list(_generated("--subject-references", "disjoint")))
     assert sum(row["worlds_passed"] for row in disjoint.values()) == 21
     assert sum(row["pairs"] for row in disjoint.values()) == 282
+    # Only the subject's names are made disjoint: sessions still share world-unique tokens
+    # (service hash suffixes, ids), reported but not gated.
+    assert sum(row["pairs_sharing_world_unique"] for row in disjoint.values()) > 0
 
 
 def test_pronoun_only_after_a_subject_session() -> None:

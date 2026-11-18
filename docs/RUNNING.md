@@ -66,15 +66,6 @@ cogmembench validate-cognitive-v2 --require-history-pressure \
   --scenarios scenarios/fixtures/cognitive-v2-pressure-42.jsonl
 ```
 
-`--subject-references alias|disjoint` (with `--history-pressure tiered`) changes how sessions and
-questions name the subject; `disjoint` gives each session after the first its own nickname, role
-or pronoun. `--reference-styles` narrows the styles. The default `identifier` changes nothing.
-`--lexical-traps` (also with `--history-pressure tiered`) rewrites each bitemporal correction so
-the superseded report is the closer keyword match, and draws background from same-attribute
-worlds; use it with `--subject-references`. `--session-turns N` (default 1 = off) renders each
-user or assistant event as N turns of one session with the fact in the middle, and relabels the
-clock as `t * N + (fact turn - 1)`. See `docs/HEADROOM.md`.
-
 This inserts the observed events of sibling worlds from the same family (same templates,
 different entities) between the last observed event and the first checkpoint, until the history
 is 1.5× (easy), 3× (medium) or 6× (hard) the matched budget, and makes every event and question
@@ -93,6 +84,16 @@ answered repair from it. The reuse questions state the two values `basis` is sco
 Unpressured, a recursive world holds
 about 630 observed tokens, so the transcript controls hold all of it at the 1,200-token derive
 and repair checkpoints (in the 2026-11-10 canary both transcript arms answered 0.94 of it).
+
+`--subject-references alias|disjoint` (with `--history-pressure tiered`) changes how sessions and
+questions name the subject; `disjoint` gives each session after the first its own nickname, role
+or pronoun. `--reference-styles` narrows the styles. The default `identifier` changes nothing.
+`--lexical-traps` (also with `--history-pressure tiered`) rewrites each bitemporal correction so
+the superseded report is the closer keyword match, and draws background from same-attribute
+worlds. It is experimental: on the offline proxy it raises the control's number, and release
+refuses trapped worlds. `--session-turns N` (default 1 = off) renders each
+user or assistant event as N turns of one session with the fact in the middle. Times are
+relabelled as `t * N + (fact turn - 1)`, not kept. See `docs/HEADROOM.md`.
 
 Available profiles are `smoke` (1 variant per family), `development` (5), `lite` (20),
 `calibration` (40), and `publication` (150). A calibration suite therefore contains 120 worlds:

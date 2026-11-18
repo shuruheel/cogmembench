@@ -7,7 +7,9 @@ else defines a threshold.
 
 A stratum is `family/tier/recipe`. The recipe is read from the world itself
 (`scenarios/transforms.py`, `recipe_label`): the world schema, then any of `schema2`, `apply`,
-`agg`, `b<budget>`, `background`, `alias` or `disjoint`, `traps` and `turns<n>`. For example the
+`agg`, `b<budget>`, `background`, `alias` or `disjoint`, `traps` and `turns<n>`. Reference styles
+other than the default appear in brackets (`disjoint[pronoun]`), and a fact turn other than the
+middle one after an `@` (`turns5@1`). For example the
 bank's decision lineage worlds are `decision_lineage/easy/v2+background` and the nickname copies
 are `decision_lineage/easy/v2+background+alias`. The release key is not part of the recipe.
 
@@ -89,6 +91,17 @@ stratum passes. Rules:
   is read from judged rows; a row without it stops the gate. No judge is called.
 - Invalid rows, rows of other arms and rows on other worlds are counted and not scored. Dense
   search (`dense-content`) is shown beside the control and does not decide the gate.
+- A valid row with no answers is counted under `no_answers` and not scored (it would count as
+  0.0 and pull the control down).
+- A row that repeats another row (the same file given twice, or a raw file and its evaluated
+  copy) is counted once. Reruns at the same seed keep their trial id and are real trials.
+- The arms must be comparable. Rows of another operating mode than `natural`, or another
+  observation-turn setting than `silent`, are excluded under `not_comparable`, and so are control
+  rows read with another k than 8 or another budget than 1,200 tokens (the world's own budget
+  for reuse checkpoints is kept). A stratum whose control and ceiling rows name more than one
+  model stops the gate. Each stratum records its models, operating modes and observation turns.
+  Runs made before rows carried `operating_mode` show `unrecorded`; the committed runs do.
+- Means are per world first, then across worlds, so a world run more often does not weigh more.
 - A stratum passes when ceiling >= 0.85, control <= 0.40, and every world of the stratum given
   to `--scenarios` has a valid control and a valid ceiling trial, at least 3 of them.
 
@@ -111,7 +124,11 @@ they are not measured. `tests/test_headroom_gate.py` pins these numbers.
 must have passed in that report, or the command stops before writing a file. Other splits take
 the flag optionally. The release manifest records the check under `headroom`: the report's
 sha256, the thresholds, and per stratum the release worlds, whether the stratum was measured and
-passed, and how many release worlds were themselves measured.
+passed, and how many release worlds were themselves measured. The evidence is per stratum: a
+passing stratum makes all of its worlds releasable, also worlds that were not measured. Each
+stratum says which in `evidence` ("these worlds", "some of these worlds" or "other worlds of the
+stratum"). Strata built with `--lexical-traps` are refused (`refused`): the transform is
+experimental.
 
 The check refuses a proxy report (`kind: headroom-proxy`), a report with other thresholds, and a
 report scored under a scoring version other than the current default. Without a report the
@@ -138,7 +155,8 @@ cognitive-v2 --history-pressure tiered`, so that every question names its subjec
 - `disjoint`: `transforms.add_disjoint_references`. The first session about the subject (the
   bridge) keeps its text and gains one sentence that lists every name used for it. Each later
   session about the subject uses its own nickname, a role ("the Tuesday handover") or a pronoun,
-  in turn; the questions use one more nickname. A pronoun ("it", or "this incident" in incident
+  in turn. Role nouns fit the subject: incident nouns ("outage", "escalation") only for an
+  incident, neutral ones ("review", "workstream") for a launch, service or decision; the questions use one more nickname. A pronoun ("it", or "this incident" in incident
   worlds) is used only when the event just before is about the subject; otherwise a nickname.
   `--reference-styles nickname,role,pronoun` narrows the styles. Handles are drawn in a fixed
   order from the world's id and skip any word that occurs anywhere in the world. No event is
@@ -154,6 +172,12 @@ token and no question shares one with any session but the bridge. Shared tokens 
 identifiers (a service named in both evidence and decision) are reported, not failed. The
 transform raises if its output does not pass. `headroom-proxy` reports the per-family summary
 under `reference_overlap`.
+
+Only the subject's names are made disjoint. Sessions about the subject can still share other
+tokens found in no background session, such as a service's hash suffix (`fce076`) or an id. The
+report counts these pairs in `pairs_sharing_world_unique` and lists the tokens in
+`world_unique_shared_tokens`; they do not decide `passed`. On the 21 disjoint worlds of the bank
+recipe: decision lineage 42 of 70 pairs, recursive 63 of 191, bitemporal 0 of 21.
 
 On the 21 worlds of the bank recipe:
 
@@ -175,9 +199,14 @@ family). The proxy's search-given-transcript on the nine bank worlds under `disj
 Token-disjoint references alone do not lower the screen below the nickname worlds. Keyword
 search still finds the bitemporal correction and the recursive evidence by their other words.
 The bitemporal lexical trap is below; longer sessions are the next transform. These are proxy
-numbers, not measured results; no transformed world has been measured.
+numbers, not measured results; no transformed world has been measured. Answerability under
+`disjoint` is checked by string containment only. No model has read a disjoint transcript, so
+whether a reader links every handle back to the subject through the bridge is untested.
 
 ## World transforms: bitemporal lexical traps
+
+Experimental. Do not use trapped worlds for the headroom gate yet: on the proxy they raise the
+control's number (below), and `prepare-cognitive-v2-release` refuses them.
 
 `--lexical-traps` (needs `--generator-version cognitive-v2 --history-pressure tiered`) changes
 bitemporal worlds only. The other families come out byte for byte the same.
@@ -201,7 +230,10 @@ cogmembench generate --generator-version cognitive-v2 --scale smoke --seed 20261
 - Background donors come from `transforms.lexical_trap_donors`: same-template bitemporal worlds
   (same subject and scope, other entities), each trapped too. A donor is skipped when its text
   states one of the target's per-world gold answers (current value, superseded value, invalidated
-  decision). One pool is built per target world.
+  decision). Each donor then states another constraint than the template's, chosen per donor
+  (`transforms.vary_donor_constraint`, e.g. "Asia remains unscheduled" for "Europe remains
+  unscheduled"), so no donor states the target's `preserved` answer. Donors still share the scope
+  (the question names it) and the knowledge-state words. One pool is built per target world.
 - The world records `lexical_trap` (template `bitemporal-trap-v1`, the correction and superseded
   event ids, the attribute terms). The recipe label gains `traps`.
 
@@ -227,14 +259,24 @@ The superseded report ranks first in every trapped world with references. Backgr
 attribute terms is 1.00 with traps and 0.20 without. The trap alone does not work: the entity
 token is rare and the question still carries it. Use it with `--subject-references`.
 
-On the proxy (bank variants 0, 3 and 6, disjoint + traps) the current value leaves the control's
-context in 3 of 3 worlds and the superseded value is there instead (disjoint alone: 1 of 3 left).
-The family's search-given-transcript does not fall, though: 0.78 against 0.67 for disjoint
-alone. Same-template background makes the repair checkpoint easier. Every donor repeats the
-template's constraint verbatim ("Europe remains unscheduled"), and the target's decision is one
-of many near-identical decision sentences, where its shorter handle wins on BM25 length
-normalisation (invalidated decision found in 2 of 3 worlds, against 0 of 3). Transcript
-containment stays 1.00. These are proxy numbers; no trapped world has been measured.
+On the proxy (bank variants 0, 3 and 6), fields the control's context holds, disjoint against
+disjoint + traps:
+
+| Field | disjoint | disjoint + traps |
+|---|---:|---:|
+| current value | 2 of 3 | 0 of 3 |
+| repair invalidated | 0 of 3 | 2 of 3 |
+| repair preserved | 1 of 3 | 2 of 3 |
+| family search-given-transcript | 0.67 | 0.72 |
+
+The current value leaves the control's context in 3 of 3 worlds and the superseded value is
+there instead. The repair checkpoint gets easier, so the family number rises. Before donors
+varied the constraint, every donor repeated it verbatim and the family number was 0.78. Now
+`preserved` and `invalidated` are found together, from the target's own decision event: it is
+one of many near-identical same-template decision sentences, and ranks into the top 8 more often
+(the implementer's reading is BM25 length normalisation; not tested). Transcript containment
+stays 1.00. These are proxy numbers; no trapped world has been measured. The next step is
+donors whose decision sentences differ from the target's, or a repair-checkpoint rule.
 
 ## World transforms: session turns
 
@@ -251,8 +293,9 @@ cogmembench generate --generator-version cognitive-v2 --scale smoke --seed 20261
   --session-turns 5 --output worlds.jsonl
 ```
 
-- Room for the fillers comes from relabelling the clock (`transforms.dilate_clock`): every time
-  t becomes `t * N + (fact turn - 1)`, so 10 becomes 52 at 5 turns. The fillers of an event at t
+- Room for the fillers comes from relabelling the clock (`transforms.dilate_clock`). Times are
+  relabelled, not kept: every time t becomes `t * N + (fact turn - 1)`, so 10 becomes 52 at 5
+  turns. The fillers of an event at t
   take the report times `t * N` to `t * N + N - 1`. The map is strictly increasing, so every
   as-of and valid-time comparison keeps its answer. It covers event and report times, the
   "logical time", "valid time" and "at time" phrases in text, and the hidden ledger, probe and
@@ -271,6 +314,9 @@ cogmembench generate --generator-version cognitive-v2 --scale smoke --seed 20261
 - Turns run last: lexical trap, then references, then turns.
 - The decision-lineage oracle now retrieves one tick before `decision_time` (11 for every
   generated world, as before) instead of at a fixed 11, so it works on a relabelled clock.
+- The recursive oracle now picks each premise event by id (`{id}:event:premise-N`) and skips
+  fillers when it picks the correction. Before, it picked them by position and committed small
+  talk as premise evidence under turns, while every metric still read 1.0.
 
 Cost. On bank variants 0, 3 and 6 (tiered), five turns raise observed tokens from 5,637 to 9,418
 (bitemporal), 5,616 to 9,139 (decision lineage) and 10,551 to 13,064 (recursive), and events from
@@ -283,18 +329,19 @@ decision lineage, recursive):
 |---|---|---|
 | tiered | 1.00 / 1.00 / 1.00 | 1.00 / 0.67 / 0.77 |
 | tiered + turns5 | 1.00 / 1.00 / 1.00 | 1.00 / 0.53 / 0.72 |
-| disjoint + traps | 1.00 / 1.00 / 1.00 | 0.78 / 0.40 / 0.77 |
-| disjoint + traps + turns5 | 1.00 / 1.00 / 1.00 | 0.72 / 0.47 / 0.69 |
+| disjoint + traps | 1.00 / 1.00 / 1.00 | 0.72 / 0.40 / 0.77 |
+| disjoint + traps + turns5 | 1.00 / 1.00 / 1.00 | 0.61 / 0.47 / 0.69 |
 
 Fillers share only function words with the questions, so they rarely enter keyword search's top 8
 (one checkpoint of nine worlds, where only 6 events score at all). Why the control moves by up to
 0.14 was not investigated; BM25 length normalisation over many short events is a likely cause.
-No world with turns has been measured.
+No world with turns has been measured, and turns are not shown to lower the control.
 
 ## Recommended next measured run
 
-1. The nine bank worlds under `--subject-references disjoint --lexical-traps`, three arms
-   (stateless, `bm25-content`, transcript-full), then `cogmembench headroom`.
+1. The nine bank worlds under `--subject-references disjoint`, three arms (stateless,
+   `bm25-content`, transcript-full) with `--operating-mode natural` on one model, then
+   `cogmembench headroom`. Leave out `--lexical-traps` until the repair checkpoint stops rising.
 2. If the transcript ceiling holds, the same with `--session-turns 5`.
 
 Both need model spend and an owner go-ahead.

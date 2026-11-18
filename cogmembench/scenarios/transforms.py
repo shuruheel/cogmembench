@@ -765,6 +765,14 @@ def _known_by_checkpoint(scenario: Scenario, skip: set[str]) -> dict[str, frozen
     return result
 
 
+FILLER_ID = re.compile(r":turn-\d+$")
+
+
+def is_filler_event(event: Event) -> bool:
+    """Whether ``event`` is a small-talk turn added by :func:`add_session_turns`."""
+    return bool(FILLER_ID.search(event.event_id or ""))
+
+
 def filler_text(role: str, event_id: str, slot: int) -> str:
     lines = FILLER_TURNS[role]
     digest = hashlib.sha256(f"{event_id}:{slot}".encode()).hexdigest()
@@ -889,18 +897,20 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--lexical-traps",
         action="store_true",
-        help="bitemporal worlds: the correction drops the asked attribute's words, so the "
-        "superseded report is the closer keyword match, and background donors share the "
-        "attribute. Needs --history-pressure tiered; recommended with --subject-references "
-        "disjoint",
+        help="EXPERIMENTAL; release refuses these worlds. Bitemporal worlds: the correction "
+        "drops the asked attribute's words, so the superseded report is the closer keyword "
+        "match, and background donors share the attribute. On the offline proxy it lowers the "
+        "current value's search containment but raises the repair checkpoint's, so the family "
+        "number rises. Needs --history-pressure tiered; use with --subject-references disjoint",
     )
     parser.add_argument(
         "--session-turns",
         type=int,
         default=1,
         help="render each user or assistant event as N turns of one session, the fact in the "
-        "middle turn and small talk around it (default 1 = off). Relabels the clock: every time "
-        "t becomes t * N + (fact turn - 1). Needs --generator-version cognitive-v2",
+        "middle turn and small talk around it (default 1 = off). Times are relabelled, not "
+        "kept: every time t becomes t * N + (fact turn - 1), in events, questions and gold. "
+        "Not shown to lower the keyword-search control. Needs --generator-version cognitive-v2",
     )
 
 

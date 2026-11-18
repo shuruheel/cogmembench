@@ -230,6 +230,35 @@ def test_decision_oracle_retrieves_just_before_the_decision() -> None:
     assert trace["retrieved_artifact_ids"]
 
 
+def test_recursive_oracle_commits_the_premise_events_under_turns() -> None:
+    from cogmembench.agents.recursive_v2 import RecursiveInvestigationOracleExecutor
+    from cogmembench.substrate import ReferenceSubstrateAdapter
+
+    class Recording(ReferenceSubstrateAdapter):
+        def __init__(self) -> None:
+            super().__init__()
+            self.premises: list[tuple[str, str, tuple[str, ...]]] = []
+
+        def commit(self, artifact, *args, **kwargs):  # type: ignore[no-untyped-def]
+            if ":premise-" in artifact.artifact_id:
+                self.premises.append(
+                    (artifact.artifact_id, artifact.content, artifact.provenance_event_ids)
+                )
+            return super().commit(artifact, *args, **kwargs)
+
+    world = load_jsonl(BANK / "recursive-20261112-00.jsonl")[0]
+    plain, turned = Recording(), Recording()
+    RecursiveInvestigationOracleExecutor(plain).run(world)
+    RecursiveInvestigationOracleExecutor(turned).run(add_session_turns(world, turns=5))
+    assert plain.premises
+    assert [row[0] for row in turned.premises] == [row[0] for row in plain.premises]
+    assert [row[1] for row in turned.premises] == [row[1] for row in plain.premises]
+    for artifact_id, _, provenance in turned.premises:
+        assert not any(":turn-" in event_id for event_id in provenance)
+        if artifact_id.split(":")[-1][len("premise-"):].isdigit():
+            assert provenance == (artifact_id.replace(":premise-", ":event:premise-"),)
+
+
 def test_dilation_refuses_unknown_time_fields_and_phrases() -> None:
     world = load_jsonl(BANK / "bitemporal-20261112-00.jsonl")[0]
     for hidden in ({"foo_time": 3}, {"nested": {"seen_at": 4}}, {"logical_time": {"tick": 1}}):

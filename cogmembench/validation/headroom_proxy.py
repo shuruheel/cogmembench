@@ -537,16 +537,17 @@ def render_headroom_proxy_markdown(report: dict[str, Any]) -> str:
                 "",
                 (
                     "| Family | Worlds passing | Pairs | Pairs sharing an identifier | "
-                    "Mean shared tokens | Max shared tokens |"
+                    "Pairs sharing a world-unique token | Mean shared tokens | "
+                    "Max shared tokens |"
                 ),
-                "|---|---:|---:|---:|---:|---:|",
+                "|---|---:|---:|---:|---:|---:|---:|",
             ]
         )
         for family, row in overlap.items():
             lines.append(
                 f"| {family} | {row['worlds_passed']} of {row['worlds']} | {row['pairs']} | "
-                f"{row['pairs_sharing_identifier']} | {row['mean_shared_tokens']:.2f} | "
-                f"{row['max_shared_tokens']} |"
+                f"{row['pairs_sharing_identifier']} | {row.get('pairs_sharing_world_unique', 0)} | "
+                f"{row['mean_shared_tokens']:.2f} | {row['max_shared_tokens']} |"
             )
         lines.append("")
     traps = report.get("lexical_trap_summary") or {}
