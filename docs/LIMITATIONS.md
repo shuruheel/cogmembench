@@ -198,3 +198,13 @@
   started before `/clear` could finish afterward and recreate an orphan embedding row. The
   local core now invalidates in-flight auto-embedding generations on clear and has a blocked-
   provider regression test. Repeated delayed contamination probes passed after the fix.
+
+### Judged scoring
+
+- The judge is validated on 20 pairs labelled by the assistant, not by people. Human labels
+  are not collected yet.
+- The judge only sees fields refused for wording. Its error rate says nothing about the other
+  refusals (wrong value, rival value, hedging).
+- The judge cap assumes OpenRouter routes `openai/gpt-5.5` to a standard tier and that UTF-8
+  bytes bound input tokens. A priority-tier route could cost up to 2.5 times the bound per
+  call. The ledger records the provider's reported cost, so an overrun would be visible.

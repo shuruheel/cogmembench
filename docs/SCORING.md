@@ -12,11 +12,19 @@ The tested agent answers each checkpoint with a JSON object. Each field is compa
 world's gold value for that field. Only the answer is read; what the memory system retrieved
 is not part of the score.
 
-Two scores are reported, always together:
+Two scores are reported, always together. Reports list the judged score first and the
+deterministic score beside it:
 
+- `answer_accuracy_judged`: the deterministic score, where a field refused only for its
+  wording is put to a judge model.
 - `answer_accuracy`: deterministic. No model is involved.
-- `answer_accuracy_judged`: the same score, where a field refused only for its wording is put
-  to a judge model.
+
+A judged number is shown only when every field it needs has a recorded verdict. If any
+verdict is missing, the cell shows a range, from all missing verdicts refused to all accepted,
+marked `incomplete` with the number of fields. A run that was never judged shows `not judged`.
+A judged number never falls back to the deterministic one. Analyses of
+`answer_accuracy_judged` (`report-cognitive-v2 --metric`, power) refuse rows that are not
+complete. This is a reporting change, not a rule change: no committed score moves.
 
 An answer that is not a JSON object scores zero on every field of that checkpoint.
 
@@ -73,6 +81,26 @@ gold value for that field, with the rejected remediations listed as wrong values
   again before its numbers are used.
 - Every verdict is recorded with the exact texts (`results/judged/verdicts-20261112.jsonl`).
   A published judged score is reproduced from those records without calling a model.
+
+## Judge budget
+
+Judging is paid and capped. `judge-cognitive-v2 --budget-usd X`, or `--judge-budget-usd X` on
+`run-cognitive-v2`, first collects every pair the run needs judged, without a model. Pairs
+with a recorded verdict cost nothing; the same pair asked by two trials costs one call.
+
+- Estimate: pending pairs times $0.0038, the observed cost per call (2026-11-12 rescoring,
+  $0.152 over 40 calls), and an upper bound.
+- Bound per call: UTF-8 bytes of the prompt plus 64 as input tokens, 1024 output tokens,
+  priced at $5 and $30 per million (the higher standard OpenRouter tier for
+  `openai/gpt-5.5`, read 2026-11-17). That is about $0.036 per call for the committed pairs.
+- Before each call, if spend plus that call's bound would pass the cap, judging stops. A
+  provider error also stops it. Neither fails the run.
+- What a stop records: the ledger lists every unjudged pair with its trial ids and reason
+  (`budget`, `error` or `no_budget`), and each affected trial is `incomplete` with bounds.
+- `--budget-usd 0` makes no call. It gives the estimate and the bounds for free.
+
+Prices and the judge are in `configs/judge.yaml`. Loading fails if it names another model or
+prompt version than `evaluators/judged.py`: that would be a rule change.
 
 ## The numbers this version produced
 

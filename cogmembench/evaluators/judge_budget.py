@@ -64,11 +64,12 @@ def load_judge_config(path: Path | None = None) -> dict[str, Any]:
         "max_output_tokens",
     ):
         value = judge.get(name)
-        if isinstance(value, bool) or not isinstance(value, (int, float)) or value <= 0:
+        number = isinstance(value, (int, float)) and not isinstance(value, bool)
+        if not number or value <= 0:
             raise ValueError(f"configs/judge.yaml judge.{name} must be a positive number")
-    for section in ("labels", "acceptance"):
-        if not isinstance(config.get(section), dict):
-            raise ValueError(f"configs/judge.yaml needs a {section} section")
+    missing = [name for name in ("labels", "acceptance") if not isinstance(config.get(name), dict)]
+    if missing:
+        raise ValueError(f"configs/judge.yaml needs sections: {', '.join(missing)}")
     return config
 
 
@@ -131,6 +132,7 @@ class JudgeLedger:
     stopped: str | None = None
     judged: list[str] = field(default_factory=list)
     unjudged: list[dict[str, Any]] = field(default_factory=list)
+    pairs_needing_verdict: int = 0
     trials_complete: int = 0
     trials_incomplete: int = 0
 
@@ -146,6 +148,7 @@ class JudgeLedger:
             "prompt_version": PROMPT_VERSION,
             "cap_usd": self.cap_usd,
             "estimate": self.estimate,
+            "pairs_needing_verdict": self.pairs_needing_verdict,
             "spent_usd": round(self.spent_usd, 6),
             "calls": self.calls,
             "cached": self.cached,
@@ -197,7 +200,7 @@ def judge_pending(
     *,
     provider: ModelProvider | None,
     cap_usd: float,
-    cache_path: Path,
+    cache_path: Path | None,
     config: Mapping[str, Any],
     trial_ids: Mapping[str, list[str]] | None = None,
 ) -> tuple[dict[str, bool], JudgeLedger]:
@@ -224,8 +227,8 @@ def judge_pending(
     if cap_usd == 0:
         unjudged(pending, "no_budget")
         return {}, ledger
-    if provider is None:
-        raise ValueError("a judge budget above 0 needs a judge provider")
+    if provider is None or cache_path is None:
+        raise ValueError("a judge budget above 0 needs a judge provider and a verdict cache")
     if provider.model_id != JUDGE_MODEL:
         raise ValueError(
             f"the judge provider is {provider.model_id}, but natural-v1 verdicts are keyed "
@@ -264,6 +267,18 @@ def judge_pending(
     return verdicts, ledger
 
 
+def _judgeable(row: dict[str, Any]) -> bool:
+    """A valid natural-family row scored by ``evaluate_outcome_v2``, or a raw trial.
+
+    Oracle rows are scored by the family evaluators, which carry no scoring version and
+    never ask the judge; they are left as they are.
+    """
+    if not row.get("valid", True) or row.get("family") not in NATURAL_FAMILIES:
+        return False
+    evaluation = row.get("evaluation")
+    return evaluation is None or "scoring_version" in evaluation
+
+
 def _row_scoring_version(row: dict[str, Any]) -> str:
     return str((row.get("evaluation") or {}).get("scoring_version") or SCORING_VERSION)
 
@@ -275,7 +290,7 @@ def judge_rows(
     verdict_paths: list[Path],
     cap_usd: float,
     provider: ModelProvider | None,
-    cache_path: Path,
+    cache_path: Path | None,
     config: Mapping[str, Any],
     scoring_version: str = SCORING_VERSION,
 ) -> tuple[list[dict[str, Any]], JudgeLedger]:
@@ -285,18 +300,14 @@ def judge_rows(
     under another scoring version are refused: one table never mixes versions.
     ``metrics["answer_accuracy_judged"]`` is set only for a complete trial.
     """
-    eligible = [
-        index
-        for index, row in enumerate(rows)
-        if row.get("valid", True) and row.get("family") in NATURAL_FAMILIES
-    ]
+    eligible = [index for index, row in enumerate(rows) if _judgeable(row)]
     versions = {_row_scoring_version(rows[index]) for index in eligible}
     if versions - {scoring_version}:
         raise ValueError(
             f"rows were scored under {sorted(versions)}; judging uses {scoring_version} only"
         )
     paths = [Path(path) for path in verdict_paths]
-    if cache_path.exists() and cache_path not in paths:
+    if cache_path is not None and cache_path.exists() and cache_path not in paths:
         paths.append(cache_path)
     recorded = load_verdicts(paths)
     matched = match_scenarios([rows[index] for index in eligible], scenarios)
@@ -315,6 +326,8 @@ def judge_rows(
         config=config,
         trial_ids=trial_ids,
     )
+    ledger.pairs_needing_verdict = len(requests)
+    ledger.cached += len(requests) - len(pending)
     verdicts = {**recorded, **new}
     output = list(rows)
     for index, (trial, scenario) in zip(eligible, matched):
@@ -322,6 +335,7 @@ def judge_rows(
         reasons = {ledger.reason_for(request.key) for request in score.unjudged} - {None}
         evaluation = dict(trial.get("evaluation") or {})
         metrics = dict(evaluation.get("metrics") or {})
+        metrics.setdefault("answer_accuracy", score.answer_accuracy)
         if score.complete:
             metrics["answer_accuracy_judged"] = score.answer_accuracy_judged
             ledger.trials_complete += 1

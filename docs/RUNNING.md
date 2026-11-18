@@ -482,6 +482,26 @@ python -m cogmembench.evaluators.judged validate --pairs tests/fixtures/judge_pa
 `tests/test_scoring_freeze.py` fails if a rule change moves a committed score. Change a rule
 only by the steps in SCORING.md, "Changing a rule".
 
+Judge a run's wording misses under a cap (SCORING.md, "Judge budget"):
+
+```bash
+# Free: which pairs are pending, the estimate, and judged ranges. No model call.
+python -m cogmembench.cli judge-cognitive-v2 --run-id <run> --budget-usd 0 \
+  --verdicts results/judged/verdicts-20261112.jsonl
+# Paid, needs OPENROUTER_API_KEY: judge until $0.25 is spent.
+python -m cogmembench.cli judge-cognitive-v2 --run-id <run> --budget-usd 0.25
+# Or judge right after a run.
+python -m cogmembench.cli run-cognitive-v2 ... --judge-budget-usd 0.25
+# Trials and worlds instead of a run: writes only --output.
+python -m cogmembench.cli judge-cognitive-v2 --trials results/raw/natural-bank-20261112 \
+  --scenarios scenarios/diagnostic/natural-bank-20261112 --budget-usd 0 \
+  --verdicts results/judged/verdicts-20261112.jsonl --output /tmp/judged.json
+```
+
+With `--run-id` the evaluated rows, steering report and manifest are rewritten. New verdicts
+go to `results/judged/verdicts-<run>.jsonl` and the ledger to
+`results/judged/<run>-ledger.json`. The command exits 1 when anything is left unjudged.
+
 ## Prepare a publication candidate
 
 Publication candidates are canaried, checked against named development references, and audited

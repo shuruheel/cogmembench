@@ -179,8 +179,10 @@ def render_steering_markdown(report: dict[str, Any]) -> str:
             (
                 f"## {family}",
                 "",
-                "| Condition | Answer accuracy, judged | Answer accuracy, deterministic "
-                "| Task success |",
+                (
+                    "| Condition | Answer accuracy, judged | Answer accuracy, deterministic "
+                    "| Task success |"
+                ),
                 "|---|---:|---:|---:|",
             )
         )
@@ -202,8 +204,11 @@ def render_steering_markdown(report: dict[str, Any]) -> str:
             lines.extend(
                 (
                     "",
-                    f"Judged accuracy is incomplete for {trials} trials: {fields} fields have "
-                    "no verdict. The range runs from all of them refused to all accepted.",
+                    (
+                        f"Judged accuracy is incomplete for {trials} trials: {fields} fields "
+                        "have no verdict. The range runs from all of them refused to all "
+                        "accepted."
+                    ),
                 )
             )
         judged_gain = result.get("answer_accuracy_judged_automatic_minus_transcript")
@@ -212,16 +217,20 @@ def render_steering_markdown(report: dict[str, Any]) -> str:
             lines.extend(
                 (
                     "",
-                    "Automatic capture minus matched transcript, answer accuracy, judged: "
-                    f"{judged_gain:+.3f}.",
+                    (
+                        "Automatic capture minus matched transcript, answer accuracy, judged: "
+                        f"{judged_gain:+.3f}."
+                    ),
                 )
             )
         elif memory_gain is not None:
             lines.extend(
                 (
                     "",
-                    "Automatic capture minus matched transcript, answer accuracy, deterministic: "
-                    f"{memory_gain:+.3f}.",
+                    (
+                        "Automatic capture minus matched transcript, answer accuracy, "
+                        f"deterministic: {memory_gain:+.3f}."
+                    ),
                 )
             )
         localization = result["primary_localization"]

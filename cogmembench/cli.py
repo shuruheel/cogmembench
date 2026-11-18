@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 from types import SimpleNamespace
 
+from . import cli_judge
 from .agents import (
     CONDITIONS,
     CORE_CONDITIONS,
@@ -561,6 +562,7 @@ def cmd_validate_adapter_v2(args: argparse.Namespace) -> int:
 
 
 def cmd_run_cognitive_v2(args: argparse.Namespace) -> int:
+    cli_judge.preflight_run(args)
     conditions = [item.strip() for item in args.conditions.split(",") if item.strip()]
     runner = CognitiveV2Runner(
         model=args.model,
@@ -582,6 +584,8 @@ def cmd_run_cognitive_v2(args: argparse.Namespace) -> int:
         model_config=getattr(args, "model_config", "models.yaml"),
     )
     manifest = runner.run(Path(args.scenarios))
+    if getattr(args, "judge_budget_usd", None) is not None:
+        manifest = cli_judge.judge_after_run(args, manifest)
     print(json.dumps(manifest, indent=2, sort_keys=True))
     return 1 if manifest["invalid_trials"] else 0
 
@@ -994,6 +998,7 @@ def build_parser() -> argparse.ArgumentParser:
         choices=[feature.value for feature in AblationFeature],
         help="remove exactly one substrate or policy feature for a causal ablation run",
     )
+    cli_judge.add_run_options(run_cognitive)
     run_cognitive.set_defaults(func=cmd_run_cognitive_v2)
     report_cognitive = sub.add_parser("report-cognitive-v2")
     report_cognitive.add_argument("--run-id", required=True)
@@ -1074,6 +1079,7 @@ def build_parser() -> argparse.ArgumentParser:
     agreement_v2.add_argument("--gold-accuracy-threshold", type=float, default=0.9)
     agreement_v2.add_argument("--output")
     agreement_v2.set_defaults(func=cmd_agreement_v2)
+    cli_judge.register(sub)
     return parser
 
 
