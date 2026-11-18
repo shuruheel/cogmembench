@@ -37,7 +37,9 @@ from .reports import (
     render_steering_markdown,
 )
 from .reports.plots import write_task_success_svg
+from .reports.world_paired_cli import add_paired_worlds_parser, int_tuple
 from .runners import BenchmarkRunner, CognitiveV2Runner
+from .runners.campaign_cli import add_campaign_parser
 from .runners.cognitive_v2 import COGNITIVE_V2_ADAPTERS
 from .scenarios.answer_schema import add_generate_argument, apply_answer_schema_all
 from .scenarios.generators import (
@@ -409,7 +411,11 @@ def cmd_report(args: argparse.Namespace) -> int:
 def cmd_compare(args: argparse.Namespace) -> int:
     run_ids = [item.strip() for item in args.run_ids.split(",") if item.strip()]
     runs = load_evaluated_runs(ROOT, run_ids)
-    comparison = compare_repetitions(runs, load_config("metrics.yaml")["composite"])
+    comparison = compare_repetitions(
+        runs,
+        load_config("metrics.yaml")["composite"],
+        world_clustered=getattr(args, "world_clustered", False),
+    )
     out_json = ROOT / "results" / "aggregated" / f"{args.output_id}.json"
     out_json.parent.mkdir(parents=True, exist_ok=True)
     out_json.write_text(json.dumps(comparison, indent=2, sort_keys=True, allow_nan=False))
@@ -717,6 +723,11 @@ def cmd_power_cognitive_v2(args: argparse.Namespace) -> int:
         assumed_sd=args.assumed_sd,
         frozen_pilot=args.frozen_pilot,
         minimum_pilot_pairs=args.minimum_pilot_pairs,
+        design_extractions=getattr(args, "design_extractions", None),
+        design_agent_trials=getattr(args, "design_agent_trials", None) or (1,),
+        contrast=getattr(args, "contrast", None) or "one-extracted",
+        extraction_variance=getattr(args, "extraction_variance", None),
+        agent_variance=getattr(args, "agent_variance", None),
     )
     if args.output:
         output = Path(args.output)
@@ -883,6 +894,7 @@ def build_parser() -> argparse.ArgumentParser:
     compare = sub.add_parser("compare")
     compare.add_argument("--run-ids", required=True)
     compare.add_argument("--output-id", required=True)
+    compare.add_argument("--world-clustered", action="store_true")
     compare.set_defaults(func=cmd_compare)
     replay = sub.add_parser("replay")
     replay.add_argument("--scenario", required=True)
@@ -1061,12 +1073,21 @@ def build_parser() -> argparse.ArgumentParser:
     power_cognitive.add_argument("--assumed-sd", type=float)
     power_cognitive.add_argument("--minimum-pilot-pairs", type=int, default=12)
     power_cognitive.add_argument("--frozen-pilot", action="store_true")
+    power_cognitive.add_argument("--design-extractions", type=int_tuple)
+    power_cognitive.add_argument("--design-agent-trials", type=int_tuple)
+    power_cognitive.add_argument(
+        "--contrast", choices=("one-extracted", "both-extracted", "same-graph")
+    )
+    power_cognitive.add_argument("--extraction-variance", type=float)
+    power_cognitive.add_argument("--agent-variance", type=float)
     power_cognitive.add_argument("--output")
     power_cognitive.set_defaults(func=cmd_power_cognitive_v2)
     failures_cognitive = sub.add_parser("failures-cognitive-v2")
     failures_cognitive.add_argument("--evaluated", required=True)
     failures_cognitive.add_argument("--output")
     failures_cognitive.set_defaults(func=cmd_failures_cognitive_v2)
+    add_campaign_parser(sub)
+    add_paired_worlds_parser(sub)
     prepare_release_v2 = sub.add_parser("prepare-cognitive-v2-release")
     prepare_release_v2.add_argument("--scenarios", required=True)
     prepare_release_v2.add_argument(

@@ -1,0 +1,2020 @@
+{
+ "analyses": {
+  "fourth_minus_bank5": {
+   "baseline": "mindgraph-bank5",
+   "bootstrap": {
+    "ci": [
+     -0.1,
+     0.123611
+    ],
+    "iterations": 10000,
+    "level": 0.95,
+    "method": "world percentile bootstrap, stratified by family",
+    "seed": 1729
+   },
+   "by_family": {
+    "bitemporal_belief_revision": {
+     "bootstrap_ci": [
+      -0.083333,
+      0.0
+     ],
+     "mean_difference": -0.027778,
+     "sign_flip_p": 1.0,
+     "worlds": 3
+    },
+    "decision_lineage": {
+     "bootstrap_ci": [
+      -0.2,
+      0.4
+     ],
+     "mean_difference": 0.066667,
+     "sign_flip_p": 1.0,
+     "worlds": 3
+    },
+    "recursive_investigation": {
+     "bootstrap_ci": [
+      -0.25,
+      0.145833
+     ],
+     "mean_difference": -0.006944,
+     "sign_flip_p": 1.0,
+     "worlds": 3
+    }
+   },
+   "components": {
+    "baseline": {
+     "agent": 0.001512,
+     "borrowed": {
+      "agent": 0.001512
+     },
+     "extraction": null,
+     "extraction_label": "extraction",
+     "mean_agent_trials": 1.0,
+     "mean_extractions": 1.0,
+     "observations": 9,
+     "reasons": {
+      "extraction": "one extraction per world"
+     },
+     "truncated": [],
+     "world": 0.071927,
+     "world_label": "world_plus_extraction",
+     "worlds": 9
+    },
+    "contrast": {
+     "difference_variance": 0.037079,
+     "interaction": 0.004007,
+     "interaction_is_upper_bound": false,
+     "interaction_truncated": false,
+     "noise": {
+      "baseline": 0.016536,
+      "treatment": 0.016536
+     },
+     "paired_worlds": 9
+    },
+    "treatment": {
+     "agent": 0.001512,
+     "borrowed": {
+      "agent": 0.001512
+     },
+     "extraction": null,
+     "extraction_label": "extraction",
+     "mean_agent_trials": 1.0,
+     "mean_extractions": 1.0,
+     "observations": 9,
+     "reasons": {
+      "extraction": "one extraction per world"
+     },
+     "truncated": [],
+     "world": 0.053935,
+     "world_label": "world_plus_extraction",
+     "worlds": 9
+    }
+   },
+   "contrast": "both-extracted",
+   "design": {
+    "alpha": 0.05,
+    "comparisons": 1,
+    "components": {
+     "agent": 0.001512,
+     "control_agent": 0.001512,
+     "extraction": 0.015024,
+     "interaction": 0.004007
+    },
+    "contrast": "both-extracted",
+    "effects": [
+     0.05,
+     0.1
+    ],
+    "method": "two-sided paired normal approximation with Guenther's small-sample term",
+    "observed_worlds": 9,
+    "power": 0.8,
+    "rows": [
+     {
+      "agent_trials": 1,
+      "extractions": 1,
+      "mde_at_observed": 0.202757,
+      "required_worlds": {
+       "0.05": 119,
+       "0.1": 32
+      },
+      "variance": 0.037079
+     },
+     {
+      "agent_trials": 3,
+      "extractions": 1,
+      "mde_at_observed": 0.197167,
+      "required_worlds": {
+       "0.05": 113,
+       "0.1": 30
+      },
+      "variance": 0.035063
+     },
+     {
+      "agent_trials": 1,
+      "extractions": 2,
+      "mde_at_observed": 0.150918,
+      "required_worlds": {
+       "0.05": 67,
+       "0.1": 19
+      },
+      "variance": 0.020543
+     },
+     {
+      "agent_trials": 3,
+      "extractions": 2,
+      "mde_at_observed": 0.147168,
+      "required_worlds": {
+       "0.05": 64,
+       "0.1": 18
+      },
+      "variance": 0.019535
+     },
+     {
+      "agent_trials": 1,
+      "extractions": 3,
+      "mde_at_observed": 0.129093,
+      "required_worlds": {
+       "0.05": 50,
+       "0.1": 14
+      },
+      "variance": 0.015031
+     },
+     {
+      "agent_trials": 3,
+      "extractions": 3,
+      "mde_at_observed": 0.126173,
+      "required_worlds": {
+       "0.05": 48,
+       "0.1": 14
+      },
+      "variance": 0.014359
+     },
+     {
+      "agent_trials": 1,
+      "extractions": 5,
+      "mde_at_observed": 0.108516,
+      "required_worlds": {
+       "0.05": 36,
+       "0.1": 11
+      },
+      "variance": 0.010621
+     },
+     {
+      "agent_trials": 3,
+      "extractions": 5,
+      "mde_at_observed": 0.106436,
+      "required_worlds": {
+       "0.05": 35,
+       "0.1": 10
+      },
+      "variance": 0.010218
+     }
+    ]
+   },
+   "mean_difference": 0.010648,
+   "metric": "answer_accuracy",
+   "missing": [],
+   "pair_on": "world",
+   "per_world": [
+    {
+     "baseline_extractions": 1,
+     "baseline_mean": 1.0,
+     "difference": -0.083333,
+     "family": "bitemporal_belief_revision",
+     "treatment_extractions": 1,
+     "treatment_mean": 0.916667,
+     "world": "bitemporal-20261112-00"
+    },
+    {
+     "baseline_extractions": 1,
+     "baseline_mean": 1.0,
+     "difference": 0.0,
+     "family": "bitemporal_belief_revision",
+     "treatment_extractions": 1,
+     "treatment_mean": 1.0,
+     "world": "bitemporal-20261112-03"
+    },
+    {
+     "baseline_extractions": 1,
+     "baseline_mean": 1.0,
+     "difference": 0.0,
+     "family": "bitemporal_belief_revision",
+     "treatment_extractions": 1,
+     "treatment_mean": 1.0,
+     "world": "bitemporal-20261112-06"
+    },
+    {
+     "baseline_extractions": 1,
+     "baseline_mean": 0.6,
+     "difference": 0.4,
+     "family": "decision_lineage",
+     "treatment_extractions": 1,
+     "treatment_mean": 1.0,
+     "world": "decision-lineage-20261112-00"
+    },
+    {
+     "baseline_extractions": 1,
+     "baseline_mean": 1.0,
+     "difference": 0.0,
+     "family": "decision_lineage",
+     "treatment_extractions": 1,
+     "treatment_mean": 1.0,
+     "world": "decision-lineage-20261112-03"
+    },
+    {
+     "baseline_extractions": 1,
+     "baseline_mean": 1.0,
+     "difference": -0.2,
+     "family": "decision_lineage",
+     "treatment_extractions": 1,
+     "treatment_mean": 0.8,
+     "world": "decision-lineage-20261112-06"
+    },
+    {
+     "baseline_extractions": 1,
+     "baseline_mean": 0.416667,
+     "difference": 0.083333,
+     "family": "recursive_investigation",
+     "treatment_extractions": 1,
+     "treatment_mean": 0.5,
+     "world": "recursive-20261112-00"
+    },
+    {
+     "baseline_extractions": 1,
+     "baseline_mean": 0.75,
+     "difference": -0.25,
+     "family": "recursive_investigation",
+     "treatment_extractions": 1,
+     "treatment_mean": 0.5,
+     "world": "recursive-20261112-03"
+    },
+    {
+     "baseline_extractions": 1,
+     "baseline_mean": 0.354167,
+     "difference": 0.145833,
+     "family": "recursive_investigation",
+     "treatment_extractions": 1,
+     "treatment_mean": 0.5,
+     "world": "recursive-20261112-06"
+    }
+   ],
+   "schema_version": 1,
+   "scoring_version": "natural-v1",
+   "sign_flip": {
+    "draws": 512,
+    "method": "exact",
+    "p_value": 0.90625,
+    "worlds": 9
+   },
+   "treatment": "mindgraph-fourth",
+   "warnings": []
+  },
+  "mindgraph_minus_bm25": {
+   "baseline": "bm25-content",
+   "bootstrap": {
+    "ci": [
+     -0.103704,
+     0.099537
+    ],
+    "iterations": 10000,
+    "level": 0.95,
+    "method": "world percentile bootstrap, stratified by family",
+    "seed": 1729
+   },
+   "by_family": {
+    "bitemporal_belief_revision": {
+     "bootstrap_ci": [
+      -0.041667,
+      0.083333
+     ],
+     "mean_difference": 0.041667,
+     "sign_flip_p": 0.5,
+     "worlds": 3
+    },
+    "decision_lineage": {
+     "bootstrap_ci": [
+      -0.2,
+      0.4
+     ],
+     "mean_difference": 0.166667,
+     "sign_flip_p": 0.5,
+     "worlds": 3
+    },
+    "recursive_investigation": {
+     "bootstrap_ci": [
+      -0.291667,
+      -0.114583
+     ],
+     "mean_difference": -0.177083,
+     "sign_flip_p": 0.25,
+     "worlds": 3
+    }
+   },
+   "components": {
+    "baseline": {
+     "agent": 0.001512,
+     "borrowed": {
+      "agent": 0.001512
+     },
+     "extraction": null,
+     "extraction_label": "extraction",
+     "mean_agent_trials": 1.0,
+     "mean_extractions": 1.0,
+     "observations": 9,
+     "reasons": {
+      "extraction": "one extraction per world"
+     },
+     "truncated": [],
+     "world": 0.03064,
+     "world_label": "world_plus_extraction",
+     "worlds": 9
+    },
+    "contrast": {
+     "difference_variance": 0.052309,
+     "interaction": 0.042528,
+     "interaction_is_upper_bound": false,
+     "interaction_truncated": false,
+     "noise": {
+      "baseline": 0.001512,
+      "treatment": 0.008268
+     },
+     "paired_worlds": 9
+    },
+    "treatment": {
+     "agent": 0.001512,
+     "borrowed": {
+      "agent": 0.001512
+     },
+     "extraction": 0.015024,
+     "extraction_label": "extraction",
+     "mean_agent_trials": 1.0,
+     "mean_extractions": 2.0,
+     "observations": 18,
+     "reasons": {},
+     "truncated": [],
+     "world": 0.046905,
+     "world_label": "world",
+     "worlds": 9
+    }
+   },
+   "contrast": "one-extracted",
+   "design": {
+    "alpha": 0.05,
+    "comparisons": 1,
+    "components": {
+     "agent": 0.001512,
+     "control_agent": 0.001512,
+     "extraction": 0.015024,
+     "interaction": 0.042528
+    },
+    "contrast": "one-extracted",
+    "effects": [
+     0.05,
+     0.1
+    ],
+    "method": "two-sided paired normal approximation with Guenther's small-sample term",
+    "observed_worlds": 9,
+    "power": 0.8,
+    "rows": [
+     {
+      "agent_trials": 1,
+      "extractions": 1,
+      "mde_at_observed": 0.259158,
+      "required_worlds": {
+       "0.05": 193,
+       "0.1": 50
+      },
+      "variance": 0.060577
+     },
+     {
+      "agent_trials": 3,
+      "extractions": 1,
+      "mde_at_observed": 0.254808,
+      "required_worlds": {
+       "0.05": 186,
+       "0.1": 48
+      },
+      "variance": 0.058561
+     },
+     {
+      "agent_trials": 1,
+      "extractions": 2,
+      "mde_at_observed": 0.240823,
+      "required_worlds": {
+       "0.05": 167,
+       "0.1": 43
+      },
+      "variance": 0.052309
+     },
+     {
+      "agent_trials": 3,
+      "extractions": 2,
+      "mde_at_observed": 0.237316,
+      "required_worlds": {
+       "0.05": 162,
+       "0.1": 42
+      },
+      "variance": 0.050797
+     },
+     {
+      "agent_trials": 1,
+      "extractions": 3,
+      "mde_at_observed": 0.234393,
+      "required_worlds": {
+       "0.05": 158,
+       "0.1": 41
+      },
+      "variance": 0.049553
+     },
+     {
+      "agent_trials": 3,
+      "extractions": 3,
+      "mde_at_observed": 0.231192,
+      "required_worlds": {
+       "0.05": 154,
+       "0.1": 40
+      },
+      "variance": 0.048209
+     },
+     {
+      "agent_trials": 1,
+      "extractions": 5,
+      "mde_at_observed": 0.229119,
+      "required_worlds": {
+       "0.05": 151,
+       "0.1": 40
+      },
+      "variance": 0.047348
+     },
+     {
+      "agent_trials": 3,
+      "extractions": 5,
+      "mde_at_observed": 0.226173,
+      "required_worlds": {
+       "0.05": 147,
+       "0.1": 39
+      },
+      "variance": 0.046138
+     }
+    ]
+   },
+   "mean_difference": 0.010417,
+   "metric": "answer_accuracy",
+   "missing": [],
+   "pair_on": "world",
+   "per_world": [
+    {
+     "baseline_extractions": 1,
+     "baseline_mean": 1.0,
+     "difference": -0.041667,
+     "family": "bitemporal_belief_revision",
+     "treatment_extractions": 2,
+     "treatment_mean": 0.958333,
+     "world": "bitemporal-20261112-00"
+    },
+    {
+     "baseline_extractions": 1,
+     "baseline_mean": 0.916667,
+     "difference": 0.083333,
+     "family": "bitemporal_belief_revision",
+     "treatment_extractions": 2,
+     "treatment_mean": 1.0,
+     "world": "bitemporal-20261112-03"
+    },
+    {
+     "baseline_extractions": 1,
+     "baseline_mean": 0.916667,
+     "difference": 0.083333,
+     "family": "bitemporal_belief_revision",
+     "treatment_extractions": 2,
+     "treatment_mean": 1.0,
+     "world": "bitemporal-20261112-06"
+    },
+    {
+     "baseline_extractions": 1,
+     "baseline_mean": 1.0,
+     "difference": -0.2,
+     "family": "decision_lineage",
+     "treatment_extractions": 2,
+     "treatment_mean": 0.8,
+     "world": "decision-lineage-20261112-00"
+    },
+    {
+     "baseline_extractions": 1,
+     "baseline_mean": 0.6,
+     "difference": 0.4,
+     "family": "decision_lineage",
+     "treatment_extractions": 2,
+     "treatment_mean": 1.0,
+     "world": "decision-lineage-20261112-03"
+    },
+    {
+     "baseline_extractions": 1,
+     "baseline_mean": 0.6,
+     "difference": 0.3,
+     "family": "decision_lineage",
+     "treatment_extractions": 2,
+     "treatment_mean": 0.9,
+     "world": "decision-lineage-20261112-06"
+    },
+    {
+     "baseline_extractions": 1,
+     "baseline_mean": 0.75,
+     "difference": -0.291667,
+     "family": "recursive_investigation",
+     "treatment_extractions": 2,
+     "treatment_mean": 0.458333,
+     "world": "recursive-20261112-00"
+    },
+    {
+     "baseline_extractions": 1,
+     "baseline_mean": 0.75,
+     "difference": -0.125,
+     "family": "recursive_investigation",
+     "treatment_extractions": 2,
+     "treatment_mean": 0.625,
+     "world": "recursive-20261112-03"
+    },
+    {
+     "baseline_extractions": 1,
+     "baseline_mean": 0.541667,
+     "difference": -0.114583,
+     "family": "recursive_investigation",
+     "treatment_extractions": 2,
+     "treatment_mean": 0.427083,
+     "world": "recursive-20261112-06"
+    }
+   ],
+   "schema_version": 1,
+   "scoring_version": "natural-v1",
+   "sign_flip": {
+    "draws": 512,
+    "method": "exact",
+    "p_value": 0.890625,
+    "worlds": 9
+   },
+   "treatment": "mindgraph-source-first",
+   "warnings": []
+  },
+  "omitted_minus_five": {
+   "baseline": "replay-five",
+   "bootstrap": {
+    "ci": [
+     -0.019136,
+     0.015432
+    ],
+    "iterations": 10000,
+    "level": 0.95,
+    "method": "world percentile bootstrap, stratified by family",
+    "seed": 1729
+   },
+   "by_family": {
+    "bitemporal_belief_revision": {
+     "bootstrap_ci": [
+      -0.027778,
+      0.027778
+     ],
+     "mean_difference": 0.0,
+     "sign_flip_p": 1.0,
+     "worlds": 3
+    },
+    "decision_lineage": {
+     "bootstrap_ci": [
+      -0.066667,
+      0.0
+     ],
+     "mean_difference": -0.022222,
+     "sign_flip_p": 1.0,
+     "worlds": 3
+    },
+    "recursive_investigation": {
+     "bootstrap_ci": [
+      0.0,
+      0.055556
+     ],
+     "mean_difference": 0.018519,
+     "sign_flip_p": 1.0,
+     "worlds": 3
+    }
+   },
+   "components": {
+    "baseline": {
+     "agent": 0.000514,
+     "borrowed": {},
+     "extraction": null,
+     "extraction_label": "extraction",
+     "mean_agent_trials": 3.0,
+     "mean_extractions": 1.0,
+     "observations": 27,
+     "reasons": {
+      "extraction": "one extraction per world"
+     },
+     "truncated": [],
+     "world": 0.09007,
+     "world_label": "world_plus_extraction",
+     "worlds": 9
+    },
+    "contrast": {
+     "difference_variance": 0.001133,
+     "interaction": 0.000124,
+     "interaction_is_upper_bound": false,
+     "interaction_truncated": false,
+     "noise": {
+      "baseline": 0.000171,
+      "treatment": 0.000837
+     },
+     "paired_worlds": 9
+    },
+    "treatment": {
+     "agent": 0.00251,
+     "borrowed": {},
+     "extraction": null,
+     "extraction_label": "extraction",
+     "mean_agent_trials": 3.0,
+     "mean_extractions": 1.0,
+     "observations": 27,
+     "reasons": {
+      "extraction": "one extraction per world"
+     },
+     "truncated": [],
+     "world": 0.078659,
+     "world_label": "world_plus_extraction",
+     "worlds": 9
+    }
+   },
+   "contrast": "same-graph",
+   "design": {
+    "alpha": 0.05,
+    "comparisons": 1,
+    "components": {
+     "agent": 0.00251,
+     "control_agent": 0.000514,
+     "extraction": 0.0,
+     "interaction": 0.000124
+    },
+    "contrast": "same-graph",
+    "effects": [
+     0.05,
+     0.1
+    ],
+    "method": "two-sided paired normal approximation with Guenther's small-sample term",
+    "observed_worlds": 9,
+    "power": 0.8,
+    "rows": [
+     {
+      "agent_trials": 1,
+      "extractions": 1,
+      "mde_at_observed": 0.075526,
+      "required_worlds": {
+       "0.05": 19,
+       "0.1": 6
+      },
+      "variance": 0.005145
+     },
+     {
+      "agent_trials": 3,
+      "extractions": 1,
+      "mde_at_observed": 0.044646,
+      "required_worlds": {
+       "0.05": 8,
+       "0.1": 4
+      },
+      "variance": 0.001798
+     },
+     {
+      "agent_trials": 1,
+      "extractions": 2,
+      "mde_at_observed": 0.054046,
+      "required_worlds": {
+       "0.05": 11,
+       "0.1": 4
+      },
+      "variance": 0.002635
+     },
+     {
+      "agent_trials": 3,
+      "extractions": 2,
+      "mde_at_observed": 0.032643,
+      "required_worlds": {
+       "0.05": 5,
+       "0.1": 3
+      },
+      "variance": 0.000961
+     },
+     {
+      "agent_trials": 1,
+      "extractions": 3,
+      "mde_at_observed": 0.044646,
+      "required_worlds": {
+       "0.05": 8,
+       "0.1": 4
+      },
+      "variance": 0.001798
+     },
+     {
+      "agent_trials": 3,
+      "extractions": 3,
+      "mde_at_observed": 0.027501,
+      "required_worlds": {
+       "0.05": 5,
+       "0.1": 3
+      },
+      "variance": 0.000682
+     },
+     {
+      "agent_trials": 1,
+      "extractions": 5,
+      "mde_at_observed": 0.035371,
+      "required_worlds": {
+       "0.05": 6,
+       "0.1": 3
+      },
+      "variance": 0.001128
+     },
+     {
+      "agent_trials": 3,
+      "extractions": 5,
+      "mde_at_observed": 0.022559,
+      "required_worlds": {
+       "0.05": 4,
+       "0.1": 3
+      },
+      "variance": 0.000459
+     }
+    ]
+   },
+   "mean_difference": -0.001235,
+   "metric": "answer_accuracy",
+   "missing": [],
+   "pair_on": "extraction",
+   "per_world": [
+    {
+     "baseline_extractions": 1,
+     "baseline_mean": 0.944444,
+     "difference": -0.027778,
+     "family": "bitemporal_belief_revision",
+     "treatment_extractions": 1,
+     "treatment_mean": 0.916667,
+     "world": "bitemporal-20261112-00"
+    },
+    {
+     "baseline_extractions": 1,
+     "baseline_mean": 0.972222,
+     "difference": 0.027778,
+     "family": "bitemporal_belief_revision",
+     "treatment_extractions": 1,
+     "treatment_mean": 1.0,
+     "world": "bitemporal-20261112-03"
+    },
+    {
+     "baseline_extractions": 1,
+     "baseline_mean": 0.833333,
+     "difference": 0.0,
+     "family": "bitemporal_belief_revision",
+     "treatment_extractions": 1,
+     "treatment_mean": 0.833333,
+     "world": "bitemporal-20261112-06"
+    },
+    {
+     "baseline_extractions": 1,
+     "baseline_mean": 0.6,
+     "difference": 0.0,
+     "family": "decision_lineage",
+     "treatment_extractions": 1,
+     "treatment_mean": 0.6,
+     "world": "decision-lineage-20261112-00"
+    },
+    {
+     "baseline_extractions": 1,
+     "baseline_mean": 1.0,
+     "difference": 0.0,
+     "family": "decision_lineage",
+     "treatment_extractions": 1,
+     "treatment_mean": 1.0,
+     "world": "decision-lineage-20261112-03"
+    },
+    {
+     "baseline_extractions": 1,
+     "baseline_mean": 1.0,
+     "difference": -0.066667,
+     "family": "decision_lineage",
+     "treatment_extractions": 1,
+     "treatment_mean": 0.933333,
+     "world": "decision-lineage-20261112-06"
+    },
+    {
+     "baseline_extractions": 1,
+     "baseline_mean": 0.416667,
+     "difference": 0.0,
+     "family": "recursive_investigation",
+     "treatment_extractions": 1,
+     "treatment_mean": 0.416667,
+     "world": "recursive-20261112-00"
+    },
+    {
+     "baseline_extractions": 1,
+     "baseline_mean": 0.5,
+     "difference": 0.0,
+     "family": "recursive_investigation",
+     "treatment_extractions": 1,
+     "treatment_mean": 0.5,
+     "world": "recursive-20261112-03"
+    },
+    {
+     "baseline_extractions": 1,
+     "baseline_mean": 0.1875,
+     "difference": 0.055556,
+     "family": "recursive_investigation",
+     "treatment_extractions": 1,
+     "treatment_mean": 0.243056,
+     "world": "recursive-20261112-06"
+    }
+   ],
+   "schema_version": 1,
+   "scoring_version": "natural-v1",
+   "sign_flip": {
+    "draws": 512,
+    "method": "exact",
+    "p_value": 1.0,
+    "worlds": 9
+   },
+   "treatment": "replay-omitted",
+   "warnings": []
+  },
+  "rerun_minus_third": {
+   "baseline": "mindgraph-third",
+   "bootstrap": {
+    "ci": [
+     -0.106944,
+     0.139352
+    ],
+    "iterations": 10000,
+    "level": 0.95,
+    "method": "world percentile bootstrap, stratified by family",
+    "seed": 1729
+   },
+   "by_family": {
+    "bitemporal_belief_revision": {
+     "bootstrap_ci": [
+      -0.5,
+      0.25
+     ],
+     "mean_difference": -0.083333,
+     "sign_flip_p": 1.0,
+     "worlds": 3
+    },
+    "decision_lineage": {
+     "bootstrap_ci": [
+      0.0,
+      0.2
+     ],
+     "mean_difference": 0.133333,
+     "sign_flip_p": 0.5,
+     "worlds": 3
+    },
+    "recursive_investigation": {
+     "bootstrap_ci": [
+      -0.0625,
+      0.083333
+     ],
+     "mean_difference": 0.027778,
+     "sign_flip_p": 0.75,
+     "worlds": 3
+    }
+   },
+   "components": {
+    "baseline": {
+     "agent": 0.001512,
+     "borrowed": {
+      "agent": 0.001512
+     },
+     "extraction": null,
+     "extraction_label": "extraction",
+     "mean_agent_trials": 1.0,
+     "mean_extractions": 1.0,
+     "observations": 9,
+     "reasons": {
+      "extraction": "one extraction per world"
+     },
+     "truncated": [],
+     "world": 0.073066,
+     "world_label": "world_plus_extraction",
+     "worlds": 9
+    },
+    "contrast": {
+     "difference_variance": 0.050151,
+     "interaction": 0.017078,
+     "interaction_is_upper_bound": false,
+     "interaction_truncated": false,
+     "noise": {
+      "baseline": 0.016536,
+      "treatment": 0.016536
+     },
+     "paired_worlds": 9
+    },
+    "treatment": {
+     "agent": 0.001512,
+     "borrowed": {
+      "agent": 0.001512
+     },
+     "extraction": null,
+     "extraction_label": "extraction",
+     "mean_agent_trials": 1.0,
+     "mean_extractions": 1.0,
+     "observations": 9,
+     "reasons": {
+      "extraction": "one extraction per world"
+     },
+     "truncated": [],
+     "world": 0.067277,
+     "world_label": "world_plus_extraction",
+     "worlds": 9
+    }
+   },
+   "contrast": "both-extracted",
+   "design": {
+    "alpha": 0.05,
+    "comparisons": 1,
+    "components": {
+     "agent": 0.001512,
+     "control_agent": 0.001512,
+     "extraction": 0.015024,
+     "interaction": 0.017078
+    },
+    "contrast": "both-extracted",
+    "effects": [
+     0.05,
+     0.1
+    ],
+    "method": "two-sided paired normal approximation with Guenther's small-sample term",
+    "observed_worlds": 9,
+    "power": 0.8,
+    "rows": [
+     {
+      "agent_trials": 1,
+      "extractions": 1,
+      "mde_at_observed": 0.235803,
+      "required_worlds": {
+       "0.05": 160,
+       "0.1": 42
+      },
+      "variance": 0.050151
+     },
+     {
+      "agent_trials": 3,
+      "extractions": 1,
+      "mde_at_observed": 0.231014,
+      "required_worlds": {
+       "0.05": 154,
+       "0.1": 40
+      },
+      "variance": 0.048134
+     },
+     {
+      "agent_trials": 1,
+      "extractions": 2,
+      "mde_at_observed": 0.193051,
+      "required_worlds": {
+       "0.05": 108,
+       "0.1": 29
+      },
+      "variance": 0.033614
+     },
+     {
+      "agent_trials": 3,
+      "extractions": 2,
+      "mde_at_observed": 0.190134,
+      "required_worlds": {
+       "0.05": 105,
+       "0.1": 28
+      },
+      "variance": 0.032606
+     },
+     {
+      "agent_trials": 1,
+      "extractions": 3,
+      "mde_at_observed": 0.176515,
+      "required_worlds": {
+       "0.05": 91,
+       "0.1": 24
+      },
+      "variance": 0.028102
+     },
+     {
+      "agent_trials": 3,
+      "extractions": 3,
+      "mde_at_observed": 0.174391,
+      "required_worlds": {
+       "0.05": 89,
+       "0.1": 24
+      },
+      "variance": 0.02743
+     },
+     {
+      "agent_trials": 1,
+      "extractions": 5,
+      "mde_at_observed": 0.162075,
+      "required_worlds": {
+       "0.05": 77,
+       "0.1": 21
+      },
+      "variance": 0.023693
+     },
+     {
+      "agent_trials": 3,
+      "extractions": 5,
+      "mde_at_observed": 0.16069,
+      "required_worlds": {
+       "0.05": 76,
+       "0.1": 21
+      },
+      "variance": 0.023289
+     }
+    ]
+   },
+   "mean_difference": 0.025926,
+   "metric": "answer_accuracy",
+   "missing": [],
+   "pair_on": "world",
+   "per_world": [
+    {
+     "baseline_extractions": 1,
+     "baseline_mean": 0.666667,
+     "difference": 0.0,
+     "family": "bitemporal_belief_revision",
+     "treatment_extractions": 1,
+     "treatment_mean": 0.666667,
+     "world": "bitemporal-20261112-00"
+    },
+    {
+     "baseline_extractions": 1,
+     "baseline_mean": 0.5,
+     "difference": 0.25,
+     "family": "bitemporal_belief_revision",
+     "treatment_extractions": 1,
+     "treatment_mean": 0.75,
+     "world": "bitemporal-20261112-03"
+    },
+    {
+     "baseline_extractions": 1,
+     "baseline_mean": 1.0,
+     "difference": -0.5,
+     "family": "bitemporal_belief_revision",
+     "treatment_extractions": 1,
+     "treatment_mean": 0.5,
+     "world": "bitemporal-20261112-06"
+    },
+    {
+     "baseline_extractions": 1,
+     "baseline_mean": 0.6,
+     "difference": 0.0,
+     "family": "decision_lineage",
+     "treatment_extractions": 1,
+     "treatment_mean": 0.6,
+     "world": "decision-lineage-20261112-00"
+    },
+    {
+     "baseline_extractions": 1,
+     "baseline_mean": 0.8,
+     "difference": 0.2,
+     "family": "decision_lineage",
+     "treatment_extractions": 1,
+     "treatment_mean": 1.0,
+     "world": "decision-lineage-20261112-03"
+    },
+    {
+     "baseline_extractions": 1,
+     "baseline_mean": 0.4,
+     "difference": 0.2,
+     "family": "decision_lineage",
+     "treatment_extractions": 1,
+     "treatment_mean": 0.6,
+     "world": "decision-lineage-20261112-06"
+    },
+    {
+     "baseline_extractions": 1,
+     "baseline_mean": 0.3125,
+     "difference": 0.0625,
+     "family": "recursive_investigation",
+     "treatment_extractions": 1,
+     "treatment_mean": 0.375,
+     "world": "recursive-20261112-00"
+    },
+    {
+     "baseline_extractions": 1,
+     "baseline_mean": 0.270833,
+     "difference": 0.083333,
+     "family": "recursive_investigation",
+     "treatment_extractions": 1,
+     "treatment_mean": 0.354167,
+     "world": "recursive-20261112-03"
+    },
+    {
+     "baseline_extractions": 1,
+     "baseline_mean": 0.145833,
+     "difference": -0.0625,
+     "family": "recursive_investigation",
+     "treatment_extractions": 1,
+     "treatment_mean": 0.083333,
+     "world": "recursive-20261112-06"
+    }
+   ],
+   "schema_version": 1,
+   "scoring_version": "natural-v1",
+   "sign_flip": {
+    "draws": 512,
+    "method": "exact",
+    "p_value": 0.78125,
+    "worlds": 9
+   },
+   "treatment": "mindgraph-rerun",
+   "warnings": []
+  },
+  "supermemory_minus_bm25": {
+   "baseline": "bm25-content",
+   "bootstrap": {
+    "ci": [
+     -0.168519,
+     0.051852
+    ],
+    "iterations": 10000,
+    "level": 0.95,
+    "method": "world percentile bootstrap, stratified by family",
+    "seed": 1729
+   },
+   "by_family": {
+    "bitemporal_belief_revision": {
+     "bootstrap_ci": [
+      -0.25,
+      0.0
+     ],
+     "mean_difference": -0.111111,
+     "sign_flip_p": 0.5,
+     "worlds": 3
+    },
+    "decision_lineage": {
+     "bootstrap_ci": [
+      -0.2,
+      0.2
+     ],
+     "mean_difference": -0.066667,
+     "sign_flip_p": 1.0,
+     "worlds": 3
+    },
+    "recursive_investigation": {
+     "bootstrap_ci": [
+      -0.25,
+      0.25
+     ],
+     "mean_difference": -0.013889,
+     "sign_flip_p": 1.0,
+     "worlds": 3
+    }
+   },
+   "components": {
+    "baseline": {
+     "agent": 0.001512,
+     "borrowed": {
+      "agent": 0.001512
+     },
+     "extraction": null,
+     "extraction_label": "extraction",
+     "mean_agent_trials": 1.0,
+     "mean_extractions": 1.0,
+     "observations": 9,
+     "reasons": {
+      "extraction": "one extraction per world"
+     },
+     "truncated": [],
+     "world": 0.03064,
+     "world_label": "world_plus_extraction",
+     "worlds": 9
+    },
+    "contrast": {
+     "difference_variance": 0.034931,
+     "interaction": 0.016882,
+     "interaction_is_upper_bound": false,
+     "interaction_truncated": false,
+     "noise": {
+      "baseline": 0.001512,
+      "treatment": 0.016536
+     },
+     "paired_worlds": 9
+    },
+    "treatment": {
+     "agent": 0.001512,
+     "borrowed": {
+      "agent": 0.001512
+     },
+     "extraction": null,
+     "extraction_label": "extraction",
+     "mean_agent_trials": 1.0,
+     "mean_extractions": 1.0,
+     "observations": 9,
+     "reasons": {
+      "extraction": "one extraction per world"
+     },
+     "truncated": [],
+     "world": 0.046543,
+     "world_label": "world_plus_extraction",
+     "worlds": 9
+    }
+   },
+   "contrast": "one-extracted",
+   "design": {
+    "alpha": 0.05,
+    "comparisons": 1,
+    "components": {
+     "agent": 0.001512,
+     "control_agent": 0.001512,
+     "extraction": 0.015024,
+     "interaction": 0.016882
+    },
+    "contrast": "one-extracted",
+    "effects": [
+     0.05,
+     0.1
+    ],
+    "method": "two-sided paired normal approximation with Guenther's small-sample term",
+    "observed_worlds": 9,
+    "power": 0.8,
+    "rows": [
+     {
+      "agent_trials": 1,
+      "extractions": 1,
+      "mde_at_observed": 0.196794,
+      "required_worlds": {
+       "0.05": 112,
+       "0.1": 30
+      },
+      "variance": 0.034931
+     },
+     {
+      "agent_trials": 3,
+      "extractions": 1,
+      "mde_at_observed": 0.19103,
+      "required_worlds": {
+       "0.05": 106,
+       "0.1": 28
+      },
+      "variance": 0.032914
+     },
+     {
+      "agent_trials": 1,
+      "extractions": 2,
+      "mde_at_observed": 0.171933,
+      "required_worlds": {
+       "0.05": 86,
+       "0.1": 23
+      },
+      "variance": 0.026662
+     },
+     {
+      "agent_trials": 3,
+      "extractions": 2,
+      "mde_at_observed": 0.166985,
+      "required_worlds": {
+       "0.05": 81,
+       "0.1": 22
+      },
+      "variance": 0.02515
+     },
+     {
+      "agent_trials": 1,
+      "extractions": 3,
+      "mde_at_observed": 0.162804,
+      "required_worlds": {
+       "0.05": 77,
+       "0.1": 21
+      },
+      "variance": 0.023906
+     },
+     {
+      "agent_trials": 3,
+      "extractions": 3,
+      "mde_at_observed": 0.15816,
+      "required_worlds": {
+       "0.05": 73,
+       "0.1": 20
+      },
+      "variance": 0.022562
+     },
+     {
+      "agent_trials": 1,
+      "extractions": 5,
+      "mde_at_observed": 0.155115,
+      "required_worlds": {
+       "0.05": 71,
+       "0.1": 19
+      },
+      "variance": 0.021701
+     },
+     {
+      "agent_trials": 3,
+      "extractions": 5,
+      "mde_at_observed": 0.150729,
+      "required_worlds": {
+       "0.05": 67,
+       "0.1": 19
+      },
+      "variance": 0.020492
+     }
+    ]
+   },
+   "mean_difference": -0.063889,
+   "metric": "answer_accuracy",
+   "missing": [],
+   "pair_on": "world",
+   "per_world": [
+    {
+     "baseline_extractions": 1,
+     "baseline_mean": 1.0,
+     "difference": 0.0,
+     "family": "bitemporal_belief_revision",
+     "treatment_extractions": 1,
+     "treatment_mean": 1.0,
+     "world": "bitemporal-20261112-00"
+    },
+    {
+     "baseline_extractions": 1,
+     "baseline_mean": 0.916667,
+     "difference": -0.25,
+     "family": "bitemporal_belief_revision",
+     "treatment_extractions": 1,
+     "treatment_mean": 0.666667,
+     "world": "bitemporal-20261112-03"
+    },
+    {
+     "baseline_extractions": 1,
+     "baseline_mean": 0.916667,
+     "difference": -0.083333,
+     "family": "bitemporal_belief_revision",
+     "treatment_extractions": 1,
+     "treatment_mean": 0.833333,
+     "world": "bitemporal-20261112-06"
+    },
+    {
+     "baseline_extractions": 1,
+     "baseline_mean": 1.0,
+     "difference": -0.2,
+     "family": "decision_lineage",
+     "treatment_extractions": 1,
+     "treatment_mean": 0.8,
+     "world": "decision-lineage-20261112-00"
+    },
+    {
+     "baseline_extractions": 1,
+     "baseline_mean": 0.6,
+     "difference": 0.2,
+     "family": "decision_lineage",
+     "treatment_extractions": 1,
+     "treatment_mean": 0.8,
+     "world": "decision-lineage-20261112-03"
+    },
+    {
+     "baseline_extractions": 1,
+     "baseline_mean": 0.6,
+     "difference": -0.2,
+     "family": "decision_lineage",
+     "treatment_extractions": 1,
+     "treatment_mean": 0.4,
+     "world": "decision-lineage-20261112-06"
+    },
+    {
+     "baseline_extractions": 1,
+     "baseline_mean": 0.75,
+     "difference": -0.25,
+     "family": "recursive_investigation",
+     "treatment_extractions": 1,
+     "treatment_mean": 0.5,
+     "world": "recursive-20261112-00"
+    },
+    {
+     "baseline_extractions": 1,
+     "baseline_mean": 0.75,
+     "difference": 0.25,
+     "family": "recursive_investigation",
+     "treatment_extractions": 1,
+     "treatment_mean": 1.0,
+     "world": "recursive-20261112-03"
+    },
+    {
+     "baseline_extractions": 1,
+     "baseline_mean": 0.541667,
+     "difference": -0.041667,
+     "family": "recursive_investigation",
+     "treatment_extractions": 1,
+     "treatment_mean": 0.5,
+     "world": "recursive-20261112-06"
+    }
+   ],
+   "schema_version": 1,
+   "scoring_version": "natural-v1",
+   "sign_flip": {
+    "draws": 512,
+    "method": "exact",
+    "p_value": 0.335938,
+    "worlds": 9
+   },
+   "treatment": "supermemory",
+   "warnings": []
+  }
+ },
+ "components": {
+  "bm25-content": {
+   "agent": 0.001512,
+   "borrowed": {
+    "agent": 0.001512
+   },
+   "extraction": null,
+   "extraction_label": "extraction",
+   "mean_agent_trials": 1.0,
+   "mean_extractions": 1.0,
+   "observations": 9,
+   "reasons": {
+    "extraction": "one extraction per world"
+   },
+   "truncated": [],
+   "world": 0.03064,
+   "world_label": "world_plus_extraction",
+   "worlds": 9
+  },
+  "mindgraph-bank5": {
+   "agent": 0.001512,
+   "borrowed": {
+    "agent": 0.001512
+   },
+   "extraction": null,
+   "extraction_label": "extraction",
+   "mean_agent_trials": 1.0,
+   "mean_extractions": 1.0,
+   "observations": 9,
+   "reasons": {
+    "extraction": "one extraction per world"
+   },
+   "truncated": [],
+   "world": 0.071927,
+   "world_label": "world_plus_extraction",
+   "worlds": 9
+  },
+  "mindgraph-fourth": {
+   "agent": 0.001512,
+   "borrowed": {
+    "agent": 0.001512
+   },
+   "extraction": null,
+   "extraction_label": "extraction",
+   "mean_agent_trials": 1.0,
+   "mean_extractions": 1.0,
+   "observations": 9,
+   "reasons": {
+    "extraction": "one extraction per world"
+   },
+   "truncated": [],
+   "world": 0.053935,
+   "world_label": "world_plus_extraction",
+   "worlds": 9
+  },
+  "mindgraph-rerun": {
+   "agent": 0.001512,
+   "borrowed": {
+    "agent": 0.001512
+   },
+   "extraction": null,
+   "extraction_label": "extraction",
+   "mean_agent_trials": 1.0,
+   "mean_extractions": 1.0,
+   "observations": 9,
+   "reasons": {
+    "extraction": "one extraction per world"
+   },
+   "truncated": [],
+   "world": 0.067277,
+   "world_label": "world_plus_extraction",
+   "worlds": 9
+  },
+  "mindgraph-source-first": {
+   "agent": 0.001512,
+   "borrowed": {
+    "agent": 0.001512
+   },
+   "extraction": 0.015024,
+   "extraction_label": "extraction",
+   "mean_agent_trials": 1.0,
+   "mean_extractions": 2.0,
+   "observations": 18,
+   "reasons": {},
+   "truncated": [],
+   "world": 0.046905,
+   "world_label": "world",
+   "worlds": 9
+  },
+  "mindgraph-third": {
+   "agent": 0.001512,
+   "borrowed": {
+    "agent": 0.001512
+   },
+   "extraction": null,
+   "extraction_label": "extraction",
+   "mean_agent_trials": 1.0,
+   "mean_extractions": 1.0,
+   "observations": 9,
+   "reasons": {
+    "extraction": "one extraction per world"
+   },
+   "truncated": [],
+   "world": 0.073066,
+   "world_label": "world_plus_extraction",
+   "worlds": 9
+  },
+  "replay-five": {
+   "agent": 0.000514,
+   "borrowed": {},
+   "extraction": null,
+   "extraction_label": "extraction",
+   "mean_agent_trials": 3.0,
+   "mean_extractions": 1.0,
+   "observations": 27,
+   "reasons": {
+    "extraction": "one extraction per world"
+   },
+   "truncated": [],
+   "world": 0.09007,
+   "world_label": "world_plus_extraction",
+   "worlds": 9
+  },
+  "replay-omitted": {
+   "agent": 0.00251,
+   "borrowed": {},
+   "extraction": null,
+   "extraction_label": "extraction",
+   "mean_agent_trials": 3.0,
+   "mean_extractions": 1.0,
+   "observations": 27,
+   "reasons": {
+    "extraction": "one extraction per world"
+   },
+   "truncated": [],
+   "world": 0.078659,
+   "world_label": "world_plus_extraction",
+   "worlds": 9
+  },
+  "stateless": {
+   "agent": 0.001512,
+   "borrowed": {
+    "agent": 0.001512
+   },
+   "extraction": null,
+   "extraction_label": "extraction",
+   "mean_agent_trials": 1.0,
+   "mean_extractions": 1.0,
+   "observations": 9,
+   "reasons": {
+    "extraction": "one extraction per world"
+   },
+   "truncated": [],
+   "world": 0.003889,
+   "world_label": "world_plus_extraction",
+   "worlds": 9
+  },
+  "supermemory": {
+   "agent": 0.001512,
+   "borrowed": {
+    "agent": 0.001512
+   },
+   "extraction": null,
+   "extraction_label": "extraction",
+   "mean_agent_trials": 1.0,
+   "mean_extractions": 1.0,
+   "observations": 9,
+   "reasons": {
+    "extraction": "one extraction per world"
+   },
+   "truncated": [],
+   "world": 0.046543,
+   "world_label": "world_plus_extraction",
+   "worlds": 9
+  },
+  "transcript": {
+   "agent": 0.001512,
+   "borrowed": {
+    "agent": 0.001512
+   },
+   "extraction": null,
+   "extraction_label": "extraction",
+   "mean_agent_trials": 1.0,
+   "mean_extractions": 1.0,
+   "observations": 9,
+   "reasons": {
+    "extraction": "one extraction per world"
+   },
+   "truncated": [],
+   "world": 0.011412,
+   "world_label": "world_plus_extraction",
+   "worlds": 9
+  },
+  "transcript-full": {
+   "agent": 0.001512,
+   "borrowed": {
+    "agent": 0.001512
+   },
+   "extraction": null,
+   "extraction_label": "extraction",
+   "mean_agent_trials": 1.0,
+   "mean_extractions": 1.0,
+   "observations": 9,
+   "reasons": {
+    "extraction": "one extraction per world"
+   },
+   "truncated": [],
+   "world": 0.009893,
+   "world_label": "world_plus_extraction",
+   "worlds": 9
+  }
+ },
+ "designs": {
+  "build_vs_build": {
+   "alpha": 0.05,
+   "comparisons": 1,
+   "components": {
+    "agent": 0.001512,
+    "control_agent": 0.001512,
+    "extraction": 0.015024,
+    "interaction": 0.017078
+   },
+   "contrast": "both-extracted",
+   "effects": [
+    0.05,
+    0.1
+   ],
+   "method": "two-sided paired normal approximation with Guenther's small-sample term",
+   "observed_worlds": 9,
+   "power": 0.8,
+   "rows": [
+    {
+     "agent_trials": 1,
+     "extractions": 1,
+     "mde_at_observed": 0.235803,
+     "required_worlds": {
+      "0.05": 160,
+      "0.1": 42
+     },
+     "variance": 0.050151
+    },
+    {
+     "agent_trials": 3,
+     "extractions": 1,
+     "mde_at_observed": 0.231014,
+     "required_worlds": {
+      "0.05": 154,
+      "0.1": 40
+     },
+     "variance": 0.048134
+    },
+    {
+     "agent_trials": 1,
+     "extractions": 2,
+     "mde_at_observed": 0.193051,
+     "required_worlds": {
+      "0.05": 108,
+      "0.1": 29
+     },
+     "variance": 0.033614
+    },
+    {
+     "agent_trials": 3,
+     "extractions": 2,
+     "mde_at_observed": 0.190134,
+     "required_worlds": {
+      "0.05": 105,
+      "0.1": 28
+     },
+     "variance": 0.032606
+    },
+    {
+     "agent_trials": 1,
+     "extractions": 3,
+     "mde_at_observed": 0.176515,
+     "required_worlds": {
+      "0.05": 91,
+      "0.1": 24
+     },
+     "variance": 0.028102
+    },
+    {
+     "agent_trials": 3,
+     "extractions": 3,
+     "mde_at_observed": 0.174391,
+     "required_worlds": {
+      "0.05": 89,
+      "0.1": 24
+     },
+     "variance": 0.02743
+    },
+    {
+     "agent_trials": 1,
+     "extractions": 5,
+     "mde_at_observed": 0.162075,
+     "required_worlds": {
+      "0.05": 77,
+      "0.1": 21
+     },
+     "variance": 0.023693
+    },
+    {
+     "agent_trials": 3,
+     "extractions": 5,
+     "mde_at_observed": 0.16069,
+     "required_worlds": {
+      "0.05": 76,
+      "0.1": 21
+     },
+     "variance": 0.023289
+    }
+   ]
+  },
+  "read_change_same_graph": {
+   "alpha": 0.05,
+   "comparisons": 1,
+   "components": {
+    "agent": 0.001512,
+    "control_agent": 0.001512,
+    "extraction": 0.0,
+    "interaction": 0.000124
+   },
+   "contrast": "same-graph",
+   "effects": [
+    0.05,
+    0.1
+   ],
+   "method": "two-sided paired normal approximation with Guenther's small-sample term",
+   "observed_worlds": 9,
+   "power": 0.8,
+   "rows": [
+    {
+     "agent_trials": 1,
+     "extractions": 1,
+     "mde_at_observed": 0.059088,
+     "required_worlds": {
+      "0.05": 12,
+      "0.1": 5
+     },
+     "variance": 0.003149
+    },
+    {
+     "agent_trials": 3,
+     "extractions": 1,
+     "mde_at_observed": 0.035435,
+     "required_worlds": {
+      "0.05": 6,
+      "0.1": 3
+     },
+     "variance": 0.001133
+    }
+   ]
+  },
+  "system_vs_no_extraction_control": {
+   "alpha": 0.05,
+   "comparisons": 1,
+   "components": {
+    "agent": 0.001512,
+    "control_agent": 0.001512,
+    "extraction": 0.015024,
+    "interaction": 0.042528
+   },
+   "contrast": "one-extracted",
+   "effects": [
+    0.05,
+    0.1
+   ],
+   "method": "two-sided paired normal approximation with Guenther's small-sample term",
+   "observed_worlds": 9,
+   "power": 0.8,
+   "rows": [
+    {
+     "agent_trials": 1,
+     "extractions": 1,
+     "mde_at_observed": 0.259158,
+     "required_worlds": {
+      "0.05": 193,
+      "0.1": 50
+     },
+     "variance": 0.060577
+    },
+    {
+     "agent_trials": 3,
+     "extractions": 1,
+     "mde_at_observed": 0.254808,
+     "required_worlds": {
+      "0.05": 186,
+      "0.1": 48
+     },
+     "variance": 0.058561
+    },
+    {
+     "agent_trials": 1,
+     "extractions": 2,
+     "mde_at_observed": 0.240823,
+     "required_worlds": {
+      "0.05": 167,
+      "0.1": 43
+     },
+     "variance": 0.052309
+    },
+    {
+     "agent_trials": 3,
+     "extractions": 2,
+     "mde_at_observed": 0.237316,
+     "required_worlds": {
+      "0.05": 162,
+      "0.1": 42
+     },
+     "variance": 0.050797
+    },
+    {
+     "agent_trials": 1,
+     "extractions": 3,
+     "mde_at_observed": 0.234393,
+     "required_worlds": {
+      "0.05": 158,
+      "0.1": 41
+     },
+     "variance": 0.049553
+    },
+    {
+     "agent_trials": 3,
+     "extractions": 3,
+     "mde_at_observed": 0.231192,
+     "required_worlds": {
+      "0.05": 154,
+      "0.1": 40
+     },
+     "variance": 0.048209
+    },
+    {
+     "agent_trials": 1,
+     "extractions": 5,
+     "mde_at_observed": 0.229119,
+     "required_worlds": {
+      "0.05": 151,
+      "0.1": 40
+     },
+     "variance": 0.047348
+    },
+    {
+     "agent_trials": 3,
+     "extractions": 5,
+     "mde_at_observed": 0.226173,
+     "required_worlds": {
+      "0.05": 147,
+      "0.1": 39
+     },
+     "variance": 0.046138
+    }
+   ]
+  }
+ },
+ "mde_by_worlds": {
+  "build_vs_build": {
+   "100": {
+    "E=1,A=1": 0.063351,
+    "E=1,A=3": 0.062065,
+    "E=2,A=1": 0.051865,
+    "E=2,A=3": 0.051082,
+    "E=3,A=1": 0.047423,
+    "E=3,A=3": 0.046852,
+    "E=5,A=1": 0.043543,
+    "E=5,A=3": 0.043171
+   },
+   "20": {
+    "E=1,A=1": 0.147555,
+    "E=1,A=3": 0.144558,
+    "E=2,A=1": 0.120803,
+    "E=2,A=3": 0.118977,
+    "E=3,A=1": 0.110455,
+    "E=3,A=3": 0.109126,
+    "E=5,A=1": 0.101419,
+    "E=5,A=3": 0.100552
+   },
+   "50": {
+    "E=1,A=1": 0.090482,
+    "E=1,A=3": 0.088645,
+    "E=2,A=1": 0.074078,
+    "E=2,A=3": 0.072958,
+    "E=3,A=1": 0.067732,
+    "E=3,A=3": 0.066917,
+    "E=5,A=1": 0.062192,
+    "E=5,A=3": 0.06166
+   },
+   "9": {
+    "E=1,A=1": 0.235803,
+    "E=1,A=3": 0.231014,
+    "E=2,A=1": 0.193051,
+    "E=2,A=3": 0.190134,
+    "E=3,A=1": 0.176515,
+    "E=3,A=3": 0.174391,
+    "E=5,A=1": 0.162075,
+    "E=5,A=3": 0.16069
+   }
+  },
+  "read_change_same_graph": {
+   "100": {
+    "E=1,A=1": 0.015875,
+    "E=1,A=3": 0.00952
+   },
+   "20": {
+    "E=1,A=1": 0.036974,
+    "E=1,A=3": 0.022174
+   },
+   "50": {
+    "E=1,A=1": 0.022673,
+    "E=1,A=3": 0.013597
+   },
+   "9": {
+    "E=1,A=1": 0.059088,
+    "E=1,A=3": 0.035435
+   }
+  },
+  "system_vs_no_extraction_control": {
+   "100": {
+    "E=1,A=1": 0.069626,
+    "E=1,A=3": 0.068457,
+    "E=2,A=1": 0.0647,
+    "E=2,A=3": 0.063758,
+    "E=3,A=1": 0.062972,
+    "E=3,A=3": 0.062112,
+    "E=5,A=1": 0.061555,
+    "E=5,A=3": 0.060764
+   },
+   "20": {
+    "E=1,A=1": 0.162169,
+    "E=1,A=3": 0.159447,
+    "E=2,A=1": 0.150696,
+    "E=2,A=3": 0.148502,
+    "E=3,A=1": 0.146672,
+    "E=3,A=3": 0.144669,
+    "E=5,A=1": 0.143372,
+    "E=5,A=3": 0.141528
+   },
+   "50": {
+    "E=1,A=1": 0.099444,
+    "E=1,A=3": 0.097775,
+    "E=2,A=1": 0.092409,
+    "E=2,A=3": 0.091063,
+    "E=3,A=1": 0.089941,
+    "E=3,A=3": 0.088713,
+    "E=5,A=1": 0.087918,
+    "E=5,A=3": 0.086787
+   },
+   "9": {
+    "E=1,A=1": 0.259158,
+    "E=1,A=3": 0.254808,
+    "E=2,A=1": 0.240823,
+    "E=2,A=3": 0.237316,
+    "E=3,A=1": 0.234393,
+    "E=3,A=3": 0.231192,
+    "E=5,A=1": 0.229119,
+    "E=5,A=3": 0.226173
+   }
+  }
+ },
+ "metric": "answer_accuracy",
+ "schema_version": 1,
+ "scoring_version": "natural-v1",
+ "sources": [
+  "results/raw/natural-bank-20261112/{bank,rerun,third}-*.jsonl",
+  "results/raw/natural-bank-20261112-comparison/*.jsonl",
+  "results/raw/natural-bank-20261112-rd1/live/bank5-*.jsonl",
+  "results/raw/natural-bank-20261112-rd1/replay/*.json"
+ ],
+ "summary": {
+  "agent": 0.001512,
+  "extraction": 0.015024,
+  "extraction_across_build_change": 0.021113,
+  "interaction_mindgraph_minus_bm25": 0.042528,
+  "interaction_rerun_minus_third": 0.017078,
+  "same_graph_difference_variance": 0.001133,
+  "world_mindgraph": 0.046905
+ },
+ "worlds": 9
+}

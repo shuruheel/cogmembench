@@ -55,7 +55,7 @@ from ..substrate import (
     ZepCloudRecordStore,
     ablation_manifest,
 )
-from ..substrate.conditions import COGNITIVE_V2_CONDITIONS, CaptureMode
+from ..substrate.conditions import COGNITIVE_V2_CONDITIONS, CaptureMode, RetrievalPolicy
 from ..telemetry import EventLog
 from ..validation import audit_adapter_portability
 from ..validation.reader_qualification import (
@@ -228,6 +228,27 @@ def _jsonable(value: Any) -> Any:
     return value
 
 
+def replicate_trial(trial: dict[str, Any], k: int) -> dict[str, Any]:
+    """Shallow copy of ``trial`` whose answers are agent replicate ``k`` (1-based).
+
+    Replicate ``k`` is the ``k``-th extra answer the agent gave on the same context at each
+    checkpoint (``answer_replicates``). The final ``answer`` is the last checkpoint's.
+    """
+    replicates = trial.get("answer_replicates") or {}
+    if k < 1:
+        raise ValueError("replicate index starts at 1; replicate 0 is the primary trial")
+    answers = dict(trial.get("answers") or {})
+    for checkpoint, values in replicates.items():
+        if len(values) < k:
+            raise ValueError(f"checkpoint {checkpoint!r} has {len(values)} replicates, not {k}")
+        answers[checkpoint] = values[k - 1]
+    copy = dict(trial)
+    copy["answers"] = answers
+    if answers:
+        copy["answer"] = answers[list(answers)[-1]]
+    return copy
+
+
 def _scenario_stratum(scenario: Scenario) -> dict[str, Any]:
     hidden = scenario.hidden_world
     incident = hidden.get("incident_world", {})
@@ -281,11 +302,31 @@ class CognitiveV2Runner:
         scoring_version: str = SCORING_VERSION,
         reader_qualification: str = DEFAULT_POLICY,
         reader_qualification_record: Path | None = None,
+        extraction_index: int | None = None,
+        agent_trials: int = 1,
     ) -> None:
         self.conditions = conditions or list(COGNITIVE_V2_CONDITIONS)
         unknown = set(self.conditions) - set(COGNITIVE_V2_CONDITIONS)
         if unknown:
             raise ValueError(f"unknown cognitive-v2 conditions: {sorted(unknown)}")
+        if extraction_index is not None and (
+            isinstance(extraction_index, bool)
+            or not isinstance(extraction_index, int)
+            or extraction_index < 0
+        ):
+            raise ValueError("extraction_index must be a non-negative integer")
+        if isinstance(agent_trials, bool) or not isinstance(agent_trials, int) or agent_trials < 1:
+            raise ValueError("agent_trials must be a positive integer")
+        if agent_trials > 1 and any(
+            condition == "oracle-passive"
+            or COGNITIVE_V2_CONDITIONS[condition].retrieval_policy is RetrievalPolicy.ACTIVE_PULL
+            for condition in self.conditions
+        ):
+            raise ValueError(
+                "agent trials per context need a context that does not depend on the answer"
+            )
+        self.extraction_index = extraction_index
+        self.agent_trials = agent_trials
         if adapter not in COGNITIVE_V2_ADAPTERS:
             raise ValueError(f"unknown cognitive-v2 adapter: {adapter}")
         self.model = model
@@ -361,6 +402,17 @@ class CognitiveV2Runner:
             self.observation_turns,
             endpoint=endpoint,
         )
+
+    def _repetition_fields(self) -> dict[str, Any]:
+        """Row and manifest keys for repeated extractions and agent trials, only when set."""
+        return {
+            **(
+                {"extraction_index": self.extraction_index}
+                if self.extraction_index is not None
+                else {}
+            ),
+            **({"agent_trials": self.agent_trials} if self.agent_trials > 1 else {}),
+        }
 
     def _provider(self) -> tuple[Any, str]:
         if self.model == "deterministic-v1":
@@ -654,6 +706,7 @@ class CognitiveV2Runner:
                     SYSTEM_PROMPTS[self.scaffold_version].encode()
                 ).hexdigest(),
             },
+            **self._repetition_fields(),
             "recursive_lifecycle_policy": self.recursive_lifecycle_policy,
             "recursive_selection_policy": self.recursive_selection_policy,
             "observation_turns": self.observation_turns,
@@ -726,6 +779,7 @@ class CognitiveV2Runner:
         evaluated_rows = []
         adapter_manifest = self._adapter().capability_manifest()
         for scenario, condition_id in schedule:
+            evaluation_replicates: list[dict[str, Any]] | None = None
             trial_id = hashlib.sha256(
                 (
                 f"{scenario.public.scenario_id}\0{condition_id}\0{self.model}\0"
@@ -734,6 +788,7 @@ class CognitiveV2Runner:
                 f"{self.scaffold_version}\0"
                 f"{self.retrieval_k}"
                 + ("" if self.observation_turns == "respond" else f"\0{self.observation_turns}")
+                + ("" if self.extraction_index is None else f"\0x{self.extraction_index}")
                 ).encode()
             ).hexdigest()[:24]
             absent = (
@@ -768,10 +823,20 @@ class CognitiveV2Runner:
                             if self._ablation_status(scenario, condition_id) == "applied"
                             else set()
                         ),
+                        **({"agent_trials": self.agent_trials} if self.agent_trials > 1 else {}),
                     ).run(scenario)
                     evaluation = evaluate_outcome_v2(
                         trial, scenario, scoring_version=self.scoring_version
                     )
+                    if trial.get("answer_replicates"):
+                        evaluation_replicates = [
+                            evaluate_outcome_v2(
+                                replicate_trial(trial, k),
+                                scenario,
+                                scoring_version=self.scoring_version,
+                            )
+                            for k in range(1, self.agent_trials)
+                        ]
                 trial.update(
                     {
                         "trial_id": trial_id,
@@ -791,6 +856,7 @@ class CognitiveV2Runner:
                         "recursive_lifecycle_policy": self.recursive_lifecycle_policy,
                         "recursive_selection_policy": self.recursive_selection_policy,
                         "observation_turns": self.observation_turns,
+                        **self._repetition_fields(),
                         **_scenario_stratum(scenario),
                         "valid": True,
                         "error": None,
@@ -812,14 +878,18 @@ class CognitiveV2Runner:
                     "ablation_applied": self._ablation_status(scenario, condition_id) == "applied",
                     "recursive_lifecycle_policy": self.recursive_lifecycle_policy,
                     "recursive_selection_policy": self.recursive_selection_policy,
+                    **self._repetition_fields(),
                     **_scenario_stratum(scenario),
                     "valid": False,
                     "capability_absent": absent is not None,
                     "error": f"{type(exc).__name__}: {exc}",
                 }
                 evaluation = {"metrics": {}, "checks": {}}
+                evaluation_replicates = None
             raw = _jsonable(trial)
             evaluated = {**raw, "evaluation": _jsonable(evaluation)}
+            if evaluation_replicates:
+                evaluated["evaluation_replicates"] = _jsonable(evaluation_replicates)
             with self.raw_path.open("a", encoding="utf-8") as handle:
                 handle.write(json.dumps(raw, sort_keys=True) + "\n")
             with self.evaluated_path.open("a", encoding="utf-8") as handle:
