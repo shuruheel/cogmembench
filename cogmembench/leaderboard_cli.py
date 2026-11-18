@@ -20,6 +20,8 @@ from .reports.leaderboard import (
 from .scenarios.schema import Scenario, load_jsonl
 from .scenarios.split import load_commitments
 
+DEFAULT_JUDGE_MODEL = "openai/gpt-5.5"
+
 
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
@@ -61,16 +63,54 @@ def _optional_latency(args: argparse.Namespace) -> dict[str, Any] | None:
     }
 
 
+def recorded_judge(rows: list[dict[str, Any]]) -> tuple[str, str] | None:
+    """The one (model, prompt version) the judged rows record, or None if absent or mixed."""
+    seen = set()
+    for row in rows:
+        evaluation = row.get("evaluation") if isinstance(row.get("evaluation"), dict) else {}
+        if "answer_accuracy_judged" not in (evaluation.get("metrics") or {}):
+            continue
+        judge = evaluation.get("judge") or row.get("judge") or {}
+        if not isinstance(judge, dict):
+            return None
+        seen.add((judge.get("model"), judge.get("prompt_version")))
+    if len(seen) != 1:
+        return None
+    model, prompt = next(iter(seen))
+    return (model, prompt) if model and prompt else None
+
+
+def judge_provenance(
+    args: argparse.Namespace, rows: list[dict[str, Any]]
+) -> tuple[str | None, str | None]:
+    """Who judged the row's judged score; never invented from a flag default.
+
+    With ``--verdicts`` the verdicts are looked up under the judge model and this code's
+    prompt version, so those are what scored the row. Otherwise the rows' own judge record is
+    used, else ``--judge-model`` and ``--judge-prompt-version`` given explicitly; with neither,
+    both stay empty and the row is rejected.
+    """
+    if args.verdicts:
+        return args.judge_model or DEFAULT_JUDGE_MODEL, PROMPT_VERSION
+    recorded = recorded_judge(rows)
+    if recorded is not None:
+        return recorded
+    if args.judge_model and args.judge_prompt_version:
+        return args.judge_model, args.judge_prompt_version
+    return None, None
+
+
 def cmd_leaderboard_row(args: argparse.Namespace) -> int:
     rows = [row for path in args.rows for row in _jsonl(Path(path))]
     scenarios = _scenarios(Path(args.scenarios)) if args.scenarios else None
-    judge = CachedVerdicts(Path(args.verdicts), model=args.judge_model) if args.verdicts else None
-    judged_model = args.judge_model if args.verdicts else None
-    if judge is None and rows and all(
-        "answer_accuracy_judged" in ((row.get("evaluation") or {}).get("metrics") or {})
-        for row in rows
-    ):
-        judged_model = args.judge_model
+    judge = (
+        CachedVerdicts(Path(args.verdicts), model=args.judge_model or DEFAULT_JUDGE_MODEL)
+        if args.verdicts
+        else None
+    )
+    judged_model, judged_prompt = (None, None)
+    if judge is not None or scenarios is None:
+        judged_model, judged_prompt = judge_provenance(args, rows)
     record = None
     if args.reader_qualification_record:
         path = Path(args.reader_qualification_record)
@@ -111,7 +151,7 @@ def cmd_leaderboard_row(args: argparse.Namespace) -> int:
             headroom=headroom,
             judge=judge,
             judge_model=judged_model,
-            judge_prompt_version=PROMPT_VERSION if judged_model else None,
+            judge_prompt_version=judged_prompt,
         )
     except ValueError as error:
         print(str(error), file=sys.stderr)
@@ -130,7 +170,13 @@ def cmd_leaderboard(args: argparse.Namespace) -> int:
     for item in args.rows:
         path = Path(item)
         files.extend(sorted(path.glob("*.json")) if path.is_dir() else [path])
-    rows = [(str(path), json.loads(path.read_text(encoding="utf-8"))) for path in files]
+    rows: list[tuple[str, Any]] = []
+    for path in files:
+        try:
+            rows.append((str(path), json.loads(path.read_text(encoding="utf-8"))))
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError) as error:
+            print(f"{path}: unreadable row file ({error}); rejected", file=sys.stderr)
+            rows.append((str(path), None))
     commitments = load_commitments([Path(p) for p in args.commitments]) if args.commitments else None
     board = build_leaderboard(rows, generated_at=args.generated_at or _now(),
                               commitments=commitments)
@@ -165,7 +211,13 @@ def register_leaderboard_commands(sub: Any) -> None:
                      help="raw or evaluated trial JSONL files: system and control rows")
     row.add_argument("--scenarios", help="worlds (file or directory) to rescore raw rows")
     row.add_argument("--verdicts", help="recorded judge verdicts; never calls a model")
-    row.add_argument("--judge-model", default="openai/gpt-5.5")
+    row.add_argument(
+        "--judge-model",
+        help=f"judge model of --verdicts (default {DEFAULT_JUDGE_MODEL}); for rows judged "
+        "elsewhere that record no judge, give it with --judge-prompt-version",
+    )
+    row.add_argument("--judge-prompt-version",
+                     help="judge prompt version of pre-judged rows that record no judge")
     row.add_argument("--split", choices=["open", "held-out", "diagnostic"], required=True)
     row.add_argument("--commitment", help="held-out commitment file")
     row.add_argument("--headroom-report", help="headroom gate JSON for this row's worlds")

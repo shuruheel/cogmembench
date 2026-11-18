@@ -2,14 +2,15 @@
 
 from __future__ import annotations
 
+import argparse
 import json
 
 import pytest
+from test_leaderboard import ADAPTER, WORLDS, _headroom, _rows
 
-from cogmembench import split_cli
+from cogmembench import leaderboard_cli, split_cli
 from cogmembench.cli import main
 from cogmembench.savedgraph import store
-from tests.test_leaderboard import ADAPTER, WORLDS, _headroom, _rows
 
 RECIPE = "--generator-version cognitive-v2 --scale development --family decision_lineage"
 
@@ -91,8 +92,12 @@ def test_leaderboard_row_and_board_commands(tmp_path, capsys):
     good = [*common, "--system-settings", str(settings), "--reader-qualification-record",
             str(record), "--headroom-report", str(headroom), "--cost-total-per-world", "0.4",
             "--cost-source", "ledger", "--capture-p50", "1", "--capture-p90", "2",
-            "--capture-method", "flags", "--capture-measured", "6",
-            "--output", str(tmp_path / "rows" / "good.json")]
+            "--capture-method", "flags", "--capture-measured", "6"]
+    # Pre-judged rows that record no judge: provenance is never taken from a flag default.
+    assert main([*good, "--output", str(tmp_path / "nojudge.json")]) == 1
+    assert "missing scores.judged.judge_model" in json.loads(capsys.readouterr().out)["reasons"]
+    good += ["--judge-model", "openai/gpt-5.5", "--judge-prompt-version", "v1",
+             "--output", str(tmp_path / "rows" / "good.json")]
     assert main(good) == 0
     assert json.loads(capsys.readouterr().out)["accepted"] is True
     assert main([*common, "--output", str(tmp_path / "rows" / "bad.json")]) == 1
@@ -105,3 +110,22 @@ def test_leaderboard_row_and_board_commands(tmp_path, capsys):
     board = json.loads((tmp_path / "board.json").read_text())
     assert len(board["tables"][0]["rows"]) == 1 and len(board["rejected"]) == 1
     assert "| MindGraph (abc) |" in (tmp_path / "board.md").read_text()
+    capsys.readouterr()
+    (tmp_path / "rows" / "broken.json").write_text("{not json")
+    assert main(["leaderboard", "--rows", str(tmp_path / "rows"),
+                 "--output", str(tmp_path / "board2")]) == 1
+    board = json.loads((tmp_path / "board2.json").read_text())
+    assert len(board["rejected"]) == 2
+
+
+def test_judge_provenance_is_read_from_the_rows():
+    rows = _rows()
+    for row in rows:
+        row["evaluation"]["judge"] = {"model": "judge-x", "prompt_version": "v9"}
+    assert leaderboard_cli.recorded_judge(rows) == ("judge-x", "v9")
+    rows[0]["evaluation"]["judge"] = {"model": "judge-y", "prompt_version": "v9"}
+    assert leaderboard_cli.recorded_judge(rows) is None
+    args = argparse.Namespace(verdicts=None, judge_model=None, judge_prompt_version=None)
+    assert leaderboard_cli.judge_provenance(args, rows) == (None, None)
+    args.verdicts = "v.jsonl"
+    assert leaderboard_cli.judge_provenance(args, rows) == ("openai/gpt-5.5", "v1")

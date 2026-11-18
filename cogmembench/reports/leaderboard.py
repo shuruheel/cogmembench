@@ -38,14 +38,16 @@ CONTROL_LABELS = {
     "transcript-full": "Full transcript",
 }
 EXTRACTION_VARIANCE_LINE = (
-    "One extraction per world cannot separate a system change from extraction variance "
-    "(one world scored 0.92, then 0.67 after re-extraction)."
+    "One extraction per world: a change between runs mixes server changes with extraction "
+    "variance, and one extraction per world cannot separate them."
 )
 DIAGNOSTIC_LINE = (
     "Diagnostic: the headroom gate is not met or was not checked on these worlds. "
     "These rows are not a ranking."
 )
 _HEX64 = re.compile(r"^[0-9a-f]{64}$")
+# Checkpoints whose read budget comes from the world (rederivability control), not the run.
+WORLD_BUDGET_CHECKPOINTS = frozenset({"reuse", "reuse_repaired"})
 
 
 def known_scoring_versions() -> tuple[str, ...]:
@@ -137,6 +139,8 @@ def validate_row(
     row: Mapping[str, Any], *, commitments: Mapping[str, dict[str, Any]] | None = None
 ) -> list[str]:
     """Every reason the row cannot be ranked; an empty list means it can."""
+    if not isinstance(row, Mapping):
+        return [f"row is a {type(row).__name__}, not a JSON object"]
     reasons: list[str] = []
     if row.get("schema") != ROW_SCHEMA:
         reasons.append(f"schema is {row.get('schema')!r}, not {ROW_SCHEMA!r}")
@@ -149,11 +153,23 @@ def validate_row(
 
     version = row.get("scoring_version")
     if version is None:
-        reasons.append("missing scoring_version")
+        seen = row.get("scoring_versions_seen")
+        reasons.append(
+            f"missing scoring_version (trials scored under {', '.join(map(str, seen))})"
+            if isinstance(seen, list) and seen
+            else "missing scoring_version"
+        )
     elif version not in known_scoring_versions():
         reasons.append(f"scoring_version {version!r} is unknown")
-    if not _is_int(row.get("read_budget_tokens"), 1):
+    budget = row.get("read_budget_tokens")
+    if not _is_int(budget, 1):
         reasons.append("missing read_budget_tokens (int > 0)")
+    model = row.get("agent_model")
+    if not _nonempty_str(model):
+        reasons.append("missing agent_model (one tested model across the system trials)")
+    _check_conditions(row.get("conditions"), "conditions", budget, None, reasons,
+                      require_budget=True)
+    _check_invalid(row.get("invalid_trials"), "invalid_trials", reasons)
 
     split = _get(row, "split.name")
     if split not in SPLITS:
@@ -168,6 +184,8 @@ def validate_row(
         reasons.append("missing worlds.world_set_sha256")
     if not isinstance(families, Mapping) or not families:
         reasons.append("missing worlds.families")
+    elif not all(_is_int(n, 1) for n in families.values()):
+        reasons.append("worlds.families values are not ints > 0")
     elif _is_int(count, 1) and sum(families.values()) != count:
         reasons.append("worlds.count is not the sum of worlds.families")
 
@@ -209,6 +227,9 @@ def validate_row(
             )
         if not _is_int(cell.get("trials"), max(count if _is_int(count, 1) else 1, 1)):
             reasons.append(f"{where}.trials is below worlds.count")
+        _check_conditions(cell.get("conditions"), f"{where}.conditions", budget,
+                          model if _nonempty_str(model) else None, reasons)
+        _check_invalid(cell.get("invalid_trials"), f"{where}.invalid_trials", reasons)
 
     if split in ("open", "held-out"):
         _check_headroom(row.get("headroom"), world_set, reasons)
@@ -252,6 +273,48 @@ def validate_row(
     return reasons
 
 
+def _check_conditions(
+    conditions: Any,
+    where: str,
+    budget: Any,
+    model: str | None,
+    reasons: list[str],
+    *,
+    require_budget: bool = False,
+) -> None:
+    """The arm ran with one agent model, no applied ablation and the declared read budget."""
+    if not isinstance(conditions, Mapping):
+        reasons.append(f"missing {where} (agent model, ablation and read budget of the trials)")
+        return
+    models = conditions.get("agent_model")
+    if not isinstance(models, list) or len(models) != 1 or not _nonempty_str(models[0]):
+        reasons.append(f"{where}.agent_model is {models!r}: the trials need one agent model")
+    elif model is not None and models[0] != model:
+        reasons.append(f"{where}.agent_model {models[0]!r} differs from agent_model {model!r}")
+    ablation = conditions.get("ablation")
+    if ablation != ["none"]:
+        reasons.append(f"{where}.ablation is {ablation!r}: ranked trials run with no ablation")
+    budgets = conditions.get("read_budget_tokens")
+    if not isinstance(budgets, list):
+        reasons.append(f"missing {where}.read_budget_tokens")
+    elif require_budget and not budgets:
+        reasons.append(f"{where}.read_budget_tokens is empty: the trials record no read budget")
+    elif _is_int(budget, 1) and any(b != budget for b in budgets):
+        reasons.append(
+            f"{where}.read_budget_tokens {budgets} differs from read_budget_tokens {budget}"
+        )
+
+
+def _check_invalid(value: Any, where: str, reasons: list[str]) -> None:
+    if not _is_int(value, 0):
+        reasons.append(f"missing {where}")
+    elif value:
+        reasons.append(
+            f"{where} is {value}: invalid trials are not dropped, so a ranked arm needs "
+            "every trial valid"
+        )
+
+
 def _check_headroom(headroom: Any, world_set: Any, reasons: list[str]) -> None:
     if not isinstance(headroom, Mapping):
         reasons.append(
@@ -268,7 +331,11 @@ def _check_headroom(headroom: Any, world_set: Any, reasons: list[str]) -> None:
     if not isinstance(strata, list) or not strata:
         reasons.append("missing headroom.strata")
         return
-    floor = max(min_headroom_worlds(), int(headroom.get("min_worlds") or 0))
+    declared = headroom.get("min_worlds")
+    if declared is not None and not _is_int(declared, 0):
+        reasons.append("headroom.min_worlds is not an int")
+        declared = 0
+    floor = max(min_headroom_worlds(), int(declared or 0))
     for stratum in strata:
         label = stratum.get("stratum", "?") if isinstance(stratum, Mapping) else "?"
         if not isinstance(stratum, Mapping) or stratum.get("passed") is not True:
@@ -328,6 +395,39 @@ def control_arm(row: Mapping[str, Any]) -> str | None:
     if condition == SYSTEM_CONDITION and row.get("backend") in CONTROL_ADAPTERS:
         return str(row["backend"])
     return None
+
+
+def _ablation_label(row: Mapping[str, Any]) -> str:
+    if row.get("ablation_applied") is False:
+        return "none"
+    return str(row.get("ablation") or "none")
+
+
+def _row_budgets(row: Mapping[str, Any]) -> set[int]:
+    """Read budgets the trial recorded at its checkpoints (world-set budgets excluded)."""
+    retrievals = row.get("retrievals")
+    if not isinstance(retrievals, Mapping):
+        return set()
+    budgets: set[int] = set()
+    for checkpoint, retrieval in retrievals.items():
+        if checkpoint in WORLD_BUDGET_CHECKPOINTS or not isinstance(retrieval, Mapping):
+            continue
+        value = retrieval.get("budget_tokens")
+        if _is_int(value, 1):
+            budgets.add(value)
+    return budgets
+
+
+def arm_conditions(rows: Sequence[Mapping[str, Any]]) -> dict[str, list[Any]]:
+    """The agent models, ablations and read budgets seen in one arm's trials."""
+    budgets: set[int] = set()
+    for row in rows:
+        budgets |= _row_budgets(row)
+    return {
+        "agent_model": sorted({str(r["model"]) for r in rows if r.get("model")}),
+        "ablation": sorted({_ablation_label(r) for r in rows}),
+        "read_budget_tokens": sorted(budgets),
+    }
 
 
 def _row_scores(
@@ -431,29 +531,45 @@ def build_row(
 
     System rows are valid ``automatic-passive`` rows whose backend is ``system["adapter"]``;
     control rows are valid ``stateless`` and ``transcript-full`` rows and ``automatic-passive``
-    rows of a control adapter. Fields that cannot be filled are left out, so ``validate_row``
-    names them. Worlds are matched by public hash, never by id.
+    rows of a control adapter. Invalid trials are counted per arm (``invalid_trials``), not
+    scored. Each arm records its agent models, applied ablations and recorded read budgets
+    (``conditions``). ``scoring_version`` is ``natural-v1`` when the rows are rescored here,
+    else the one version the rows were evaluated under. Fields that cannot be filled are left
+    out, so ``validate_row`` names them. Worlds are matched by public hash, never by id.
     """
     by_hash = {s.public_hash(): s for s in scenarios} if scenarios is not None else None
-    valid = [r for r in rows if r.get("valid", True)]
     adapter = system.get("adapter")
-    system_rows = [
-        r for r in valid if r.get("condition") == SYSTEM_CONDITION and r.get("backend") == adapter
-    ]
-    arms: dict[str, list[Mapping[str, Any]]] = defaultdict(list)
-    for r in valid:
+
+    def is_system(r: Mapping[str, Any]) -> bool:
+        return r.get("condition") == SYSTEM_CONDITION and r.get("backend") == adapter
+
+    all_arms: dict[str, list[Mapping[str, Any]]] = defaultdict(list)
+    for r in rows:
         arm = control_arm(r)
         if arm is not None and arm != adapter:
-            arms[arm].append(r)
+            all_arms[arm].append(r)
+    system_all = [r for r in rows if is_system(r)]
+    # Invalid trials are counted, not scored; validate_row rejects an arm that has any.
+    system_rows = [r for r in system_all if r.get("valid", True)]
+    arms = {arm: [r for r in rs if r.get("valid", True)] for arm, rs in all_arms.items()}
     summary = _arm_summary(system_rows, by_hash, judge)
+    if by_hash is not None:
+        versions = {SCORING_VERSION}
+    else:
+        versions = {
+            str(_get(r, "evaluation.scoring_version") or "missing")
+            for r in (*system_rows, *(r for rs in arms.values() for r in rs))
+        }
+    conditions = arm_conditions(system_rows)
 
     row: dict[str, Any] = {
         "schema": ROW_SCHEMA,
         "system": {
             key: system[key] for key in ("name", "adapter", "version") if system.get(key)
         },
-        "scoring_version": SCORING_VERSION,
         "read_budget_tokens": read_budget_tokens,
+        "conditions": conditions,
+        "invalid_trials": len(system_all) - len(system_rows),
         "split": dict(split),
         "evidence": {
             **evidence,
@@ -462,6 +578,12 @@ def build_row(
         },
         "created_at": created_at,
     }
+    if len(versions) == 1 and "missing" not in versions:
+        row["scoring_version"] = next(iter(versions))
+    else:
+        row["scoring_versions_seen"] = sorted(versions)
+    if len(conditions["agent_model"]) == 1:
+        row["agent_model"] = conditions["agent_model"][0]
     if system.get("settings") is not None:
         row["system"]["settings_sha256"] = settings_sha256(system["settings"])
     elif system.get("settings_sha256"):
@@ -487,6 +609,12 @@ def build_row(
     controls: dict[str, Any] = {}
     for arm, arm_rows in sorted(arms.items()):
         arm_summary = _arm_summary(arm_rows, by_hash, judge)
+        if not arm_summary:
+            controls[arm] = {
+                "invalid_trials": len(all_arms[arm]),
+                "conditions": arm_conditions(all_arms[arm]),
+            }
+            continue
         cell: dict[str, Any] = {
             "deterministic": arm_summary["deterministic"],
             "judged": arm_summary["judged"]["mean"],
@@ -494,6 +622,8 @@ def build_row(
             "world_set_sha256": world_set_sha256(arm_summary["worlds"]),
             "worlds": len(arm_summary["worlds"]),
             "trials": arm_summary["trials"],
+            "invalid_trials": len(all_arms[arm]) - len(arm_rows),
+            "conditions": arm_conditions(arm_rows),
         }
         if cell["judged_status"] != "complete":
             cell["judged_range"] = {
@@ -537,7 +667,10 @@ def build_leaderboard(
     tables: dict[tuple[str, str, int], list[dict[str, Any]]] = defaultdict(list)
     rejected = []
     for source, row in rows:
-        reasons = validate_row(row, commitments=commitments)
+        try:
+            reasons = validate_row(row, commitments=commitments)
+        except Exception as error:  # noqa: BLE001 - one malformed row must not stop the board
+            reasons = [f"row could not be validated: {type(error).__name__}: {error}"]
         if reasons:
             rejected.append(
                 {"source": source, "system": _get(row, "system.name"), "reasons": reasons}

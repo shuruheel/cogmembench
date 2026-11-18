@@ -20,6 +20,9 @@ def _trial(world, condition, backend, det, judged, *, extraction=None, rep=0):
     if judged is not None:
         metrics["answer_accuracy_judged"] = judged
     row = {
+        "model": "agent-model-a",
+        "ablation": None,
+        "retrievals": {"q1": {"budget_tokens": 1200}, "reuse": {"budget_tokens": 300}},
         "trial_id": f"{world[0][:6]}-{condition}-{backend}-{extraction}-{rep}",
         "run_id": "run-a",
         "scenario_public_hash": world[0],
@@ -27,7 +30,7 @@ def _trial(world, condition, backend, det, judged, *, extraction=None, rep=0):
         "condition": condition,
         "backend": backend,
         "valid": True,
-        "evaluation": {"metrics": metrics},
+        "evaluation": {"metrics": metrics, "scoring_version": "natural-v1"},
     }
     if extraction is not None:
         row["extraction_index"] = extraction
@@ -264,3 +267,108 @@ def test_board_sorts_groups_and_renders():
     assert lb.DIAGNOSTIC_LINE in text
     assert "## Rejected rows" in text and "  - missing cost" in text
     assert "0.45" not in text
+
+
+def _edit(rows, match, **changes):
+    for row in rows:
+        if match(row):
+            row.update(changes)
+    return rows
+
+
+def _is_system(row):
+    return row["condition"] == "automatic-passive" and row["backend"] == ADAPTER
+
+
+def test_scoring_version_comes_from_the_rows():
+    row = _row()
+    assert row["scoring_version"] == "natural-v1" and lb.validate_row(row) == []
+    rows = _rows()
+    for r in rows:
+        r["evaluation"]["scoring_version"] = "legacy-v0"
+    row = _row(rows)
+    assert row["scoring_version"] == "legacy-v0"
+    assert "scoring_version 'legacy-v0' is unknown" in lb.validate_row(row)
+    rows = _rows()
+    rows[0]["evaluation"]["scoring_version"] = "legacy-v0"
+    row = _row(rows)
+    assert "scoring_version" not in row
+    assert "missing scoring_version (trials scored under legacy-v0, natural-v1)" in (
+        lb.validate_row(row)
+    )
+
+
+def test_controls_must_share_the_system_conditions():
+    rows = _rows()
+    _edit(rows, lambda r: not _is_system(r), model="tiny-b")
+    reasons = lb.validate_row(_row(rows))
+    assert any("controls.stateless.conditions.agent_model 'tiny-b' differs" in r
+               for r in reasons), reasons
+    rows = _edit(_rows(), lambda r: r["condition"] == "stateless",
+                 retrievals={"q1": {"budget_tokens": 300}})
+    reasons = lb.validate_row(_row(rows))
+    assert ("controls.stateless.conditions.read_budget_tokens [300] differs from "
+            "read_budget_tokens 1200") in reasons
+    assert "conditions.read_budget_tokens [1200] differs from read_budget_tokens 900" in (
+        lb.validate_row(_row(read_budget_tokens=900))
+    )
+
+
+def test_ablated_or_mixed_model_system_trials_are_rejected():
+    rows = _rows()
+    rows[0].update(ablation="no-tools", ablation_applied=True)
+    rows[1].update(ablation="no-tools", ablation_applied=False)
+    row = _row(rows)
+    assert row["conditions"]["ablation"] == ["no-tools", "none"]
+    assert any(r.startswith("conditions.ablation is") for r in lb.validate_row(row))
+    rows = _rows()
+    rows[0]["model"] = "other"
+    row = _row(rows)
+    assert "agent_model" not in row
+    reasons = lb.validate_row(row)
+    assert reasons[0].startswith("missing agent_model")
+
+
+def test_invalid_trials_are_counted_and_rejected():
+    rows = _rows()
+    for r in rows:
+        if _is_system(r) and r["scenario_public_hash"] == WORLDS[0][0]:
+            r["valid"] = False
+    row = _row(rows)
+    assert row["worlds"]["count"] == 5 and row["invalid_trials"] == 4
+    assert any(r.startswith("invalid_trials is 4") for r in lb.validate_row(row))
+    rows = _edit(_rows(), lambda r: r["condition"] == "stateless", valid=False)
+    row = _row(rows)
+    assert row["controls"]["stateless"]["invalid_trials"] == 6
+    reasons = lb.validate_row(row)
+    assert any(r.startswith("controls.stateless.invalid_trials is 6") for r in reasons)
+    assert "missing controls.stateless.deterministic" in reasons
+
+
+@pytest.mark.parametrize(
+    "mutate",
+    [
+        lambda row: row["worlds"].update(families={"a": "x"}),
+        lambda row: row["headroom"].update(min_worlds="x"),
+        lambda row: row["headroom"].update(strata=["x"]),
+        lambda row: row.update(controls={"stateless": "x"}),
+    ],
+)
+def test_malformed_rows_are_rejected_not_raised(mutate):
+    row = _row()
+    mutate(row)
+    assert lb.validate_row(row)
+
+
+def test_board_rejects_non_object_and_crashing_rows(monkeypatch):
+    board = lb.build_leaderboard([("a.json", []), ("b.json", None)], generated_at="x")
+    assert [item["reasons"] for item in board["rejected"]] == [
+        ["row is a list, not a JSON object"], ["row is a NoneType, not a JSON object"]
+    ]
+
+    def boom(row, commitments=None):
+        raise KeyError("x")
+
+    monkeypatch.setattr(lb, "validate_row", boom)
+    board = lb.build_leaderboard([("c.json", _row())], generated_at="x")
+    assert board["rejected"][0]["reasons"] == ["row could not be validated: KeyError: 'x'"]

@@ -76,8 +76,9 @@ In this repository:
 - **Open and held-out worlds.** The split is made on generator seeds. Public seeds stay open;
   held-out worlds come from drawn secret seeds and are committed only as hashes (`split-worlds`, `verify-held-out`; [held-out](docs/HELD_OUT.md)).
 - **Leaderboard rows.** A row is ranked only with deterministic and judged scores, the controls
-  on the same worlds, repetitions, a passed headroom check, a reader-qualification record, cost
-  and capture latency (`leaderboard-row`, `leaderboard`; [leaderboard](docs/LEADERBOARD.md)).
+  on the same worlds with the same agent model and read budget, no invalid trials, repetitions,
+  a reader-qualification record, cost and capture latency; open and held-out rows also need a
+  passed headroom check (`leaderboard-row`, `leaderboard`; [leaderboard](docs/LEADERBOARD.md)).
 
 Each item below is a separate change. If `cogmembench --help` does not list its command, your
 copy does not have it yet.

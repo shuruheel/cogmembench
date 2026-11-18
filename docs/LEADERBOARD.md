@@ -6,15 +6,17 @@ A row that lacks one is rejected, and every reason is listed.
 | Field | Rule |
 |---|---|
 | `system` | name, adapter, version, and `settings_sha256` of the adapter settings |
-| `scoring_version` | a known version (today `natural-v1`) |
+| `scoring_version` | a known version (today `natural-v1`): `natural-v1` when `--scenarios` rescores the trials, else the one version every trial was evaluated under; mixed or missing versions are rejected |
 | `read_budget_tokens` | int > 0; rows of different budgets are never ranked together |
+| `agent_model`, `conditions` | one agent model across the system trials; per arm, the agent models, applied ablations and the read budgets the trials recorded. Every control uses the same model, no arm has an applied ablation, and every recorded budget equals `read_budget_tokens` (the world-set `reuse` budgets are not compared) |
+| `invalid_trials` | 0 for the system and each control; invalid trials are counted, never dropped |
 | `split` | `open`, `held-out` or `diagnostic`; held-out cites a commitment's sha256 |
 | `worlds` | count, families, and `world_set_sha256` of the public hashes |
 | `extractions_per_world`, `agent_trials` | ints ≥ 1, the minimum over worlds |
-| `scores.judged` | complete, mean in [0, 1], judge model and prompt version |
+| `scores.judged` | complete, mean in [0, 1], judge model and prompt version: those of `--verdicts`, else the judge recorded in the rows, else `--judge-model` with `--judge-prompt-version`; never a default |
 | `scores.deterministic` | mean in [0, 1], and the mean per family |
 | `controls` | `stateless`, `bm25-content`, `transcript-full`, each on the same world set, with as many trials as worlds |
-| `headroom` | open and held-out rows: the headroom gate on the row's worlds, every stratum passed with at least 3 worlds; proxies refused |
+| `headroom` | open and held-out rows only (a diagnostic row needs none): the headroom gate on the row's worlds, every stratum passed with at least 3 worlds; proxies refused |
 | `reader_qualification` | record id, `passed: true`, sha256 of the record file |
 | `cost` | per world, status `known` or `lower_bound` (`unknown` is rejected), source |
 | `capture_latency` | p50 and p90 seconds (p90 ≥ p50), method, measured and censored counts; or `synchronous: true` |
@@ -41,6 +43,10 @@ cogmembench leaderboard --rows rows/ --commitments scenarios/held-out --output b
 `board.json` and `board.md`, one table per split, scoring version and budget, sorted by judged
 mean. Diagnostic rows sit under a line saying they are not a ranking.
 
-The 2026-11-12 bank cannot produce an accepted row: it has one extraction and one agent trial per
-world, no reader qualification record, no capture timing and no headroom gate. No leaderboard is
-committed.
+The 2026-11-12 bank cannot produce an accepted row: it has no reader qualification record, no
+capture timing and no headroom gate. One extraction and one agent trial per world are accepted;
+the board then prints that one extraction per world cannot separate server changes from
+extraction variance. No leaderboard is committed.
+
+`leaderboard-row` does not yet check the operating mode or the scaffold: trial rows do not record
+them, only the run manifests do.
