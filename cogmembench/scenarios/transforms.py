@@ -12,7 +12,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import re
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 from typing import Any
 
@@ -76,7 +76,7 @@ def world_recipe(scenario: Scenario) -> dict[str, Any]:
     """The options a world was built with. The release key and holdout preface are not part."""
     hidden = scenario.hidden_world
     tier = hidden.get("difficulty_tier")
-    return {
+    recipe: dict[str, Any] = {
         "family": scenario.public.family,
         "tier": str(tier) if tier is not None else "untiered",
         "schema": _schema(hidden),
@@ -91,13 +91,23 @@ def world_recipe(scenario: Scenario) -> dict[str, Any]:
         "session_turns": _session_turns(hidden),
         "fact_turn": _fact_turn(hidden),
     }
+    efficiency = hidden.get("efficiency_history")
+    if isinstance(efficiency, dict):
+        # Only efficiency worlds carry the key, so every other recipe stays as it was.
+        recipe["background"] = True
+        recipe["efficiency"] = {
+            "ratio": efficiency["ratio"],
+            "group_size": len(efficiency["members"]),
+        }
+    return recipe
 
 
 def recipe_label(scenario: Scenario) -> str:
     """A short label, e.g. ``v2+background+alias`` or ``v3+background+disjoint+traps+turns5``.
 
     Reference styles other than the default appear in brackets (``disjoint[pronoun]``) and a
-    fact turn other than the middle one after an ``@`` (``turns5@1``).
+    fact turn other than the middle one after an ``@`` (``turns5@1``). An efficiency world ends
+    with ``eff<ratio>k<group size>``, e.g. ``v2+background+alias+eff20k12``.
     """
     recipe = world_recipe(scenario)
     parts = [f"v{recipe['schema']}" if recipe["schema"] is not None else "v?"]
@@ -125,6 +135,8 @@ def recipe_label(scenario: Scenario) -> str:
         if fact_turn is not None and fact_turn != default_fact_turn(recipe["session_turns"]):
             turns += f"@{fact_turn}"
         parts.append(turns)
+    if "efficiency" in recipe:
+        parts.append(f"eff{recipe['efficiency']['ratio']}k{recipe['efficiency']['group_size']}")
     return "+".join(parts)
 
 
@@ -235,7 +247,10 @@ def _listing(items: list[str]) -> str:
 
 
 def add_disjoint_references(
-    scenario: Scenario, *, styles: Sequence[str] = REFERENCE_STYLES
+    scenario: Scenario,
+    *,
+    styles: Sequence[str] = REFERENCE_STYLES,
+    avoid: frozenset[str] = frozenset(),
 ) -> Scenario:
     """Return ``scenario`` with every session after the first naming its subject differently.
 
@@ -249,7 +264,8 @@ def add_disjoint_references(
     links each name to the subject, and a pronoun is used only right after a session about the
     subject.
 
-    No event is added, no time moves and the evaluator is unchanged.
+    No event is added, no time moves and the evaluator is unchanged. ``avoid`` holds lower-case
+    words no handle may use (the words other worlds of an efficiency group already use).
     """
     unknown = sorted(set(styles) - set(REFERENCE_STYLES))
     if not styles or unknown:
@@ -276,7 +292,7 @@ def add_disjoint_references(
     if any(events[index].event_id is None for index in subject):
         raise ValueError("disjoint references need an event_id on every session")
     vocabulary = {token for event in events for token in text_tokens(event.content)}
-    handles = _Handles(public.scenario_id, vocabulary, role_nouns(entity))
+    handles = _Handles(public.scenario_id, vocabulary | set(avoid), role_nouns(entity))
     question = handles.draw("nickname")
     bridge, later = subject[0], subject[1:]
     in_subject = set(subject)
@@ -615,8 +631,11 @@ CLOCK_RANGE_KEYS = frozenset({"start", "end"})
 # Subtrees that describe how the world was built. They keep pre-dilation numbers;
 # ``session_turns.clock`` maps them.
 UNDILATED_KEYS = frozenset(
-    {"background_history", "subject_alias", "subject_references", "lexical_trap"}
-)
+    {
+        "background_history", "subject_alias", "subject_references", "lexical_trap",
+        "efficiency_history",
+    }
+)  # fmt: skip
 TURN_ROLES = ("user", "assistant")
 # Small talk with no digits, no clock word and no word the generators use, so a filler line
 # never matches a question and never states an answer.
@@ -733,6 +752,25 @@ def dilate_clock(scenario: Scenario, *, factor: int, offset: int) -> Scenario:
     def clock(value: int) -> int:
         return value * factor + offset
 
+    return relabel_clock(scenario, clock)
+
+
+def shift_clock(scenario: Scenario, offset: int) -> Scenario:
+    """Relabel every time ``t`` as ``t + offset``: the world moves later, unchanged inside.
+
+    Same coverage and fail-closed rules as ``dilate_clock``.
+    """
+    if not _is_int(offset) or offset < 0:
+        raise ValueError("the clock shift must be a non-negative integer")
+    return relabel_clock(scenario, lambda value: value + offset)
+
+
+def relabel_clock(scenario: Scenario, clock: Callable[[int], int]) -> Scenario:
+    """Relabel every time through ``clock``, which must be strictly increasing.
+
+    Event and report times, ``time N`` phrases in event text and the hidden world's clock
+    fields move; build records (``UNDILATED_KEYS``) keep their numbers.
+    """
     events = tuple(
         replace(
             event,

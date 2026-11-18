@@ -44,14 +44,19 @@ STOPWORDS = frozenset(
 TOP_PAIRS = 10
 
 
-def _background(event_id: str | None) -> bool:
-    return ":background:" in (event_id or "")
+def _background(event_id: str | None, scenario: Scenario) -> bool:
+    """Background: a donor event, or in an efficiency world another member's event."""
+    if ":background:" in (event_id or ""):
+        return True
+    if "efficiency_history" in scenario.hidden_world:
+        return not (event_id or "").startswith(f"{scenario.public.scenario_id}:")
+    return False
 
 
 def _sessions(scenario: Scenario, *, background: bool) -> dict[str, str]:
     texts: dict[str, list[str]] = defaultdict(list)
     for event in scenario.public.events:
-        if event.evaluate or _background(event.event_id) != background:
+        if event.evaluate or _background(event.event_id, scenario) != background:
             continue
         texts[event.session_id].append(event.content)
     return {session: " ".join(parts) for session, parts in texts.items()}
@@ -106,7 +111,7 @@ def reference_overlap_report(scenario: Scenario, *, common_share: float = 0.10) 
     identifier = set().union(*(distinctive(name) for name in [entity, *handles])) - generic
     bridge = None
     for event in public.events:
-        if event.evaluate or _background(event.event_id):
+        if event.evaluate or _background(event.event_id, scenario):
             continue
         if (bridge_event is not None and event.event_id == bridge_event) or (
             bridge_event is None and entity in event.content
@@ -208,7 +213,7 @@ def _donor_texts(scenario: Scenario) -> dict[str, str]:
     """Background text grouped by donor world (session prefix ``bgNNN``)."""
     texts: dict[str, list[str]] = defaultdict(list)
     for event in scenario.public.events:
-        if event.evaluate or not _background(event.event_id):
+        if event.evaluate or not _background(event.event_id, scenario):
             continue
         texts[event.session_id.split("-", 1)[0]].append(event.content)
     return {donor: " ".join(parts) for donor, parts in texts.items()}

@@ -110,6 +110,60 @@ def _ledger_times(value: Any) -> Iterable[int]:
             yield from _ledger_times(child)
 
 
+def shift_checkpoints(events: Iterable[Event], shift: int, *, first_checkpoint: int) -> list[Event]:
+    """Move ``events`` ``shift`` later; an event time moves only from ``first_checkpoint`` on.
+
+    A valid time before the first checkpoint names when a fact held, not when it was asked,
+    so it stays.
+    """
+    return [
+        replace(
+            event,
+            report_time=int(event.report_time or 0) + shift,
+            event_time=(
+                int(event.event_time) + shift
+                if event.event_time is not None and event.event_time >= first_checkpoint
+                else event.event_time
+            ),
+        )
+        for event in events
+    ]
+
+
+def move_present_probes(
+    hidden_world: dict[str, Any], events: list[Event], *, last_observed: int, shift: int
+) -> tuple[dict[str, Any], list[Event], list[int]]:
+    """Move "everything known so far" probes ``shift`` later, in the hidden world and the text.
+
+    A probe that asks "with everything known so far" named a time just after the world's
+    last event. Left there, it would now mean "before the background arrived", and a store
+    that filters by time would shed the whole background for free. Probes that reach back
+    before ``last_observed`` stay where they are. Returns a copy of the hidden world, the
+    reworded events and the known-at times that moved.
+    """
+    hidden = json.loads(json.dumps(hidden_world))
+    probes = [*hidden.get("temporal_probes", ())]
+    if isinstance(hidden.get("repair_probe"), dict):
+        probes.append(hidden["repair_probe"])
+    present_times = sorted(
+        {
+            int(probe["known_at"])
+            for probe in probes
+            if isinstance(probe.get("known_at"), int) and probe["known_at"] > last_observed
+        }
+    )
+    for probe in probes:
+        if probe.get("known_at") in present_times:
+            probe["known_at"] += shift
+    for known_at in present_times:
+        phrase = re.compile(rf"(knowledge available at time ){known_at}\b")
+        events = [
+            replace(event, content=phrase.sub(rf"\g<1>{known_at + shift}", event.content))
+            for event in events
+        ]
+    return hidden, events, present_times
+
+
 def add_background_history(
     scenario: Scenario,
     donors: Iterable[Scenario],
@@ -178,18 +232,7 @@ def add_background_history(
 
     # Keep each checkpoint's distance from the end of the observed history.
     shift = len(inserted)
-    moved = [
-        replace(
-            event,
-            report_time=int(event.report_time or 0) + shift,
-            event_time=(
-                int(event.event_time) + shift
-                if event.event_time is not None and event.event_time >= first_checkpoint
-                else event.event_time
-            ),
-        )
-        for event in (*checkpoints, *late)
-    ]
+    moved = shift_checkpoints([*checkpoints, *late], shift, first_checkpoint=first_checkpoint)
     gap_events = 0
     repair_gap_events = 0
     if interleaved:
@@ -261,30 +304,10 @@ def add_background_history(
                 )
             )
         moved = rebuilt
-    # A probe that asks "with everything known so far" named a time just after the world's
-    # last event. Left there, it would now mean "before the background arrived", and a store
-    # that filters by time would shed the whole background for free. Move those probes with
-    # the checkpoints; probes that reach back before the last event stay where they are.
-    hidden = json.loads(json.dumps(scenario.hidden_world))
-    probes = [*hidden.get("temporal_probes", ())]
-    if isinstance(hidden.get("repair_probe"), dict):
-        probes.append(hidden["repair_probe"])
-    present_times = sorted(
-        {
-            int(probe["known_at"])
-            for probe in probes
-            if isinstance(probe.get("known_at"), int) and probe["known_at"] > last_observed
-        }
+    # Present-tense probes move with the checkpoints (see ``move_present_probes``).
+    hidden, moved, present_times = move_present_probes(
+        scenario.hidden_world, moved, last_observed=last_observed, shift=shift
     )
-    for probe in probes:
-        if probe.get("known_at") in present_times:
-            probe["known_at"] += shift
-    for known_at in present_times:
-        phrase = re.compile(rf"(knowledge available at time ){known_at}\b")
-        moved = [
-            replace(event, content=phrase.sub(rf"\g<1>{known_at + shift}", event.content))
-            for event in moved
-        ]
     events = tuple(
         sorted((*observed, *inserted, *moved), key=lambda event: int(event.report_time or 0))
     )
@@ -398,7 +421,21 @@ def subject_of(scenario: Scenario) -> str:
     raise ValueError(f"no subject found in world {scenario.public.scenario_id}")
 
 
-def add_subject_alias(scenario: Scenario) -> Scenario:
+def _alias_for(scenario_id: str, avoid: frozenset[str]) -> str:
+    """The world's nickname: drawn from its id, stepping past words in ``avoid``."""
+    digest = hashlib.sha256(scenario_id.encode()).digest()
+    for step_first in range(len(ALIAS_FIRST)):
+        first = ALIAS_FIRST[(digest[0] + step_first) % len(ALIAS_FIRST)]
+        if first.lower() in avoid:
+            continue
+        for step_second in range(len(ALIAS_SECOND)):
+            second = ALIAS_SECOND[(digest[1] + step_second) % len(ALIAS_SECOND)]
+            if second.lower() not in avoid:
+                return f"{first} {second}"
+    raise ValueError(f"{scenario_id}: every nickname uses a word in {sorted(avoid)}")
+
+
+def add_subject_alias(scenario: Scenario, *, avoid: frozenset[str] = frozenset()) -> Scenario:
     """Return ``scenario`` asked about under a nickname that only one sentence explains.
 
     Why. In the first nine natural-mode worlds every question named its subject with the
@@ -410,15 +447,13 @@ def add_subject_alias(scenario: Scenario) -> Scenario:
     transcript still answers every question, and no gold answer changes.
 
     No event is added and no time moves: one sentence is appended to an existing session
-    and the checkpoint questions are reworded.
+    and the checkpoint questions are reworded. ``avoid`` holds lower-case words the nickname
+    may not use (the words other worlds of an efficiency group already use); with none, the
+    nickname is the one the world's id picks.
     """
     public = scenario.public
     entity = subject_of(scenario)
-    digest = hashlib.sha256(public.scenario_id.encode()).digest()
-    alias = (
-        f"{ALIAS_FIRST[digest[0] % len(ALIAS_FIRST)]} "
-        f"{ALIAS_SECOND[digest[1] % len(ALIAS_SECOND)]}"
-    )
+    alias = _alias_for(public.scenario_id, avoid)
     quoted = f'"{alias}"'
     introduced: str | None = None
     events = []
