@@ -802,3 +802,27 @@ def test_release_command_records_but_does_not_require_for_other_splits(tmp_path:
 def test_the_proxy_uses_the_same_strata() -> None:
     world = nickname_dl_worlds()[0]
     assert headroom_proxy._recipe_and_stratum(world) == (recipe_label(world), stratum_of(world))
+
+
+def test_controls_at_other_settings_are_named_not_called_absent() -> None:
+    """A sweep's controls at k 32 are reported as run at other settings, not as never run."""
+    from cogmembench.validation.headroom import arm_of
+
+    trials = []
+    for row in with_dense(nickname_controls()):
+        if arm_of(row) in ("keyword-control", "dense-control"):
+            row = {
+                **row,
+                "retrievals": {
+                    "decision": {"selection": {"candidate_limit": 32}, "budget_tokens": 1200}
+                },
+            }
+        trials.append(row)
+    row = headroom_gate(load_scenarios([NICKNAME]), trials)["strata"][NICKNAME_DL]
+    assert not row["passed"]
+    assert gate_verdict(row) == (
+        "not measured: bm25-content not run at the gate's settings (k 8, 1200 tokens) on 3 of "
+        "3 worlds; 3 rows used other settings (3 retrieval_k); dense-content not run at the "
+        "gate's settings (k 8, 1200 tokens) on 3 of 3 worlds; 3 rows used other settings "
+        "(3 retrieval_k)"
+    )

@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
@@ -185,7 +185,9 @@ def _arm_summary(per_world: dict[str, list[float]]) -> dict[str, Any]:
 
 
 def _measure(
-    hashes: Iterable[str], scores: dict[str, dict[str, list[float]]]
+    hashes: Iterable[str],
+    scores: dict[str, dict[str, list[float]]],
+    off_settings: dict[str, dict[str, Counter[str]]] | None = None,
 ) -> dict[str, Any]:
     """The gate on one set of worlds. ``scores[arm][world]`` holds that arm's trial scores.
 
@@ -207,7 +209,21 @@ def _measure(
         missing = len(given) - arms[arm]["worlds"]
         if missing:
             name = CONTROL_ARMS.get(arm, arm)
-            gaps.append(f"{name} not run on {missing} of {len(given)} worlds")
+            absent = [world for world in given if not scores.get(arm, {}).get(world)]
+            other: Counter[str] = Counter()
+            for world in absent:
+                other.update((off_settings or {}).get(arm, {}).get(world, Counter()))
+            if other:
+                # Rows exist but at other settings (for example a budget sweep's k): say so,
+                # instead of "not run", so the reader knows what to re-run.
+                reasons = ", ".join(f"{count} {key}" for key, count in sorted(other.items()))
+                gaps.append(
+                    f"{name} not run at the gate's settings (k {CONTROL_K}, "
+                    f"{CONTROL_READ_BUDGET} tokens) on {missing} of {len(given)} worlds; "
+                    f"{sum(other.values())} rows used other settings ({reasons})"
+                )
+            else:
+                gaps.append(f"{name} not run on {missing} of {len(given)} worlds")
     if len(given) < MIN_WORLDS:
         gaps.append(f"{len(given)} world(s); the bootstrap needs at least {MIN_WORLDS}")
     coverage_ok = not gaps
@@ -299,6 +315,7 @@ def headroom_gate(
         else:
             candidates.append(trial)
     # A known id with another public hash raises HashMismatch: a report is about these worlds.
+    off_settings: dict[str, dict[str, Counter[str]]] = defaultdict(lambda: defaultdict(Counter))
     scorable: list[tuple[dict[str, Any], Scenario, str]] = []
     for trial, scenario in trial_io.match_trials(candidates, worlds):
         arm = arm_of(trial)
@@ -313,6 +330,7 @@ def headroom_gate(
         reason = _mismatch(trial, arm)
         if reason is not None:
             excluded["not_comparable"][reason] += 1
+            off_settings[arm][scenario.public_hash()][reason] += 1
             continue
         scorable.append((trial, scenario, arm))
     if metric != "answer_accuracy":
@@ -350,7 +368,7 @@ def headroom_gate(
             "family": recipe["family"],
             "tier": recipe["tier"],
             "recipe": recipe["label"],
-            **_measure(hashes_by_stratum[stratum], scores),
+            **_measure(hashes_by_stratum[stratum], scores, off_settings),
             "settings": {
                 key: sorted(values) for key, values in sorted(settings[stratum].items())
             },
@@ -379,7 +397,7 @@ def headroom_gate(
         },
         "strata": strata,
         "groups": {
-            group: _measure(hashes, scores) for group, hashes in sorted(hashes_by_group.items())
+            group: _measure(hashes, scores, off_settings) for group, hashes in sorted(hashes_by_group.items())
         },
         "passed": bool(strata) and all(row["passed"] for row in strata.values()),
     }
