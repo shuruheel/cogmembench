@@ -42,6 +42,7 @@ named artifact and gate evidence exist.
 | Independent annotation | Human-gated | Blinded packets, preregistered agreement threshold, completed agreement report | Mechanical evaluator checks cannot replace semantic review |
 | Independent realizations and protocol review | Human-gated | Independently authored holdouts, named reviewer registry entries, response record | Team-authored holdouts do not establish independence |
 | Pilot power and ablations | Bank variance measured; pilot blocked on calibrated observations | Variance estimates on worlds that pass the headroom gate, all applicable single-feature ablations | Bank figures (extraction SD 0.12, agent SD 0.04, world x system SD 0.21; `docs/REPETITIONS.md`) come from nine worlds that fail the headroom gate; `run-campaign` (cost guard, repeated extraction) and `analyze-paired-worlds` exist. Development intervals are diagnostic only |
+| Held-out set (2026-11-17) | Tooling ready (`split-worlds`, `verify-held-out`); no set drawn | Where the private copy (`split.private.json`) is kept, then a drawn set and its committed hash | The commitment is unverifiable without the private copy |
 
 ## P2 — publication execution
 

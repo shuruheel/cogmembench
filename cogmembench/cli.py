@@ -22,6 +22,7 @@ from .evaluators import evaluate_trial, evaluate_trial_v2
 from .headroom_cli import add_release_arguments as add_release_headroom_arguments
 from .headroom_cli import register as register_headroom
 from .headroom_cli import release_headroom_kwargs
+from .leaderboard_cli import register_leaderboard_commands
 from .memory import OpenAIEmbeddingProvider
 from .protocol_v2 import freeze_protocol, verify_protocol_freeze
 from .reports import (
@@ -44,6 +45,11 @@ from .reports.world_paired_cli import add_paired_worlds_parser, int_tuple
 from .runners import BenchmarkRunner, CognitiveV2Runner
 from .runners.campaign_cli import add_campaign_parser
 from .runners.cognitive_v2 import COGNITIVE_V2_ADAPTERS
+from .savedgraph_cli import (
+    add_saved_graph_arguments,
+    graph_saver_from_args,
+    register_saved_graph_commands,
+)
 from .scenarios import transforms as world_transforms
 from .scenarios.answer_schema import add_generate_argument, apply_answer_schema_all
 from .scenarios.generators import (
@@ -70,6 +76,7 @@ from .scenarios.history import (
 from .scenarios.realization import apply_publication_holdout_v1
 from .scenarios.release import prepare_release
 from .scenarios.schema import Scenario, load_jsonl, save_jsonl
+from .split_cli import register_split_commands
 from .substrate import (
     AblationFeature,
     CogneeRecordStore,
@@ -633,6 +640,7 @@ def cmd_run_cognitive_v2(args: argparse.Namespace) -> int:
         max_inference_cost_usd=getattr(args, "max_inference_cost_usd", None),
         model_config=getattr(args, "model_config", "models.yaml"),
         **run_kwargs(args),
+        graph_saver=graph_saver_from_args(args),
     )
     try:
         manifest = runner.run(Path(args.scenarios))
@@ -1063,6 +1071,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     add_run_arguments(run_cognitive)
     cli_judge.add_run_options(run_cognitive)
+    add_saved_graph_arguments(run_cognitive)
     run_cognitive.set_defaults(func=cmd_run_cognitive_v2)
     report_cognitive = sub.add_parser("report-cognitive-v2")
     report_cognitive.add_argument("--run-id", required=True)
@@ -1159,6 +1168,9 @@ def build_parser() -> argparse.ArgumentParser:
     cli_judge.register(sub)
     register_headroom(sub)
     comparison_cli.register(sub)
+    register_saved_graph_commands(sub)
+    register_split_commands(sub)
+    register_leaderboard_commands(sub)
     return parser
 
 

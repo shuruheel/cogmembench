@@ -386,6 +386,9 @@ What to know before running it:
 The adapter is tested against a fake server and its `/clear` and `/retrieve/context` requests
 were checked against a real one. No live extraction run has been made with it.
 
+`--save-graphs` keeps each world's database after the run so it can be replayed without
+extraction; see [SAVED_GRAPHS.md](SAVED_GRAPHS.md).
+
 ## Run Supermemory in natural mode
 
 `supermemory-natural` runs Supermemory (supermemory.ai) through the same contract as
@@ -625,6 +628,15 @@ Runs write checkpointed JSONL to `results/raw`, evaluated rows to `results/evalu
 trajectories to `results/trajectories`. Manifests record scenario and schedule hashes, prompt and
 configuration hashes, repository state, conditions, capabilities, budgets, model identity, and
 observable usage.
+
+Saved MindGraph graphs are not under `results/`. `run-cognitive-v2 --save-graphs` keeps each
+`mindgraph-natural` world's database under `$COGMEMBENCH_ARTIFACTS_DIR` (default
+`~/.local/share/cogmembench`), and `replay-graph` reads one again without extraction. See
+[SAVED_GRAPHS.md](SAVED_GRAPHS.md).
+
+Held-out worlds and their seeds are also kept under the artifacts root, never in the repository;
+only a hash commitment is committed. See [HELD_OUT.md](HELD_OUT.md). Leaderboard rows and their
+required fields are in [LEADERBOARD.md](LEADERBOARD.md).
 
 ## Ask decision lineage under answer schema 2
 

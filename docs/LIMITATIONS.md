@@ -29,12 +29,14 @@
   vary by world, and are scored.
 - `mindgraph-v2` and `mindgraph-native-v2` store the benchmark's canonical records as plain
   nodes and read them back by keyword search: they measure MindGraph as a record store.
-  `mindgraph-natural` runs real ingestion, extraction and `/retrieve/context`, but has been run
-  live only as a two-world canary (2026-11-10, one trial per world), supports only
+  `mindgraph-natural` runs real ingestion, extraction and `/retrieve/context`. It has been run
+  live on a two-world canary (2026-11-10) and on nine bank worlds (2026-11-12 to 2026-11-15,
+  one extraction per world; `results/aggregated/natural-bank-20261112.md`). It supports only
   `automatic-passive`, and cannot take part in the instrumented track. Its isolation is a
   whole-graph clear, so it needs a dedicated server.
 - `supermemory-natural` is written from the public API documentation and tested against a
-  fake transport; no live call has been made, so every request and response shape is
+  fake transport. It has run live once, on the nine bank worlds (2026-11-12, one trial per
+  world, mean 0.72; same record). Request and response shapes outside those runs are
   unverified. Its as-of bound depends on search results carrying the session date. A memory
   that a later session updated is dropped from an earlier-dated read even if part of it was
   already known, which can under-credit Supermemory on historical checkpoints; the usage
@@ -63,7 +65,8 @@
   ingested later go into the same graph and change what the same request returns (canary
   re-run: five transcript windows at the checkpoint, two afterwards). The stored row is the
   only record of what the agent saw; to test a server change, replay the agent on a copy of
-  the run's database and compare builds on that copy.
+  the run's database and compare builds on that copy. `replay-graph` does this on a saved graph
+  ([SAVED_GRAPHS.md](SAVED_GRAPHS.md)).
 - Extraction is not deterministic: two runs of one world named the same claim's subject
   differently, which removed a marker the first run's context carried. On the nine bank
   worlds the extraction SD is about 0.12, the agent SD (same context, three trials) 0.04, and
@@ -338,3 +341,17 @@
 - A `mem0-natural` or `zep-natural` campaign is capped in session tokens submitted per unit
   (`max_ingest_tokens`), not in dollars: neither vendor has a per-token price in
   `configs/campaign_rates.json`, so the campaign estimate leaves their extraction cost out.
+
+### Saved graphs, held-out split and leaderboard
+
+- A graph saved by `--save-graphs` is copied while its server runs, so it is crash-consistent,
+  not a clean shutdown: it is kept only if no database file changed between the hashes taken
+  before and after the copy, and RocksDB replays its log on open. Its consistency label is
+  `unknown` when an extraction job may still have been running. `saved-graphs verify --open`
+  checks that a copy opens; `saved-graphs import` of a stopped server's database avoids the
+  question.
+- The held-out commitment can be verified only with its private copy (`split.private.json`).
+  Losing that file makes the commitment unverifiable. Where the private copy is kept is an
+  owner decision, and no held-out set has been drawn.
+- Raw rows carry `scenario_seed`, so held-out raw rows must stay private until the set is
+  revealed. A leaderboard row holds only aggregates and hashes.
