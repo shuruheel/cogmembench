@@ -31,3 +31,9 @@ def test_committed_figures():
     for analysis in document["analyses"].values():
         assert analysis["components"]["contrast"]["interaction_is_upper_bound"] is False
     assert len(json.dumps(document, indent=1, sort_keys=True)) < 50_000
+
+
+def test_the_committed_json_says_it_is_provisional():
+    document = json.loads(bank_variance.OUTPUT.with_suffix(".json").read_text())
+    assert document["provisional"] is True
+    assert document["note"].startswith("Provisional:")

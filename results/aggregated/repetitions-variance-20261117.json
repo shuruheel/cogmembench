@@ -1894,6 +1894,7 @@
    ]
   }
  },
+ "headroom_gate": "failed",
  "mde_by_worlds": {
   "build_vs_build": {
    "100": {
@@ -1999,6 +2000,8 @@
   }
  },
  "metric": "answer_accuracy",
+ "note": "Provisional: nine worlds that fail the headroom gate; not a campaign size.",
+ "provisional": true,
  "schema_version": 1,
  "scoring_version": "natural-v1",
  "sources": [
