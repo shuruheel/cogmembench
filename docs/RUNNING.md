@@ -836,3 +836,22 @@ at every budget in today's runner. Run named systems only after shared group ing
 
 `compare-v2 --sweep` prints accuracy by budget (see SCORING.md, "Views by read budget"); without
 `--sweep`, compare-v2 is unchanged.
+
+### Cost per correct answer
+
+The sweep report ends with cost per correct answer, amortised over the reads one ingestion
+serves (METRICS.md, "Cost per correct answer"): one table per family for `stateless` and
+`transcript-full`, then one per budget and family. A single comparison adds the same tables
+with `--amortise`:
+
+```bash
+cogmembench compare-v2 --bundle C.controls.json --system sys.jsonl --worlds W.jsonl --amortise \
+  [--usage-ledger mindgraph-natural=server-usage.jsonl]
+cogmembench compare-v2 --sweep results/raw/S.sweep.json \
+  [--usage-ledger NAME=server-usage.jsonl]
+```
+
+`--usage-ledger ARM=PATH` sets the arm's E from a server usage log (sum of `provider_cost_usd`,
+over the arm's trials). In a sweep, name the system as given to `--system`; the log is split over
+its trials at every budget. Without `--worlds`, "if shared" falls back to each world's own
+checkpoint count. Without `--amortise` and `--sweep`, compare-v2 output is byte-identical.
