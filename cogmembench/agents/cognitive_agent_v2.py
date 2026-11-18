@@ -515,11 +515,13 @@ class CognitiveAgentTrialExecutor:
             parsed = json.loads(content)
         except (json.JSONDecodeError, TypeError):
             return None
-        if not isinstance(parsed, dict) or not {
-            "root_service",
-            "root_cause",
-            "remediation",
-        }.issubset(parsed):
+        # Apply-variant worlds ask for a runbook code instead of a cause and a remediation.
+        required = (
+            {"root_service", "runbook"}
+            if scenario.hidden_world.get("recursive_variant") == "apply"
+            else {"root_service", "root_cause", "remediation"}
+        )
+        if not isinstance(parsed, dict) or not required.issubset(parsed):
             return None
         confidence = parsed.get("confidence")
         if (

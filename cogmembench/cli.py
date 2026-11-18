@@ -46,6 +46,8 @@ from .scenarios.generators import (
 )
 from .scenarios.generators.recursive_apply import (
     add_generate_arguments as add_recursive_variant_arguments,
+)
+from .scenarios.generators.recursive_apply import (
     recursive_generator_from_args,
 )
 from .scenarios.history import (

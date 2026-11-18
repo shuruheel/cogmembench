@@ -107,6 +107,8 @@ def _recursive_stage_details(row: dict[str, Any]) -> list[dict[str, Any]]:
         return []
     if row.get("condition") == "oracle-passive":
         return []
+    if row.get("evaluation", {}).get("world_variant") == "apply":  # classic fields do not apply
+        return [_detail("unsupported_world_variant", "*", "apply")]
     metrics = row.get("evaluation", {}).get("metrics", {})
     checks = row.get("evaluation", {}).get("checks", {})
     answers = row.get("answers") if isinstance(row.get("answers"), dict) else {}
