@@ -497,9 +497,7 @@ def build_snapshot(context: SharedRunContext, plan: GroupPlan) -> Snapshot:
             portability_audit=(saved.manifest.get("run") or {}).get("portability_audit"),
             jobs_check=(saved.manifest.get("capture") or {}).get("jobs_check"),
         )
-    unit_dir = context.work_root / plan.group_id / "prefix"
-    if unit_dir.exists():
-        raise SharedIngestionError(f"{unit_dir} is left from an earlier attempt; move it away")
+    unit_dir = _fresh_dir(context.work_root / plan.group_id / "prefix")
     db_dir = unit_dir / "db"
     port = _port(context)
     url = context.launcher.start(unit_dir, db_dir, port)
@@ -588,6 +586,19 @@ def build_snapshot(context: SharedRunContext, plan: GroupPlan) -> Snapshot:
     )
 
 
+def _fresh_dir(path: Path) -> Path:
+    """``path``, after moving what an earlier attempt left there to ``<path>.attempt-<n>``.
+
+    Nothing an earlier attempt wrote (a partial database, server logs) is deleted.
+    """
+    if path.exists():
+        attempt = 1
+        while path.with_name(f"{path.name}.attempt-{attempt}").exists():
+            attempt += 1
+        path.rename(path.with_name(f"{path.name}.attempt-{attempt}"))
+    return path
+
+
 def _natural_kwargs(settings: Mapping[str, Any]) -> dict[str, Any]:
     data = dict(settings)
     if data.get("layers") is not None:
@@ -604,18 +615,16 @@ def run_member(
     """Every budget's trial of one member, on copies of the snapshot. Returns its record."""
     settings = NaturalSettings(**_natural_kwargs(context.settings))
     servers = []
-    for branch, budgets in enumerate(member.servers(context.budgets)):
+    for budgets in member.servers(context.budgets):
         name = "all-budgets" if member.one_server else f"b{budgets[0]}"
-        unit_dir = context.work_root / plan.group_id / member.scenario_id / name
-        if unit_dir.exists():
-            raise SharedIngestionError(f"{unit_dir} is left from an earlier attempt; move it away")
+        unit_dir = _fresh_dir(context.work_root / plan.group_id / member.scenario_id / name)
         db_dir = unit_dir / "db"
         unit_dir.mkdir(parents=True)
-        clone = _clone(context, snapshot.db_path, db_dir)
-        url = context.launcher.start(unit_dir, db_dir, _port(context), reuse_db=True)
         ingested = set(plan.prefix_keys)
         trials = []
         try:
+            clone = _clone(context, snapshot.db_path, db_dir)
+            url = context.launcher.start(unit_dir, db_dir, _port(context), reuse_db=True)
             for budget in budgets:
                 adapter = SharedIngestionAdapter(url, settings=settings, ingested=ingested)
 

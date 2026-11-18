@@ -830,7 +830,8 @@ def _run_shared_system(
     from ..substrate.mindgraph_natural import MindGraphNaturalAdapter
 
     plans = {plan.index: plan for plan in plan_groups(worlds)}
-    combined = _block_unit(estimate, cells)
+    # One extraction run over all groups' sessions: unit_limits multiplies sessions by runs.
+    combined = replace(_block_unit(estimate, cells), extraction_runs=1)
     share = (
         spec.max_sweep_usd * combined.total_usd / total
         if spec.max_sweep_usd is not None and combined.total_usd > 0

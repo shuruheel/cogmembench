@@ -83,7 +83,8 @@ class H(http.server.BaseHTTPRequestHandler):
                              + "\n")
             if usage:
                 with open(usage, "a") as handle:
-                    handle.write(json.dumps({"provider_cost_usd": 0.001}) + "\n")
+                    cost = float(os.environ.get("STUB_COST", "0.001"))
+                    handle.write(json.dumps({"provider_cost_usd": cost}) + "\n")
             record({"path": "/ingest/session", "title": body["title"]})
             return self._send(200, {"job_id": uuid.uuid4().hex})
         if self.path == "/retrieve/context":
@@ -130,10 +131,10 @@ def _suite(path: Path, worlds=None) -> Path:
     return path
 
 
-def _launcher(log: Path, script: Path) -> SubprocessServer:
+def _launcher(log: Path, script: Path, **env: str) -> SubprocessServer:
     return SubprocessServer(
         [sys.executable, str(script)],
-        {"STUB_REQUEST_LOG": str(log)},
+        {"STUB_REQUEST_LOG": str(log), **env},
         health_timeout=20,
         stop_timeout=10,
         poll_interval=0.05,
@@ -538,3 +539,63 @@ def test_a_shared_row_memory_cost_adds_the_snapshot_extraction() -> None:
     # A member that sent nothing of its own still costs the snapshot.
     row["usage"]["metadata"]["extraction_by_model"] = {}
     assert trial_memory_cost(row, prices).usd == pytest.approx(2.0)
+
+
+def _small_spec(tmp_path: Path, script: Path, **overrides) -> SweepSpec:
+    values = {
+        "scenarios": _suite(tmp_path / "suite.jsonl"),
+        "sweep_id": "r",
+        "budgets": BUDGETS,
+        "systems": (SweepSystem("mg", "mindgraph-natural"),),
+        "shared_ingestion": True,
+        "server_command": (sys.executable, str(script)),
+        "artifacts_dir": tmp_path / "artifacts",
+        "results_root": tmp_path / "results",
+        "acknowledge_estimate": 100.0,
+        "max_sweep_usd": 100.0,
+    }
+    values.update(overrides)
+    return SweepSpec(**values)
+
+
+def test_a_rerun_reuses_the_snapshots_and_keeps_earlier_logs(tmp_path: Path, durable_tmp) -> None:
+    script = tmp_path / "stub_server.py"
+    script.write_text(STUB_SERVER)
+    suite = _suite(tmp_path / "dl.jsonl", _worlds()[:2])  # the decision-lineage group
+    spec = _small_spec(tmp_path, script, scenarios=suite)
+    first = run_budget_sweep(spec, launcher=_launcher(tmp_path / "log1.jsonl", script))
+    second = run_budget_sweep(spec, launcher=_launcher(tmp_path / "log2.jsonl", script))
+    before = first["systems"]["mg"]["shared_ingestion"]["groups"][0]
+    after = second["systems"]["mg"]["shared_ingestion"]["groups"][0]
+    assert not before["snapshot"]["reused"] and after["snapshot"]["reused"]
+    assert after["snapshot"]["db_sha256"] == before["snapshot"]["db_sha256"]
+    assert after["extraction_usd"] == 0
+    log = [json.loads(line) for line in (tmp_path / "log2.jsonl").read_text().splitlines()]
+    assert {entry["path"] for entry in log} == {"/retrieve/context"}  # no clear, no ingestion
+    member = after["members"][0]["servers"][0]["unit_dir"]
+    assert Path(member + ".attempt-1", "server.log").is_file()  # the first run's log is kept
+    assert second["complete"]
+
+
+def test_a_group_that_could_pass_the_cap_is_not_started(tmp_path: Path, durable_tmp) -> None:
+    script = tmp_path / "stub_server.py"
+    script.write_text(STUB_SERVER)
+    spec = _small_spec(tmp_path, script)
+    cells = plan_sweep(spec, list(_worlds()))
+    estimate, _ = budget_sweep.estimate_sweep(
+        spec, list(_worlds()), cells, dense_embedding=budget_sweep._dense_embedding(spec.model, {}),
+        rates=load_rates(), prices=load_prices(),
+    )  # fmt: skip
+    needed = budget_sweep.required_cap(budget_sweep.block_estimate(estimate, cells))
+    spec = _small_spec(tmp_path, script, acknowledge_estimate=needed, max_sweep_usd=needed)
+    # Each extraction costs $0.05 in the server's log: the first group spends past its estimate.
+    document = run_budget_sweep(
+        spec, launcher=_launcher(tmp_path / "log.jsonl", script, STUB_COST="0.05")
+    )
+    assert document["stopped_before"] == "r-shared-mg-g01" and not document["complete"]
+    groups = document["systems"]["mg"]["shared_ingestion"]["groups"]
+    assert [group["group_id"] for group in groups] == [plan_groups(list(_worlds()))[0].group_id]
+    assert document["spent_usd"] > estimate.units["mg@ingestion#g00"].total_usd
+    # The runs are closed with the rows of the group that ran.
+    rows = _rows(tmp_path / "results", "r-b50-mg")
+    assert len(rows) == 2 and all(ROW_KEY in row for row in rows)
