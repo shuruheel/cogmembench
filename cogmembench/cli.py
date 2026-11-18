@@ -753,6 +753,8 @@ def cmd_freeze_protocol_v2(args: argparse.Namespace) -> int:
 
 
 def cmd_export_annotations_v2(args: argparse.Namespace) -> int:
+    if getattr(args, "task_type", "relation-vocabulary") == "answer-equivalence":
+        return cli_judge.cmd_export_equivalence_packets(args)
     packet, key = build_blinded_annotation_packet(
         load_jsonl(Path(args.scenarios)), sample_size=args.sample_size, seed=args.seed
     )
@@ -767,6 +769,8 @@ def cmd_export_annotations_v2(args: argparse.Namespace) -> int:
 
 
 def cmd_agreement_v2(args: argparse.Namespace) -> int:
+    if getattr(args, "task_type", "relation-vocabulary") == "answer-equivalence":
+        return cli_judge.cmd_equivalence_agreement(args)
     annotations = [
         json.loads(line) for line in Path(args.annotations).read_text().splitlines() if line.strip()
     ]
@@ -1079,6 +1083,7 @@ def build_parser() -> argparse.ArgumentParser:
     agreement_v2.add_argument("--gold-accuracy-threshold", type=float, default=0.9)
     agreement_v2.add_argument("--output")
     agreement_v2.set_defaults(func=cmd_agreement_v2)
+    cli_judge.add_annotation_options(annotations_v2, agreement_v2)
     cli_judge.register(sub)
     return parser
 

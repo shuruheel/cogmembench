@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from ..config import ROOT
 from ..evaluators.judge_ledger import (
     FIELD_FAMILY,
     NATURAL_FAMILIES,
@@ -19,8 +20,8 @@ from ..evaluators.judge_ledger import (
     judge_requests,
 )
 from ..evaluators.judged import JUDGE_MODEL, PROMPT_VERSION
-from ..scenarios.world import LedgerOperation, WorldLedger
 from ..scenarios.schema import Scenario
+from ..scenarios.world import LedgerOperation, WorldLedger
 
 RELATION_LABELS = [
     "supports",
@@ -307,7 +308,7 @@ def equivalence_candidates(
     families: dict[str, str] = {}
     provenance: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for trial, scenario in trials_with_scenarios:
-        source = trial.get("_source")
+        source = _display(trial.get("_source"))
         for request in judge_requests(trial, scenario):
             requests.setdefault(request.key, request)
             families.setdefault(request.key, str(trial.get("family") or scenario.public.family))
@@ -333,7 +334,7 @@ def equivalence_candidates(
             str(row.get("model", JUDGE_MODEL)),
         )
         families[key] = FIELD_FAMILY.get(str(row.get("field", "")), "unknown")
-        provenance[key].append({"source": row.get("_source"), "verdict_file_only": True})
+        provenance[key].append({"source": _display(row.get("_source")), "verdict_file_only": True})
     return [
         EquivalenceCandidate(
             request, families[key], tuple(provenance[key]), recorded.get(key)
@@ -346,8 +347,20 @@ def _task_id(seed: int, key: str) -> str:
     return hashlib.sha256(f"{seed}\0{key}".encode()).hexdigest()[:24]
 
 
+def _display(path: Any) -> str | None:
+    """A source path relative to the project root when it lies under it."""
+    if not path:
+        return None
+    try:
+        return Path(path).resolve().relative_to(ROOT.resolve()).as_posix()
+    except ValueError:
+        return str(path)
+
+
 def _file_sha256(path: str) -> str | None:
     file = Path(path)
+    if not file.is_absolute() and not file.is_file():
+        file = ROOT / file
     return hashlib.sha256(file.read_bytes()).hexdigest() if file.is_file() else None
 
 
@@ -784,3 +797,156 @@ def score_equivalence_agreement(
 def reference_pairs(result: Mapping[str, Any]) -> list[dict[str, Any]]:
     """Resolved pairs in ``judge_pairs.jsonl`` shape, for ``validate-judge --pairs``."""
     return list(result["reference_pairs"])
+
+
+def load_adjudications(path: Path | str) -> list[dict[str, Any]]:
+    """Adjudicated labels, CSV or JSONL by suffix: ``task_id`` and ``label`` per row.
+
+    An adjudication settles a pair the two annotators disagreed on. A duplicate task raises.
+    """
+    file = Path(path)
+    if file.suffix.lower() == ".csv":
+        with file.open(newline="", encoding="utf-8") as handle:
+            rows = list(csv.DictReader(handle))
+    else:
+        rows = [
+            json.loads(line)
+            for line in file.read_text(encoding="utf-8").splitlines()
+            if line.strip()
+        ]
+    seen: set[str] = set()
+    for row in rows:
+        task_id = str(row.get("task_id") or "").strip()
+        if not task_id:
+            raise ValueError(f"{file}: an adjudication has no task_id")
+        if task_id in seen:
+            raise ValueError(f"{file}: two adjudications for task {task_id}")
+        seen.add(task_id)
+    return rows
+
+
+def answer_key_verdict_keys(paths: Iterable[Path | str]) -> set[str]:
+    """Verdict keys already in earlier answer keys, to leave out of a new packet."""
+    keys: set[str] = set()
+    for path in paths:
+        document = json.loads(Path(path).read_text(encoding="utf-8"))
+        if document.get("task_type") != "answer_equivalence":
+            raise ValueError(f"{path} is not an answer-equivalence answer key")
+        keys.update(str(task["verdict_key"]) for task in document["tasks"].values())
+    return keys
+
+
+def validate_recorded_judge(
+    pairs: list[dict[str, Any]],
+    verdicts: Mapping[str, bool],
+    acceptance: Mapping[str, Any],
+    *,
+    min_pairs: int | None = None,
+) -> dict[str, Any]:
+    """Judge-vs-label agreement over labelled pairs, from recorded verdicts only.
+
+    ``pairs`` have the ``judge_pairs.jsonl`` shape (``field, expected, actual, rivals,
+    states``). A pair with no recorded verdict is unjudged and makes the result incomplete;
+    it is never scored as either label. The counts come from ``judged.validate``.
+
+    The point rates are always checked. The Wilson upper bound on false accepts and the
+    per-family minimum are checked only when ``min_pairs`` is at least the preregistered
+    ``min_reference_pairs``: below that, the run is the 20-pair check for a judge change,
+    and 0 false accepts in 11 negatives cannot bring the upper bound under 0.10.
+    """
+    from ..evaluators.judge_ledger import LedgerJudge
+    from ..evaluators.judged import validate, verdict_key
+
+    preregistered_min = int(acceptance["min_reference_pairs"])
+    minimum = preregistered_min if min_pairs is None else int(min_pairs)
+    full_gate = minimum >= preregistered_min
+    judged_pairs: list[dict[str, Any]] = []
+    unjudged: list[dict[str, Any]] = []
+    for pair in pairs:
+        key = verdict_key(
+            JUDGE_MODEL,
+            str(pair.get("field", "")),
+            str(pair["expected"]),
+            str(pair["actual"]),
+            tuple(pair.get("rivals") or ()),
+        )
+        family = str(pair.get("family") or FIELD_FAMILY.get(str(pair.get("field", "")), "unknown"))
+        row = {**pair, "family": family, "verdict_key": key}
+        (judged_pairs if key in verdicts else unjudged).append(row)
+    judge = LedgerJudge(verdicts)
+    counts = validate(judge, judged_pairs)
+    wrong_keys = {row["verdict_key"] for row in counts["disagreements"]}
+    rows = [
+        {
+            "family": pair["family"],
+            "field": str(pair.get("field", "")),
+            "reference": "states" if pair["states"] else "does_not_state",
+            "judged": bool(pair["states"]) != (pair["verdict_key"] in wrong_keys),
+        }
+        for pair in judged_pairs
+    ]
+    overall = _judge_breakdown(rows)
+    by_family = {
+        family: _judge_breakdown([row for row in rows if row["family"] == family])
+        for family in sorted({row["family"] for row in rows})
+    }
+    by_field = {
+        field: _judge_breakdown([row for row in rows if row["field"] == field])
+        for field in sorted({row["field"] for row in rows})
+    }
+    false_accept_ci = wilson_interval(counts["false_accepts"], overall["human_negative"])
+    false_reject_ci = wilson_interval(counts["false_rejects"], overall["human_positive"])
+    per_family_min = int(acceptance["min_reference_pairs_per_family"])
+    family_counts = Counter(row["family"] for row in rows)
+    fa_rate, fr_rate = overall["false_accept_rate"], overall["false_reject_rate"]
+    checks: dict[str, bool] = {
+        "complete": not unjudged,
+        "min_pairs": counts["pairs"] >= minimum,
+        "judge_false_accept_rate_max": fa_rate is None
+        or fa_rate <= float(acceptance["judge_false_accept_rate_max"]),
+        "judge_false_reject_rate_max": fr_rate is None
+        or fr_rate <= float(acceptance["judge_false_reject_rate_max"]),
+    }
+    if full_gate:
+        checks["judge_false_accept_upper95_max"] = false_accept_ci is not None and (
+            false_accept_ci[1] <= float(acceptance["judge_false_accept_upper95_max"])
+        )
+        checks["min_reference_pairs_per_family"] = all(
+            family_counts[family] >= per_family_min for family in sorted(NATURAL_FAMILIES)
+        )
+    rate_checks = ("judge_false_accept_rate_max", "judge_false_reject_rate_max")
+    failed = [name for name, ok in checks.items() if not ok]
+    return {
+        "pairs": len(pairs),
+        "judged": counts["pairs"],
+        "unjudged": len(unjudged),
+        "unjudged_pairs": [
+            {name: pair.get(name) for name in ("field", "expected", "actual", "verdict_key")}
+            for pair in unjudged
+        ],
+        "agreed": counts["agreed"],
+        "false_accepts": counts["false_accepts"],
+        "false_rejects": counts["false_rejects"],
+        "human_negative": overall["human_negative"],
+        "human_positive": overall["human_positive"],
+        "false_accept_rate": fa_rate,
+        "false_accept_ci95": list(false_accept_ci) if false_accept_ci else None,
+        "false_reject_rate": fr_rate,
+        "false_reject_ci95": list(false_reject_ci) if false_reject_ci else None,
+        "by_family": by_family,
+        "by_field": by_field,
+        "disagreements": [
+            {key: value for key, value in row.items() if key != "verdict_key"}
+            for row in counts["disagreements"]
+        ],
+        "thresholds": {**dict(acceptance), "min_pairs": minimum},
+        "full_gate": full_gate,
+        "sample_size_sufficient": checks["min_pairs"]
+        and checks.get("min_reference_pairs_per_family", True),
+        "rates_within_thresholds": all(checks[name] for name in rate_checks),
+        "upper95_within_threshold": checks.get("judge_false_accept_upper95_max"),
+        "complete": not unjudged,
+        "checks": checks,
+        "failed_checks": failed,
+        "passed": not failed,
+    }

@@ -23,7 +23,7 @@ from .evaluators.judge_budget import (
     judge_rows,
     load_judge_config,
 )
-from .evaluators.judge_ledger import load_scenarios, load_trials
+from .evaluators.judge_ledger import load_scenarios, load_trials, load_verdicts
 from .evaluators.judged import JUDGE_MODEL, PROMPT_VERSION
 from .providers.base import ModelProvider
 from .reports import build_steering_report, render_steering_markdown
@@ -263,8 +263,209 @@ def cmd_judge_cognitive_v2(
     return 1 if ledger["unjudged_pairs"] or ledger["trials_incomplete"] else 0
 
 
+# --- Human labels for answer equivalence -------------------------------------------------
+
+RELATION_VOCABULARY = "relation-vocabulary"
+ANSWER_EQUIVALENCE = "answer-equivalence"
+DEFAULT_VERDICTS = ROOT / "results" / "judged"
+
+
+def add_annotation_options(
+    export_parser: argparse.ArgumentParser, agreement_parser: argparse.ArgumentParser
+) -> None:
+    """Answer-equivalence options of the two existing annotation commands.
+
+    The default task type keeps the relation-vocabulary behaviour and output unchanged.
+    """
+    for parser in (export_parser, agreement_parser):
+        parser.add_argument(
+            "--task-type",
+            choices=(RELATION_VOCABULARY, ANSWER_EQUIVALENCE),
+            default=RELATION_VOCABULARY,
+        )
+        parser.add_argument(
+            "--judge-config", help="judge config with the preregistered thresholds"
+        )
+        parser.add_argument(
+            "--verdicts",
+            action="append",
+            default=[],
+            help="answer-equivalence: recorded verdict file or directory (repeatable)",
+        )
+    export_parser.add_argument(
+        "--trials", help="answer-equivalence: comma-separated trial JSONL files or directories"
+    )
+    export_parser.add_argument(
+        "--annotators", default="a,b", help="answer-equivalence: two annotator ids"
+    )
+    export_parser.add_argument(
+        "--target-pairs",
+        type=int,
+        help="answer-equivalence: pairs to sample (default labels.target_pairs)",
+    )
+    export_parser.add_argument(
+        "--exclude-key",
+        action="append",
+        default=[],
+        help="answer-equivalence: earlier answer key whose pairs are left out (repeatable)",
+    )
+    agreement_parser.add_argument(
+        "--packet-manifest", help="answer-equivalence: manifest.json written with the packets"
+    )
+    agreement_parser.add_argument(
+        "--adjudications", help="answer-equivalence: CSV or JSONL of task_id,label"
+    )
+    agreement_parser.add_argument(
+        "--write-reference",
+        help="answer-equivalence: write the resolved pairs as judge_pairs JSONL",
+    )
+
+
+def _verdict_rows(paths: list[Path]) -> list[dict[str, Any]]:
+    rows = []
+    for path in paths:
+        files = sorted(path.rglob("*.jsonl")) if path.is_dir() else [path]
+        for file in files:
+            for line in file.read_text(encoding="utf-8").splitlines():
+                if line.strip():
+                    rows.append({**json.loads(line), "_source": str(file)})
+    return rows
+
+
+def cmd_export_equivalence_packets(args: argparse.Namespace) -> int:
+    """Blinded answer-equivalence packets for two annotators, and an answer key."""
+    from .evaluators.judge_budget import preregistration_sha256
+    from .evaluators.judge_ledger import match_scenarios
+    from .validation.human_agreement import (
+        answer_key_verdict_keys,
+        build_equivalence_packets,
+        equivalence_candidates,
+        write_packet_files,
+    )
+
+    config = load_judge_config(Path(args.judge_config) if args.judge_config else None)
+    if not args.trials:
+        raise SystemExit("--trials is required with --task-type answer-equivalence")
+    annotators = tuple(item.strip() for item in args.annotators.split(",") if item.strip())
+    expected = int(config["labels"].get("annotators", 2))
+    if len(annotators) != expected or len(set(annotators)) != expected:
+        raise SystemExit(f"--annotators must name {expected} distinct annotators")
+    verdict_paths = _paths(args.verdicts)
+    # A verdict file is a source of pairs too, and gives the key its recorded verdicts.
+    rows = _verdict_rows(verdict_paths)
+    load_verdicts(verdict_paths)  # raises on conflicting recorded verdicts
+    trials = load_trials(_paths([args.trials]), with_source=True)
+    pairs = match_scenarios(trials, load_scenarios(_paths([args.scenarios])))
+    candidates = equivalence_candidates(pairs, rows)
+    packets, key, manifest = build_equivalence_packets(
+        candidates,
+        annotators=annotators,
+        target_pairs=args.target_pairs or int(config["labels"]["target_pairs"]),
+        seed=args.seed,
+        preregistration_sha256=preregistration_sha256(config),
+        exclude_keys=answer_key_verdict_keys(_paths(args.exclude_key)),
+    )
+    written = write_packet_files(
+        packets, key, manifest, Path(args.output), Path(args.answer_key)
+    )
+    print(
+        json.dumps(
+            {
+                **written,
+                "candidates": len(candidates),
+                "selected": manifest["selected"],
+                "shortfall": manifest["shortfall"],
+            },
+            indent=2,
+            sort_keys=True,
+        )
+    )
+    return 0
+
+
+def cmd_equivalence_agreement(args: argparse.Namespace) -> int:
+    """Human-human and judge-vs-human agreement. Exit 0 only when every check passes."""
+    from .validation.human_agreement import (
+        load_adjudications,
+        load_equivalence_labels,
+        score_equivalence_agreement,
+    )
+
+    if args.kappa_threshold != 0.8 or args.gold_accuracy_threshold != 0.9:
+        raise SystemExit(
+            "--kappa-threshold and --gold-accuracy-threshold apply to relation-vocabulary; "
+            "answer-equivalence thresholds are preregistered in configs/judge.yaml"
+        )
+    if not (args.answer_key and args.packet_manifest):
+        raise SystemExit("--answer-key and --packet-manifest are required with answer-equivalence")
+    config = load_judge_config(Path(args.judge_config) if args.judge_config else None)
+    key = json.loads(Path(args.answer_key).read_text(encoding="utf-8"))
+    manifest = json.loads(Path(args.packet_manifest).read_text(encoding="utf-8"))
+    if key.get("task_type") != "answer_equivalence":
+        raise SystemExit(f"{args.answer_key} is not an answer-equivalence answer key")
+    verdict_paths = _paths(args.verdicts)
+    verdicts = load_verdicts(verdict_paths) if verdict_paths else {}
+    labels = load_equivalence_labels(_paths([args.annotations]))
+    named = sorted({row["annotator_id"] for row in labels})
+    if manifest.get("annotators") and named != sorted(manifest["annotators"]):
+        raise SystemExit(f"labels come from {named}, the packets went to {manifest['annotators']}")
+    result = score_equivalence_agreement(
+        labels,
+        key,
+        verdicts,
+        config,
+        packet_preregistration_sha256=str(manifest.get("preregistration_sha256")),
+        adjudications=load_adjudications(args.adjudications) if args.adjudications else None,
+    )
+    if args.write_reference:
+        reference = Path(args.write_reference)
+        reference.parent.mkdir(parents=True, exist_ok=True)
+        reference.write_text(
+            "".join(json.dumps(row, sort_keys=True) + "\n" for row in result["reference_pairs"])
+        )
+    if args.output:
+        _write_json(Path(args.output), result)
+    summary = {name: value for name, value in result.items() if name != "reference_pairs"}
+    print(json.dumps(summary, indent=2, sort_keys=True))
+    return 0 if result["passed"] else 1
+
+
+def cmd_validate_judge(args: argparse.Namespace) -> int:
+    """Judge agreement with labelled pairs from recorded verdicts. Never calls a model."""
+    from .validation.human_agreement import validate_recorded_judge
+
+    config = load_judge_config(Path(args.judge_config) if args.judge_config else None)
+    pair_paths = _paths(args.pairs)
+    pairs = [
+        json.loads(line)
+        for path in pair_paths
+        for line in path.read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+    verdict_paths = _paths(args.verdicts) or [DEFAULT_VERDICTS]
+    verdicts = load_verdicts(verdict_paths)
+    result = validate_recorded_judge(
+        pairs, verdicts, config["acceptance"], min_pairs=args.min_pairs
+    )
+    result["judge"] = {
+        "model": JUDGE_MODEL,
+        "prompt_version": PROMPT_VERSION,
+        "calls": 0,
+        "cached": result["judged"],
+        "cost_usd": 0.0,
+    }
+    result["sources"] = {
+        "pairs": [str(path) for path in pair_paths],
+        "verdicts": [str(path) for path in verdict_paths],
+    }
+    if args.output:
+        _write_json(Path(args.output), result)
+    print(json.dumps(result, indent=2, sort_keys=True))
+    return 0 if result["passed"] else 1
+
+
 def register(sub: Any) -> None:
-    """Add ``judge-cognitive-v2``."""
+    """Add ``judge-cognitive-v2`` and ``validate-judge``."""
     judge = sub.add_parser(
         "judge-cognitive-v2",
         help="judge a run's wording misses under a dollar cap; 0 estimates without calls",
@@ -292,12 +493,41 @@ def register(sub: Any) -> None:
         "results/judged/<run>-ledger.json)",
     )
     judge.set_defaults(func=cmd_judge_cognitive_v2)
+    validate = sub.add_parser(
+        "validate-judge",
+        help="judge agreement with labelled pairs, from recorded verdicts only (no calls)",
+    )
+    validate.add_argument(
+        "--pairs",
+        action="append",
+        required=True,
+        help="judge_pairs JSONL: the fixture or agreement --write-reference output (repeatable)",
+    )
+    validate.add_argument(
+        "--verdicts",
+        action="append",
+        default=[],
+        help="recorded verdict file or directory (default results/judged)",
+    )
+    validate.add_argument(
+        "--min-pairs",
+        type=int,
+        help="judged pairs required (default acceptance.min_reference_pairs); below that "
+        "only the point rates are checked",
+    )
+    validate.add_argument("--judge-config")
+    validate.add_argument("--output")
+    validate.set_defaults(func=cmd_validate_judge)
 
 
 __all__ = [
     "JUDGE_CONFIG",
+    "add_annotation_options",
     "add_run_options",
+    "cmd_equivalence_agreement",
+    "cmd_export_equivalence_packets",
     "cmd_judge_cognitive_v2",
+    "cmd_validate_judge",
     "judge_after_run",
     "preflight_run",
     "register",

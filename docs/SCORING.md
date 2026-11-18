@@ -102,6 +102,50 @@ with a recorded verdict cost nothing; the same pair asked by two trials costs on
 Prices and the judge are in `configs/judge.yaml`. Loading fails if it names another model or
 prompt version than `evaluators/judged.py`: that would be a rule change.
 
+## Human labels
+
+Twenty pairs show the judge works on the cases we wrote. They do not bound its error rate.
+Human labels on a few hundred pairs do. No human label exists yet. The thresholds below were
+fixed on 2026-11-17, before any label, in the `labels` and `acceptance` sections of
+`configs/judge.yaml`.
+
+- Pairs come from committed raw trials and recorded verdict files: every pair the scorer
+  would send to the judge. The committed bank gives 72 distinct pairs (59 asked by trials,
+  13 more only in the verdict file). The target is 300, so the first packet is 228 short.
+- Sampling is stratified by family and field, round-robin, seed 1729. It never reads the
+  judge's verdict.
+- Two annotators label the same pairs, each in their own order. A packet shows the field,
+  the reference, the wrong values and the answer. It hides the family, arm, run, world,
+  trial, verdict and verdict key. Those are in a separate answer key.
+- A label is `states` or `does_not_state`, with an optional `unsure` flag. Unsure labels
+  count in kappa and are reported.
+- Two agreeing labels form the reference. A disagreement enters only through an
+  adjudication file; otherwise it is excluded and counted.
+
+The judge counts as validated by humans when all of these hold:
+
+| Check | Threshold |
+|---|---|
+| Cohen's kappa between annotators | at least 0.70 |
+| Raw agreement between annotators | at least 0.90 |
+| Judge false accepts (judge says states, reference does not) | at most 5 % of negatives |
+| Wilson 95 % upper bound on that rate | at most 10 % |
+| Judge false rejects | at most 10 % of positives |
+| Resolved reference pairs | at least 200, and 40 per family |
+| Every reference pair has a recorded verdict | yes |
+| `labels` and `acceptance` unchanged since the packet was made | yes (sha256 in the manifest) |
+
+About 26 % of recorded verdicts are positive (19 of 72). At that rate kappa runs below raw
+agreement, so both are required, and PABAK is reported beside them. A false accept inflates a
+score, so it has the tighter bound. With no false accept, the Wilson upper bound falls under
+10 % only from about 35 negatives.
+
+`validate-judge` checks a judge against any labelled set (`judge_pairs.jsonl` shape) from
+recorded verdicts only. It never calls a model. A pair with no recorded verdict makes the
+result incomplete. With `--min-pairs 20` it is the check a judge change must pass: the
+twenty fixture pairs give 20 of 20, and only the point rates are checked. The default minimum
+is 200 pairs; then the upper bound and the per-family minimum are checked too.
+
 ## The numbers this version produced
 
 Nine worlds (three per family), one trial each, tested agent `openai/gpt-5.4-mini`. Raw

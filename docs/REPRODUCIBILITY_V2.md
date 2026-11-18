@@ -80,6 +80,40 @@ cogmembench agreement-cognitive-v2 \
 The answer key must not be shared with annotators. A generated packet is infrastructure, not a
 completed human-validity result.
 
+## Answer-equivalence packet (judge labels)
+
+Human labels for the answer judge (docs/SCORING.md, "Human labels"). No model is called at
+any step.
+
+```bash
+cogmembench export-cognitive-v2-annotations --task-type answer-equivalence \
+  --scenarios scenarios/diagnostic/natural-bank-20261112,scenarios/diagnostic/natural-bank-20261112-nickname \
+  --trials results/raw/natural-bank-20261112 --verdicts results/judged \
+  --output reviews/equivalence --answer-key private/equivalence-key.json
+
+cogmembench agreement-cognitive-v2 --task-type answer-equivalence \
+  --annotations reviews/labels-a.csv,reviews/labels-b.csv \
+  --answer-key private/equivalence-key.json \
+  --packet-manifest reviews/equivalence/manifest.json \
+  --verdicts results/judged [--adjudications reviews/adjudications.csv] \
+  --write-reference reviews/equivalence-reference.jsonl --output reviews/equivalence-agreement.json
+
+cogmembench validate-judge --pairs reviews/equivalence-reference.jsonl --verdicts results/judged
+```
+
+- Export writes `packet-a` and `packet-b` as CSV and JSONL, `instructions.json` and
+  `manifest.json`. The manifest records the seed, the per-stratum counts, the sha256 of each
+  source file and of the preregistered thresholds. Over the committed bank it selects 72 pairs
+  and records a shortfall of 228 against the target of 300.
+- Annotators fill `label` (`states` or `does_not_state`; yes/no and 1/0 also work), `unsure`
+  and `note`. A blank label counts as missing, not as an error.
+- Adjudications are CSV or JSONL with `task_id` and `label`.
+- Agreement exits 0 only when every preregistered check passes. Edits to the `labels` or
+  `acceptance` sections after export fail the check.
+- To grow the set, export again over more trials with `--exclude-key` naming earlier answer
+  keys. Pairs already labelled are left out.
+- `--write-reference` writes resolved pairs in `judge_pairs.jsonl` shape for `validate-judge`.
+
 ## Release and freeze
 
 ```bash
