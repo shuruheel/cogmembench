@@ -72,15 +72,26 @@ pins these numbers.
 - control: condition `automatic-passive` on adapter `bm25-content`;
 - ceiling: condition `transcript-full`.
 
-Measure the arms, then run the gate. The run costs model calls; the gate calls no model.
+Measure the arms with the standard controls, then run the gate. The run costs model calls; the
+gate calls no model. The gate's three arms are a subset of `CONTROL_ARMS`
+(`cogmembench/runners/controls.py`), so `run-controls-v2` is the one documented way to run them:
+it uses the gate's settings (natural mode, silent observation turns, k 8, 1,200 tokens), checks
+the reader and the cost cap, and also runs `dense-content`, which the gate shows beside the
+control.
 
 ```bash
-cogmembench run-cognitive-v2 --scenarios worlds.jsonl --model <model> \
-  --adapter bm25-content --operating-mode natural \
-  --conditions stateless,transcript-full,automatic-passive --run-id <run>
-cogmembench headroom --scenarios worlds.jsonl --runs results/evaluated/<run>.jsonl \
+cogmembench run-controls-v2 --scenarios worlds.jsonl --model <model> \
+  --max-inference-cost-usd <cap> --bundle-id <bundle>
+cogmembench headroom --scenarios worlds.jsonl \
+  --runs results/evaluated/<bundle>-bm25-content.jsonl \
+  --runs results/evaluated/<bundle>-dense-content.jsonl \
   --output results/aggregated/headroom-<date> [--metric answer_accuracy|answer_accuracy_judged]
 ```
+
+`compare-v2 --worlds` measures the same gate on the controls of a comparison and warns on each
+failing stratum. Each stratum of the report also carries `world_ci95`, an informational
+world-bootstrap interval for the control and the ceiling (worlds resampled); the verdict does
+not use it.
 
 It writes `PREFIX.json` (`kind: headroom-gate`) and `PREFIX.md`, and exits 0 only if every
 stratum passes. Rules:

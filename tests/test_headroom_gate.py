@@ -129,6 +129,10 @@ def test_gate_on_the_nickname_decision_lineage_controls() -> None:
     assert (row["floor"], row["control"], row["ceiling"]) == (0.0, 0.2667, 1.0)
     assert row["measured_worlds"] == row["worlds"] == 3
     assert row["passed"] and gate_verdict(row) == "passes"
+    # Informational world-bootstrap intervals (plan 8.5); the verdict does not use them.
+    low, high = row["world_ci95"]["control"]
+    assert low <= row["control"] <= high
+    assert row["world_ci95"]["ceiling"] == [1.0, 1.0]
     # The other families of these worlds were never measured with the control.
     for label in (
         "bitemporal_belief_revision/easy/v2+background+alias",

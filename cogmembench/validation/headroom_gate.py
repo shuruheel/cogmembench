@@ -22,6 +22,7 @@ from typing import Any
 from ..evaluators import trial_io
 from ..evaluators.outcome_v2 import SCORING_VERSION, SCORING_VERSIONS
 from ..reports.judged_columns import require_complete_judged
+from ..reports.world_paired import world_bootstrap_ci
 from ..scenarios.schema import Scenario
 from ..scenarios.transforms import recipe_label, stratum_of, world_recipe
 from .headroom import (
@@ -230,6 +231,21 @@ def headroom_gate(
         group_rows.append({"family": group, "arm": arm, "answer_accuracy": score, "world": world})
 
     measured = headroom_report(stratum_rows)["families"]
+    # Plan 8.5: an informational world-bootstrap CI for the control and the ceiling of each
+    # stratum (worlds resampled; the gate's verdict does not use it).
+    arm_world_scores: dict[tuple[str, str], dict[str, list[float]]] = defaultdict(
+        lambda: defaultdict(list)
+    )
+    for item in stratum_rows:
+        arm_world_scores[(item["family"], item["arm"])][item["world"]].append(
+            item["answer_accuracy"]
+        )
+
+    def world_ci(stratum: str, arm: str) -> list[float] | None:
+        per_world = arm_world_scores.get((stratum, arm)) or {}
+        means = [sum(values) / len(values) for values in per_world.values()]
+        interval = world_bootstrap_ci(means) if len(means) > 1 else None
+        return [round(interval[0], 4), round(interval[1], 4)] if interval else None
     hashes_by_stratum: dict[str, list[str]] = defaultdict(list)
     recipes: dict[str, dict[str, Any]] = {}
     for digest, scenario in by_hash.items():
@@ -269,6 +285,10 @@ def headroom_gate(
             "ceiling_ok": row["ceiling_ok"],
             "control_ok": row["control_ok"],
             "dense_control": _mean(dense.get(stratum, [])),
+            "world_ci95": {
+                "control": world_ci(stratum, "control"),
+                "ceiling": world_ci(stratum, "transcript-full"),
+            },
             "settings": {
                 key: sorted(values) for key, values in sorted(settings[stratum].items())
             },
