@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import shlex
 import sys
 from pathlib import Path
 
@@ -34,6 +35,16 @@ def _budgets(text: str) -> tuple[int, ...]:
         raise argparse.ArgumentTypeError(f"budgets must be integers: {text!r}") from exc
 
 
+def _server_env(pairs: list[str]) -> dict[str, str]:
+    env = {}
+    for pair in pairs:
+        key, sep, value = pair.partition("=")
+        if not sep or not key:
+            raise ValueError(f"--server-env needs KEY=VALUE, got {pair!r}")
+        env[key] = value
+    return env
+
+
 def cmd_run_budget_sweep(args: argparse.Namespace) -> int:
     try:
         spec = SweepSpec(
@@ -59,6 +70,10 @@ def cmd_run_budget_sweep(args: argparse.Namespace) -> int:
             provider_base_url=args.provider_base_url,
             prompt_overhead_tokens=args.prompt_overhead_tokens,
             answer_tokens=args.answer_tokens,
+            shared_ingestion=args.shared_ingestion,
+            server_command=tuple(shlex.split(args.server_command or "")),
+            server_env=_server_env(args.server_env),
+            artifacts_dir=Path(args.artifacts_dir) if args.artifacts_dir else None,
             **run_kwargs(args),
         )
     except (TypeError, ValueError) as exc:
@@ -163,6 +178,26 @@ def register(sub: argparse._SubParsersAction) -> None:
         "--usage-log",
         help="the MindGraph server's MINDGRAPH_LLM_USAGE_LOG; extraction spend per run is read "
         "from it (else the estimate is charged)",
+    )
+    sweep.add_argument(
+        "--shared-ingestion",
+        action="store_true",
+        help="extract each history group's shared history once, save it as a graph, and run "
+        "every member and budget on copies of it (mindgraph-natural systems only)",
+    )
+    sweep.add_argument(
+        "--server-command",
+        help="with --shared-ingestion: the command that starts a MindGraph server; the sweep "
+        "starts one per snapshot and per member",
+    )
+    sweep.add_argument(
+        "--server-env", action="append", default=[], metavar="KEY=VALUE",
+        help="extra environment for the servers the sweep starts; repeatable",
+    )  # fmt: skip
+    sweep.add_argument(
+        "--artifacts-dir",
+        help="where snapshots are kept (default $COGMEMBENCH_ARTIFACTS_DIR or "
+        "~/.local/share/cogmembench); never inside the repository or a temporary directory",
     )
     sweep.add_argument("--seed", type=int, default=42)
     sweep.add_argument("--results-root")

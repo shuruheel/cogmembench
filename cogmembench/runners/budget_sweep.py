@@ -34,11 +34,12 @@ import math
 import os
 import sys
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, TextIO
 
+from ..artifacts import default_artifacts_root, graphs_root
 from ..config import ROOT, load_config
 from ..evaluators.outcome_v2 import SCORING_VERSION
 from ..reports.capture_cost import load_prices
@@ -49,6 +50,7 @@ from ..telemetry.tokens import count_tokens
 from ..validation.efficiency import K_POLICIES, k_for_budget
 from ..validation.reader_qualification import DEFAULT_POLICY, DETERMINISTIC_MODEL
 from .campaign import (
+    MINDGRAPH_DEDICATED_ENV,
     MINDGRAPH_SETTINGS_ENV,
     SUPERMEMORY_SETTINGS_ENV,
     USER_PREFIX_SETTINGS_ENVS,
@@ -74,6 +76,17 @@ from .campaign_cost import (
 )
 from .cognitive_v2 import COGNITIVE_V2_ADAPTERS, CognitiveV2Runner
 from .controls import ControlsSpec, _dense_embedding, run_standard_controls
+from .shared_ingestion import (
+    PENDING_AUDIT,
+    SNAPSHOT_ADAPTERS,
+    SWEEP_WORK_DIR,
+    GroupPlan,
+    SharedRunContext,
+    build_snapshot,
+    combine_ledgers,
+    plan_groups,
+    run_member,
+)
 
 SWEEP_KIND = "cogmembench-budget-sweep"
 SWEEP_SCHEMA_VERSION = 1
@@ -168,6 +181,11 @@ class SweepSpec:
     scoring_version: str = SCORING_VERSION
     reader_qualification: str = DEFAULT_POLICY
     reader_qualification_record: Path | None = None
+    # Shared group ingestion (``shared_ingestion``): the sweep starts its own servers.
+    shared_ingestion: bool = False
+    server_command: tuple[str, ...] = ()
+    server_env: Mapping[str, str] = field(default_factory=dict)
+    artifacts_dir: Path | None = None
 
     def __post_init__(self) -> None:
         if not self.budgets or any(int(b) <= 0 for b in self.budgets):
@@ -221,15 +239,30 @@ class Cell:
     adapter: str
     condition: str
     system: SweepSystem | None = None
+    # Shared ingestion: the history group's index, and whether this is its ingestion cell.
+    group: int | None = None
+    ingestion: bool = False
 
     @property
     def cell_id(self) -> str:
-        return cell_id(self.arm, self.budget)
+        if self.group is None:
+            return cell_id(self.arm, self.budget)
+        part = "ingestion" if self.ingestion else str(self.budget)
+        return f"{self.arm}@{part}#g{self.group:02d}"
 
 
-def plan_sweep(spec: SweepSpec) -> list[Cell]:
-    """Budget cells in budget order (controls, then systems), then the budget-free arms."""
+def shared_block_id(sweep_id: str, system: str, group: int) -> str:
+    return f"{sweep_id}-shared-{system}-g{group:02d}"
+
+
+def plan_sweep(spec: SweepSpec, worlds: list[Scenario] | None = None) -> list[Cell]:
+    """Budget cells in budget order (controls, then systems), then the budget-free arms.
+
+    Under shared ingestion a system's cells come after the budgets, one block per history
+    group: an ingestion cell and one read cell per budget. ``worlds`` default to the file's.
+    """
     cells: list[Cell] = []
+    shared = spec.shared_ingestion
     for budget in spec.budgets:
         k = k_for_budget(budget, spec.k_policy, spec.retrieval_k)
         block = bundle_id(spec.sweep_id, budget)
@@ -249,7 +282,22 @@ def plan_sweep(spec: SweepSpec) -> list[Cell]:
                 system,
             )
             for system in spec.systems
+            if not shared
         ]
+    if shared and spec.systems:
+        plans = plan_groups(load_jsonl(Path(spec.scenarios)) if worlds is None else worlds)
+        for system in spec.systems:
+            for plan in plans:
+                block = shared_block_id(spec.sweep_id, system.name, plan.index)
+                cells.append(
+                    Cell(system.name, None, None, block, system.adapter, "automatic-passive",
+                         system, group=plan.index, ingestion=True)
+                )
+                cells += [
+                    Cell(system.name, budget, k_for_budget(budget, spec.k_policy, spec.retrieval_k),
+                         block, system.adapter, "automatic-passive", system, group=plan.index)
+                    for budget in spec.budgets
+                ]  # fmt: skip
     block = bundle_id(spec.sweep_id, None)
     cells += [
         Cell("stateless", None, None, block, "bm25-content", "stateless"),
@@ -336,6 +384,29 @@ class _ExtractionSpec:
     max_inference_cost_usd: float | None = None
 
 
+def shared_extraction(
+    plan: GroupPlan,
+    adapter: str,
+    budgets: tuple[int, ...],
+    rates: Mapping[str, Any],
+    path: Path = Path("."),
+) -> tuple[float, float, str, int]:
+    """(extraction USD, sentinel USD, fidelity, sessions) of one group's shared ingestion.
+
+    Sessions: the prefix's once, plus each member's own sessions that a read waits for, once
+    per server the member runs on. Priced like the campaign: sessions x the family rate, and
+    one preflight sentinel (the portability audit on the snapshot server).
+    """
+    sessions = plan.prefix_sessions + sum(member.submissions(budgets) for member in plan.members)
+    unit_spec = _ExtractionSpec(adapter)
+    fidelity = extraction_fidelity(unit_spec, rates)
+    if fidelity not in ("measured", "lower_bound"):
+        return 0.0, 0.0, "unknown", sessions
+    ref = WorldRef(plan.group_id, plan.family, str(path), plan.group_sha256, sessions, 0)
+    unit = estimate_unit(ref, unit_spec, rates)
+    return unit.extraction_usd, unit.sentinel_usd, fidelity, sessions
+
+
 def _calls(world: Scenario, condition: str, spec: SweepSpec) -> int:
     counted = estimate_agent_calls(
         [world],
@@ -371,6 +442,11 @@ def estimate_sweep(
     ``transcript-full`` and 0 for ``stateless``. ``dense-content`` also embeds the text of
     every event (questions included) at each budget. A named system ingests each world once per
     budget (``extraction_rate``), plus one preflight sentinel per runner run.
+
+    Under shared ingestion a system's ingestion cell per history group counts the prefix
+    sessions once and each member's own sessions once per server it runs on (one server, or
+    one per budget when a later read sees an earlier answer), plus one preflight sentinel per
+    snapshot server. Its read cells count the agent calls of that group's members.
     """
     p_in, p_out, agent_fidelity = _model_prices(spec, rates)
     o, a = spec.prompt_overhead_tokens, spec.answer_tokens
@@ -378,13 +454,21 @@ def estimate_sweep(
     embed_price = DENSE_CONTENT_PRICE_PER_MILLION / 1_000_000 if pinned else None
     embed_tokens = sum(count_tokens(e.content) for world in worlds for e in world.public.events)
     histories = {id(world): observed_tokens(world) for world in worlds}
+    plans = (
+        {plan.index: plan for plan in plan_groups(worlds)}
+        if any(cell.group is not None for cell in cells)
+        else {}
+    )
     units: dict[str, UnitEstimate] = {}
     detail: dict[str, dict[str, Any]] = {}
     by_family: dict[str, float] = {}
     for cell in cells:
         calls = agent_usd = 0.0
         family_usd: dict[str, float] = {}
-        for world in worlds:
+        plan = plans[cell.group] if cell.group is not None else None
+        cell_worlds = [member.world for member in plan.members] if plan is not None else worlds
+        sessions = 0
+        for world in [] if cell.ingestion else cell_worlds:
             n = _calls(world, cell.condition, spec)
             per_call = (o + _context_tokens(cell, histories[id(world)])) * p_in + a * p_out
             calls += n
@@ -397,7 +481,14 @@ def estimate_sweep(
         if cell.arm == "dense-content" and dense_embedding.get("scientific_evidence"):
             fidelities.append("measured" if embed_price is not None else "unknown")
             extraction_usd = embed_tokens * (embed_price or 0.0)
-        if cell.system is not None:
+        if cell.system is not None and plan is not None:
+            if cell.ingestion:
+                extraction_usd, sentinel_usd, fidelity, sessions = shared_extraction(
+                    plan, cell.adapter, spec.budgets, rates, Path(spec.scenarios)
+                )
+                fidelities.append(fidelity)
+                family_usd[plan.family] = family_usd.get(plan.family, 0.0) + extraction_usd
+        elif cell.system is not None:
             usd, sentinel_usd, fidelity = extraction_rate(
                 cell.adapter, rates, prices, Path(spec.scenarios)
             )
@@ -409,6 +500,7 @@ def estimate_sweep(
                 extraction_usd += spent
                 family = world.public.family
                 family_usd[family] = family_usd.get(family, 0.0) + spent
+            sessions = sum(_world_ref(world, Path(spec.scenarios)).sessions for world in worlds)
         if cell.arm == "dense-content":
             per_world = extraction_usd / len(worlds) if worlds else 0.0
             for world in worlds:
@@ -419,16 +511,12 @@ def estimate_sweep(
             agent_usd=agent_usd,
             sentinel_usd=sentinel_usd,
             fidelity=worst_fidelity(fidelities),
-            sessions=(
-                sum(_world_ref(world, Path(spec.scenarios)).sessions for world in worlds)
-                if cell.system
-                else 0
-            ),
-            extraction_runs=1 if cell.system else 0,
+            sessions=sessions,
+            extraction_runs=1 if cell.system and (plan is None or cell.ingestion) else 0,
             agent_calls=int(calls),
         )
-        if sentinel_usd and worlds:
-            first = worlds[0].public.family
+        if sentinel_usd and cell_worlds:
+            first = cell_worlds[0].public.family
             by_family[first] = by_family.get(first, 0.0) + sentinel_usd
         for family, usd_value in family_usd.items():
             by_family[family] = by_family.get(family, 0.0) + usd_value
@@ -443,6 +531,7 @@ def estimate_sweep(
             "sentinel_usd": sentinel_usd,
             "total_usd": units[cell.cell_id].total_usd,
             "fidelity": units[cell.cell_id].fidelity,
+            **({"group": plan.group_id, "sessions": sessions} if plan is not None else {}),
         }
     estimate = CampaignEstimate(
         units=units, worlds=len(worlds), extractions=1, agent_trials=1, by_family=by_family
@@ -456,20 +545,57 @@ def render_sweep_estimate(
     detail: Mapping[str, Mapping[str, Any]],
     worlds: list[Scenario],
     cells: list[Cell] | None = None,
+    unshared: Mapping[str, float] | None = None,
 ) -> str:
-    """``render_estimate`` plus one line per cell and the re-ingestion multiplier."""
-    cells = plan_sweep(spec) if cells is None else cells
+    """``render_estimate`` plus one line per cell and the re-ingestion multiplier.
+
+    Shared-ingestion cells are summed per system and budget; ``unshared`` gives each such
+    system's estimate if every world were ingested again at every budget.
+    """
+    cells = plan_sweep(spec, worlds) if cells is None else cells
     lines = [render_estimate(estimate, spec.max_sweep_usd).replace("units (", "cells (", 1)]
     lines.append(
         f"Assumed {spec.prompt_overhead_tokens} prompt and {spec.answer_tokens} answer tokens "
         "per call; history read in full only by transcript-full."
     )
+    shared_cells = [cell for cell in cells if cell.group is not None]
     for cell, row in detail.items():
+        if "group" in row:
+            continue
         lines.append(
             f"  {cell}: ${row['total_usd']:.4f} ({row['fidelity']}), {row['agent_calls']} calls"
             + (f", k {row['k']}" if row["k"] is not None else "")
         )
-    if spec.systems:
+    for system in spec.systems if shared_cells else ():
+        own = [cell for cell in shared_cells if cell.arm == system.name]
+        ingestion = [detail[cell.cell_id] for cell in own if cell.ingestion]
+        groups = len(ingestion)
+        usd = sum(row["total_usd"] for row in ingestion)
+        sessions = sum(int(row.get("sessions") or 0) for row in ingestion)
+        lines.append(
+            f"  {system.name} shared ingestion: ${usd:.4f}, {groups} history groups, "
+            f"{sessions} sessions extracted once (prefix once per group, member sessions "
+            "once per server), sentinels included"
+        )
+        for budget in spec.budgets:
+            reads = [detail[cell.cell_id] for cell in own if cell.budget == budget]
+            lines.append(
+                f"  {system.name}@{budget}: ${sum(r['total_usd'] for r in reads):.4f} "
+                f"(reads only), {sum(r['agent_calls'] for r in reads)} calls, "
+                f"k {reads[0]['k'] if reads else '-'}"
+            )
+        total = sum(estimate.units[cell.cell_id].total_usd for cell in own)
+        if unshared and system.name in unshared:
+            lines.append(
+                f"  {system.name}: ${total:.2f} with shared ingestion; "
+                f"${unshared[system.name]:.2f} if each budget ingested every world again."
+            )
+    if spec.systems and shared_cells:
+        lines.append(
+            "Shared ingestion: each history group's prefix is extracted once and serves its "
+            f"members' reads at all {len(spec.budgets)} budgets."
+        )
+    elif spec.systems:
         lines.append(
             f"Named systems ingest the history {len(spec.budgets)} x per world "
             f"({len(worlds)} worlds x {len(spec.budgets)} budgets = "
@@ -595,7 +721,7 @@ def check_sweep(
     A paid sweep needs the model's context window (``context_window_tokens`` in the model
     config, or ``--context-window-tokens``), since transcript-full sends the whole history.
     """
-    if spec.systems and not spec.allow_reingestion:
+    if spec.systems and not spec.allow_reingestion and not spec.shared_ingestion:
         raise SweepRefused(
             "Nothing was run. Named systems ingest the history once per world and per budget "
             f"in today's runner ({len(worlds) * len(spec.budgets)} ingestions per system); pass "
@@ -619,6 +745,252 @@ def check_sweep(
             f"Nothing was run. transcript-full needs about {needed} tokens; "
             f"{spec.model}'s context window is {window}."
         )
+
+
+def check_shared(spec: SweepSpec, worlds: list[Scenario]) -> list[GroupPlan]:
+    """Refuse a shared-ingestion sweep that cannot run; returns its history groups."""
+
+    def refuse(reason: str) -> None:
+        raise SweepRefused(f"Nothing was run. --shared-ingestion: {reason}")
+
+    if not spec.systems:
+        refuse("it shares a named system's ingestion; give --system NAME=mindgraph-natural.")
+    other = [system for system in spec.systems if system.adapter not in SNAPSHOT_ADAPTERS]
+    if other:
+        refuse(
+            f"system {other[0].name} uses {other[0].adapter}. Only "
+            f"{', '.join(sorted(SNAPSHOT_ADAPTERS))} keeps its graph in a database directory "
+            "the sweep can copy. Run that system in a sweep without --shared-ingestion "
+            "(with --allow-reingestion)."
+        )
+    if spec.observation_turns != "silent":
+        refuse(
+            "--observation-turns must be silent. With respond, the history holds the agent's "
+            "replies, which differ by budget, so no two runs share it."
+        )
+    if spec.usage_log is not None:
+        refuse(
+            "drop --usage-log. The sweep sets MINDGRAPH_LLM_USAGE_LOG for every server it "
+            "starts and reads each one."
+        )
+    if not spec.server_command:
+        refuse("give --server-command. The sweep starts a server per snapshot and per member.")
+    from ..savedgraph.store import check_durable_root
+
+    try:
+        check_durable_root(_artifacts_root(spec))
+    except ValueError as exc:
+        refuse(str(exc))
+    try:
+        return plan_groups(worlds)
+    except ValueError as exc:
+        refuse(str(exc))
+    raise AssertionError("unreachable")
+
+
+def _artifacts_root(spec: SweepSpec) -> Path:
+    return Path(spec.artifacts_dir).expanduser() if spec.artifacts_dir else default_artifacts_root()
+
+
+def _guard_spent(runners: Mapping[int, Any]) -> float | None:
+    """Agent spend the runners' cost guards saw; None when no runner has one (a free model)."""
+    guards = [getattr(runner, "_inference_cost_guard", None) for runner in runners.values()]
+    guards = [guard for guard in guards if guard is not None]
+    return sum(float(guard.spent_usd) for guard in guards) if guards else None
+
+
+def _run_shared_system(
+    spec: SweepSpec,
+    system: SweepSystem,
+    cells: list[Cell],
+    estimate: CampaignEstimate,
+    *,
+    total: float,
+    spent: float,
+    worlds: list[Scenario],
+    runner_factory: Callable[..., Any],
+    launcher: Any,
+    rates: Mapping[str, Any],
+    prices: Mapping[str, Any],
+    results_root: Path,
+    out: TextIO,
+) -> dict[str, Any]:
+    """One system under shared ingestion: every group's snapshot and members, all budgets.
+
+    The runs ``<sweep>-b<B>-<name>`` are opened once and filled group by group. Before each
+    group, a group that could pass the cap is not started. The system's share of the cap
+    gives one extraction token cap for all its servers, and each budget's agent a cap of
+    twice its estimate.
+    """
+    from ..substrate.mindgraph_natural import MindGraphNaturalAdapter
+
+    plans = {plan.index: plan for plan in plan_groups(worlds)}
+    combined = _block_unit(estimate, cells)
+    share = (
+        spec.max_sweep_usd * combined.total_usd / total
+        if spec.max_sweep_usd is not None and combined.total_usd > 0
+        else None
+    )
+    settings, _ = _system_limits(system, combined, share, rates, prices)
+    agent = {
+        budget: sum(estimate.units[c.cell_id].agent_usd for c in cells if c.budget == budget)
+        for budget in spec.budgets
+    }
+    caps = {budget: (2 * usd if usd > 0 else None) for budget, usd in agent.items()}
+    blocks = _blocks(cells)
+    root = _artifacts_root(spec)
+    work_root = graphs_root(root) / SWEEP_WORK_DIR / spec.sweep_id
+    result: dict[str, Any] = {
+        "runs": {},
+        "extraction_spent": {},
+        "spent_usd": 0.0,
+        "stopped_before": None,
+        "invalid": 0,
+    }
+    record: dict[str, Any] = {
+        "artifacts_root": str(root),
+        "work_root": str(work_root),
+        "extraction_token_cap": settings.get("max_extraction_tokens"),
+        "agent_caps": {str(budget): cap for budget, cap in caps.items()},
+        "groups": [],
+    }
+    result["record"] = record
+    if settings.get("max_extraction_tokens") == 0:
+        result["stopped_before"] = next(iter(blocks))
+        print(f"Stopped before {result['stopped_before']}: its share of the cap leaves nothing.",
+              file=out)  # fmt: skip
+        return result
+    MindGraphNaturalAdapter.extraction_tokens_used = 0
+    env = {MINDGRAPH_DEDICATED_ENV: "1", MINDGRAPH_SETTINGS_ENV: _canonical(settings)}
+    runners: dict[int, Any] = {}
+    states: dict[int, Any] = {}
+    audit: dict[str, Any] | None = None
+    ledgers: list[Path] = []
+    with _patched_env(env):
+        for budget in spec.budgets:
+            run_id = f"{bundle_id(spec.sweep_id, budget)}-{system.name}"
+            runners[budget] = runner_factory(
+                adapter=system.adapter,
+                conditions=["automatic-passive"],
+                run_id=run_id,
+                model=spec.model,
+                base_seed=spec.seed,
+                results_root=results_root,
+                provider_base_url=spec.provider_base_url,
+                retrieval_k=k_for_budget(budget, spec.k_policy, spec.retrieval_k),
+                retrieval_tokens=budget,
+                operating_mode=spec.operating_mode,
+                scaffold_version=spec.scaffold,
+                observation_turns=spec.observation_turns,
+                max_inference_cost_usd=caps[budget],
+                model_config=spec.model_config,
+                scoring_version=spec.scoring_version,
+                reader_qualification=spec.reader_qualification,
+                reader_qualification_record=spec.reader_qualification_record,
+            )
+            states[budget] = runners[budget].open_run(
+                Path(spec.scenarios), portability_audit=dict(PENDING_AUDIT)
+            )
+            result["runs"][str(budget)] = run_id
+        context = SharedRunContext(
+            sweep_id=spec.sweep_id,
+            system_name=system.name,
+            adapter=system.adapter,
+            settings=settings,
+            budgets=tuple(spec.budgets),
+            runners=runners,
+            states=states,
+            launcher=launcher,
+            artifacts_root=root,
+            work_root=work_root,
+            server_env=dict(spec.server_env),
+            out=out,
+        )
+        try:
+            for block, block_cells in blocks.items():
+                plan = plans[int(block_cells[0].group)]  # type: ignore[arg-type]
+                unit = _block_unit(estimate, block_cells)
+                if must_stop_before(spent + result["spent_usd"], unit, spec.max_sweep_usd):
+                    result["stopped_before"] = block
+                    print(
+                        f"Stopped before {block}: spent ${spent + result['spent_usd']:.2f} + "
+                        f"1.25 x ${unit.total_usd:.2f} would pass the cap "
+                        f"${spec.max_sweep_usd:.2f}.",
+                        file=out,
+                    )
+                    break
+                agent_before = _guard_spent(runners)
+                try:
+                    snapshot = build_snapshot(context, plan)
+                    members = [run_member(context, plan, m, snapshot) for m in plan.members]
+                except Exception as exc:  # noqa: BLE001 - recorded; the sweep stops here
+                    result["stopped_before"] = block
+                    result["error"] = f"{type(exc).__name__}: {exc}"
+                    result["spent_usd"] += unit.total_usd  # not measured: charge the estimate
+                    print(f"Stopped at {block}: {result['error']}", file=out)
+                    break
+                audit = audit or snapshot.portability_audit
+                ledgers.append(snapshot.path / "llm-usage.jsonl")
+                servers = [server for member in members for server in member["servers"]]
+                ledgers += [Path(server["unit_dir"]) / "llm-usage.jsonl" for server in servers]
+                measured = [snapshot.ledger_usd, *(server["ledger_usd"] for server in servers)]
+                ingestion = next(c for c in block_cells if c.ingestion)
+                planned = estimate.units[ingestion.cell_id]
+                extraction = (
+                    sum(float(value) for value in measured)  # type: ignore[arg-type]
+                    if all(value is not None for value in measured)
+                    else planned.extraction_usd + planned.sentinel_usd
+                )
+                agent_after = _guard_spent(runners)
+                agent_spent = (
+                    agent_after - agent_before
+                    if agent_after is not None and agent_before is not None
+                    else unit.agent_usd
+                )
+                result["extraction_spent"][block] = extraction
+                result["spent_usd"] += extraction + agent_spent
+                record["groups"].append(
+                    {
+                        "block": block,
+                        "group_id": plan.group_id,
+                        "group_sha256": plan.group_sha256,
+                        "prefix_sha256": plan.prefix_sha256,
+                        "history_sha256": plan.history_sha256,
+                        "prefix_events": len(plan.prefix),
+                        "prefix_units": plan.prefix_units,
+                        "reads_per_ingestion": plan.reads_per_ingestion,
+                        "snapshot": snapshot.record(),
+                        "members": members,
+                        "extraction_usd": extraction,
+                        "extraction_measured": all(value is not None for value in measured),
+                    }
+                )
+        finally:
+            for budget in spec.budgets:
+                state = states[budget]
+                runtime = json.loads(json.dumps(state.manifest.get("adapter_runtime") or {}))
+                if isinstance(runtime.get("mindgraph"), dict):
+                    runtime["mindgraph"]["base_url"] = "one server per snapshot and member"
+                manifest = runners[budget].close_run(
+                    state,
+                    manifest_extra={
+                        "portability_audit": audit,
+                        "adapter_runtime": runtime,
+                        "shared_ingestion": {
+                            "sweep_id": spec.sweep_id,
+                            "system": system.name,
+                            "order": "by history group, then member, then budget",
+                            "groups": [row["group_id"] for row in record["groups"]],
+                            "stopped_before": result["stopped_before"],
+                        },
+                    },
+                )
+                result["invalid"] += int(manifest.get("invalid_trials", 0))
+    combined_ledger = combine_ledgers(
+        ledgers, results_root / "raw" / f"{spec.sweep_id}-{system.name}.llm-usage.jsonl"
+    )
+    record["usage_ledger"] = str(combined_ledger) if combined_ledger else None
+    return result
 
 
 def _system_limits(
@@ -665,8 +1037,12 @@ def run_budget_sweep(
     rates: Mapping[str, Any] | None = None,
     prices: Mapping[str, Any] | None = None,
     stdout: TextIO | None = None,
+    launcher: Any | None = None,
 ) -> dict[str, Any]:
     """Plan, estimate, guard, then run every block; writes ``raw/<sweep_id>.sweep.json``.
+
+    Under shared ingestion, ``launcher`` starts the servers (default: a ``SubprocessServer``
+    on ``server_command``).
 
     Raises :class:`SweepRefused` (exit 2) before anything runs. Between blocks, a block that
     could pass the cap is not started; the manifest then says ``stopped_before``.
@@ -679,14 +1055,31 @@ def run_budget_sweep(
     created_at = datetime.now(timezone.utc)
     results_root = Path(spec.results_root) if spec.results_root is not None else ROOT / "results"
     worlds = load_jsonl(scenarios)
+    if spec.shared_ingestion:
+        check_shared(spec, worlds)
     rates = load_rates() if rates is None else rates
     prices = load_prices() if prices is None else prices
     dense_embedding = _dense_embedding(spec.model, env)
-    cells = plan_sweep(spec)
+    cells = plan_sweep(spec, worlds)
     estimate, detail = estimate_sweep(
         spec, worlds, cells, dense_embedding=dense_embedding, rates=rates, prices=prices
     )
-    rendered = render_sweep_estimate(spec, estimate, detail, worlds, cells)
+    unshared: dict[str, float] = {}
+    if spec.shared_ingestion and spec.systems:
+        plain = replace(spec, shared_ingestion=False)
+        plain_cells = [cell for cell in plan_sweep(plain, worlds) if cell.system is not None]
+        plain_estimate, _ = estimate_sweep(
+            plain, worlds, plain_cells, dense_embedding=dense_embedding, rates=rates, prices=prices
+        )
+        unshared = {
+            system.name: sum(
+                plain_estimate.units[cell.cell_id].total_usd
+                for cell in plain_cells
+                if cell.arm == system.name
+            )
+            for system in spec.systems
+        }
+    rendered = render_sweep_estimate(spec, estimate, detail, worlds, cells, unshared)
     print(rendered, file=out)
     check_sweep(spec, worlds, estimate, rates)
     by_block = block_estimate(estimate, cells)
@@ -718,7 +1111,41 @@ def run_budget_sweep(
     bundles: dict[str, str] = {}
     system_runs: dict[str, dict[str, str]] = {system.name: {} for system in spec.systems}
     invalid = 0
+    shared_records: dict[str, Any] = {}
     for block, block_cells in blocks.items():
+        if block_cells[0].group is not None:
+            system = block_cells[0].system
+            assert system is not None
+            if system.name in shared_records:
+                continue
+            if launcher is None:
+                from .campaign import SubprocessServer
+
+                launcher = SubprocessServer(list(spec.server_command), dict(spec.server_env))
+            outcome = _run_shared_system(
+                spec,
+                system,
+                [cell for cell in cells if cell.group is not None and cell.arm == system.name],
+                estimate,
+                total=total,
+                spent=spent,
+                worlds=worlds,
+                runner_factory=runner_factory,
+                launcher=launcher,
+                rates=rates,
+                prices=prices,
+                results_root=results_root,
+                out=out,
+            )
+            shared_records[system.name] = outcome["record"]
+            system_runs[system.name] = outcome["runs"]
+            extraction_spent.update(outcome["extraction_spent"])
+            spent += outcome["spent_usd"]
+            invalid += outcome["invalid"]
+            if outcome["stopped_before"]:
+                stopped_before = outcome["stopped_before"]
+                break
+            continue
         unit = _block_unit(estimate, block_cells)
         if must_stop_before(spent, unit, spec.max_sweep_usd):
             stopped_before = block
@@ -837,9 +1264,15 @@ def run_budget_sweep(
                 "adapter": system.adapter,
                 "settings": dict(system.settings),
                 "runs": system_runs[system.name],
+                **(
+                    {"shared_ingestion": shared_records[system.name]}
+                    if system.name in shared_records
+                    else {}
+                ),
             }
             for system in spec.systems
         },
+        "shared_ingestion": spec.shared_ingestion,
         "bundles": bundles,
         "truncation_rule": truncation_rule(worlds, spec.budgets),
         "estimate": {
@@ -848,6 +1281,7 @@ def run_budget_sweep(
             "cells": detail,
             "prompt_overhead_tokens": spec.prompt_overhead_tokens,
             "answer_tokens": spec.answer_tokens,
+            **({"unshared_system_usd": unshared} if unshared else {}),
         },
         "max_sweep_usd": spec.max_sweep_usd,
         "spent_usd": spent,

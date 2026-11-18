@@ -5,6 +5,7 @@ import json
 import os
 import random
 from collections import Counter
+from collections.abc import Callable
 from dataclasses import asdict, dataclass, field, is_dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -832,12 +833,13 @@ class CognitiveV2Runner:
         condition_id: str,
         *,
         adapter_override: Any | None = None,
-        row_extra: dict[str, Any] | None = None,
+        row_extra: dict[str, Any] | Callable[[], dict[str, Any]] | None = None,
     ) -> dict[str, Any]:
         """One trial: execute, evaluate, append its raw and evaluated rows; returns the latter.
 
         ``adapter_override`` is the substrate a persistent condition uses instead of a new
-        ``_adapter()``; ``row_extra`` adds keys to the row, valid or not.
+        ``_adapter()``; ``row_extra`` (or what it returns, called after the trial) adds keys to the
+        row, valid or not.
         """
         provider, provider_name, trace = state.provider, state.provider_name, state.trace
         adapter_manifest = state.adapter_manifest
@@ -966,8 +968,9 @@ class CognitiveV2Runner:
             }
             evaluation = {"metrics": {}, "checks": {}}
             evaluation_replicates = None
-        if row_extra:
-            trial.update(row_extra)
+        extra = row_extra() if callable(row_extra) else row_extra
+        if extra:
+            trial.update(extra)
         raw = _jsonable(trial)
         evaluated = {**raw, "evaluation": _jsonable(evaluation)}
         if evaluation_replicates:
