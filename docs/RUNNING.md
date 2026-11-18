@@ -85,6 +85,16 @@ Unpressured, a recursive world holds
 about 630 observed tokens, so the transcript controls hold all of it at the 1,200-token derive
 and repair checkpoints (in the 2026-11-10 canary both transcript arms answered 0.94 of it).
 
+`--subject-references alias|disjoint` (with `--history-pressure tiered`) changes how sessions and
+questions name the subject; `disjoint` gives each session after the first its own nickname, role
+or pronoun. `--reference-styles` narrows the styles. The default `identifier` changes nothing.
+`--lexical-traps` (also with `--history-pressure tiered`) rewrites each bitemporal correction so
+the superseded report is the closer keyword match, and draws background from same-attribute
+worlds. It is experimental: on the offline proxy it raises the control's number, and release
+refuses trapped worlds. `--session-turns N` (default 1 = off) renders each
+user or assistant event as N turns of one session with the fact in the middle. Times are
+relabelled as `t * N + (fact turn - 1)`, not kept. See `docs/HEADROOM.md`.
+
 Available profiles are `smoke` (1 variant per family), `development` (5), `lite` (20),
 `calibration` (40), and `publication` (150). A calibration suite therefore contains 120 worlds:
 
@@ -517,6 +527,7 @@ before an immutable freeze:
 cogmembench prepare-cognitive-v2-release \
   --scenarios scenarios/held_out/newly-generated.jsonl --split publication \
   --reference development=scenarios/fixtures/cognitive-v2-calibration-42.jsonl \
+  --headroom-report results/aggregated/headroom-<date>.json \
   --output scenarios/held_out/publication-v2.jsonl
 
 cogmembench freeze-cognitive-v2-protocol \

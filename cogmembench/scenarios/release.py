@@ -94,6 +94,24 @@ def audit_split_separation(
     }
 
 
+def _headroom_check(
+    scenarios: list[Scenario], report: dict[str, Any] | None, *, require: bool
+) -> dict[str, Any]:
+    from ..validation.headroom_gate import release_headroom_check
+
+    if report is None:
+        check: dict[str, Any] = {"status": "unchecked", "releasable": False}
+    else:
+        check = {"status": "checked", **release_headroom_check(scenarios, report)}
+    if require and not check["releasable"]:
+        failing = sorted(
+            label for label, row in check.get("strata", {}).items() if not row["passed"]
+        )
+        detail = ", ".join(failing) if failing else "these worlds (no report given)"
+        raise ValueError(f"not releasable: no passing measured headroom report for {detail}")
+    return check
+
+
 def prepare_release(
     scenarios: list[Scenario],
     output: Path,
@@ -102,11 +120,20 @@ def prepare_release(
     references: dict[str, list[Scenario]] | None = None,
     canary_guid: str | None = None,
     ngram_size: int = 8,
+    headroom: dict[str, Any] | None = None,
+    require_headroom: bool = False,
 ) -> dict[str, Any]:
+    """Canary, audit and write release worlds.
+
+    ``headroom`` is a measured gate report (``cogmembench headroom``). The manifest records
+    whether each stratum of these worlds passed it. With ``require_headroom`` a stratum that did
+    not pass, or a missing report, raises before any file is written.
+    """
     if split not in SPLITS:
         raise ValueError(f"unknown split: {split}")
     if not scenarios:
         raise ValueError("release requires scenarios")
+    headroom_check = _headroom_check(scenarios, headroom, require=require_headroom)
     canary = canary_guid or str(uuid.uuid4())
     uuid.UUID(canary)
     audit = audit_split_separation(scenarios, references or {}, ngram_size=ngram_size)
@@ -138,6 +165,7 @@ def prepare_release(
         "dataset": str(output),
         "dataset_sha256": digest,
         "contamination_audit": audit,
+        "headroom": headroom_check,
     }
     manifest_path = output.with_suffix(output.suffix + ".release.json")
     manifest_path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")

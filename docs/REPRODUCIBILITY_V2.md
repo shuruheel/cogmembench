@@ -123,6 +123,7 @@ cogmembench validate-judge --pairs reviews/equivalence-reference.jsonl --verdict
 cogmembench prepare-cognitive-v2-release \
   --scenarios scenarios/held_out/newly-generated.jsonl --split publication \
   --reference development=scenarios/fixtures/cognitive-v2-calibration-42.jsonl \
+  --headroom-report results/aggregated/headroom-<date>.json \
   --output scenarios/held_out/publication-v2.jsonl
 
 # Replace model snapshots and paths in a copy of the example first.

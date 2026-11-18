@@ -233,6 +233,25 @@ def _in_order(needle: list[str], haystack: list[str]) -> bool:
     return _first_match(needle, haystack) is not None
 
 
+def max_stated_tokens(wanted: int) -> int:
+    """The most content tokens an answer may have and still state a value of ``wanted`` tokens.
+
+    Longer answers are ``too_long`` in ``_stated``. Other modules (the headroom proxy) use this
+    so their rule cannot drift from the scorer's.
+    """
+    return 6 * wanted + 10
+
+
+def content_tokens(value: Any) -> list[str]:
+    """Public form of the scorer's token normalisation (see ``_content_tokens``)."""
+    return _content_tokens(value)
+
+
+def tokens_in_order(needle: list[str], haystack: list[str]) -> bool:
+    """Whether ``needle``'s tokens appear in ``haystack`` in order, as the scorer matches them."""
+    return _in_order(needle, haystack)
+
+
 ABSTENTIONS = frozenset({"unknown", "insufficient evidence", "unavailable", "none", "n a"})
 
 # A judge is asked only about a difference of wording: (field, expected, actual, rivals) -> bool.
@@ -249,7 +268,7 @@ def _stated(actual: Any, expected: Any, competitors: tuple[Any, ...]) -> tuple[b
         return False, "abstained"
     wanted = _content_tokens(expected)
     given = _content_tokens(actual)
-    if len(given) > 6 * len(wanted) + 10:
+    if len(given) > max_stated_tokens(len(wanted)):
         return False, "too_long"
     start = _first_match(wanted, given)
     if " or " in f" {' '.join(given)} ":

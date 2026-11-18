@@ -269,3 +269,33 @@
 - The judge cap assumes OpenRouter routes `openai/gpt-5.5` to a standard tier and that UTF-8
   bytes bound input tokens. A priority-tier route could cost up to 2.5 times the bound per
   call. The ledger records the provider's reported cost, so an overrun would be visible.
+
+### Search-resistant worlds and the headroom gate
+
+- The headroom gate passes a stratum on 3 measured worlds. Of the committed strata, only nickname
+  decision lineage passes; the bank fails on the keyword-search control (0.68 to 0.94).
+- Release evidence is per stratum. A passing stratum makes all its worlds releasable, also worlds
+  that were never measured; the manifest says so per stratum (`evidence`).
+- The committed runs do not record their operating mode on each row; the gate shows them as
+  `unrecorded`. Rows from newer runs carry it, and the gate drops rows not run in `natural`.
+- Disjoint subject references put every handle in one bridge sentence. A reader that misses the
+  bridge cannot answer, and a real team rarely names one thing four ways in one breath. A pronoun
+  reference is resolvable only by its place in the transcript. On the proxy, disjoint references
+  alone do not lower keyword search below the nickname worlds (0.67, 0.40, 0.77). Only the
+  subject's names are disjoint: sessions still share world-unique tokens such as hash suffixes
+  (42 of 70 decision-lineage pairs, 63 of 191 recursive pairs). Answerability is checked by
+  string containment; no model has read a disjoint transcript.
+- Bitemporal lexical traps push the correction out of keyword search's top 8 only together with
+  alias or disjoint references (7 of 7 worlds; 3 of 7 alone). Donors now state another
+  constraint than the target's, but the repair checkpoint still gets easier: the target's own
+  decision ranks higher among same-template decisions. The proxy's bitemporal
+  search-given-transcript rises from 0.67 to 0.72 under disjoint references (0.78 before donors
+  varied the constraint). The trap is experimental and release refuses trapped worlds.
+- Session turns pad each fact with generic small talk that a reader could learn to skip. They
+  relabel timestamps rather than keep them, so time phrases carry new numbers (10 becomes 52 at
+  5 turns), while build records in the hidden world keep the old ones. On the proxy they move
+  keyword search by up to 0.14 either way; the cause was not investigated, and they are not shown
+  to lower the control. No world with
+  turns, traps or disjoint references has been measured.
+- The offline proxy measures containment, not accuracy: a context can hold the gold and the
+  superseded value together. It is a screen for which worlds to measure, not a headroom result.

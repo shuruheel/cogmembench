@@ -19,6 +19,9 @@ from .agents import (
 )
 from .config import ROOT, load_config
 from .evaluators import evaluate_trial, evaluate_trial_v2
+from .headroom_cli import add_release_arguments as add_release_headroom_arguments
+from .headroom_cli import register as register_headroom
+from .headroom_cli import release_headroom_kwargs
 from .memory import OpenAIEmbeddingProvider
 from .protocol_v2 import freeze_protocol, verify_protocol_freeze
 from .reports import (
@@ -41,6 +44,7 @@ from .reports.world_paired_cli import add_paired_worlds_parser, int_tuple
 from .runners import BenchmarkRunner, CognitiveV2Runner
 from .runners.campaign_cli import add_campaign_parser
 from .runners.cognitive_v2 import COGNITIVE_V2_ADAPTERS
+from .scenarios import transforms as world_transforms
 from .scenarios.answer_schema import add_generate_argument, apply_answer_schema_all
 from .scenarios.generators import (
     generate_bitemporal_belief_revision,
@@ -156,6 +160,7 @@ def _with_background_history(
     read_budget_tokens: int,
     publication: bool,
     generators: Mapping[str, Callable[..., list[Scenario]]] | None = None,
+    lexical_traps: bool = False,
 ) -> list[Scenario]:
     """Lengthen the families whose worlds otherwise fit inside the read budget.
 
@@ -170,18 +175,22 @@ def _with_background_history(
             continue
         tier = str(scenario.hidden_world.get("difficulty_tier", "easy"))
         target = int(DEFAULT_PRESSURE[tier] * read_budget_tokens)
-        if family not in donors:
+        key = world_transforms.background_pool_key(scenario, lexical_traps=lexical_traps)
+        if key not in donors:
             smallest = min(
                 observed_tokens(row) for row in scenarios if row.public.family == family
             )
             needed = int(max(DEFAULT_PRESSURE.values()) * read_budget_tokens / smallest) + 8
-            pool = {**_BACKGROUND_GENERATORS, **(generators or {})}[family](
-                seed + _BACKGROUND_DONOR_SEED_OFFSET, max_agent_steps, needed, True
+            donors[key] = world_transforms.background_donors(
+                scenario,
+                lexical_traps=lexical_traps,
+                family_generator={**_BACKGROUND_GENERATORS, **(generators or {})}[family],
+                seed=seed + _BACKGROUND_DONOR_SEED_OFFSET,
+                max_agent_steps=max_agent_steps,
+                count=needed,
+                publication=publication,
             )
-            donors[family] = (
-                [apply_publication_holdout_v1(row) for row in pool] if publication else pool
-            )
-        pool = donors[family]
+        pool = donors[key]
         start = scenario.public.variant % len(pool)
         result.append(
             add_background_history(
@@ -196,6 +205,7 @@ def _with_background_history(
 
 def cmd_generate(args: argparse.Namespace) -> int:
     generator_version = getattr(args, "generator_version", None)
+    world_options = world_transforms.options_from_args(args)
     recursive = recursive_generator_from_args(args)
     if generator_version == "cognitive-v2":
         cognitive_config = load_config("cognitive_v2.yaml")
@@ -264,7 +274,9 @@ def cmd_generate(args: argparse.Namespace) -> int:
             read_budget_tokens=int(cognitive_config["retrieval"]["default_context_tokens"]),
             publication=args.scale == "publication",
             generators={"recursive_investigation": background_donor_generator(recursive)},
+            lexical_traps=world_options.lexical_traps,
         )
+    scenarios = world_transforms.apply_world_transforms(scenarios, world_options)
     scenarios = apply_answer_schema_all(scenarios, getattr(args, "answer_schema", 1))
     path = Path(args.output) if args.output else _scenario_path(args.scale, args.seed)
     save_jsonl(path, scenarios)
@@ -761,6 +773,7 @@ def cmd_prepare_release_v2(args: argparse.Namespace) -> int:
         references=references,
         canary_guid=args.canary_guid,
         ngram_size=args.ngram_size,
+        **release_headroom_kwargs(args),
     )
     print(json.dumps(result, indent=2, sort_keys=True))
     return 0
@@ -868,6 +881,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     add_generate_argument(generate)
     add_recursive_variant_arguments(generate)
+    world_transforms.add_arguments(generate)
     generate.set_defaults(func=cmd_generate)
     run = sub.add_parser("run")
     run.add_argument("--scale", default="smoke")
@@ -1099,6 +1113,7 @@ def build_parser() -> argparse.ArgumentParser:
     prepare_release_v2.add_argument("--canary-guid")
     prepare_release_v2.add_argument("--ngram-size", type=int, default=8)
     prepare_release_v2.add_argument("--output", required=True)
+    add_release_headroom_arguments(prepare_release_v2)
     prepare_release_v2.set_defaults(func=cmd_prepare_release_v2)
     freeze_v2 = sub.add_parser("freeze-cognitive-v2-protocol")
     freeze_mode = freeze_v2.add_mutually_exclusive_group(required=True)
@@ -1124,6 +1139,7 @@ def build_parser() -> argparse.ArgumentParser:
     add_qualify_reader_parser(sub)
     add_check_transcript_oracle_parser(sub)
     cli_judge.register(sub)
+    register_headroom(sub)
     return parser
 
 

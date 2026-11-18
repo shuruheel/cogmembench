@@ -12,6 +12,7 @@ from ..environments import (
 )
 from ..scenarios.derivation import DerivationDAG, DerivationNodeKind, ReDerivabilityControl
 from ..scenarios.schema import Scenario
+from ..scenarios.transforms import is_filler_event
 from ..substrate import (
     ArtifactKind,
     CognitiveArtifact,
@@ -52,8 +53,17 @@ class RecursiveInvestigationOracleExecutor:
 
         premise_nodes = [node for node in dag.nodes if node.kind is DerivationNodeKind.PREMISE]
         conclusion_node = next(node for node in dag.nodes if node.artifact_id == conclusion_id)
-        for index, node in enumerate(premise_nodes):
-            event = scenario.public.events[index + 1]
+        # Premise ``{id}:premise-N`` was observed as event ``{id}:event:premise-N``. Select by id,
+        # not position: session turns put filler events between the premises.
+        by_id = {event.event_id: event for event in scenario.public.events if event.event_id}
+        premise_events = [
+            by_id.get(
+                f"{scenario.public.scenario_id}:event:{node.artifact_id.rsplit(':', 1)[-1]}"
+            )
+            or scenario.public.events[index + 1]
+            for index, node in enumerate(premise_nodes)
+        ]
+        for node, event in zip(premise_nodes, premise_events, strict=True):
             adapter.commit(
                 CognitiveArtifact(
                     artifact_id=node.artifact_id,
@@ -81,10 +91,7 @@ class RecursiveInvestigationOracleExecutor:
                 structured_content={"token_count": conclusion_node.token_count},
                 epistemic_status=EpistemicStatus.ACCEPTED,
                 session_id="derive",
-                provenance_event_ids=tuple(
-                    str(scenario.public.events[index + 1].event_id)
-                    for index, _ in enumerate(premise_nodes)
-                ),
+                provenance_event_ids=tuple(str(event.event_id) for event in premise_events),
             ),
             derive_time,
         )
@@ -96,7 +103,9 @@ class RecursiveInvestigationOracleExecutor:
         context_ids = [item.artifact.artifact_id for item in retrieval.items]
 
         correction_event = next(
-            event for event in scenario.public.events if event.session_id == "invalidate"
+            event
+            for event in scenario.public.events
+            if event.session_id == "invalidate" and not is_filler_event(event)
         )
         invalidated_premise_id = str(amplification["invalidated_premise_id"])
         adapter.revise(

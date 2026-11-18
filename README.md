@@ -115,6 +115,9 @@ capture -> organization -> retrieval -> interpretation -> reasoning -> action
   observations, not independent samples.
 - **Fresh-world publication rule.** Publication worlds must be generated after iteration and
   differ in causal structure, realization, and lexicalization—not just random seed.
+- **Headroom gate.** A world set counts only where the full transcript answers it and keyword
+  search does not. `cogmembench headroom` measures that per stratum; publication and challenge
+  releases require a passing report. See [docs/HEADROOM.md](docs/HEADROOM.md).
 - **No private chain of thought.** The benchmark records public events, explicit cognitive
   artifacts, retrievals, tool calls, actions, and outcomes only.
 
