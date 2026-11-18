@@ -5,7 +5,7 @@ import json
 import os
 import random
 from collections import Counter
-from dataclasses import asdict, is_dataclass
+from dataclasses import asdict, dataclass, field, is_dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -252,6 +252,21 @@ def replicate_trial(trial: dict[str, Any], k: int) -> dict[str, Any]:
     if answers:
         copy["answer"] = answers[list(answers)[-1]]
     return copy
+
+
+@dataclass
+class RunState:
+    """An open run: what ``run_trial`` needs and ``close_run`` finishes."""
+
+    scenario_path: Path
+    scenarios: list[Scenario]
+    provider: Any
+    provider_name: str
+    trace: EventLog
+    schedule: list[tuple[Scenario, str]]
+    manifest: dict[str, Any]
+    adapter_manifest: Any
+    evaluated_rows: list[dict[str, Any]] = field(default_factory=list)
 
 
 def _scenario_stratum(scenario: Scenario) -> dict[str, Any]:
@@ -608,6 +623,19 @@ class CognitiveV2Runner:
         return trial, evaluation
 
     def run(self, scenario_path: Path) -> dict[str, Any]:
+        state = self.open_run(scenario_path)
+        for scenario, condition_id in state.schedule:
+            self.run_trial(state, scenario, condition_id)
+        return self.close_run(state)
+
+    def open_run(
+        self, scenario_path: Path, *, portability_audit: dict[str, Any] | None = None
+    ) -> RunState:
+        """Checks, provider preflight and the first manifest; nothing is ingested yet.
+
+        ``portability_audit`` replaces the adapter preflight when the caller ran it already
+        (the budget sweep's shared ingestion audits each server it starts).
+        """
         scenarios = load_jsonl(scenario_path)
         if not scenarios or any(row.public.schema_version != 2 for row in scenarios):
             raise ValueError("cognitive-v2 runner requires a non-empty schema-v2 suite")
@@ -653,8 +681,7 @@ class CognitiveV2Runner:
                 ) from exc
         trace = EventLog(self.trace_path)
         schedule = self._schedule(scenarios)
-        portability_audit = None
-        if self.adapter_name != "reference":
+        if self.adapter_name != "reference" and portability_audit is None:
             portability_audit = audit_adapter_portability(self._base_adapter())
             if not portability_audit["passed"]:
                 raise RuntimeError(
@@ -787,140 +814,176 @@ class CognitiveV2Runner:
             manifest["reader_qualified"] = qualification.pop("qualified")
             manifest["reader_qualification"] = qualification
         self.manifest_path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
-        evaluated_rows = []
-        adapter_manifest = self._adapter().capability_manifest()
-        for scenario, condition_id in schedule:
-            evaluation_replicates: list[dict[str, Any]] | None = None
-            trial_id = hashlib.sha256(
-                (
-                f"{scenario.public.scenario_id}\0{condition_id}\0{self.model}\0"
-                f"{self.adapter_name}\0{self.ablation.value if self.ablation else 'none'}\0"
-                f"{self.recursive_lifecycle_policy}\0{self.recursive_selection_policy}\0"
-                f"{self.scaffold_version}\0"
-                f"{self.retrieval_k}"
-                + ("" if self.observation_turns == "respond" else f"\0{self.observation_turns}")
-                + ("" if self.extraction_index is None else f"\0x{self.extraction_index}")
-                ).encode()
-            ).hexdigest()[:24]
-            absent = (
-                unsupported_capability(condition_id, adapter_manifest)
-                if COGNITIVE_V2_CONDITIONS[condition_id].persistent
-                else None
-            )
-            try:
-                if absent is not None:
-                    raise UnsupportedCapabilityError(absent)
-                if condition_id == "oracle-passive":
-                    trial, evaluation = self._oracle(scenario)
-                else:
-                    condition = COGNITIVE_V2_CONDITIONS[condition_id]
-                    adapter = self._adapter() if condition.persistent else None
-                    trial = CognitiveAgentTrialExecutor(
-                        provider,
-                        condition,
-                        trace,
-                        adapter=adapter,
-                        retrieval_k=self.retrieval_k,
-                        retrieval_tokens=self.retrieval_tokens,
-                        transcript_tokens=self.retrieval_tokens,
-                        temperature=float(self.model_config.get("temperature", 0)),
-                        max_output_tokens=int(self.model_config.get("max_output_tokens", 1024)),
-                        scaffold_version=self.scaffold_version,
-                        recursive_lifecycle_policy=self.recursive_lifecycle_policy,
-                        recursive_selection_policy=self.recursive_selection_policy,
-                        observation_turns=self.observation_turns,
-                        disabled_tools=(
-                            self._disabled_tools()
-                            if self._ablation_status(scenario, condition_id) == "applied"
-                            else set()
-                        ),
-                        **({"agent_trials": self.agent_trials} if self.agent_trials > 1 else {}),
-                    ).run(scenario)
-                    evaluation = evaluate_outcome_v2(
-                        trial, scenario, scoring_version=self.scoring_version
-                    )
-                    if trial.get("answer_replicates"):
-                        evaluation_replicates = [
-                            evaluate_outcome_v2(
-                                replicate_trial(trial, k),
-                                scenario,
-                                scoring_version=self.scoring_version,
-                            )
-                            for k in range(1, self.agent_trials)
-                        ]
-                trial.update(
-                    {
-                        "trial_id": trial_id,
-                        "model": self.model,
-                        "repetition": self.base_seed,
-                        "provider": provider_name,
-                        "backend": (
-                            "none"
-                            if condition_id in {"stateless", "transcript", "transcript-full"}
-                            else self.adapter_name
-                        ),
-                        "scenario_public_hash": scenario.public_hash(),
-                        "ablation": self.ablation.value if self.ablation is not None else None,
-                        "ablation_status": self._ablation_status(scenario, condition_id),
-                        "ablation_applied": self._ablation_status(scenario, condition_id)
-                        == "applied",
-                        "recursive_lifecycle_policy": self.recursive_lifecycle_policy,
-                        "recursive_selection_policy": self.recursive_selection_policy,
-                        "observation_turns": self.observation_turns,
-                        **self._repetition_fields(),
-                        "operating_mode": self.operating_mode,
-                        **_scenario_stratum(scenario),
-                        "valid": True,
-                        "error": None,
-                    }
+        return RunState(
+            scenario_path=scenario_path,
+            scenarios=scenarios,
+            provider=provider,
+            provider_name=provider_name,
+            trace=trace,
+            schedule=schedule,
+            manifest=manifest,
+            adapter_manifest=self._adapter().capability_manifest(),
+        )
+
+    def run_trial(
+        self,
+        state: RunState,
+        scenario: Scenario,
+        condition_id: str,
+        *,
+        adapter_override: Any | None = None,
+        row_extra: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        """One trial: execute, evaluate, append its raw and evaluated rows; returns the latter.
+
+        ``adapter_override`` is the substrate a persistent condition uses instead of a new
+        ``_adapter()``; ``row_extra`` adds keys to the row, valid or not.
+        """
+        provider, provider_name, trace = state.provider, state.provider_name, state.trace
+        adapter_manifest = state.adapter_manifest
+        evaluation_replicates: list[dict[str, Any]] | None = None
+        trial_id = hashlib.sha256(
+            (
+            f"{scenario.public.scenario_id}\0{condition_id}\0{self.model}\0"
+            f"{self.adapter_name}\0{self.ablation.value if self.ablation else 'none'}\0"
+            f"{self.recursive_lifecycle_policy}\0{self.recursive_selection_policy}\0"
+            f"{self.scaffold_version}\0"
+            f"{self.retrieval_k}"
+            + ("" if self.observation_turns == "respond" else f"\0{self.observation_turns}")
+            + ("" if self.extraction_index is None else f"\0x{self.extraction_index}")
+            ).encode()
+        ).hexdigest()[:24]
+        absent = (
+            unsupported_capability(condition_id, adapter_manifest)
+            if COGNITIVE_V2_CONDITIONS[condition_id].persistent
+            else None
+        )
+        try:
+            if absent is not None:
+                raise UnsupportedCapabilityError(absent)
+            if condition_id == "oracle-passive":
+                trial, evaluation = self._oracle(scenario)
+            else:
+                condition = COGNITIVE_V2_CONDITIONS[condition_id]
+                adapter = (
+                    (adapter_override if adapter_override is not None else self._adapter())
+                    if condition.persistent
+                    else None
                 )
-                if self.graph_saver is not None and condition_id != "oracle-passive":
-                    saved = self.graph_saver.after_trial(
-                        runner=self,
-                        scenario=scenario,
-                        condition_id=condition_id,
-                        trial_id=trial_id,
-                        adapter=adapter,
-                        trial=trial,
-                        evaluation=evaluation,
-                    )
-                    if saved is not None:
-                        trial["saved_graph"] = saved
-            except Exception as exc:  # noqa: BLE001 - invalid trials retain runner failures
-                trial = {
+                trial = CognitiveAgentTrialExecutor(
+                    provider,
+                    condition,
+                    trace,
+                    adapter=adapter,
+                    retrieval_k=self.retrieval_k,
+                    retrieval_tokens=self.retrieval_tokens,
+                    transcript_tokens=self.retrieval_tokens,
+                    temperature=float(self.model_config.get("temperature", 0)),
+                    max_output_tokens=int(self.model_config.get("max_output_tokens", 1024)),
+                    scaffold_version=self.scaffold_version,
+                    recursive_lifecycle_policy=self.recursive_lifecycle_policy,
+                    recursive_selection_policy=self.recursive_selection_policy,
+                    observation_turns=self.observation_turns,
+                    disabled_tools=(
+                        self._disabled_tools()
+                        if self._ablation_status(scenario, condition_id) == "applied"
+                        else set()
+                    ),
+                    **({"agent_trials": self.agent_trials} if self.agent_trials > 1 else {}),
+                ).run(scenario)
+                evaluation = evaluate_outcome_v2(
+                    trial, scenario, scoring_version=self.scoring_version
+                )
+                if trial.get("answer_replicates"):
+                    evaluation_replicates = [
+                        evaluate_outcome_v2(
+                            replicate_trial(trial, k),
+                            scenario,
+                            scoring_version=self.scoring_version,
+                        )
+                        for k in range(1, self.agent_trials)
+                    ]
+            trial.update(
+                {
                     "trial_id": trial_id,
-                    "scenario_id": scenario.public.scenario_id,
-                    "family": scenario.public.family,
-                    "condition": condition_id,
                     "model": self.model,
                     "repetition": self.base_seed,
                     "provider": provider_name,
-                    "backend": self.adapter_name,
+                    "backend": (
+                        "none"
+                        if condition_id in {"stateless", "transcript", "transcript-full"}
+                        else self.adapter_name
+                    ),
                     "scenario_public_hash": scenario.public_hash(),
                     "ablation": self.ablation.value if self.ablation is not None else None,
                     "ablation_status": self._ablation_status(scenario, condition_id),
-                    "ablation_applied": self._ablation_status(scenario, condition_id) == "applied",
+                    "ablation_applied": self._ablation_status(scenario, condition_id)
+                    == "applied",
                     "recursive_lifecycle_policy": self.recursive_lifecycle_policy,
                     "recursive_selection_policy": self.recursive_selection_policy,
+                    "observation_turns": self.observation_turns,
                     **self._repetition_fields(),
                     "operating_mode": self.operating_mode,
                     **_scenario_stratum(scenario),
-                    "valid": False,
-                    "capability_absent": absent is not None,
-                    "error": f"{type(exc).__name__}: {exc}",
+                    "valid": True,
+                    "error": None,
                 }
-                evaluation = {"metrics": {}, "checks": {}}
-                evaluation_replicates = None
-            raw = _jsonable(trial)
-            evaluated = {**raw, "evaluation": _jsonable(evaluation)}
-            if evaluation_replicates:
-                evaluated["evaluation_replicates"] = _jsonable(evaluation_replicates)
-            with self.raw_path.open("a", encoding="utf-8") as handle:
-                handle.write(json.dumps(raw, sort_keys=True) + "\n")
-            with self.evaluated_path.open("a", encoding="utf-8") as handle:
-                handle.write(json.dumps(evaluated, sort_keys=True) + "\n")
-            evaluated_rows.append(evaluated)
+            )
+            if self.graph_saver is not None and condition_id != "oracle-passive":
+                saved = self.graph_saver.after_trial(
+                    runner=self,
+                    scenario=scenario,
+                    condition_id=condition_id,
+                    trial_id=trial_id,
+                    adapter=adapter,
+                    trial=trial,
+                    evaluation=evaluation,
+                )
+                if saved is not None:
+                    trial["saved_graph"] = saved
+        except Exception as exc:  # noqa: BLE001 - invalid trials retain runner failures
+            trial = {
+                "trial_id": trial_id,
+                "scenario_id": scenario.public.scenario_id,
+                "family": scenario.public.family,
+                "condition": condition_id,
+                "model": self.model,
+                "repetition": self.base_seed,
+                "provider": provider_name,
+                "backend": self.adapter_name,
+                "scenario_public_hash": scenario.public_hash(),
+                "ablation": self.ablation.value if self.ablation is not None else None,
+                "ablation_status": self._ablation_status(scenario, condition_id),
+                "ablation_applied": self._ablation_status(scenario, condition_id) == "applied",
+                "recursive_lifecycle_policy": self.recursive_lifecycle_policy,
+                "recursive_selection_policy": self.recursive_selection_policy,
+                **self._repetition_fields(),
+                "operating_mode": self.operating_mode,
+                **_scenario_stratum(scenario),
+                "valid": False,
+                "capability_absent": absent is not None,
+                "error": f"{type(exc).__name__}: {exc}",
+            }
+            evaluation = {"metrics": {}, "checks": {}}
+            evaluation_replicates = None
+        if row_extra:
+            trial.update(row_extra)
+        raw = _jsonable(trial)
+        evaluated = {**raw, "evaluation": _jsonable(evaluation)}
+        if evaluation_replicates:
+            evaluated["evaluation_replicates"] = _jsonable(evaluation_replicates)
+        with self.raw_path.open("a", encoding="utf-8") as handle:
+            handle.write(json.dumps(raw, sort_keys=True) + "\n")
+        with self.evaluated_path.open("a", encoding="utf-8") as handle:
+            handle.write(json.dumps(evaluated, sort_keys=True) + "\n")
+        state.evaluated_rows.append(evaluated)
+        return evaluated
 
+    def close_run(
+        self, state: RunState, *, manifest_extra: dict[str, Any] | None = None
+    ) -> dict[str, Any]:
+        """The steering report and the final manifest, with ``manifest_extra`` merged last."""
+        manifest, evaluated_rows = state.manifest, state.evaluated_rows
         steering = build_steering_report(evaluated_rows)
         self.steering_path.write_text(json.dumps(steering, indent=2, sort_keys=True) + "\n")
         self.steering_markdown_path.write_text(render_steering_markdown(steering))
@@ -946,6 +1009,7 @@ class CognitiveV2Runner:
                     if self.graph_saver is not None
                     else {}
                 ),
+                **(manifest_extra or {}),
             }
         )
         self.manifest_path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")

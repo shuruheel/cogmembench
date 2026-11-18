@@ -561,8 +561,11 @@ class SubprocessServer:
             "server_binary_sha256": _file_sha256(Path(binary)),
         }
 
-    def start(self, unit_dir: Path, db_dir: Path, port: int) -> str:
-        if db_dir.exists():
+    def start(self, unit_dir: Path, db_dir: Path, port: int, *, reuse_db: bool = False) -> str:
+        """Start on a new ``db_dir``; with ``reuse_db``, on a copy the caller already made."""
+        if reuse_db and not db_dir.is_dir():
+            raise FileNotFoundError(f"no database directory to open: {db_dir}")
+        if db_dir.exists() and not reuse_db:
             raise FileExistsError(f"refusing to reuse a database directory: {db_dir}")
         if not _port_free(self.host, port):
             # Another server (perhaps an orphan of a killed campaign) would answer /health,
