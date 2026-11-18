@@ -561,9 +561,10 @@ def run_budget_sweep(
                 file=out,
             )
             break
+        # A block estimated at $0 (free model and adapters) runs without a runtime cap.
         share = (
             spec.max_sweep_usd * unit.total_usd / total
-            if spec.max_sweep_usd is not None and total > 0
+            if spec.max_sweep_usd is not None and unit.total_usd > 0
             else None
         )
         first = block_cells[0]

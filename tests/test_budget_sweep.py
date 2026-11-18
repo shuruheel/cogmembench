@@ -1,0 +1,561 @@
+from __future__ import annotations
+
+import json
+import os
+from functools import cache
+from pathlib import Path
+
+import pytest
+
+from cogmembench.cli import main
+from cogmembench.reports.budget_sweep import (
+    build_budget_sweep_report,
+    group_clustered,
+    render_budget_sweep_markdown,
+)
+from cogmembench.reports.capture_cost import load_prices
+from cogmembench.reports.comparison import (
+    ComparisonError,
+    build_comparison_report,
+    load_bundle,
+    render_comparison_markdown,
+)
+from cogmembench.runners import budget_sweep
+from cogmembench.runners.budget_sweep import (
+    SweepRefused,
+    SweepSpec,
+    SweepSystem,
+    k_for_budget,
+    plan_sweep,
+    run_budget_sweep,
+)
+from cogmembench.runners.campaign import MINDGRAPH_SETTINGS_ENV
+from cogmembench.runners.campaign_cost import CampaignRefused, cents_up, load_rates
+from cogmembench.runners.controls import BUNDLE_KIND, ControlsSpec, run_standard_controls
+from cogmembench.scenarios.efficiency import efficiency_groups
+from cogmembench.scenarios.generators import generate_decision_lineage
+from cogmembench.scenarios.history import observed_tokens
+from cogmembench.scenarios.schema import Scenario, save_jsonl
+from cogmembench.substrate.dense_content import DENSE_CONTENT_PRICE_PER_MILLION
+from cogmembench.telemetry.tokens import count_tokens
+
+P_IN, P_OUT = 0.75e-6, 4.5e-6  # strong-model in configs/models.yaml
+ENV = {"OPENAI_API_KEY": "test-key"}  # builds the dense adapter; nothing is requested
+
+
+@cache
+def _two_worlds() -> tuple[Scenario, ...]:
+    return tuple(generate_decision_lineage(42, variants=2)[:2])
+
+
+@cache
+def _group_worlds() -> tuple[Scenario, ...]:
+    return tuple(
+        efficiency_groups(
+            "decision_lineage",
+            references="alias",
+            seed=20261112,
+            groups=2,
+            group_size=2,
+            ratio=4,
+            ratio_budget=100,
+        )
+    )
+
+
+def _suite(tmp_path: Path, worlds) -> Path:
+    path = tmp_path / "suite.jsonl"
+    save_jsonl(path, list(worlds))
+    return path
+
+
+def _recording_runner(calls: list[dict], spend: float | None = None):
+    class FakeRunner:
+        def __init__(self, *, adapter, conditions, run_id, results_root, **kwargs) -> None:
+            self.record = {"adapter": adapter, "conditions": conditions, "run_id": run_id, **kwargs}
+            calls.append(self.record)
+            self.manifest_path = Path(results_root) / "raw" / f"{run_id}.manifest.json"
+
+        def run(self, _path):
+            self.record["settings_env"] = os.environ.get(MINDGRAPH_SETTINGS_ENV)
+            if spend is not None:
+                self.manifest_path.parent.mkdir(parents=True, exist_ok=True)
+                self.manifest_path.write_text(
+                    json.dumps({"inference_cost": {"spent_usd": spend}})
+                )
+            return {"invalid_trials": 0}
+
+    return FakeRunner
+
+
+# ── plan ─────────────────────────────────────────────────────────────────────
+
+
+def test_the_plan_has_three_cells_per_budget_and_two_budget_free_arms() -> None:
+    cells = plan_sweep(SweepSpec(scenarios=Path("w.jsonl"), sweep_id="s"))
+    assert len(cells) == 4 * 3 + 2
+    assert [cell.cell_id for cell in cells[:3]] == [
+        "bm25-content@300", "dense-content@300", "transcript@300",
+    ]  # fmt: skip
+    assert [cell.cell_id for cell in cells[-2:]] == ["stateless", "transcript-full"]
+    assert {cell.run for cell in cells if cell.budget == 1200} == {"s-b1200"}
+    assert {cell.run for cell in cells if cell.budget is None} == {"s-free"}
+    with_systems = plan_sweep(
+        SweepSpec(
+            scenarios=Path("w.jsonl"),
+            sweep_id="s",
+            systems=(
+                SweepSystem.parse('mg-c0=mindgraph-natural:{"chunk_limit":0}'),
+                SweepSystem.parse("mg-c5=mindgraph-natural"),
+            ),
+        )
+    )
+    assert len(with_systems) == 4 * 5 + 2
+    runs = {cell.run for cell in with_systems if cell.arm == "mg-c0"}
+    assert runs == {f"s-b{b}-mg-c0" for b in (300, 600, 1200, 2400)}
+
+
+def test_k_grows_with_the_budget_under_fill_and_stays_under_fixed() -> None:
+    assert [k_for_budget(b) for b in (300, 600, 1200, 2400)] == [8, 16, 32, 64]
+    assert [k_for_budget(b, "fixed") for b in (300, 600, 1200, 2400)] == [8, 8, 8, 8]
+    cells = plan_sweep(SweepSpec(scenarios=Path("w.jsonl"), sweep_id="s", k_policy="fixed"))
+    assert {cell.k for cell in cells if cell.budget} == {8}
+    with pytest.raises(ValueError, match="k policy"):
+        SweepSpec(scenarios=Path("w.jsonl"), sweep_id="s", k_policy="grow")
+
+
+def test_system_parsing_and_bad_specs() -> None:
+    system = SweepSystem.parse('mg=mindgraph-natural:{"chunk_limit":0}')
+    assert (system.name, system.adapter, dict(system.settings)) == (
+        "mg", "mindgraph-natural", {"chunk_limit": 0},
+    )  # fmt: skip
+    assert json.loads(system.env()[MINDGRAPH_SETTINGS_ENV]) == {"chunk_limit": 0}
+    assert SweepSystem.parse("ref=reference").env() == {}
+    with pytest.raises(ValueError, match="NAME=ADAPTER"):
+        SweepSystem.parse("reference")
+    base = {"scenarios": Path("w.jsonl"), "sweep_id": "s"}
+    with pytest.raises(ValueError, match="control arm"):
+        SweepSpec(**base, systems=(SweepSystem("transcript", "reference"),))
+    with pytest.raises(ValueError, match="unknown adapter"):
+        SweepSpec(**base, systems=(SweepSystem("x", "nope"),))
+    with pytest.raises(ValueError, match="settings apply only"):
+        SweepSpec(**base, systems=(SweepSystem("x", "reference", {"k": 1}),))
+    with pytest.raises(ValueError, match="distinct"):
+        SweepSpec(**base, budgets=(300, 300))
+
+
+# ── estimate and guard ─────────────────────────────────────────────────────────
+
+
+def _hand_total(worlds, budgets, *, o=500, a=150, supermemory=False) -> tuple[float, float]:
+    """The design's formula, written out: (total, largest cell)."""
+    histories = [observed_tokens(world) for world in worlds]
+    embed = sum(count_tokens(e.content) for w in worlds for e in w.public.events)
+    embed_usd = embed * DENSE_CONTENT_PRICE_PER_MILLION / 1_000_000
+    cells = []
+    for budget in budgets:
+        read = sum((o + min(budget, h)) * P_IN + a * P_OUT for h in histories)
+        cells += [read, read + embed_usd, read]  # bm25, dense (+ embeddings), transcript
+        if supermemory:
+            cells.append(read + sum(h / 1000 * 0.005 for h in histories))
+    cells.append(sum(o * P_IN + a * P_OUT for _ in histories))  # stateless
+    cells.append(sum((o + h) * P_IN + a * P_OUT for h in histories))  # transcript-full
+    return sum(cells), max(cells)
+
+
+def test_the_estimate_matches_the_hand_formula_on_two_worlds(tmp_path: Path, capsys) -> None:
+    worlds = list(_two_worlds())
+    assert min(observed_tokens(w) for w in worlds) > 100  # so min(B, H) takes both branches
+    spec = SweepSpec(
+        scenarios=_suite(tmp_path, worlds),
+        sweep_id="s",
+        model="strong-model",
+        budgets=(100, 400),
+        results_root=tmp_path,
+    )
+    with pytest.raises(CampaignRefused, match="--acknowledge-estimate"):
+        run_budget_sweep(spec, runner_factory=_recording_runner([]), env=ENV)
+    printed = capsys.readouterr().out
+    total, largest = _hand_total(worlds, (100, 400))
+    assert f"Estimated ${total:.2f} for 8 cells" in printed
+    assert f"Required cap: ${cents_up(total + 0.25 * largest):.2f}" in printed
+
+    systems = (SweepSystem("sm", "supermemory-natural"),)
+    spec = SweepSpec(**{**spec.__dict__, "systems": systems, "allow_reingestion": True})
+    estimate, detail = budget_sweep.estimate_sweep(
+        spec,
+        worlds,
+        plan_sweep(spec),
+        dense_embedding=budget_sweep._dense_embedding(spec.model, ENV),
+        rates=load_rates(),
+        prices=load_prices(),
+    )
+    total, _ = _hand_total(worlds, (100, 400), supermemory=True)
+    assert estimate.total_usd == pytest.approx(total)
+    assert detail["sm@100"]["fidelity"] == "lower_bound"
+    assert estimate.fidelity == "lower_bound"
+
+
+def test_a_paid_sweep_needs_an_acknowledgement_and_a_cap(tmp_path: Path, capsys) -> None:
+    worlds = list(_two_worlds())
+    base = SweepSpec(
+        scenarios=_suite(tmp_path, worlds),
+        sweep_id="s",
+        model="strong-model",
+        budgets=(100, 400),
+        results_root=tmp_path,
+    )
+    total, largest = _hand_total(worlds, (100, 400))
+    needed, cap = cents_up(total), cents_up(total + 0.25 * largest)
+    calls: list[dict] = []
+    for ack, limit, message in (
+        (None, None, "--acknowledge-estimate"),
+        (needed - 0.01, cap, "below the estimate"),
+        (needed, None, "--max-sweep-usd"),
+        (needed, cap - 0.01, "below the spend so far"),
+    ):
+        spec = SweepSpec(**{**base.__dict__, "acknowledge_estimate": ack, "max_sweep_usd": limit})
+        with pytest.raises(CampaignRefused, match=message):
+            run_budget_sweep(spec, runner_factory=_recording_runner(calls), env=ENV)
+    assert calls == []
+    assert not (tmp_path / "raw").exists()
+
+    spec = SweepSpec(**{**base.__dict__, "acknowledge_estimate": needed, "max_sweep_usd": cap})
+    document = run_budget_sweep(spec, runner_factory=_recording_runner(calls), env=ENV)
+    assert document["complete"] and document["stopped_before"] is None
+    assert [(c["run_id"], c["adapter"], c["conditions"]) for c in calls] == [
+        ("s-b100-bm25-content", "bm25-content", ["transcript", "automatic-passive"]),
+        ("s-b100-dense-content", "dense-content", ["automatic-passive"]),
+        ("s-b400-bm25-content", "bm25-content", ["transcript", "automatic-passive"]),
+        ("s-b400-dense-content", "dense-content", ["automatic-passive"]),
+        ("s-free-bm25-content", "bm25-content", ["stateless", "transcript-full"]),
+    ]
+    assert [(c["retrieval_tokens"], c["retrieval_k"]) for c in calls[:4]] == [
+        (100, 3), (100, 3), (400, 11), (400, 11),
+    ]  # fmt: skip
+    # The runner shares and the embedding reserve never pass the cap.
+    shares = sum(c["max_inference_cost_usd"] for c in calls)
+    assert shares <= cap
+    assert document["spent_usd"] == pytest.approx(total)
+    bundle = json.loads((tmp_path / "raw" / "s-free.controls.json").read_text())
+    assert bundle["arms"] == ["stateless", "transcript-full"]
+
+
+def test_the_sweep_stops_before_a_block_that_could_pass_the_cap(tmp_path: Path) -> None:
+    worlds = list(_two_worlds())
+    total, largest = _hand_total(worlds, (100, 400))
+    spec = SweepSpec(
+        scenarios=_suite(tmp_path, worlds),
+        sweep_id="s",
+        model="strong-model",
+        budgets=(100, 400),
+        results_root=tmp_path,
+        acknowledge_estimate=cents_up(total),
+        max_sweep_usd=cents_up(total + 0.25 * largest),
+    )
+    calls: list[dict] = []
+    document = run_budget_sweep(spec, runner_factory=_recording_runner(calls, spend=1.0), env=ENV)
+    assert not document["complete"]
+    assert document["stopped_before"] == "s-b400"
+    assert [c["run_id"] for c in calls] == ["s-b100-bm25-content", "s-b100-dense-content"]
+    assert json.loads((tmp_path / "raw" / "s.sweep.json").read_text())["stopped_before"] == "s-b400"
+
+
+def test_named_systems_need_allow_reingestion_and_a_price(tmp_path: Path) -> None:
+    suite = _suite(tmp_path, _two_worlds())
+    base = {"scenarios": suite, "sweep_id": "s", "budgets": (100,), "results_root": tmp_path}
+    calls: list[dict] = []
+    with pytest.raises(SweepRefused, match="--allow-reingestion"):
+        run_budget_sweep(
+            SweepSpec(**base, systems=(SweepSystem("ref", "reference"),)),
+            runner_factory=_recording_runner(calls),
+        )
+    with pytest.raises(CampaignRefused, match="no rate"):
+        run_budget_sweep(
+            SweepSpec(
+                **base, systems=(SweepSystem("m0", "mem0-natural"),), allow_reingestion=True
+            ),
+            runner_factory=_recording_runner(calls),
+        )
+    assert calls == []
+
+
+def test_a_named_system_runs_at_each_budget_with_its_settings(tmp_path: Path, capsys) -> None:
+    worlds = list(_two_worlds())
+    system = SweepSystem.parse('mg-c0=mindgraph-natural:{"chunk_limit":0}')
+    spec = SweepSpec(
+        scenarios=_suite(tmp_path, worlds),
+        sweep_id="s",
+        budgets=(100, 400),
+        systems=(system,),
+        allow_reingestion=True,
+        results_root=tmp_path,
+    )
+    with pytest.raises(CampaignRefused, match="--acknowledge-estimate"):
+        run_budget_sweep(spec, runner_factory=_recording_runner([]))
+    printed = capsys.readouterr().out
+    # Extraction only (deterministic-v1 is free): sessions x the decision-lineage rate, per budget.
+    per_budget = sum(
+        len({e.session_id for e in w.public.events if not e.evaluate}) * 0.0097 for w in worlds
+    )
+    assert f"mg-c0@100: ${per_budget:.4f} (measured)" in printed
+    assert "2 worlds x 2 budgets = 4 ingestions per system" in printed
+    calls: list[dict] = []
+    spec = SweepSpec(**{**spec.__dict__, "acknowledge_estimate": 1.0, "max_sweep_usd": 1.0})
+    document = run_budget_sweep(spec, runner_factory=_recording_runner(calls))
+    system_calls = [c for c in calls if c["adapter"] == "mindgraph-natural"]
+    assert [c["run_id"] for c in system_calls] == ["s-b100-mg-c0", "s-b400-mg-c0"]
+    assert [c["retrieval_tokens"] for c in system_calls] == [100, 400]
+    assert {c["settings_env"] for c in system_calls} == {'{"chunk_limit":0}'}
+    assert os.environ.get(MINDGRAPH_SETTINGS_ENV) is None
+    assert document["systems"]["mg-c0"]["runs"] == {"100": "s-b100-mg-c0", "400": "s-b400-mg-c0"}
+
+
+def test_transcript_full_is_refused_past_a_known_context_window(
+    tmp_path: Path, monkeypatch
+) -> None:
+    monkeypatch.setattr(budget_sweep, "_context_window", lambda _spec: 200)
+    spec = SweepSpec(
+        scenarios=_suite(tmp_path, _two_worlds()),
+        sweep_id="s",
+        model="strong-model",
+        results_root=tmp_path,
+    )
+    with pytest.raises(SweepRefused, match="context window is 200"):
+        run_budget_sweep(spec, runner_factory=_recording_runner([]), env=ENV)
+
+
+def test_controls_spec_condition_options_keep_the_default_plan(tmp_path: Path) -> None:
+    suite = _suite(tmp_path, _two_worlds()[:1])
+    calls: list[dict] = []
+    default = run_standard_controls(
+        ControlsSpec(scenarios=suite, bundle_id="d", results_root=tmp_path),
+        runner_factory=_recording_runner(calls),
+    )
+    assert default["arms"] == ["stateless", "bm25-content", "dense-content", "transcript-full"]
+    assert [c["conditions"] for c in calls] == [
+        ["stateless", "transcript-full", "automatic-passive"], ["automatic-passive"],
+    ]  # fmt: skip
+    calls.clear()
+    free = run_standard_controls(
+        ControlsSpec(
+            scenarios=suite,
+            bundle_id="f",
+            results_root=tmp_path,
+            keyword_conditions=("stateless", "transcript-full"),
+            dense_conditions=(),
+        ),
+        runner_factory=_recording_runner(calls),
+    )
+    assert free["arms"] == ["stateless", "transcript-full"]
+    assert [c["adapter"] for c in calls] == ["bm25-content"]
+
+
+# ── report ───────────────────────────────────────────────────────────────────
+
+BUDGETS = (300, 600)
+BM25 = {300: 0.2, 600: 0.4}
+DENSE = {300: 0.1, 600: 0.5}
+TRANSCRIPT = {300: 0.0, 600: 0.3}
+LIFT = (0.1, 0.3)  # the system's lift over the best control, by group
+
+
+def _row(world: Scenario, condition: str, backend: str, score: float, budget: int) -> dict:
+    return {
+        "scenario_id": world.public.scenario_id,
+        "scenario_public_hash": world.public_hash(),
+        "family": world.public.family,
+        "condition": condition,
+        "backend": backend,
+        "model": "deterministic-v1",
+        "valid": True,
+        "retrievals": {"audit": {"budget_tokens": budget, "context_tokens": budget // 2}},
+        "metrics": {"retrieved_context_tokens": budget // 2, "historical_context_tokens": 0},
+        "evaluation": {"scoring_version": "natural-v1", "metrics": {"answer_accuracy": score}},
+    }
+
+
+def _write(root: Path, run: str, rows: list[dict]) -> None:
+    path = root / "evaluated" / f"{run}.jsonl"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("".join(json.dumps(row) + "\n" for row in rows))
+
+
+def _bundle(root: Path, bundle: str, runs: dict[str, str]) -> None:
+    path = root / "raw" / f"{bundle}.controls.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"kind": BUNDLE_KIND, "bundle_id": bundle, "runs": runs}))
+
+
+def _synthetic_sweep(root: Path, worlds: list[Scenario]) -> dict:
+    groups = sorted({w.hidden_world["efficiency_history"]["group_id"] for w in worlds})
+    for budget in BUDGETS:
+        _write(root, f"s-b{budget}-bm25-content", [
+            row for w in worlds for row in (
+                _row(w, "automatic-passive", "bm25-content", BM25[budget], budget),
+                _row(w, "transcript", "none", TRANSCRIPT[budget], budget),
+            )
+        ])  # fmt: skip
+        _write(root, f"s-b{budget}-dense-content", [
+            _row(w, "automatic-passive", "dense-content", DENSE[budget], budget) for w in worlds
+        ])  # fmt: skip
+        _bundle(root, f"s-b{budget}", {
+            "bm25-content": f"s-b{budget}-bm25-content",
+            "dense-content": f"s-b{budget}-dense-content",
+        })  # fmt: skip
+        best = max(BM25[budget], DENSE[budget], TRANSCRIPT[budget])
+        _write(root, f"s-b{budget}-sys", [
+            _row(
+                w,
+                "automatic-passive",
+                "reference",
+                best + LIFT[groups.index(w.hidden_world["efficiency_history"]["group_id"])],
+                budget,
+            )
+            for w in worlds
+        ])
+    _write(root, "s-free-bm25-content", [
+        row for w in worlds for row in (
+            _row(w, "stateless", "none", 0.0, 2400),
+            _row(w, "transcript-full", "none", 1.0, 2400),
+        )
+    ])  # fmt: skip
+    _bundle(root, "s-free", {"bm25-content": "s-free-bm25-content"})
+    return {
+        "kind": "cogmembench-budget-sweep",
+        "sweep_id": "s",
+        "model": "deterministic-v1",
+        "budgets": list(BUDGETS),
+        "k_policy": "fill",
+        "k_by_budget": {"300": 8, "600": 16},
+        "bundles": {"300": "s-b300", "600": "s-b600", "free": "s-free"},
+        "systems": {
+            "sys": {"adapter": "reference", "settings": {}, "runs": {"300": "s-b300-sys", "600": "s-b600-sys"}}
+        },
+        "complete": True,
+    }
+
+
+def test_the_report_gives_per_budget_means_and_never_picks_the_full_transcript(
+    tmp_path: Path,
+) -> None:
+    worlds = list(_group_worlds())
+    sweep = _synthetic_sweep(tmp_path, worlds)
+    report = build_budget_sweep_report(sweep, worlds, results_root=tmp_path)
+    accuracy = report["accuracy"]
+    for budget in BUDGETS:
+        key = str(budget)
+        assert accuracy["bm25-content"][key]["mean"] == pytest.approx(BM25[budget])
+        assert accuracy["dense-content"][key]["mean"] == pytest.approx(DENSE[budget])
+        assert accuracy["transcript"][key]["mean"] == pytest.approx(TRANSCRIPT[budget])
+        assert accuracy["transcript-full"][key]["mean"] == pytest.approx(1.0)
+        assert accuracy["bm25-content"][key]["tokens_read"] == pytest.approx(budget // 2)
+        versus = report["system_minus_best_budget_control"]["sys"][key]
+        assert versus["control"] != "transcript-full"
+        assert versus["control"] == ("bm25-content" if budget == 300 else "dense-content")
+        # Group-clustered: two groups, the mean of the group means, not of the worlds.
+        assert versus["groups"] == 2 and versus["worlds"] == len(worlds)
+        assert versus["mean_difference"] == pytest.approx(sum(LIFT) / 2)
+        # The full-transcript ceiling would have been the best control in the default report.
+        assert report["per_budget"][key]["conditions"]["matched"]
+    assert report["ceiling"]["mean"] == pytest.approx(1.0)
+    assert report["smallest_budget_reaching_ceiling"]["bm25-content"] is None
+    assert report["keyword_at_most_screen"]["by_budget"] == {"300": True, "600": True}
+    assert any("history group(s)" in warning for warning in report["warnings"])
+    markdown = render_budget_sweep_markdown(report)
+    assert "| Keyword search (bm25-content) | 0.20 (150 tok) | 0.40 (300 tok) |" in markdown
+    assert "Full transcript (ceiling, over budget)" in markdown
+    assert "whole messages, newest first" in markdown
+
+
+def test_group_clustering_weights_groups_not_worlds() -> None:
+    worlds = list(_group_worlds())
+    by_hash = {w.public_hash(): w for w in worlds}
+    hashes = list(by_hash)
+    system = dict.fromkeys(hashes, 1.0)
+    control = dict.fromkeys(hashes, 1.0)
+    first_group = worlds[0].hidden_world["efficiency_history"]["group_id"]
+    for world in worlds:
+        if world.hidden_world["efficiency_history"]["group_id"] == first_group:
+            control[world.public_hash()] = 0.0  # +1.0 on group one, 0 on group two
+    result = group_clustered(system, control, by_hash)
+    assert result["groups"] == 2
+    assert result["mean_difference"] == pytest.approx(0.5)
+    assert result["ci95"] is not None and result["sign_flip_p"] == pytest.approx(1.0)
+    without_group = group_clustered(system, control, {})
+    assert without_group["groups"] == len(worlds)
+
+
+def test_budget_free_arms_skip_only_the_budget_check(tmp_path: Path) -> None:
+    worlds = list(_group_worlds())
+    _synthetic_sweep(tmp_path, worlds)
+    inputs = [
+        *load_bundle(tmp_path / "raw" / "s-b300.controls.json", tmp_path),
+        *load_bundle(tmp_path / "raw" / "s-free.controls.json", tmp_path),
+    ]
+    with pytest.raises(ComparisonError, match="read budget differs"):
+        build_comparison_report(inputs, scenarios=worlds)
+    report = build_comparison_report(
+        inputs, scenarios=worlds, budget_free_arms=("stateless", "transcript-full")
+    )
+    assert report["conditions"]["matched"]
+
+
+def test_compare_v2_without_sweep_is_unchanged(tmp_path: Path, capsys) -> None:
+    worlds = list(_group_worlds())
+    _synthetic_sweep(tmp_path, worlds)
+    bundles = [tmp_path / "raw" / f"{name}.controls.json" for name in ("s-b300", "s-free")]
+    inputs = [item for bundle in bundles for item in load_bundle(bundle)]
+    expected = render_comparison_markdown(
+        build_comparison_report(inputs, allow_mismatched_conditions=True)
+    )
+    args = [part for bundle in bundles for part in ("--bundle", str(bundle))]
+    assert main(["compare-v2", *args, "--allow-mismatched-conditions"]) == 0
+    assert capsys.readouterr().out == expected
+    with pytest.raises(SystemExit, match="--plot draws a budget sweep"):
+        main(["compare-v2", *args, "--plot", str(tmp_path / "x.svg")])
+
+
+def test_a_free_deterministic_sweep_runs_end_to_end(tmp_path: Path, capsys) -> None:
+    suite = _suite(tmp_path, _group_worlds())
+    results = tmp_path / "results"
+    code = main([
+        "run-budget-sweep", "--scenarios", str(suite), "--sweep-id", "tiny",
+        "--budgets", "25,50", "--results-root", str(results),
+        "--system", "ref=reference", "--allow-reingestion",
+    ])  # fmt: skip
+    assert code == 0
+    printed = capsys.readouterr().out
+    assert "Estimated $0.00" in printed and "ref@25" in printed
+    sweep = json.loads((results / "raw" / "tiny.sweep.json").read_text())
+    assert sweep["bundles"] == {"25": "tiny-b25", "50": "tiny-b50", "free": "tiny-free"}
+    assert sweep["k_by_budget"] == {"25": 1, "50": 2}
+    rows = [
+        json.loads(line)
+        for line in (results / "evaluated" / "tiny-b50-bm25-content.jsonl").read_text().splitlines()
+    ]
+    assert {r["retrievals"]["audit"]["budget_tokens"] for r in rows} == {50}
+    assert all(r["metrics"]["historical_context_tokens"] <= 50 for r in rows)
+
+    plot = tmp_path / "curve.svg"
+    output = tmp_path / "sweep.json"
+    code = main([
+        "compare-v2", "--sweep", str(results / "raw" / "tiny.sweep.json"),
+        "--plot", str(plot), "--output-json", str(output),
+    ])  # fmt: skip
+    assert code == 0
+    markdown = capsys.readouterr().out
+    assert "## Accuracy by read budget" in markdown and "| ref |" in markdown
+    assert plot.read_text().startswith("<svg") and "polyline" in plot.read_text()
+    assert json.loads(output.read_text())["kind"] == "cogmembench-budget-sweep-report"
+
+
+def test_run_budget_sweep_exits_2_when_refused(tmp_path: Path, capsys) -> None:
+    suite = _suite(tmp_path, _two_worlds())
+    code = main([
+        "run-budget-sweep", "--scenarios", str(suite), "--sweep-id", "x",
+        "--results-root", str(tmp_path), "--system", "ref=reference",
+    ])  # fmt: skip
+    assert code == 2
+    assert "--allow-reingestion" in capsys.readouterr().err
+    assert not (tmp_path / "raw").exists()
