@@ -237,3 +237,42 @@ byte-identical. `check-efficiency` and the sweep now share one k.
 
 No paid call was made. The paid sweep and campaign stay owner-gated.
 
+
+## 2026-11-18 — owner rulings: natural-v2 default, better-of-two control, bound-based gate
+
+Three owner rulings, applied offline. No model was called.
+
+Scoring. natural-v2 is the default scoring version. All 301 committed answers already scored the
+same under natural-v1 and natural-v2, so no committed number moves. natural-v1 stays selectable
+and frozen: its golden test now pins natural-v1 explicitly and the golden file is unchanged.
+Figures computed under natural-v1 (the repetitions variance report, the subject-reader
+experiments) pin natural-v1 and still reproduce. A row, manifest or campaign plan that records no
+scoring version is read as natural-v1, never as the default; campaign plan hashes leave
+natural-v1 out, so existing plans keep their hash.
+
+Headroom gate control. The control of a stratum is now the better of keyword search
+(`bm25-content`) and dense search (`dense-content`), by mean on the stratum's worlds. Both must
+run on every world; otherwise the stratum is not measured. Before, dense search was shown and
+did not decide.
+
+Headroom gate rule. `MIN_WORLDS = 3` with point means is replaced by one-sided 95%
+world-bootstrap bounds (seed 1729, 10,000 resamples): ceiling lower bound at least 0.85, control
+upper bound at most 0.40, and a floor of 2 worlds so the bootstrap can resample.
+
+The committed runs under the new rules (natural-v2, `answer_accuracy`, 3 worlds per stratum):
+
+| Stratum | Keyword mean [lower, upper] | Dense | Ceiling mean (lower) | Gate |
+|---|---:|---:|---:|---|
+| bank bitemporal | 0.94 [0.92, 0.97] | not run | 1.00 (1.00) | not measured |
+| bank decision lineage | 0.73 [0.60, 0.87] | not run | 1.00 (1.00) | not measured |
+| bank recursive | 0.68 [0.61, 0.75] | not run | 0.84 (0.75) | not measured |
+| nickname decision lineage | 0.27 [0.20, 0.33] | not run | 1.00 (1.00) | not measured |
+
+Under the old rule nickname decision lineage passed (floor 0.00, control 0.2667, ceiling 1.00,
+3 of 3 worlds). On keyword search alone the bound rule would pass it too (ceiling lower bound
+1.00, keyword upper bound 0.33). Dense search was never run on those worlds, so it is not
+measured until `dense-content` runs. The bank strata cannot pass whatever dense search scores:
+the control's mean is at least keyword search's 0.68 to 0.94.
+
+Offline suite: 1,253 passed, 8 skipped. Freeze tests (natural-v1 and natural-v2) and default
+generation: 19 passed.
