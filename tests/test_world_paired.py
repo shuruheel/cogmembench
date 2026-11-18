@@ -423,6 +423,50 @@ def test_observations_from_rows_rescore_checks_world_hash():
         observations_from_rows(rows, arm="mg", metric="answer_accuracy_judged")
 
 
+def test_observations_rescore_through_trial_io_under_either_scoring_version():
+    from cogmembench.evaluators import trial_io
+
+    bank = ROOT / "scenarios/diagnostic/natural-bank-20261112"
+    scenarios = {s.public.scenario_id: s for s in trial_io.load_scenarios([bank])}
+    raw = ROOT / "results/raw/natural-bank-20261112/third-recursive-20261112-00.jsonl"
+    rows = trial_io.load_trials([raw])
+    by_version = {
+        version: observations_from_rows(
+            rows,
+            arm="mg",
+            condition="automatic-passive",
+            scenarios=scenarios,
+            scoring_version=version,
+        )
+        for version in ("natural-v1", "natural-v2")
+    }
+    # p2 showed every committed answer scores the same under both versions.
+    assert by_version["natural-v1"] == by_version["natural-v2"]
+    # A stored natural-v1 evaluation is rescored, not reused, for a natural-v2 analysis.
+    stored = row("recursive-20261112-00", "automatic-passive", 0.123)
+    with pytest.raises(ValueError, match="scored with 'natural-v1', not 'natural-v2'"):
+        observations_from_rows([stored], arm="mg", scoring_version="natural-v2")
+    rows[0]["scenario_public_hash"] = "0" * 64
+    with pytest.raises(trial_io.HashMismatch):
+        observations_from_rows(rows[:1], arm="mg", scenarios=scenarios)
+
+
+def test_a_judged_metric_needs_every_stored_judged_score_complete():
+    complete = row("A", "automatic-passive", 0.5)
+    complete["evaluation"]["metrics"]["answer_accuracy_judged"] = 0.6
+    incomplete = row("B", "automatic-passive", 0.5)
+    incomplete["evaluation"]["judged"] = {"complete": False}
+    judged = observations_from_rows([complete], arm="mg", metric="answer_accuracy_judged")
+    assert [o.value for o in judged] == [0.6]
+    with pytest.raises(ValueError, match="1 of 2 valid trials have no complete judged score"):
+        observations_from_rows(
+            [complete, incomplete],
+            arm="mg",
+            metric="answer_accuracy_judged",
+            extraction="run1",
+        )
+
+
 def test_observations_from_replay_file(tmp_path):
     path = tmp_path / "w.json"
     document = {

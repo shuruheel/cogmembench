@@ -24,7 +24,9 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
-from ..evaluators.outcome_v2 import SCORING_VERSION, evaluate_outcome_v2
+from ..evaluators import trial_io
+from ..evaluators.outcome_v2 import SCORING_VERSION, SCORING_VERSIONS
+from .judged_columns import require_complete_judged
 
 DEFAULT_METRIC = "answer_accuracy"
 JUDGED_METRICS = frozenset({"answer_accuracy_judged"})
@@ -106,27 +108,27 @@ def observations_from_rows(
     """Observations for one arm from trial rows (raw or evaluated).
 
     The stored ``evaluation.metrics[metric]`` is used when present. Otherwise the row is
-    rescored with ``evaluate_outcome_v2`` against ``scenarios[scenario_id]``, and the row's
-    ``scenario_public_hash`` must match the scenario's. Agent replicates
+    rescored through ``trial_io.rescore`` against ``scenarios[scenario_id]``, and the row is
+    matched to that world by ``trial_io.match_trials`` (a different public hash raises
+    ``HashMismatch``). Agent replicates
     (``evaluation_replicates`` or ``answer_replicates``) become agent trials 1..A-1. Invalid
     rows are skipped and appended to ``missing`` when it is given.
 
     A stored evaluation is used only when its ``scoring_version`` is this one; otherwise the
-    row is rescored, or refused when no scenario is given. A row without ``extraction_index``
+    row is rescored, or refused when no scenario is given. A judged metric read from stored
+    evaluations needs every valid row's judged score complete (``require_complete_judged``). A row without ``extraction_index``
     takes the key ``extraction`` (default ``x0``); two such rows for one world and condition
     would merge two extractions into one cell, so they are refused: pass each run separately
     with its own ``extraction`` key.
     """
-    if scoring_version != SCORING_VERSION:
-        raise ValueError(
-            f"scoring version {scoring_version!r} is not available here; "
-            f"this analysis scores with {SCORING_VERSION!r}"
-        )
+    if scoring_version not in SCORING_VERSIONS:
+        raise ValueError(f"unknown scoring version: {scoring_version}")
+    rows = [row for row in rows if condition is None or row.get("condition") == condition]
+    if judge is None:
+        require_complete_judged(rows, metric)
     observations: list[Observation] = []
     unkeyed: set[tuple[str, Any, str]] = set()
     for row in rows:
-        if condition is not None and row.get("condition") != condition:
-            continue
         if not row.get("valid", True):
             if missing is not None:
                 missing.append(
@@ -158,11 +160,11 @@ def observations_from_rows(
         stored_evaluation = row.get("evaluation") or {}
         stored = _metric_value(stored_evaluation, metric)
         stored_version = stored_evaluation.get("scoring_version")
-        if stored is not None and stored_version != SCORING_VERSION:
+        if stored is not None and stored_version != scoring_version:
             if scenarios is None or world not in scenarios:
                 raise ValueError(
                     f"row for {world} was scored with {stored_version!r}, not "
-                    f"{SCORING_VERSION!r}; give the scenarios to rescore it"
+                    f"{scoring_version!r}; give the scenarios to rescore it"
                 )
             stored = None  # rescore below
         evaluations: list[Mapping[str, Any]]
@@ -175,20 +177,25 @@ def observations_from_rows(
                 )
             if scenarios is None or world not in scenarios:
                 raise ValueError(f"row for {world} has no stored {metric} and no scenario")
-            scenario = scenarios[world]
-            expected_hash = scenario.public_hash()
-            if row.get("scenario_public_hash") != expected_hash:
-                raise ValueError(
-                    f"row for {world} was run on another version of the world "
-                    f"({row.get('scenario_public_hash')} != {expected_hash})"
-                )
-            trial = dict(row)
-            evaluations = [evaluate_outcome_v2(trial, scenario, judge)]
+            try:
+                ((trial, scenario),) = trial_io.match_trials([dict(row)], [scenarios[world]])
+            except trial_io.HashMismatch as error:
+                raise trial_io.HashMismatch(
+                    f"row for {world} was run on another version of the world: {error}"
+                ) from error
+            evaluations = [
+                trial_io.rescore(trial, scenario, judge=judge, scoring_version=scoring_version)
+            ]
             replicates = row.get("answer_replicates") or {}
             count = min((len(values) for values in replicates.values()), default=0)
             for k in range(1, count + 1):
                 evaluations.append(
-                    evaluate_outcome_v2(_replicate_answers(trial, k), scenario, judge)
+                    trial_io.rescore(
+                        _replicate_answers(trial, k),
+                        scenario,
+                        judge=judge,
+                        scoring_version=scoring_version,
+                    )
                 )
         for index, evaluation in enumerate(evaluations):
             value = _metric_value(evaluation, metric)
@@ -209,18 +216,19 @@ def observations_from_replay_file(
     family: str | None = None,
     extraction: str = "x0",
     scenarios: Mapping[str, Any] | None = None,
+    scoring_version: str = SCORING_VERSION,
 ) -> list[Observation]:
     """Observations from one RD1 replay JSON: one saved graph, trials as agent trials.
 
     The file holds ``world``, ``scoring_version`` and ``arms[replay_arm]["trials"]``, each
     trial with ``metrics[metric]``. The scores were computed when the replay ran, so the
-    file's scoring version must be the current one. With ``scenarios`` the file's
+    file's scoring version must be ``scoring_version``. With ``scenarios`` the file's
     ``scenario_public_hash`` is checked and the family is taken from the world.
     """
     document = json.loads(Path(path).read_text(encoding="utf-8"))
     version = document.get("scoring_version")
-    if version != SCORING_VERSION:
-        raise ValueError(f"{path}: replay scored with {version!r}, not {SCORING_VERSION!r}")
+    if version != scoring_version:
+        raise ValueError(f"{path}: replay scored with {version!r}, not {scoring_version!r}")
     world = str(document["world"])
     if scenarios is not None:
         if world not in scenarios:
@@ -700,13 +708,18 @@ def build_paired_analysis(
     metric: str = DEFAULT_METRIC,
     missing: list[dict[str, Any]] | None = None,
     baseline_extracts: bool | None = None,
+    scoring_version: str = SCORING_VERSION,
 ) -> dict[str, Any]:
     """Paired-by-world analysis of treatment minus baseline.
 
     ``baseline_extracts`` says whether the baseline arm runs an extraction (``False`` for a
     stateless or transcript control, or a store with no model in the write path). With
     ``False`` and pairing on worlds, the baseline's extraction keys are read as agent trials.
+    ``scoring_version`` labels the result; it must be the version both arms' observations were
+    read under, so one table never mixes versions.
     """
+    if scoring_version not in SCORING_VERSIONS:
+        raise ValueError(f"unknown scoring version: {scoring_version}")
     from .power import build_design_power
 
     arms = {row.arm for row in treatment_obs} | {row.arm for row in baseline_obs}
@@ -817,7 +830,7 @@ def build_paired_analysis(
     return {
         "schema_version": 1,
         "metric": metric,
-        "scoring_version": SCORING_VERSION,
+        "scoring_version": scoring_version,
         "treatment": treatment_label,
         "baseline": baseline_label,
         "pair_on": pair_on,

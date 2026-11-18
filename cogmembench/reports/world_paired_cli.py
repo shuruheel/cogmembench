@@ -1,8 +1,8 @@
 """``analyze-paired-worlds``: paired-by-world analysis of two arms from the command line.
 
 Arms come from run files (``--arm``), campaigns (``--campaign``) or RD1 replay JSON
-(``--replay``). Rows are scored with the frozen scoring version; judged metrics are not
-supported here.
+(``--replay``). Rows are loaded, matched to worlds and rescored through ``trial_io`` under
+``--scoring-version`` (default: the frozen version); judged metrics are not supported here.
 """
 
 from __future__ import annotations
@@ -15,7 +15,8 @@ from pathlib import Path
 from typing import Any
 
 from ..config import ROOT
-from ..scenarios.schema import load_jsonl
+from ..evaluators import trial_io
+from ..evaluators.outcome_v2 import SCORING_VERSION, SCORING_VERSIONS
 from ..substrate.conditions import COGNITIVE_V2_CONDITIONS
 from .world_paired import (
     DEFAULT_METRIC,
@@ -67,6 +68,7 @@ def add_paired_worlds_parser(sub: Any) -> argparse.ArgumentParser:
     parser.add_argument("--baseline", required=True)
     parser.add_argument("--pair-on", choices=("world", "extraction"), default="world")
     parser.add_argument("--metric", default=DEFAULT_METRIC)
+    parser.add_argument("--scoring-version", choices=SCORING_VERSIONS, default=SCORING_VERSION)
     parser.add_argument("--scenarios", help="worlds to rescore raw rows (dir or JSONL)")
     parser.add_argument("--bootstrap-iterations", type=int, default=10_000)
     parser.add_argument("--seed", type=int, default=1729)
@@ -117,15 +119,21 @@ def _paths(pattern: str) -> list[Path]:
 
 
 def _rows(path: Path) -> list[dict[str, Any]]:
-    return [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
+    return trial_io.load_trials([path])
 
 
 def _scenarios(value: str | None) -> dict[str, Any] | None:
     if not value:
         return None
-    path = _resolve(value)
-    files = sorted(path.glob("*.jsonl")) if path.is_dir() else [path]
-    return {s.public.scenario_id: s for file in files for s in load_jsonl(file)}
+    scenarios: dict[str, Any] = {}
+    for scenario in trial_io.load_scenarios([_resolve(value)]):
+        scenario_id = scenario.public.scenario_id
+        if scenario_id in scenarios:
+            raise ValueError(
+                f"--scenarios holds two worlds with id {scenario_id!r}; give one world set"
+            )
+        scenarios[scenario_id] = scenario
+    return scenarios
 
 
 def _extracts(conditions: set[str], adapters: set[str]) -> bool | None:
@@ -143,8 +151,11 @@ def _extracts(conditions: set[str], adapters: set[str]) -> bool | None:
 
 
 class _Arms:
-    def __init__(self, metric: str, scenarios: dict[str, Any] | None) -> None:
+    def __init__(
+        self, metric: str, scenarios: dict[str, Any] | None, scoring_version: str = SCORING_VERSION
+    ) -> None:
         self.metric = metric
+        self.scoring_version = scoring_version
         self.scenarios = scenarios
         self.observations: dict[str, list[Observation]] = {}
         self.extracts: dict[str, bool | None] = {}
@@ -171,6 +182,7 @@ class _Arms:
                 rows,
                 arm=label,
                 metric=self.metric,
+                scoring_version=self.scoring_version,
                 extraction=path.stem,
                 condition=condition or None,
                 scenarios=self.scenarios,
@@ -183,13 +195,14 @@ class _Arms:
         root = _resolve(directory)
         campaign = json.loads((root / "campaign.json").read_text())["spec"]
         conditions = [condition] if condition else list(campaign["conditions"])
-        rows = [row for path in sorted((root / "evaluated").glob("*.jsonl")) for row in _rows(path)]
+        rows = trial_io.load_trials(sorted((root / "evaluated").glob("*.jsonl")))
         for name in conditions:
             label = campaign["arm"] if len(conditions) == 1 else f"{campaign['arm']}@{name}"
             observations = observations_from_rows(
                 rows,
                 arm=label,
                 metric=self.metric,
+                scoring_version=self.scoring_version,
                 condition=name,
                 scenarios=self.scenarios,
                 missing=self.missing,
@@ -208,6 +221,7 @@ class _Arms:
                 arm_label=label,
                 replay_arm=replay_arm,
                 metric=self.metric,
+                scoring_version=self.scoring_version,
                 extraction=path.stem,
                 scenarios=self.scenarios,
             )
@@ -216,7 +230,7 @@ class _Arms:
 
 def cmd_analyze_paired_worlds(args: argparse.Namespace) -> int:
     try:
-        arms = _Arms(args.metric, _scenarios(args.scenarios))
+        arms = _Arms(args.metric, _scenarios(args.scenarios), args.scoring_version)
         for spec in args.arm:
             arms.add_runs(spec)
         for spec in args.campaign:
@@ -256,6 +270,7 @@ def cmd_analyze_paired_worlds(args: argparse.Namespace) -> int:
             metric=args.metric,
             missing=arms.missing,
             baseline_extracts=baseline_extracts,
+            scoring_version=args.scoring_version,
         )
     except (ValueError, FileNotFoundError, KeyError) as error:
         print(f"analyze-paired-worlds: {error}", file=sys.stderr)
