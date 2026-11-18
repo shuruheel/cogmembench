@@ -107,11 +107,14 @@ bitemporal). Each world keeps its own subject, ledger and gold. The defaults giv
 cogmembench generate-efficiency --family decision_lineage,bitemporal_belief_revision \
   --groups 3 --group-size 12 --ratio 20 --ratio-budget 2400 \
   --subject-references alias --seed 20261112 --output W.jsonl
-cogmembench check-efficiency --scenarios W.jsonl --budgets 300,600,1200,2400 --output PREFIX
+cogmembench check-efficiency --scenarios W.jsonl --budgets 300,600,1200,2400 \
+  [--k-policy fill|fixed --retrieval-k 8] --output PREFIX
 ```
 
 `check-efficiency` is offline and exits 1 unless the ratio, window, oracle and group checks
-pass. Refused: `--subject-references identifier`, `recursive_investigation`,
+pass. The window check covers every checkpoint, with answers of 0 to 1,024 tokens after each
+earlier question. Template concentration is a warning here, not a failure. The proxy reads at
+the k `run-budget-sweep` uses; pass the sweep's `--k-policy` and `--retrieval-k`. Refused: `--subject-references identifier`, `recursive_investigation`,
 `--lexical-traps` and `--session-turns` above 1. See `docs/HEADROOM.md`.
 
 Available profiles are `smoke` (1 variant per family), `development` (5), `lite` (20),
@@ -789,8 +792,9 @@ efficiency tier (see "Efficiency tier"):
 ```bash
 cogmembench run-budget-sweep --scenarios W.jsonl --model deterministic-v1 --sweep-id S \
   --budgets 300,600,1200,2400 [--k-policy fill|fixed] \
-  [--system NAME=ADAPTER[:SETTINGS_JSON] --allow-reingestion] \
-  [--max-sweep-usd CAP --acknowledge-estimate EST]
+  [--system NAME=ADAPTER[:SETTINGS_JSON] --allow-reingestion [--usage-log SERVER_LOG]] \
+  [--max-sweep-usd CAP --acknowledge-estimate EST --context-window-tokens N] \
+  [--allow-plain-worlds]
 cogmembench compare-v2 --sweep results/raw/S.sweep.json [--plot curve.svg] \
   [--output-markdown sweep.md --output-json sweep.json]
 ```
@@ -811,9 +815,15 @@ Truncation rule, also printed in the report header:
 - `transcript` keeps whole messages, newest first, counted with `count_tokens`. A message that
   would pass min(checkpoint budget, B) is skipped and older ones are still tried
   (`CognitiveAgentTrialExecutor._bounded_prior`). `check-efficiency` checks the same window.
-- `transcript-full` reads the whole history, 20x to 160x the budget. It is a ceiling over
-  budget and never the best control. A paid sweep is refused when the model's
-  `context_window_tokens` in `configs/models.yaml` is set and below the history plus the prompt.
+- `transcript-full` reads the whole history: 20x to 161x the budget on the default tier. The
+  header states the ratio of the worlds actually run. It is a ceiling over budget and never the
+  best control. A paid sweep needs the model's context window: `context_window_tokens` in
+  `configs/models.yaml`, or `--context-window-tokens`. No priced model there states one today,
+  so give the flag. The sweep is refused when the window is below the history plus the prompt.
+
+The worlds must be efficiency worlds. A budget above their `ratio_budget`, or one that leaves a
+history under `ratio x B` tokens, is refused: past it, the transcript window can reach the
+subject's own events. `--allow-plain-worlds` runs other worlds without that check.
 
 The guard is p3's campaign guard. The estimate has one cell per (arm, budget) and counts
 tokens: a call sends about 500 prompt tokens plus min(B, H) of read context (H for
@@ -823,16 +833,24 @@ prices. `--prompt-overhead-tokens` and `--answer-tokens` change the two assumpti
 ingestion of the history per world and per budget: MindGraph at its rate per session, and
 Supermemory at $0.005 per 1,000 tokens (a lower bound). A paid sweep exits 2 unless
 `--acknowledge-estimate` covers the estimate and `--max-sweep-usd` covers the required cap
-(the estimate plus 0.25 x the largest cell). The cap is split between runner runs by their
-estimates, and a run that could pass the cap is not started. Named systems are refused without
+(the estimate plus 0.25 x the largest runner run, the unit the stop check uses; the budget-free
+run, stateless plus transcript-full, is usually the largest). The cap is split between runner
+runs by their estimates, and a run that could pass the cap is not started. A named system's run
+gets the campaign's limits (`campaign_cost.unit_limits`) from its share: MindGraph a
+`max_extraction_tokens` cap, Supermemory a `max_ingest_tokens` cap from its capture price, and
+the agent a cap of twice its own estimate. MindGraph's extraction count restarts at each run.
+With `--usage-log` (the server's `MINDGRAPH_LLM_USAGE_LOG`), each run is charged the ledger's
+extraction spend; without it, the estimate. Start the dedicated server yourself, with
+`COGMEMBENCH_MINDGRAPH_DEDICATED=1`; the sweep does not start one. Named systems are refused without
 `--allow-reingestion`, and an adapter with no price is refused. With `deterministic-v1` and
 free adapters the sweep is free and needs no flags.
 
 On the default tier (72 worlds, 144 checkpoints, 48,000-token histories) with `strong-model`,
 the estimate is $9.06 for the controls: $1.09 per budget-bound arm over four budgets, $1.37 for
-dense with embeddings, $0.15 stateless and $5.36 for `transcript-full`. MindGraph would add
-$4,263 ($1,065 per budget) and Supermemory at least $70.55, because each re-ingests the history
-at every budget in today's runner. Run named systems only after shared group ingestion lands.
+dense with embeddings, $0.15 stateless and $5.36 for `transcript-full`. The required cap is
+$10.44 (the budget-free run is $5.51). MindGraph would add $4,268 ($1,067 per budget: sessions x
+the family rate, plus a $0.01 sentinel per run) and Supermemory at least $70.55, because each
+re-ingests the history at every budget in today's runner. Run named systems only after shared group ingestion lands.
 
 `compare-v2 --sweep` prints accuracy by budget (see SCORING.md, "Views by read budget"); without
 `--sweep`, compare-v2 is unchanged.

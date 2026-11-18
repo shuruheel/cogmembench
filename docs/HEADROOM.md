@@ -374,15 +374,21 @@ is unchanged.
   nickname first word each). Disjoint groups fit 8 decision-lineage members (three nicknames
   each) and 11 bitemporal members; ask for more and generation stops with a clear error.
 - A transcript window keeps scanning back for messages that fit its leftover tokens, so a short
-  member event far back can slip in. The composer adds tail filler one event at a time (at most
-  200) until no window at budget/8, /4, /2 and /1 holds a member's event.
+  member event far back can slip in. Later checkpoints also replay the earlier questions and
+  answers, which change the leftover. The composer adds tail filler one event at a time (at
+  most 200) until no window at budget/8, /4, /2 and /1 holds a member's event, at any
+  checkpoint, with answers of 0 to 1,024 tokens after each earlier question.
 - The recipe label gains `eff<ratio>k<K>`, e.g. `v2+background+alias+eff20k12`. In the overlap
   validator, other members' events count as background.
 
-`check-efficiency` checks every world: H holds `ratio x ratio_budget` tokens and matches its
-hash; no window at a swept budget holds the member's events; the whole transcript states every
-scored field; gold ceiling, leakage and generator validity pass; members share no name;
-disjoint references pass the overlap validator. Gold fields that a window states are reported,
+`check-efficiency` checks every world: H holds `ratio x ratio_budget` tokens, and `ratio x B` at
+each checked budget B, and matches its hash; no window at a swept budget holds the member's
+events at any checkpoint (same answer lengths as the composer); the whole transcript states
+every scored field; gold ceiling, leakage and generator validity pass; members share no name;
+disjoint references pass the overlap validator. Two things are warnings, not failures: a
+leftover no checked answer length produces that would still reach a member event, and a
+template share above 0.40 (a group of a few worlds can hold one template by chance). The proxy
+reads at the k `run-budget-sweep` uses (`--k-policy`, `--retrieval-k`). Gold fields that a window states are reported,
 not failed: filler from the same templates states the same values about other subjects
 ("minimize user impact" is every decision world's constraint).
 
@@ -396,8 +402,12 @@ three groups; transcript containment 1.00 in every cell:
 | bitemporal | 0.70 | 0.73 | 0.78 | 0.78 |
 
 Every check passed on all 72 worlds (history 48,169 to 48,297 tokens; at least 6,028 tokens
-between a member's last event and its questions). Decision lineage stays under the 0.40 screen
-line up to 1,200 tokens. Bitemporal is above it at every budget, as the prototype predicted: the
+between a member's last event and its questions), with no warning; rerun 2026-11-17 with the
+checkpoint-aware window check. Decision lineage, pooled, stays under the 0.40 screen line up to
+1,200 tokens. The group is the unit the sweep clusters on, and per group it is not: one of
+three groups (g02) is above 0.40 at 600 and 1,200 tokens (0.44, 0.42), and g01 and g02 are
+above it at 2,400 (0.42, 0.44). Per group, decision lineage runs from 0.17 to 0.32 at 300
+tokens and from 0.22 to 0.44 at 600 to 2,400. Bitemporal is above it at every budget, as the prototype predicted: the
 recency window alone states every field of 27 of 108 bitemporal checkpoints at 2,400 tokens,
 from other subjects with the same values. The check took 94 seconds on a laptop. Refused:
 identifier references (keyword search scores 1.00 at every budget), `recursive_investigation`

@@ -217,3 +217,23 @@ a BACKLOG row.
 
 Offline suite after the fixes: 1,187 passed, 8 skipped (live adapters and opt-in integration
 only); `test_scoring_freeze.py` and `test_default_generation.py`: 14 passed.
+
+## 2026-11-17 — efficiency tier, budget sweep and amortised cost (p7), after review
+
+p7 added the efficiency tier (`generate-efficiency`, `check-efficiency`), the budget sweep
+(`run-budget-sweep`, `compare-v2 --sweep`) and cost per correct answer (`--amortise`). A review
+found guard and check gaps, fixed before this entry. The sweep's required cap was computed over
+cells while the stop check uses runner runs, so at the printed cap the sweep stopped before the
+budget-free run (stateless plus transcript-full), the ceiling the other arms are read against;
+with a 3,000-token prompt overhead the cap was $0.05 against $0.0511 needed. Named-system
+extraction had no runtime cap and was charged its estimate; it now gets the campaign's limits
+and, with `--usage-log`, the ledger's spend. A budget above the worlds' `ratio_budget` was not
+refused. The context-window refusal never fired (no model states a window); a paid sweep now
+needs one. The window check covered only the first checkpoint; at later ones the earlier
+questions and answers change the leftover, and a reviewer simulation found 2 of 384 windows
+holding the member's own event at ratio budget 50. The check now covers every checkpoint with
+answers of 0 to 1,024 tokens; the same simulation finds 0. Default efficiency generation is
+byte-identical. `check-efficiency` and the sweep now share one k.
+
+No paid call was made. The paid sweep and campaign stay owner-gated.
+
