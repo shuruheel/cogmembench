@@ -26,6 +26,7 @@ named artifact and gate evidence exist.
 | Decision-lineage tiers (2026-11-10) | Fixed for pressured worlds | Assumption and risk stated, varied by world and scored under `--history-pressure tiered` | Default generation unchanged to keep committed fixtures reproducible |
 | Recursive apply variant and aggregation (2026-11-17) | Implemented, mechanically validated, not run with a model | `--recursive-variant apply` and `--aggregation-checkpoints`: identifier answers, stale-conclusion trap on `bm25-content`, transcript oracle passes plain, background and nickname worlds | One aggregate kind in one family; the trap is shown for keyword search only |
 | Decision-lineage aggregate (deferred) | Not built | "Which incidents used this remediation" across lineage worlds, gold from the hidden ledger | Needs new events that would move existing gold or take gold from background donors |
+| Judged-first reporting and judge budget (2026-11-17) | Implemented; offline tests only, no judge call made | Steering tables list `answer_accuracy_judged` first with the deterministic score beside it; missing verdicts show a range marked `incomplete`; `judge-cognitive-v2 --budget-usd` and `run-cognitive-v2 --judge-budget-usd` estimate, cap, stop cleanly and record unjudged pairs | All 59 pairs of the committed 54 trials have recorded verdicts; new runs need judge spend or show ranges |
 
 ## P1 — external validity and protocol gates
 

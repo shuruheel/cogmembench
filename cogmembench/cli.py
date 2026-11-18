@@ -8,6 +8,7 @@ from collections.abc import Callable, Mapping
 from pathlib import Path
 from types import SimpleNamespace
 
+from . import cli_judge
 from .agents import (
     CONDITIONS,
     CORE_CONDITIONS,
@@ -583,6 +584,7 @@ def cmd_validate_adapter_v2(args: argparse.Namespace) -> int:
 
 
 def cmd_run_cognitive_v2(args: argparse.Namespace) -> int:
+    cli_judge.preflight_run(args)
     conditions = [item.strip() for item in args.conditions.split(",") if item.strip()]
     runner = CognitiveV2Runner(
         model=args.model,
@@ -609,6 +611,8 @@ def cmd_run_cognitive_v2(args: argparse.Namespace) -> int:
     except ReaderQualificationError as exc:
         print(f"refused: {exc}", file=sys.stderr)
         return 2
+    if getattr(args, "judge_budget_usd", None) is not None:
+        manifest = cli_judge.judge_after_run(args, manifest)
     print(json.dumps(manifest, indent=2, sort_keys=True))
     return 1 if manifest["invalid_trials"] else 0
 
@@ -776,6 +780,8 @@ def cmd_freeze_protocol_v2(args: argparse.Namespace) -> int:
 
 
 def cmd_export_annotations_v2(args: argparse.Namespace) -> int:
+    if getattr(args, "task_type", "relation-vocabulary") == "answer-equivalence":
+        return cli_judge.cmd_export_equivalence_packets(args)
     packet, key = build_blinded_annotation_packet(
         load_jsonl(Path(args.scenarios)), sample_size=args.sample_size, seed=args.seed
     )
@@ -790,6 +796,8 @@ def cmd_export_annotations_v2(args: argparse.Namespace) -> int:
 
 
 def cmd_agreement_v2(args: argparse.Namespace) -> int:
+    if getattr(args, "task_type", "relation-vocabulary") == "answer-equivalence":
+        return cli_judge.cmd_equivalence_agreement(args)
     annotations = [
         json.loads(line) for line in Path(args.annotations).read_text().splitlines() if line.strip()
     ]
@@ -1010,6 +1018,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="remove exactly one substrate or policy feature for a causal ablation run",
     )
     add_run_arguments(run_cognitive)
+    cli_judge.add_run_options(run_cognitive)
     run_cognitive.set_defaults(func=cmd_run_cognitive_v2)
     report_cognitive = sub.add_parser("report-cognitive-v2")
     report_cognitive.add_argument("--run-id", required=True)
@@ -1090,8 +1099,10 @@ def build_parser() -> argparse.ArgumentParser:
     agreement_v2.add_argument("--gold-accuracy-threshold", type=float, default=0.9)
     agreement_v2.add_argument("--output")
     agreement_v2.set_defaults(func=cmd_agreement_v2)
+    cli_judge.add_annotation_options(annotations_v2, agreement_v2)
     add_qualify_reader_parser(sub)
     add_check_transcript_oracle_parser(sub)
+    cli_judge.register(sub)
     return parser
 
 
