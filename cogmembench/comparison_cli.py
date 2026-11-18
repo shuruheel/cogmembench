@@ -9,8 +9,10 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 from pathlib import Path
 
+from .evaluators.outcome_v2 import SCORING_VERSION, SCORING_VERSIONS
 from .reports.capture_cost import load_prices
 from .reports.comparison import (
     ComparisonError,
@@ -20,7 +22,8 @@ from .reports.comparison import (
     load_raw_and_score,
     render_comparison_markdown,
 )
-from .runners.controls import ControlsSpec, run_standard_controls
+from .runners.controls import ControlsRefused, ControlsSpec, run_standard_controls
+from .validation.reader_qualification import add_run_arguments, run_kwargs
 
 
 def cmd_run_controls_v2(args: argparse.Namespace) -> int:
@@ -39,10 +42,14 @@ def cmd_run_controls_v2(args: argparse.Namespace) -> int:
         provider_base_url=args.provider_base_url,
         max_inference_cost_usd=args.max_inference_cost_usd,
         include_matched_transcript=args.include_matched_transcript,
+        **run_kwargs(args),
     )
     try:
         document = run_standard_controls(spec)
-    except RuntimeError as exc:
+    except ControlsRefused as exc:
+        print(str(exc), file=sys.stderr)
+        return 2
+    except RuntimeError as exc:  # ReaderQualificationError, a missing key
         raise SystemExit(str(exc)) from exc
     print(json.dumps(document, indent=2, sort_keys=True))
     if not document["dense_embedding"]["scientific_evidence"]:
@@ -61,10 +68,18 @@ def cmd_compare_v2(args: argparse.Namespace) -> int:
     try:
         if args.raw_controls:
             raw = [Path(path) for path in args.raw_controls]
-            inputs.extend(load_raw_and_score(raw, Path(args.worlds), "controls"))
+            inputs.extend(
+                load_raw_and_score(
+                    raw, Path(args.worlds), "controls", scoring_version=args.scoring_version
+                )
+            )
         if args.raw_system:
             raw = [Path(path) for path in args.raw_system]
-            inputs.extend(load_raw_and_score(raw, Path(args.worlds), "system"))
+            inputs.extend(
+                load_raw_and_score(
+                    raw, Path(args.worlds), "system", scoring_version=args.scoring_version
+                )
+            )
     except ValueError as exc:  # ComparisonError, or trial_io.HashMismatch
         raise SystemExit(f"compare-v2: {exc}") from exc
     if not inputs:
@@ -117,13 +132,15 @@ def register(sub: argparse._SubParsersAction) -> None:
     controls.add_argument(
         "--max-inference-cost-usd",
         type=float,
-        help="cap applied to each of the two runner runs",
+        help="cap applied to each of the two runner runs; with a paid model it must be at "
+        "least the printed estimate",
     )
     controls.add_argument(
         "--include-matched-transcript",
         action="store_true",
         help="also run the transcript cut to the read budget (not a standard control)",
     )
+    add_run_arguments(controls)
     controls.set_defaults(func=cmd_run_controls_v2)
 
     compare = sub.add_parser(
@@ -135,14 +152,20 @@ def register(sub: argparse._SubParsersAction) -> None:
     compare.add_argument(
         "--raw-controls",
         action="append",
-        help="raw trial rows (file or directory) of control runs, scored here with natural-v1",
+        help="raw trial rows (file or directory) of control runs, scored here under --scoring-version",
     )
     compare.add_argument(
         "--raw-system",
         action="append",
-        help="raw trial rows (file or directory) of system runs, scored here with natural-v1",
+        help="raw trial rows (file or directory) of system runs, scored here under --scoring-version",
     )
     compare.add_argument("--worlds", help="scenario .jsonl or directory that raw rows ran on")
+    compare.add_argument(
+        "--scoring-version",
+        choices=SCORING_VERSIONS,
+        default=SCORING_VERSION,
+        help="rules for scoring raw rows (docs/SCORING.md); evaluated rows keep their own",
+    )
     compare.add_argument(
         "--prices", help="capture price file (default configs/capture_prices.json)"
     )

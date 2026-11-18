@@ -20,19 +20,26 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import sys
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, TextIO
 
 from ..config import ROOT
+from ..evaluators.outcome_v2 import SCORING_VERSION
+from ..scenarios.schema import load_jsonl
 from ..substrate.dense_content import (
     DENSE_CONTENT_DIMENSIONS,
     DENSE_CONTENT_MODEL,
+    DENSE_CONTENT_PRICE_PER_MILLION,
     build_dense_content_adapter,
     is_scientific,
 )
+from ..telemetry.tokens import count_tokens
+from ..validation.reader_qualification import DEFAULT_POLICY, DETERMINISTIC_MODEL
+from .campaign_cost import cents_up, estimate_agent_calls, load_rates, worst_fidelity
 from .cognitive_v2 import CognitiveV2Runner
 
 CONTROL_ARMS = ("stateless", "bm25-content", "dense-content", "transcript-full")
@@ -57,6 +64,66 @@ class ControlsSpec:
     provider_base_url: str | None = None
     max_inference_cost_usd: float | None = None
     include_matched_transcript: bool = False
+    scoring_version: str = SCORING_VERSION
+    reader_qualification: str = DEFAULT_POLICY
+    reader_qualification_record: Path | None = None
+
+
+class ControlsRefused(RuntimeError):
+    """A paid controls bundle was refused before anything ran."""
+
+
+def estimate_controls(
+    worlds: list[Any],
+    plan: tuple[tuple[str, list[str]], ...],
+    spec: ControlsSpec,
+    dense_embedding: Mapping[str, Any],
+    rates: Mapping[str, Any],
+) -> dict[str, Any]:
+    """Agent calls (p3's ``estimate_agent_calls``) plus dense embedding tokens at the pinned price.
+
+    Embedding tokens count the text of every event once, checkpoint questions included (the
+    dense run embeds the session text and each question). ``fidelity`` is ``unknown`` when the
+    model or the embedding model has no price; ``usd`` then counts only what is priced.
+    """
+    agent = [
+        estimate_agent_calls(
+            worlds, conditions, spec.model, rates, observation_turns=spec.observation_turns
+        )
+        for _, conditions in plan
+    ]
+    tokens = sum(count_tokens(event.content) for world in worlds for event in world.public.events)
+    pinned = dense_embedding["model"] == DENSE_CONTENT_MODEL
+    price = DENSE_CONTENT_PRICE_PER_MILLION if pinned else None
+    embedding_usd = tokens * price / 1_000_000 if price is not None else 0.0
+    fidelities = [item["fidelity"] for item in agent]
+    if dense_embedding["scientific_evidence"]:
+        fidelities.append("measured" if price is not None else "unknown")
+    return {
+        "usd": sum(item["usd"] for item in agent) + embedding_usd,
+        "agent_calls": sum(item["calls"] for item in agent),
+        "agent_usd": sum(item["usd"] for item in agent),
+        "embedding_tokens": tokens,
+        "embedding_usd": embedding_usd,
+        "fidelity": worst_fidelity(fidelities),
+    }
+
+
+def check_controls_estimate(estimate: Mapping[str, Any], cap_usd: float | None) -> None:
+    """Refuse unless ``--max-inference-cost-usd`` covers the estimate (any cap when unknown)."""
+    if estimate["fidelity"] == "free":
+        return
+    if cap_usd is None:
+        raise ControlsRefused(
+            f"Nothing was run. Estimated cost ${estimate['usd']:.4f} "
+            f"({estimate['fidelity']}); pass --max-inference-cost-usd of at least "
+            f"{cents_up(estimate['usd']):.2f}."
+        )
+    if estimate["fidelity"] != "unknown" and cap_usd < estimate["usd"]:
+        raise ControlsRefused(
+            f"Nothing was run. --max-inference-cost-usd {cap_usd:.2f} is below the estimate "
+            f"${estimate['usd']:.4f}; pass at least {cents_up(estimate['usd']):.2f}."
+        )
 
 
 def bundle_path(results_root: Path, bundle_id: str) -> Path:
@@ -84,8 +151,14 @@ def run_standard_controls(
     *,
     runner_factory: Callable[..., Any] = CognitiveV2Runner,
     env: Mapping[str, str] | None = None,
+    rates: Mapping[str, Any] | None = None,
+    stdout: TextIO | None = None,
 ) -> dict[str, Any]:
-    """Run the four control arms on ``spec.scenarios`` and write the bundle manifest."""
+    """Run the four control arms on ``spec.scenarios`` and write the bundle manifest.
+
+    With a model other than ``deterministic-v1`` the estimate is printed first, and
+    :class:`ControlsRefused` is raised unless ``spec.max_inference_cost_usd`` covers it.
+    """
     env = os.environ if env is None else env
     scenarios = Path(spec.scenarios)
     if not scenarios.is_file():
@@ -107,6 +180,9 @@ def run_standard_controls(
         "observation_turns": spec.observation_turns,
         "max_inference_cost_usd": spec.max_inference_cost_usd,
         "model_config": spec.model_config,
+        "scoring_version": spec.scoring_version,
+        "reader_qualification": spec.reader_qualification,
+        "reader_qualification_record": spec.reader_qualification_record,
     }
     keyword_conditions = ["stateless", "transcript-full", "automatic-passive"]
     if spec.include_matched_transcript:
@@ -115,6 +191,17 @@ def run_standard_controls(
         ("bm25-content", keyword_conditions),
         ("dense-content", ["automatic-passive"]),
     )
+    estimate = None
+    if spec.model != DETERMINISTIC_MODEL:
+        rates = load_rates() if rates is None else rates
+        estimate = estimate_controls(load_jsonl(scenarios), plan, spec, dense_embedding, rates)
+        print(
+            f"Estimate: ${estimate['usd']:.4f} ({estimate['fidelity']}): "
+            f"{estimate['agent_calls']} agent calls ${estimate['agent_usd']:.4f}, "
+            f"{estimate['embedding_tokens']} embedding tokens ${estimate['embedding_usd']:.4f}",
+            file=stdout or sys.stdout,
+        )
+        check_controls_estimate(estimate, spec.max_inference_cost_usd)
     runs: dict[str, str] = {}
     manifests: dict[str, str] = {}
     invalid = 0
@@ -149,6 +236,8 @@ def run_standard_controls(
         "run_manifests": manifests,
         "dense_embedding": dense_embedding,
         "invalid_trials": invalid,
+        "scoring_version": spec.scoring_version,
+        "estimate": estimate,
     }
     path = bundle_path(results_root, bundle_id)
     path.parent.mkdir(parents=True, exist_ok=True)

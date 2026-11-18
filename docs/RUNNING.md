@@ -691,6 +691,14 @@ cost shows `unknown`, since only the default model's price is known. A real-mode
 `deterministic-v1` the arm uses the hash embedder. Rows, the bundle and the report mark it
 `scientific_evidence: false`, and the report labels it "[hash embedder, not evidence]".
 
+With a model other than `deterministic-v1`, `run-controls-v2` first prints an estimate: agent
+calls from the campaign rates (`configs/campaign_rates.json`, through `estimate_agent_calls`)
+plus the embedding tokens of every event at the pinned price. It exits 2 without running
+unless `--max-inference-cost-usd` is at least the estimate, or, when the model or embedding has
+no price, unless a cap is given at all. The cap applies to each of the two runs. The bundle
+records the estimate. `--scoring-version`, `--reader-qualification` and
+`--reader-qualification-record` work as on `run-cognitive-v2`.
+
 ```bash
 python -m cogmembench.cli compare-v2 --bundle results/raw/20261117-controls.controls.json \
   --system results/evaluated/<system-run>.jsonl --output-markdown comparison.md
@@ -707,7 +715,9 @@ and adds a table with every arm's mean on that system's scored worlds.
 
 The report also has a table by read budget (see SCORING.md, "Views by read budget") and a
 capture and cost table. To compare committed raw rows that were never evaluated, pass them with
-the worlds they ran on; they are scored here with natural-v1, without a judge:
+the worlds they ran on; they are scored here without a judge, under `--scoring-version`
+(natural-v1 by default). Rows are matched to worlds by id and public hash, so a row from another
+world with the same id is refused:
 
 ```bash
 python -m cogmembench.cli compare-v2 \

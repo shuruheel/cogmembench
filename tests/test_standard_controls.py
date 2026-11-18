@@ -17,6 +17,7 @@ from cogmembench.reports.comparison import (
 from cogmembench.runners.controls import (
     BUNDLE_KIND,
     CONTROL_ARMS,
+    ControlsRefused,
     ControlsSpec,
     run_standard_controls,
 )
@@ -285,3 +286,103 @@ def test_the_cli_runs_the_bundle_and_prints_the_table(tmp_path: Path, capsys) ->
     assert "Keyword search over session text (bm25-content)" in printed
     assert "Full transcript" in printed
     assert json.loads(output.read_text())["kind"] == "cogmembench-comparison"
+
+
+PAID_RATES = {
+    "schema_version": 1,
+    "agent": {"paid-model": {"usd_per_call": {"default": 0.01}}},
+    "free_models": ["deterministic-v1"],
+}
+
+
+def _recording_runner(calls: list[dict]):
+    class FakeRunner:
+        def __init__(self, *, adapter, conditions, run_id, results_root, **kwargs) -> None:
+            calls.append({"adapter": adapter, **kwargs})
+            self.manifest_path = results_root / "raw" / f"{run_id}.manifest.json"
+
+        def run(self, _path):
+            return {"invalid_trials": 0}
+
+    return FakeRunner
+
+
+def test_a_paid_model_needs_a_cap_covering_the_estimate(tmp_path: Path, capsys) -> None:
+    suite = tmp_path / "suite.jsonl"
+    save_jsonl(suite, generate_decision_lineage(42, variants=1)[:1])
+    calls: list[dict] = []
+    env = {"OPENAI_API_KEY": "test-key"}
+
+    def spec(cap):
+        return ControlsSpec(
+            scenarios=suite, model="paid-model", results_root=tmp_path, max_inference_cost_usd=cap
+        )
+
+    for cap in (None, 0.0001):
+        with pytest.raises(ControlsRefused, match="Nothing was run"):
+            run_standard_controls(
+                spec(cap), runner_factory=_recording_runner(calls), env=env, rates=PAID_RATES
+            )
+    assert calls == []
+    assert "Estimate: $" in capsys.readouterr().out
+
+    document = run_standard_controls(
+        spec(100.0), runner_factory=_recording_runner(calls), env=env, rates=PAID_RATES
+    )
+    estimate = document["estimate"]
+    assert estimate["fidelity"] == "measured"
+    assert estimate["agent_calls"] > 0 and estimate["embedding_tokens"] > 0
+    assert estimate["usd"] == pytest.approx(estimate["agent_usd"] + estimate["embedding_usd"])
+    assert [call["adapter"] for call in calls] == ["bm25-content", "dense-content"]
+    assert {call["scoring_version"] for call in calls} == {"natural-v1"}
+    assert {call["reader_qualification"] for call in calls} == {"warn"}
+
+
+def test_an_unpriced_model_runs_only_with_a_cap(tmp_path: Path) -> None:
+    suite = tmp_path / "suite.jsonl"
+    save_jsonl(suite, generate_decision_lineage(42, variants=1)[:1])
+    env = {"OPENAI_API_KEY": "test-key"}
+    with pytest.raises(ControlsRefused, match="unknown"):
+        run_standard_controls(
+            ControlsSpec(scenarios=suite, model="other-model", results_root=tmp_path),
+            runner_factory=_recording_runner([]),
+            env=env,
+            rates=PAID_RATES,
+        )
+    document = run_standard_controls(
+        ControlsSpec(
+            scenarios=suite, model="other-model", results_root=tmp_path, max_inference_cost_usd=1.0
+        ),
+        runner_factory=_recording_runner([]),
+        env=env,
+        rates=PAID_RATES,
+    )
+    assert document["estimate"]["fidelity"] == "unknown"
+
+
+def test_the_deterministic_model_has_no_estimate(bundle) -> None:
+    _results, document = bundle
+    assert document["estimate"] is None
+    assert document["scoring_version"] == "natural-v1"
+
+
+def test_run_controls_v2_exits_2_when_refused(tmp_path: Path, monkeypatch, capsys) -> None:
+    suite = tmp_path / "suite.jsonl"
+    save_jsonl(suite, generate_decision_lineage(42, variants=1)[:1])
+    monkeypatch.setenv("OPENAI_API_KEY", "test-key")
+    code = main(
+        [
+            "run-controls-v2",
+            "--scenarios",
+            str(suite),
+            "--model",
+            "unpriced-model",
+            "--results-root",
+            str(tmp_path),
+            "--reader-qualification",
+            "off",
+        ]
+    )
+    assert code == 2
+    assert "Nothing was run" in capsys.readouterr().err
+    assert not (tmp_path / "raw").exists()
