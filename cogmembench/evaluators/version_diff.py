@@ -65,16 +65,26 @@ def _mean(values: list[float | None]) -> float | None:
     return sum(values) / len(values)  # type: ignore[arg-type]
 
 
-def compare(old: str = SCORING_VERSION, new: str = "natural-v2", *, root: Path = ROOT) -> dict[str, Any]:
-    """Per committed run and arm: trials, means under both versions, changed trials, parses."""
+def compare(
+    old: str = SCORING_VERSION,
+    new: str = "natural-v2",
+    *,
+    root: Path = ROOT,
+    runs: tuple[tuple[str, str], ...] = COMMITTED_NATURAL_RUNS,
+    verdicts: Path = VERDICTS,
+) -> dict[str, Any]:
+    """Per committed run and arm: trials, means under both versions, changed trials, parses.
+
+    ``runs`` and ``verdicts`` default to the committed record; tests pass their own.
+    """
     for version in (old, new):
         if version not in SCORING_VERSIONS:
             raise ValueError(f"unknown scoring version {version!r}")
     trial_io = _trial_io()
     worlds = list(trial_io.committed_worlds(root).values())
-    cached = CachedVerdicts(VERDICTS)
-    runs = []
-    for label, pattern in COMMITTED_NATURAL_RUNS:
+    cached = CachedVerdicts(verdicts)
+    report_runs = []
+    for label, pattern in runs:
         groups: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
         parses: Counter[str] = Counter()
         invalid = not_rescored = 0
@@ -113,9 +123,16 @@ def compare(old: str = SCORING_VERSION, new: str = "natural-v2", *, root: Path =
                     "changed_trials": [
                         row["trial_id"] for row in rows if row[old] != row[new]
                     ],
+                    # Judged under the old version, but the new rule reads an answer that needs
+                    # a verdict nobody recorded. Reported, never guessed.
+                    "newly_unjudged": [
+                        row["trial_id"]
+                        for row in rows
+                        if row[old][1] is not None and row[new][1] is None
+                    ],
                 }
             )
-        runs.append(
+        report_runs.append(
             {
                 "label": label,
                 "glob": pattern,
@@ -126,18 +143,30 @@ def compare(old: str = SCORING_VERSION, new: str = "natural-v2", *, root: Path =
                 "arms": arms,
             }
         )
-    return {"old": old, "new": new, "runs": runs}
+    return {"old": old, "new": new, "runs": report_runs}
 
 
 def _cell(value: float | None) -> str:
     return "not judged" if value is None else f"{value:.2f}"
 
 
+def _judged_cell(scores: dict[str, Any], trials: int) -> str:
+    unjudged = scores["unjudged_trials"]
+    if unjudged == 0:
+        return _cell(scores["answer_accuracy_judged"])
+    if unjudged == trials:
+        return "not judged"
+    return f"unjudged ({unjudged} of {trials})"
+
+
 def render_markdown(report: dict[str, Any]) -> str:
     old, new = report["old"], report["new"]
     lines = [
-        f"| Run | Arm | Trials | {old} det. | {new} det. | {old} judged | {new} judged | Changed |",
-        "|---|---|---:|---:|---:|---:|---:|---:|",
+        (
+            f"| Run | Arm | Trials | {old} det. | {new} det. | {old} judged | {new} judged "
+            "| Changed | Newly unjudged |"
+        ),
+        "|---|---|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for run in report["runs"]:
         for arm in run["arms"]:
@@ -145,8 +174,9 @@ def render_markdown(report: dict[str, Any]) -> str:
             lines.append(
                 f"| {name} | {arm['arm']} | {arm['trials']} | "
                 f"{_cell(arm[old]['answer_accuracy'])} | {_cell(arm[new]['answer_accuracy'])} | "
-                f"{_cell(arm[old]['answer_accuracy_judged'])} | "
-                f"{_cell(arm[new]['answer_accuracy_judged'])} | {len(arm['changed_trials'])} |"
+                f"{_judged_cell(arm[old], arm['trials'])} | "
+                f"{_judged_cell(arm[new], arm['trials'])} | {len(arm['changed_trials'])} | "
+                f"{len(arm['newly_unjudged'])} |"
             )
     return "\n".join(lines) + "\n"
 

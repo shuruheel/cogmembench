@@ -50,6 +50,7 @@ def test_every_committed_natural_answer_parses_the_same() -> None:
     assert sum(run["trials"] for run in runs) == 118
     assert all(run["not_rescored"] == 0 for run in runs)
     assert not [arm for run in runs for arm in run["arms"] if arm["changed_trials"]]
+    assert not [arm for run in runs for arm in run["arms"] if arm["newly_unjudged"]]
     parses: dict[str, int] = {}
     for run in runs:
         for key, count in run["parse_counts"].items():

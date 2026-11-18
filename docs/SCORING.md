@@ -1,6 +1,8 @@
 # Scoring, natural mode
 
-Version: `natural-v1`, frozen 2026-11-12.
+Versions: `natural-v1` (frozen 2026-11-12, the default) and `natural-v2` (added 2026-11-17,
+selected with `--scoring-version natural-v2`). Unless a section says otherwise, the rules
+below are natural-v1. natural-v2 differs in one rule, described in "natural-v2".
 
 This is how an answer becomes `answer_accuracy` and `answer_accuracy_judged` for the three
 natural-mode families. Every evaluation result carries `scoring_version`. The rules below do
@@ -98,21 +100,83 @@ comparison between systems.
 
 ## Known properties, kept on purpose
 
-- A right answer in invalid JSON scores zero. The agent is told to return JSON, and every
-  arm uses the same agent.
+- Under natural-v1, a right answer in invalid JSON scores zero. That includes an object inside
+  Markdown fences. The agent is told to return JSON, and every arm uses the same agent.
 - `action` needs the service; an action without it is refused by the rule and by the judge.
 - The deterministic rule refuses a correct paraphrase. That is what the judged score is for;
   the deterministic score is the floor that needs no model.
+
+## natural-v2
+
+natural-v2 is natural-v1 plus one step, taken before the family evaluator reads an answer:
+
+- If the whole answer parses as JSON, it is read as before.
+- Otherwise the first balanced top-level `{...}` group that parses to an object is used.
+  Markdown fences and prose around it are dropped.
+- Otherwise the answer is invalid and scores zero, as before. A list or a string is not
+  unwrapped. A broken object is not repaired, and its nested objects are not used alone.
+
+Why: on 2026-11-15 an offline answer that scored 1.0 as plain JSON scored zero inside Markdown
+JSON fences (`results/aggregated/subject-reader-development-20261115.md`). Under natural-v2 each
+evaluation result also carries `answer_parse` per checkpoint: `strict`, `recovered` or `invalid`.
+
+Every committed natural-mode run, rescored offline from its raw trials under both versions
+(`python -m cogmembench.evaluators.version_diff --markdown`). Judged numbers come only from
+`results/judged/verdicts-20261112.jsonl`; no model was called.
+
+| Run | Arm | Trials | v1 det. | v2 det. | v1 judged | v2 judged | Changed |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Bank | MindGraph | 9 | 0.35 | 0.35 | 0.37 | 0.37 | 0 |
+| Bank | Stateless | 9 | 0.05 | 0.05 | 0.06 | 0.06 | 0 |
+| Bank | Full transcript | 9 | 0.95 | 0.95 | 1.00 | 1.00 | 0 |
+| Bank | Matched transcript | 9 | 0.07 | 0.07 | 0.07 | 0.07 | 0 |
+| Re-run | MindGraph | 9 | 0.55 | 0.55 | 0.61 | 0.61 | 0 |
+| Third run | MindGraph | 9 | 0.52 | 0.52 | 0.61 | 0.61 | 0 |
+| Comparison | Keyword search | 9 | 0.79 | 0.79 | unjudged (3 of 9) | unjudged (3 of 9) | 0 |
+| Comparison | MindGraph, fourth | 9 | 0.80 | 0.80 | unjudged (1 of 9) | unjudged (1 of 9) | 0 |
+| Comparison | Supermemory | 9 | 0.72 | 0.72 | unjudged (4 of 9) | unjudged (4 of 9) | 0 |
+| Nickname | Keyword search | 3 | 0.27 | 0.27 | not judged | not judged | 0 |
+| Nickname | MindGraph | 3 | 0.33 | 0.33 | unjudged (1 of 3) | unjudged (1 of 3) | 0 |
+| Nickname | Supermemory | 3 | 0.33 | 0.33 | unjudged (2 of 3) | unjudged (2 of 3) | 0 |
+| Nickname | Stateless | 3 | 0.00 | 0.00 | unjudged (2 of 3) | unjudged (2 of 3) | 0 |
+| Nickname | Full transcript | 3 | 1.00 | 1.00 | 1.00 | 1.00 | 0 |
+| RD1 live | MindGraph | 9 | 0.79 | 0.79 | unjudged (3 of 9) | unjudged (3 of 9) | 0 |
+| Canaries 2026-11-10/11 | MindGraph | 7 | 0.46 | 0.46 | not judged | not judged | 0 |
+| Canaries 2026-11-10/11 | Stateless | 2 | 0.04 | 0.04 | not judged | not judged | 0 |
+| Canaries 2026-11-10/11 | Full transcript | 2 | 0.93 | 0.93 | not judged | not judged | 0 |
+| Canaries 2026-11-10/11 | Matched transcript | 2 | 0.68 | 0.68 | unjudged (1 of 2) | unjudged (1 of 2) | 0 |
+
+Only the bank, re-run and third run were put to the judge. In the other runs a trial whose
+answers need no verdict still has a judged score; "unjudged (k of n)" means k trials need a
+verdict nobody recorded, so the arm has no judged mean. This is the same under both versions.
+natural-v2 makes no trial newly need a verdict.
+
+No committed score moves. All 118 trials match a committed world by public hash. Their 301
+checkpoint answers parse as: 299 strict, 0 recovered, 2 invalid. No committed answer is fenced
+or wrapped in prose. The two invalid answers are broken inside the object, so they stay invalid:
+
+- `third-recursive-20261112-06`, repair: a nested object written as a string with unescaped
+  quotes (`"superseded_conclusion":"{"root_service":…}"`).
+- `mindgraph-fourth-recursive-20261112-00`, repair: a bare word as a value
+  (`"confidence":unknown`).
+
+Repairing bare words or string-quoted objects would mean guessing what the model meant, so
+natural-v2 does not do it. natural-v2 changes only the scores of future fenced or wrapped
+answers. Its golden file is `tests/fixtures/scoring-natural-v2-golden.json`
+(`tests/test_scoring_freeze_v2.py`); the natural-v1 golden file and test are unchanged.
 
 ## Changing a rule
 
 A change that moves any committed score is a new version:
 
-1. Bump `SCORING_VERSION` in `evaluators/outcome_v2.py`.
+1. Add the version to `SCORING_VERSIONS` in `evaluators/outcome_v2.py`. `SCORING_VERSION`
+   names the default; change it only by an owner decision, with the old version's golden test
+   kept.
 2. Regenerate the golden file under a new name
-   (`python -m cogmembench.evaluators.freeze --write tests/fixtures/scoring-<version>-golden.json`)
-   and point the test at it.
-3. State in this file what changed and why, with the old and new numbers for every run.
+   (`python -m cogmembench.evaluators.freeze --scoring-version <version> --write
+   tests/fixtures/scoring-<version>-golden.json`) and add a test for it.
+3. State in this file what changed and why, with the old and new numbers for every committed
+   run (`python -m cogmembench.evaluators.version_diff --old <old> --new <new> --markdown`).
 4. Never compare a score under one version with a score under another.
 
 A judge prompt or model change is a rule change. It also needs the twenty-pair validation and
