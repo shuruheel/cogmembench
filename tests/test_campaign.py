@@ -406,6 +406,73 @@ def test_launcher_rules_and_dry_run(worlds, tmp_path: Path) -> None:
     assert not (tmp_path / "c").exists()
 
 
+def test_reader_settings_do_not_change_the_plan_but_a_scoring_version_does(worlds) -> None:
+    base = _spec(worlds).plan_hash()
+    gated = _spec(worlds, reader_qualification="require", reader_qualification_record="/r.json")
+    assert gated.plan_hash() == base
+    assert _spec(worlds, scoring_version="natural-v2").plan_hash() != base
+    with pytest.raises(ValueError, match="unknown scoring version"):
+        _spec(worlds, scoring_version="natural-v9")
+    with pytest.raises(ValueError, match="qualification policy"):
+        _spec(worlds, reader_qualification="maybe")
+    unit = cp.plan_units(_spec(worlds, scoring_version="natural-v2"))[0]
+    assert unit.runner_kwargs["scoring_version"] == "natural-v2"
+    assert unit.runner_kwargs["reader_qualification"] == "warn"
+
+
+def test_an_unqualified_reader_is_refused_once_before_anything_runs(worlds, tmp_path) -> None:
+    from cogmembench.validation.reader_qualification import ReaderQualificationError
+
+    spec = _spec(worlds, model="open-model", reader_qualification="require")
+    status = cp.check_campaign_reader(
+        _spec(worlds, model="open-model", reader_qualification="off"), directory=tmp_path / "q"
+    )
+    assert status["status"] == "off"
+    campaign_dir = tmp_path / "campaign"
+    factory = RecordingFactory()
+    with pytest.raises(ReaderQualificationError, match="missing"):
+        cp.run_campaign(
+            spec,
+            campaign_dir=campaign_dir,
+            executor=cp.InProcessUnitExecutor(factory),
+            launcher=FakeLauncher(),
+            graphs_dir=tmp_path / "graphs",
+            qualification_dir=tmp_path / "q",
+            **ACK,
+        )
+    assert not campaign_dir.exists() and not factory.envs
+
+
+def test_the_record_found_once_is_handed_to_every_unit(worlds, tmp_path, monkeypatch) -> None:
+    calls: list[dict] = []
+
+    def passed(**kwargs):
+        calls.append(kwargs)
+        return {"status": "passed", "record": "/q/reader.json", "qualified": True}
+
+    monkeypatch.setattr(cp, "check_qualification", passed)
+    seen: list[dict] = []
+    factory = RecordingFactory()
+
+    def recording(**kwargs):
+        seen.append(kwargs)
+        return factory(**kwargs)
+
+    campaign_dir = tmp_path / "campaign"
+    cp.run_campaign(
+        _spec(worlds, extractions=1),
+        campaign_dir=campaign_dir,
+        executor=cp.InProcessUnitExecutor(recording),
+        launcher=FakeLauncher(),
+        graphs_dir=tmp_path / "graphs",
+        **ACK,
+    )
+    assert len(calls) == 1 and len(seen) == 3
+    assert all(kwargs["reader_qualification_record"] == "/q/reader.json" for kwargs in seen)
+    estimate = json.loads((campaign_dir / "estimates.jsonl").read_text().splitlines()[-1])
+    assert estimate["reader_qualification"]["status"] == "passed"
+
+
 def test_default_graphs_dir_is_outside_the_repository(monkeypatch, tmp_path: Path) -> None:
     from cogmembench.artifacts import ARTIFACTS_ENV
 

@@ -41,6 +41,46 @@ def _campaign(tmp_path: Path, bank: Path, *extra: str) -> list[str]:
     ]
 
 
+def test_an_unqualified_reader_exits_2_and_runs_nothing(tmp_path, bank, capsys) -> None:
+    record = tmp_path / "other-reader.json"
+
+    def run() -> int:
+        return cli.main(
+            _campaign(
+                tmp_path,
+                bank,
+                "--server-url",
+                "http://127.0.0.1:1",
+                "--model",
+                "open-model",
+                "--reader-qualification",
+                "require",
+                "--reader-qualification-record",
+                str(record),
+            )
+        )
+
+    assert run() == 2
+    assert "no reader qualification record" in capsys.readouterr().err
+    # A record for another reader config is a mismatch, refused under require.
+    record.write_text(
+        json.dumps(
+            {
+                "record_version": "reader-qualification-v1",
+                "record_id": "other-reader",
+                "ladder_version": "reader-ladder-v1",
+                "reader_config_sha256": "0" * 64,
+                "scoring_version": SCORING_VERSION,
+                "passed": True,
+                "rungs": {},
+            }
+        )
+    )
+    assert run() == 2
+    assert "reader qualification mismatch" in capsys.readouterr().err
+    assert not (tmp_path / "campaigns" / "c1" / "campaign.json").exists()
+
+
 def test_unacknowledged_paid_campaign_exits_2_and_runs_nothing(tmp_path, bank, capsys) -> None:
     code = cli.main(
         _campaign(

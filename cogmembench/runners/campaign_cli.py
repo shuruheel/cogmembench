@@ -16,6 +16,7 @@ from typing import Any
 
 from ..agents.cognitive_agent_v2 import OBSERVATION_TURNS
 from ..config import ROOT
+from ..validation.reader_qualification import ReaderQualificationError, add_run_arguments
 from .campaign import (
     EXTRACTING_ADAPTERS,
     CampaignSpec,
@@ -27,22 +28,9 @@ from .campaign import (
     run_campaign,
 )
 from .campaign_cost import DEFAULT_RATES_PATH, DEFAULT_SAFETY, CampaignRefused, load_rates
+from .cognitive_v2 import COGNITIVE_V2_ADAPTERS
 
-ADAPTERS = (
-    "reference",
-    "flat",
-    "bm25-content",
-    "summary",
-    "vector",
-    "hybrid",
-    "mindgraph-v2",
-    "mindgraph-native-v2",
-    "mindgraph-natural",
-    "supermemory-natural",
-    "mem0-oss",
-    "zep-cloud",
-    "cognee",
-)
+ADAPTERS = COGNITIVE_V2_ADAPTERS
 REFUSED = 2
 
 
@@ -67,6 +55,9 @@ def add_campaign_parser(sub: Any) -> argparse.ArgumentParser:
     parser.add_argument("--observation-turns", choices=OBSERVATION_TURNS, default="silent")
     parser.add_argument("--adapter-settings", help="JSON object for the natural adapter")
     parser.add_argument("--seed", type=int, default=42)
+    # --scoring-version and --reader-qualification[-record] (p2). The reader is checked once,
+    # against results/qualification, and the record found is handed to every unit.
+    add_run_arguments(parser)
     server = parser.add_mutually_exclusive_group()
     server.add_argument(
         "--server-command",
@@ -143,6 +134,9 @@ def _spec(args: argparse.Namespace, campaign_dir: Path) -> CampaignSpec:
     worlds = load_worlds(
         _resolve(args.scenarios), world_ids=world_ids, split_dir=campaign_dir / "worlds"
     )
+    record = args.reader_qualification_record
+    if record is not None and not Path(record).is_file():
+        raise FileNotFoundError(f"no reader qualification record at {record}")
     settings = json.loads(args.adapter_settings) if args.adapter_settings else {}
     if not isinstance(settings, dict):
         raise TypeError("--adapter-settings must be a JSON object")
@@ -162,6 +156,9 @@ def _spec(args: argparse.Namespace, campaign_dir: Path) -> CampaignSpec:
         seed=args.seed,
         max_extraction_tokens=args.max_extraction_tokens,
         max_inference_cost_usd=args.max_inference_cost_usd,
+        scoring_version=args.scoring_version,
+        reader_qualification=args.reader_qualification,
+        reader_qualification_record=str(record) if record is not None else None,
     )
 
 
@@ -202,6 +199,9 @@ def cmd_run_campaign(args: argparse.Namespace) -> int:
             dry_run=args.dry_run,
             stdout=sys.stdout,
         )
+    except ReaderQualificationError as error:
+        print(str(error), file=sys.stderr)
+        return REFUSED
     except CampaignRefused as refused:
         # The estimate is already on stdout; the refusal says what to change.
         print(str(refused).splitlines()[-1], file=sys.stderr)

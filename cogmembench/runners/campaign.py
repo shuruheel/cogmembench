@@ -39,8 +39,17 @@ from typing import Any, Protocol, TextIO
 
 from ..artifacts import check_free_space, default_artifacts_root, graphs_root, wait_for_health
 from ..config import ROOT
-from ..scenarios.schema import Scenario
+from ..evaluators.outcome_v2 import SCORING_VERSION, SCORING_VERSIONS
+from ..scenarios.schema import Scenario, load_jsonl
 from ..substrate.conditions import COGNITIVE_V2_CONDITIONS, CaptureMode, RetrievalPolicy
+from ..validation.reader_qualification import (
+    DEFAULT_POLICY,
+    DETERMINISTIC_MODEL,
+    QUALIFICATION_DIR,
+    QUALIFICATION_POLICIES,
+    check_qualification,
+    suite_answer_schema,
+)
 from .campaign_cost import (
     DEFAULT_SAFETY,
     CampaignEstimate,
@@ -177,6 +186,9 @@ class CampaignSpec:
     seed: int = 42
     max_extraction_tokens: int | None = None
     max_inference_cost_usd: float | None = None
+    scoring_version: str = SCORING_VERSION
+    reader_qualification: str = DEFAULT_POLICY
+    reader_qualification_record: str | None = None
 
     def __post_init__(self) -> None:
         if not self.campaign_id or "/" in self.campaign_id or self.campaign_id.startswith("."):
@@ -185,6 +197,10 @@ class CampaignSpec:
             raise ValueError("a campaign needs at least one world")
         _check_count("extractions", self.extractions, 1)
         _check_count("agent_trials", self.agent_trials, 1)
+        if self.scoring_version not in SCORING_VERSIONS:
+            raise ValueError(f"unknown scoring version: {self.scoring_version}")
+        if self.reader_qualification not in QUALIFICATION_POLICIES:
+            raise ValueError(f"unknown reader qualification policy: {self.reader_qualification}")
         unknown = set(self.conditions) - set(COGNITIVE_V2_CONDITIONS)
         if not self.conditions or unknown:
             raise ValueError(f"unknown or empty conditions: {sorted(unknown)}")
@@ -250,8 +266,16 @@ class CampaignSpec:
         return cls(**values)
 
     def plan_hash(self) -> str:
-        """sha256 of the canonical spec, world public hashes included, paths excluded."""
+        """sha256 of the canonical spec, world public hashes included, paths excluded.
+
+        The reader-qualification policy and record gate a run but do not change it, so they
+        are left out; ``scoring_version`` counts only when it is not the default, so the hash
+        of a plan written before it existed is unchanged.
+        """
         data = self.to_dict()
+        del data["reader_qualification"], data["reader_qualification_record"]
+        if data["scoring_version"] == SCORING_VERSION:
+            del data["scoring_version"]
         data["worlds"] = [
             {key: value for key, value in world.items() if key != "path"}
             for world in data["worlds"]
@@ -341,6 +365,9 @@ def plan_units(spec: CampaignSpec) -> list[UnitSpec]:
                         "run_id": run_id,
                         "extraction_index": extraction_index,
                         "agent_trials": spec.agent_trials,
+                        "scoring_version": spec.scoring_version,
+                        "reader_qualification": spec.reader_qualification,
+                        "reader_qualification_record": spec.reader_qualification_record,
                     },
                     adapter_env=_adapter_env(spec, extraction_index),
                     isolation=spec.isolation,
@@ -843,6 +870,45 @@ def _prepare(spec: CampaignSpec, campaign_dir: Path) -> None:
     )
 
 
+def check_campaign_reader(
+    spec: CampaignSpec, *, directory: Path | None = None, factory: Callable[..., Any] | None = None
+) -> dict[str, Any]:
+    """Check the campaign's reader once, before anything is spent (p2 ``check_qualification``).
+
+    Units write their results under the campaign directory, where no qualification record
+    lives, so the record found here is handed to every unit. ``directory`` defaults to
+    ``results/qualification``. Under ``require`` an unqualified reader raises
+    ``ReaderQualificationError``; under ``warn`` a warning is printed once here.
+    """
+    needs_config = (
+        spec.operating_mode == "natural"
+        and spec.model != DETERMINISTIC_MODEL
+        and spec.reader_qualification != "off"
+    )
+    config: dict[str, Any] = {}
+    answer_schema = None
+    if needs_config:
+        if factory is None:
+            from .cognitive_v2 import CognitiveV2Runner
+
+            factory = CognitiveV2Runner
+        config = factory(**plan_units(spec)[0].runner_kwargs).reader_config()
+        answer_schema = suite_answer_schema(
+            [scenario for world in spec.worlds for scenario in load_jsonl(Path(world.path))]
+        )
+    record = spec.reader_qualification_record
+    return check_qualification(
+        policy=spec.reader_qualification,
+        operating_mode=spec.operating_mode,
+        model=spec.model,
+        config=config,
+        scoring_version=spec.scoring_version,
+        directory=directory or ROOT / "results" / QUALIFICATION_DIR,
+        record=Path(record) if record else None,
+        answer_schema=answer_schema,
+    )
+
+
 def run_campaign(
     spec: CampaignSpec,
     *,
@@ -861,6 +927,7 @@ def run_campaign(
     discard_graphs: bool = False,
     dry_run: bool = False,
     stdout: TextIO = sys.stdout,
+    qualification_dir: Path | None = None,
 ) -> CampaignResult:
     """Run (or resume) every unit of ``spec`` in plan order, one at a time.
 
@@ -869,7 +936,8 @@ def run_campaign(
     :func:`~cogmembench.runners.campaign_cost.check_acknowledgement`); otherwise
     :class:`~cogmembench.runners.campaign_cost.CampaignRefused` is raised and nothing runs.
     Between units the campaign stops when ``spent + safety x unit estimate`` would pass the
-    cap; inside a unit, the remaining budget is the unit's token and agent-cost limit.
+    cap; inside a unit, the remaining budget is the unit's token and agent-cost limit. The
+    reader is checked once (:func:`check_campaign_reader`) before the estimate is acknowledged.
     """
     if spec.isolation == "server" and launcher is None and not dry_run:
         raise ValueError(f"{spec.adapter} needs a server launcher: one fresh graph per unit")
@@ -891,6 +959,7 @@ def run_campaign(
         return result
     if (campaign_dir / "campaign.json").exists():
         _prepare(spec, campaign_dir)  # refuses a different plan before anything else
+    qualification = check_campaign_reader(spec, directory=qualification_dir)
     ledger = CampaignLedger(campaign_dir / "ledger.jsonl")
     states = ledger.state()
     spent = ledger.spent_usd()
@@ -916,6 +985,7 @@ def run_campaign(
             "safety": safety,
             "spent_usd": spent,
             "remaining": remaining.to_dict(),
+            "reader_qualification": qualification,
         }
         handle.write(json.dumps(record, sort_keys=True) + "\n")
     for unit in units:
@@ -977,6 +1047,14 @@ def run_campaign(
             print(result.stopped_reason, file=stdout)
             break
         unit = _with_limits(spec, unit, limits)
+        if qualification.get("record"):
+            unit = replace(
+                unit,
+                runner_kwargs={
+                    **unit.runner_kwargs,
+                    "reader_qualification_record": qualification["record"],
+                },
+            )
         attempt = state.attempts + 1
         _write_json(unit_dir / "unit.json", unit.to_dict())
         ledger.record(

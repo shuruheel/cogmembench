@@ -121,6 +121,12 @@ cogmembench run-campaign --campaign-id mg-e3 --arm mindgraph \
   artifacts root (`$COGMEMBENCH_ARTIFACTS_DIR` or `~/.local/share/cogmembench`) in
   `graphs/.campaign-work/<id>/`, beside the saved graphs, so saving one is a rename. A server
   does not start when less than 1 GiB of disk would stay free.
+- The reader is checked once, before the estimate (`--reader-qualification`, default `warn`;
+  see `docs/READER_QUALIFICATION.md`). The record is looked up in `results/qualification`,
+  or given with `--reader-qualification-record`, and handed to every unit, whose own results
+  sit under the campaign directory. Under `require` an unqualified reader exits 2 before
+  anything runs. `--scoring-version` (default `natural-v1`) is passed to every unit; only a
+  non-default version changes the plan hash.
 - To resume, run the same command again. A different plan under the same id is refused.
   Finished units are skipped. A unit that wrote all its rows before the process died is
   recorded as finished, not rerun. Other interrupted units are archived under `attempts/`
@@ -168,6 +174,10 @@ cogmembench analyze-paired-worlds --campaign results/campaigns/mg-e3 \
   `both-extracted`; `same-graph` with `--pair-on extraction`. Set `--contrast` or
   `--baseline-extracts` when the guess is wrong. A control rerun in every campaign unit is
   read as agent trials, not extractions.
+- Rows are loaded, matched to `--scenarios` by id and public hash and rescored through
+  `evaluators.trial_io`, under `--scoring-version` (default `natural-v1`). A stored score
+  from another version is rescored, or refused without `--scenarios`, so one analysis never
+  mixes versions. A judged metric needs every valid row's judged score complete.
 - A term the data cannot identify is reported as `None`. Pass `--extraction-variance` (the
   bank figure is 0.0150) or `--agent-variance` (0.0015) to borrow one. Otherwise the report
   warns and marks tau2 as an upper bound.
