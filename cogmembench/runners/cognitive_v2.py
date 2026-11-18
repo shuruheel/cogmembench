@@ -251,6 +251,7 @@ class CognitiveV2Runner:
         max_inference_cost_usd: float | None = None,
         model_config: str = "models.yaml",
         capture_repository_state: bool | None = None,
+        graph_saver: Any | None = None,
     ) -> None:
         self.conditions = conditions or list(COGNITIVE_V2_CONDITIONS)
         unknown = set(self.conditions) - set(COGNITIVE_V2_CONDITIONS)
@@ -305,6 +306,7 @@ class CognitiveV2Runner:
         if max_inference_cost_usd is not None and max_inference_cost_usd <= 0:
             raise ValueError("max inference cost must be positive")
         self.max_inference_cost_usd = max_inference_cost_usd
+        self.graph_saver = graph_saver
         self._inference_cost_guard: _CostGuardedProvider | None = None
         self.run_id = run_id or datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ-cognitive-v2")
         self.results_root = results_root or ROOT / "results"
@@ -718,6 +720,18 @@ class CognitiveV2Runner:
                         "error": None,
                     }
                 )
+                if self.graph_saver is not None and condition_id != "oracle-passive":
+                    saved = self.graph_saver.after_trial(
+                        runner=self,
+                        scenario=scenario,
+                        condition_id=condition_id,
+                        trial_id=trial_id,
+                        adapter=adapter,
+                        trial=trial,
+                        evaluation=evaluation,
+                    )
+                    if saved is not None:
+                        trial["saved_graph"] = saved
             except Exception as exc:  # noqa: BLE001 - invalid trials retain runner failures
                 trial = {
                     "trial_id": trial_id,
@@ -768,6 +782,11 @@ class CognitiveV2Runner:
                     "steering_json": str(self.steering_path),
                     "steering_markdown": str(self.steering_markdown_path),
                 },
+                **(
+                    {"saved_graphs": self.graph_saver.finish()}
+                    if self.graph_saver is not None
+                    else {}
+                ),
             }
         )
         self.manifest_path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
