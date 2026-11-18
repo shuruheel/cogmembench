@@ -25,6 +25,8 @@ from .equivalence import (
 # a change that moves any score in tests/fixtures/scoring-natural-v1-golden.json needs a new
 # version here, a new golden file, and the old numbers restated. See docs/SCORING.md.
 SCORING_VERSION = "natural-v1"
+# Every version ``evaluate_outcome_v2`` can score under; ``SCORING_VERSION`` is the default.
+SCORING_VERSIONS: tuple[str, ...] = ("natural-v1",)
 
 
 def _json(answer: str) -> dict[str, Any]:
@@ -448,14 +450,23 @@ def _judged(judge: Any, score: Any) -> dict[str, float]:
 
 
 def evaluate_outcome_v2(
-    trial: dict[str, Any], scenario: Scenario, judge: Any = None
+    trial: dict[str, Any],
+    scenario: Scenario,
+    judge: Any = None,
+    *,
+    scoring_version: str = SCORING_VERSION,
 ) -> dict[str, Any]:
     """Score model-visible outcomes without assuming backend-internal instrumentation.
 
     ``answer_accuracy`` is deterministic. With a ``judge`` (see ``evaluators.judged``) the
     result also carries ``answer_accuracy_judged``: the same score, where an answer rejected
-    only for its wording is put to the judge.
+    only for its wording is put to the judge. ``scoring_version`` must be one of
+    ``SCORING_VERSIONS``; an unknown version raises ``ValueError``.
     """
+    if scoring_version not in SCORING_VERSIONS:
+        raise ValueError(
+            f"unknown scoring version {scoring_version!r}; known: {', '.join(SCORING_VERSIONS)}"
+        )
     evaluators = {
         "bitemporal_belief_revision": _evaluate_bitemporal,
         "recursive_investigation": _evaluate_recursive,
@@ -466,7 +477,7 @@ def evaluate_outcome_v2(
     except KeyError as exc:
         raise ValueError(f"unsupported cognitive-v2 family: {scenario.public.family}") from exc
     result = evaluator(trial, scenario, judge)
-    result["scoring_version"] = SCORING_VERSION
+    result["scoring_version"] = scoring_version
     result["metrics"].update(_policy_metrics(trial, scenario))
     result["metrics"].update(_efficiency_metrics(trial, result["metrics"], scenario.public.family))
     return result

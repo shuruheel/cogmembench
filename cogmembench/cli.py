@@ -36,6 +36,7 @@ from .reports import (
 )
 from .reports.plots import write_task_success_svg
 from .runners import BenchmarkRunner, CognitiveV2Runner
+from .runners.cognitive_v2 import COGNITIVE_V2_ADAPTERS
 from .scenarios.generators import (
     generate_bitemporal_belief_revision,
     generate_decision_lineage,
@@ -928,21 +929,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     run_cognitive.add_argument(
         "--adapter",
-        choices=[
-            "reference",
-            "flat",
-            "bm25-content",
-            "summary",
-            "vector",
-            "hybrid",
-            "mindgraph-v2",
-            "mindgraph-native-v2",
-            "mindgraph-natural",
-            "supermemory-natural",
-            "mem0-oss",
-            "zep-cloud",
-            "cognee",
-        ],
+        choices=list(COGNITIVE_V2_ADAPTERS),
         default="reference",
     )
     run_cognitive.add_argument("--seed", type=int, default=42)

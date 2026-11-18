@@ -169,6 +169,22 @@ class _CostGuardedProvider:
         }
 
 
+# Every adapter ``CognitiveV2Runner`` accepts, in the order ``run-cognitive-v2 --adapter`` lists.
+COGNITIVE_V2_ADAPTERS: tuple[str, ...] = (
+    "reference",
+    "flat",
+    "bm25-content",
+    "summary",
+    "vector",
+    "hybrid",
+    "mindgraph-v2",
+    "mindgraph-native-v2",
+    "mindgraph-natural",
+    "supermemory-natural",
+    "mem0-oss",
+    "zep-cloud",
+    "cognee",
+)
 MINDGRAPH_ADAPTERS = {"mindgraph-v2", "mindgraph-native-v2", "mindgraph-natural"}
 
 
@@ -256,21 +272,7 @@ class CognitiveV2Runner:
         unknown = set(self.conditions) - set(COGNITIVE_V2_CONDITIONS)
         if unknown:
             raise ValueError(f"unknown cognitive-v2 conditions: {sorted(unknown)}")
-        if adapter not in {
-            "reference",
-            "flat",
-            "bm25-content",
-            "summary",
-            "vector",
-            "hybrid",
-            "mindgraph-v2",
-            "mindgraph-native-v2",
-            "mindgraph-natural",
-            "supermemory-natural",
-            "mem0-oss",
-            "zep-cloud",
-            "cognee",
-        }:
+        if adapter not in COGNITIVE_V2_ADAPTERS:
             raise ValueError(f"unknown cognitive-v2 adapter: {adapter}")
         self.model = model
         config_root = (ROOT / "configs").resolve()
