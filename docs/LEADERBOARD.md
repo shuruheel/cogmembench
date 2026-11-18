@@ -6,7 +6,7 @@ A row that lacks one is rejected, and every reason is listed.
 | Field | Rule |
 |---|---|
 | `system` | name, adapter, version, and `settings_sha256` of the adapter settings |
-| `scoring_version` | a known version (today `natural-v1`): `natural-v1` when `--scenarios` rescores the trials, else the one version every trial was evaluated under; mixed or missing versions are rejected |
+| `scoring_version` | a known version (`natural-v1` or `natural-v2`): `--scoring-version` (default `natural-v1`) when `--scenarios` rescores the trials, else the one version every trial was evaluated under; mixed or missing versions are rejected |
 | `read_budget_tokens` | int > 0; rows of different budgets are never ranked together |
 | `agent_model`, `conditions` | one agent model across the system trials; per arm, the agent models, applied ablations and the read budgets the trials recorded. Every control uses the same model, no arm has an applied ablation, and every recorded budget equals `read_budget_tokens` (the world-set `reuse` budgets are not compared) |
 | `invalid_trials` | 0 for the system and each control; invalid trials are counted, never dropped |
@@ -15,12 +15,14 @@ A row that lacks one is rejected, and every reason is listed.
 | `extractions_per_world`, `agent_trials` | ints ≥ 1, the minimum over worlds |
 | `scores.judged` | complete, mean in [0, 1], judge model and prompt version: those of `--verdicts`, else the judge recorded in the rows, else `--judge-model` with `--judge-prompt-version`; never a default |
 | `scores.deterministic` | mean in [0, 1], and the mean per family |
-| `controls` | `stateless`, `bm25-content`, `transcript-full`, each on the same world set, with as many trials as worlds |
-| `headroom` | open and held-out rows only (a diagnostic row needs none): the headroom gate on the row's worlds, every stratum passed with at least 3 worlds; proxies refused |
+| `controls` | the standard controls of `run-controls-v2` (`stateless`, `bm25-content`, `dense-content`, `transcript-full`), each on the same world set, with as many trials as worlds |
+| `headroom` | open and held-out rows only (a diagnostic row needs none): the headroom gate on the row's worlds, every stratum passed with at least 3 worlds; proxies refused. `--headroom-report` takes a `cogmembench headroom` report and, with `--scenarios`, checks it on the system's worlds through the release check (a stratum passes when the gate passed it) |
 | `reader_qualification` | record id, `passed: true`, sha256 of the record file |
 | `cost` | per world, status `known` or `lower_bound` (`unknown` is rejected), source |
 | `capture_latency` | p50 and p90 seconds (p90 ≥ p50), method, measured and censored counts; or `synchronous: true` |
 | `evidence` | run ids and the path of the results record |
+
+Raw rows are matched to worlds by id and public hash; a known id with another hash is refused.
 
 Means are over worlds: each world's trials are averaged first. A judged score is complete only
 when every trial has a judged value. Otherwise the row shows the range, from "unjudged trials

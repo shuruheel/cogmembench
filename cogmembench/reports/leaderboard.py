@@ -19,14 +19,20 @@ from datetime import datetime
 from statistics import mean
 from typing import Any
 
-from ..evaluators.outcome_v2 import SCORING_VERSION, evaluate_outcome_v2
+from ..evaluators import trial_io
+from ..evaluators.outcome_v2 import SCORING_VERSION, SCORING_VERSIONS
+from ..runners.controls import CONTROL_ARMS
 from ..scenarios.schema import Scenario
 from ..scenarios.split import commitment_sha256, world_set_sha256
+from ..validation.headroom import MIN_WORLDS
+from ..validation.headroom_gate import GATE_KIND, release_headroom_check
+from ..validation.reader_qualification import RECORD_VERSION
 
 ROW_SCHEMA = "cogmembench-leaderboard-row-v1"
 BOARD_SCHEMA = "cogmembench-leaderboard-v1"
-REQUIRED_CONTROLS = ("stateless", "bm25-content", "transcript-full")
-OPTIONAL_CONTROLS = ("dense-content",)
+# The standard controls (p5's ``runners.controls.CONTROL_ARMS``); every one is required.
+REQUIRED_CONTROLS = CONTROL_ARMS
+OPTIONAL_CONTROLS: tuple[str, ...] = ()
 CONTROL_CONDITIONS = {"stateless": "stateless", "transcript-full": "transcript-full"}
 CONTROL_ADAPTERS = ("bm25-content", "dense-content")
 SPLITS = ("open", "held-out", "diagnostic")
@@ -35,6 +41,7 @@ SYSTEM_CONDITION = "automatic-passive"
 CONTROL_LABELS = {
     "stateless": "Stateless",
     "bm25-content": "Keyword search",
+    "dense-content": "Dense search",
     "transcript-full": "Full transcript",
 }
 EXTRACTION_VARIANCE_LINE = (
@@ -51,18 +58,11 @@ WORLD_BUDGET_CHECKPOINTS = frozenset({"reuse", "reuse_repaired"})
 
 
 def known_scoring_versions() -> tuple[str, ...]:
-    from ..evaluators import outcome_v2
-
-    versions = getattr(outcome_v2, "SCORING_VERSIONS", None)
-    return tuple(versions) if versions else (SCORING_VERSION,)
+    return tuple(SCORING_VERSIONS)
 
 
 def min_headroom_worlds() -> int:
-    """p1's ``MIN_WORLDS`` when that module is present, else 3."""
-    try:
-        from ..evaluators.headroom import MIN_WORLDS  # type: ignore[import-not-found]
-    except ImportError:
-        return 3
+    """The headroom gate's ``MIN_WORLDS`` (``validation.headroom``)."""
     return int(MIN_WORLDS)
 
 
@@ -431,14 +431,18 @@ def arm_conditions(rows: Sequence[Mapping[str, Any]]) -> dict[str, list[Any]]:
 
 
 def _row_scores(
-    row: Mapping[str, Any], scenario: Scenario | None, judge: Any
+    row: Mapping[str, Any], scenario: Scenario | None, judge: Any, scoring_version: str
 ) -> tuple[float, float | None]:
     """(deterministic, judged or None) for one trial."""
     if scenario is not None:
         try:
-            metrics = evaluate_outcome_v2(dict(row), scenario, judge)["metrics"]
+            metrics = trial_io.rescore(
+                dict(row), scenario, judge=judge, scoring_version=scoring_version
+            )["metrics"]
         except LookupError:  # a cached-verdict judge without this verdict
-            metrics = evaluate_outcome_v2(dict(row), scenario)["metrics"]
+            metrics = trial_io.rescore(dict(row), scenario, scoring_version=scoring_version)[
+                "metrics"
+            ]
     else:
         metrics = _get(row, "evaluation.metrics")
         if not isinstance(metrics, Mapping) or "answer_accuracy" not in metrics:
@@ -454,6 +458,7 @@ def _arm_summary(
     rows: Sequence[Mapping[str, Any]],
     scenarios: Mapping[str, Scenario] | None,
     judge: Any,
+    scoring_version: str = SCORING_VERSION,
 ) -> dict[str, Any]:
     by_world: dict[str, list[tuple[float, float | None]]] = defaultdict(list)
     family: dict[str, str] = {}
@@ -468,7 +473,7 @@ def _arm_summary(
             scenario = scenarios.get(public)
             if scenario is None:
                 raise ValueError(f"trial {row.get('trial_id')}: no world with public hash {public}")
-        by_world[public].append(_row_scores(row, scenario, judge))
+        by_world[public].append(_row_scores(row, scenario, judge, scoring_version))
         family[public] = str(row.get("family") or (scenario.public.family if scenario else "?"))
         index = row.get("extraction_index")
         extraction[public].add(index)
@@ -526,6 +531,7 @@ def build_row(
     judge: Any = None,
     judge_model: str | None = None,
     judge_prompt_version: str | None = None,
+    scoring_version: str = SCORING_VERSION,
 ) -> dict[str, Any]:
     """A leaderboard row from trial rows (raw with ``scenarios``, or evaluated).
 
@@ -533,11 +539,17 @@ def build_row(
     control rows are valid ``stateless`` and ``transcript-full`` rows and ``automatic-passive``
     rows of a control adapter. Invalid trials are counted per arm (``invalid_trials``), not
     scored. Each arm records its agent models, applied ablations and recorded read budgets
-    (``conditions``). ``scoring_version`` is ``natural-v1`` when the rows are rescored here,
-    else the one version the rows were evaluated under. Fields that cannot be filled are left
-    out, so ``validate_row`` names them. Worlds are matched by public hash, never by id.
+    (``conditions``). ``scoring_version`` is the one given when the rows are rescored here
+    (``trial_io.rescore``), else the one version the rows were evaluated under. Fields that
+    cannot be filled are left out, so ``validate_row`` names them. Worlds are matched by public
+    hash (``trial_io.match_trials``: a known id with another hash raises ``HashMismatch``).
+    ``headroom`` is either the row's own headroom field or a measured gate report from
+    ``cogmembench headroom``, which is checked on the system's worlds through
+    ``release_headroom_check`` and needs ``scenarios``.
     """
-    by_hash = {s.public_hash(): s for s in scenarios} if scenarios is not None else None
+    if scoring_version not in SCORING_VERSIONS:
+        raise ValueError(f"unknown scoring version {scoring_version!r}")
+    by_hash = trial_io.index_by_public_hash(scenarios) if scenarios is not None else None
     adapter = system.get("adapter")
 
     def is_system(r: Mapping[str, Any]) -> bool:
@@ -552,9 +564,12 @@ def build_row(
     # Invalid trials are counted, not scored; validate_row rejects an arm that has any.
     system_rows = [r for r in system_all if r.get("valid", True)]
     arms = {arm: [r for r in rs if r.get("valid", True)] for arm, rs in all_arms.items()}
-    summary = _arm_summary(system_rows, by_hash, judge)
+    if scenarios is not None:
+        scored = [*system_rows, *(r for rs in arms.values() for r in rs)]
+        trial_io.match_trials([dict(r) for r in scored if r.get("scenario_id")], scenarios)
+    summary = _arm_summary(system_rows, by_hash, judge, scoring_version)
     if by_hash is not None:
-        versions = {SCORING_VERSION}
+        versions = {scoring_version}
     else:
         versions = {
             str(_get(r, "evaluation.scoring_version") or "missing")
@@ -608,7 +623,7 @@ def build_row(
         }
     controls: dict[str, Any] = {}
     for arm, arm_rows in sorted(arms.items()):
-        arm_summary = _arm_summary(arm_rows, by_hash, judge)
+        arm_summary = _arm_summary(arm_rows, by_hash, judge, scoring_version)
         if not arm_summary:
             controls[arm] = {
                 "invalid_trials": len(all_arms[arm]),
@@ -633,6 +648,15 @@ def build_row(
         controls[arm] = cell
     row["controls"] = controls
     if headroom is not None:
+        if is_gate_report(headroom):
+            if by_hash is None:
+                raise ValueError(
+                    "a headroom gate report is checked on the row's worlds; pass the worlds "
+                    "(--scenarios)"
+                )
+            headroom = headroom_from_gate(
+                headroom, [by_hash[h] for h in (summary or {}).get("worlds", [])]
+            )
         row["headroom"] = dict(headroom)
     if reader_qualification is not None:
         row["reader_qualification"] = dict(reader_qualification)
@@ -643,6 +667,44 @@ def build_row(
     return row
 
 
+def is_gate_report(headroom: Mapping[str, Any]) -> bool:
+    """A whole ``cogmembench headroom`` report (strata keyed by name), not a row's field."""
+    return headroom.get("kind") == GATE_KIND and isinstance(headroom.get("strata"), Mapping)
+
+
+def headroom_from_gate(
+    report: Mapping[str, Any], scenarios: Sequence[Scenario]
+) -> dict[str, Any]:
+    """The row's ``headroom`` field from a measured gate report, on the row's worlds.
+
+    The verdict is p1's ``release_headroom_check``: a stratum passes when the gate passed it
+    on measured runs; a proxy report is refused there. Each stratum lists how many of the
+    row's worlds it holds, so ``validate_row`` applies its ``MIN_WORLDS`` floor.
+    """
+    if not scenarios:
+        return {"kind": GATE_KIND, "strata": []}
+    check = release_headroom_check(scenarios, dict(report))
+    return {
+        "kind": GATE_KIND,
+        "report_sha256": check["report_sha256"],
+        "scoring_version": check["scoring_version"],
+        "metric": check["metric"],
+        "passed": check["releasable"],
+        "min_worlds": MIN_WORLDS,
+        "world_set_sha256": world_set_sha256(s.public_hash() for s in scenarios),
+        "strata": [
+            {
+                "stratum": name,
+                "worlds": cell["release_worlds"],
+                "passed": cell["passed"],
+                "evidence": cell["evidence"],
+                **({"refused": cell["refused"]} if "refused" in cell else {}),
+            }
+            for name, cell in sorted(check["strata"].items())
+        ],
+    }
+
+
 def reader_qualification_from_record(record: Mapping[str, Any], raw: bytes,
                                      fallback_id: str) -> dict[str, Any]:
     """The row's reference to a p2 reader-qualification record (``reader-qualification-v1``)."""
@@ -650,7 +712,7 @@ def reader_qualification_from_record(record: Mapping[str, Any], raw: bytes,
         "record_id": str(record.get("record_id") or record.get("id") or fallback_id),
         "record_version": record.get("record_version"),
         "passed": record.get("passed") is True
-        and record.get("record_version") == "reader-qualification-v1",
+        and record.get("record_version") == RECORD_VERSION,
         "record_sha256": hashlib.sha256(raw).hexdigest(),
     }
 
@@ -733,7 +795,7 @@ def render_leaderboard_markdown(board: Mapping[str, Any]) -> str:
             "| System | Worlds | Extractions × trials | Judged | Deterministic | "
             + " | ".join(CONTROL_LABELS[c] for c in REQUIRED_CONTROLS)
             + " | Full minus keyword | Cost per world | Capture p50 / p90 (s) | Reader record |",
-            "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|---|",
+            "|---|---:|---:|---:|---:|" + "---:|" * len(REQUIRED_CONTROLS) + "---:|---:|---|---|",
         ]
         for row in table["rows"]:
             controls = row["controls"]
@@ -783,6 +845,8 @@ __all__ = [
     "build_leaderboard",
     "build_row",
     "commitment_sha256",
+    "headroom_from_gate",
+    "is_gate_report",
     "known_scoring_versions",
     "reader_qualification_from_record",
     "render_leaderboard_markdown",

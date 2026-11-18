@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import copy
+import types
 
 import pytest
 
+from cogmembench.evaluators import trial_io
 from cogmembench.reports import leaderboard as lb
 from cogmembench.scenarios.split import world_set_sha256
 
@@ -25,6 +27,7 @@ def _trial(world, condition, backend, det, judged, *, extraction=None, rep=0):
         "retrievals": {"q1": {"budget_tokens": 1200}, "reuse": {"budget_tokens": 300}},
         "trial_id": f"{world[0][:6]}-{condition}-{backend}-{extraction}-{rep}",
         "run_id": "run-a",
+        "scenario_id": f"world-{world[0][-4:]}",
         "scenario_public_hash": world[0],
         "family": world[1],
         "condition": condition,
@@ -48,6 +51,7 @@ def _rows(*, extractions=2, trials=2, judged=True, control_worlds=None):
         rows.append(_trial(world, "stateless", "none", 0.0, 0.0))
         rows.append(_trial(world, "transcript-full", "none", 0.9, 0.95))
         rows.append(_trial(world, "automatic-passive", "bm25-content", 0.3, 0.35))
+        rows.append(_trial(world, "automatic-passive", "dense-content", 0.32, 0.37))
     return rows
 
 
@@ -99,7 +103,7 @@ def test_complete_row_is_accepted():
         "judge_model": "openai/gpt-5.5", "judge_prompt_version": "v1",
     }
     assert row["scores"]["deterministic"]["mean"] == 0.5
-    assert set(row["controls"]) == {"stateless", "transcript-full", "bm25-content"}
+    assert set(row["controls"]) == {"stateless", "transcript-full", "bm25-content", "dense-content"}
     assert row["controls"]["bm25-content"]["judged"] == 0.35
     assert row["evidence"]["runs"] == ["run-a"]
     assert len(row["system"]["settings_sha256"]) == 64
@@ -113,6 +117,7 @@ def test_complete_row_is_accepted():
         ("scores.deterministic", "missing scores.deterministic.mean"),
         ("controls.stateless", "missing controls.stateless"),
         ("controls.bm25-content", "missing controls.bm25-content"),
+        ("controls.dense-content", "missing controls.dense-content"),
         ("controls.transcript-full", "missing controls.transcript-full"),
         ("worlds", "missing worlds.count"),
         ("extractions_per_world", "missing extractions_per_world"),
@@ -216,14 +221,16 @@ def test_rescoring_uses_worlds_by_public_hash(monkeypatch):
     class World:
         def __init__(self, public_hash):
             self._hash = public_hash
+            self.public = types.SimpleNamespace(scenario_id=f"world-{public_hash[-4:]}")
 
         def public_hash(self):
             return self._hash
 
     seen = []
 
-    def fake_eval(trial, scenario, judge=None):
+    def fake_eval(trial, scenario, judge=None, scoring_version="natural-v1"):
         seen.append((trial["scenario_public_hash"], scenario.public_hash(), judge))
+        versions.add(scoring_version)
         if judge == "cached-without-verdict":
             raise LookupError("no verdict")
         metrics = {"answer_accuracy": 1.0}
@@ -231,7 +238,8 @@ def test_rescoring_uses_worlds_by_public_hash(monkeypatch):
             metrics["answer_accuracy_judged"] = 1.0
         return {"metrics": metrics}
 
-    monkeypatch.setattr(lb, "evaluate_outcome_v2", fake_eval)
+    versions = set()
+    monkeypatch.setattr(lb.trial_io, "rescore", fake_eval)
     worlds = [World(h) for h, _ in WORLDS]
     raw = [{k: v for k, v in r.items() if k != "evaluation"} for r in _rows()]
     row = _row(raw, scenarios=worlds, judge="fake")
@@ -239,8 +247,18 @@ def test_rescoring_uses_worlds_by_public_hash(monkeypatch):
     assert row["scores"]["judged"]["status"] == "complete"
     row = _row(raw, scenarios=worlds, judge="cached-without-verdict")
     assert row["scores"]["judged"]["status"] == "incomplete"
-    with pytest.raises(ValueError, match="no world with public hash"):
+    assert versions == {"natural-v1"}
+    with pytest.raises(ValueError, match="unknown world"):
         _row(raw, scenarios=worlds[:1])
+    # A known id with another hash is the shared contract's HashMismatch.
+    moved = [{**r, "scenario_public_hash": "f" * 64} if r is raw[0] else r for r in raw]
+    with pytest.raises(trial_io.HashMismatch):
+        _row(moved, scenarios=worlds)
+    versions.clear()
+    row = _row(raw, scenarios=worlds, judge="fake", scoring_version="natural-v2")
+    assert versions == {"natural-v2"} and row["scoring_version"] == "natural-v2"
+    with pytest.raises(ValueError, match="unknown scoring version"):
+        _row(raw, scenarios=worlds, scoring_version="natural-v9")
 
 
 def test_board_sorts_groups_and_renders():
@@ -261,7 +279,8 @@ def test_board_sorts_groups_and_renders():
         {"source": "r.json", "system": "MindGraph", "reasons": ["missing cost"]}
     ]
     text = lb.render_leaderboard_markdown(board)
-    assert "| B (1) | 6 | 2 × 2 | 0.60 | 0.50 | 0.00 | 0.35 | 0.95 | 0.60 | $0.40 |" in text
+    assert "| B (1) | 6 | 2 × 2 | 0.60 | 0.50 | 0.00 | 0.35 | 0.37 | 0.95 | 0.60 | $0.40 |" in text
+    assert "| Stateless | Keyword search | Dense search | Full transcript |" in text
     assert "≥ $0.40" in text
     assert lb.EXTRACTION_VARIANCE_LINE in text
     assert lb.DIAGNOSTIC_LINE in text
@@ -372,3 +391,49 @@ def test_board_rejects_non_object_and_crashing_rows(monkeypatch):
     monkeypatch.setattr(lb, "validate_row", boom)
     board = lb.build_leaderboard([("c.json", _row())], generated_at="x")
     assert board["rejected"][0]["reasons"] == ["row could not be validated: KeyError: 'x'"]
+
+
+def _bank_gate(passed=True, kind=None):
+    from cogmembench.config import ROOT
+    from cogmembench.scenarios.transforms import stratum_of
+    from cogmembench.validation.headroom import thresholds
+    from cogmembench.validation.headroom_gate import GATE_KIND
+
+    worlds = trial_io.load_scenarios([ROOT / "scenarios" / "diagnostic" / "natural-bank-20261112"])
+    strata = {}
+    for world in worlds:
+        cell = strata.setdefault(stratum_of(world), {"passed": True, "scenario_public_hashes": []})
+        cell["scenario_public_hashes"].append(world.public_hash())
+    first = min(strata)
+    strata[first]["passed"] = passed
+    report = {"kind": kind or GATE_KIND, "thresholds": thresholds(), "scoring_version": "natural-v1",
+              "metric": "answer_accuracy", "strata": strata}
+    return worlds, report, first
+
+
+def test_a_measured_gate_report_becomes_the_rows_headroom_through_p1s_check():
+    worlds, report, _ = _bank_gate()
+    assert lb.is_gate_report(report)
+    field = lb.headroom_from_gate(report, worlds)
+    assert field["world_set_sha256"] == world_set_sha256(w.public_hash() for w in worlds)
+    assert field["passed"] is True and len(field["report_sha256"]) == 64
+    assert sorted(cell["worlds"] for cell in field["strata"]) == [3, 3, 3]
+    assert not lb.is_gate_report(field)
+    reasons = []
+    lb._check_headroom(field, field["world_set_sha256"], reasons)
+    assert reasons == []
+
+    worlds, report, failing = _bank_gate(passed=False)
+    reasons = []
+    field = lb.headroom_from_gate(report, worlds)
+    lb._check_headroom(field, field["world_set_sha256"], reasons)
+    assert reasons == [f"headroom gate not met in stratum {failing}"]
+
+
+def test_a_proxy_report_or_a_gate_report_without_worlds_is_refused():
+    worlds, report, _ = _bank_gate(kind="headroom-proxy")
+    with pytest.raises(ValueError, match="proxy"):
+        lb.headroom_from_gate(report, worlds)
+    _, gate, _ = _bank_gate()
+    with pytest.raises(ValueError, match="--scenarios"):
+        _row(headroom=gate)

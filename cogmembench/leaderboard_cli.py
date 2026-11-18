@@ -9,7 +9,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from .evaluators import trial_io
 from .evaluators.judged import PROMPT_VERSION, CachedVerdicts
+from .evaluators.outcome_v2 import SCORING_VERSION, SCORING_VERSIONS
 from .reports.leaderboard import (
     build_leaderboard,
     build_row,
@@ -17,7 +19,6 @@ from .reports.leaderboard import (
     render_leaderboard_markdown,
     validate_row,
 )
-from .scenarios.schema import Scenario, load_jsonl
 from .scenarios.split import load_commitments
 
 DEFAULT_JUDGE_MODEL = "openai/gpt-5.5"
@@ -25,16 +26,6 @@ DEFAULT_JUDGE_MODEL = "openai/gpt-5.5"
 
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
-
-
-def _jsonl(path: Path) -> list[dict[str, Any]]:
-    with path.open(encoding="utf-8") as handle:
-        return [json.loads(line) for line in handle if line.strip()]
-
-
-def _scenarios(target: Path) -> list[Scenario]:
-    files = sorted(target.glob("*.jsonl")) if target.is_dir() else [target]
-    return [world for path in files for world in load_jsonl(path)]
 
 
 def _optional_cost(args: argparse.Namespace) -> dict[str, Any] | None:
@@ -101,8 +92,12 @@ def judge_provenance(
 
 
 def cmd_leaderboard_row(args: argparse.Namespace) -> int:
-    rows = [row for path in args.rows for row in _jsonl(Path(path))]
-    scenarios = _scenarios(Path(args.scenarios)) if args.scenarios else None
+    try:
+        rows = trial_io.load_trials(args.rows)
+        scenarios = trial_io.load_scenarios([args.scenarios]) if args.scenarios else None
+    except ValueError as error:
+        print(str(error), file=sys.stderr)
+        return 2
     judge = (
         CachedVerdicts(Path(args.verdicts), model=args.judge_model or DEFAULT_JUDGE_MODEL)
         if args.verdicts
@@ -152,6 +147,7 @@ def cmd_leaderboard_row(args: argparse.Namespace) -> int:
             judge=judge,
             judge_model=judged_model,
             judge_prompt_version=judged_prompt,
+            scoring_version=args.scoring_version,
         )
     except ValueError as error:
         print(str(error), file=sys.stderr)
@@ -210,6 +206,9 @@ def register_leaderboard_commands(sub: Any) -> None:
     row.add_argument("--rows", nargs="+", required=True,
                      help="raw or evaluated trial JSONL files: system and control rows")
     row.add_argument("--scenarios", help="worlds (file or directory) to rescore raw rows")
+    row.add_argument("--scoring-version", choices=list(SCORING_VERSIONS),
+                     default=SCORING_VERSION,
+                     help="version raw rows are rescored under (with --scenarios)")
     row.add_argument("--verdicts", help="recorded judge verdicts; never calls a model")
     row.add_argument(
         "--judge-model",
@@ -220,7 +219,11 @@ def register_leaderboard_commands(sub: Any) -> None:
                      help="judge prompt version of pre-judged rows that record no judge")
     row.add_argument("--split", choices=["open", "held-out", "diagnostic"], required=True)
     row.add_argument("--commitment", help="held-out commitment file")
-    row.add_argument("--headroom-report", help="headroom gate JSON for this row's worlds")
+    row.add_argument(
+        "--headroom-report",
+        help="`cogmembench headroom` report (checked on this row's worlds; needs --scenarios) "
+        "or a row headroom field",
+    )
     row.add_argument("--read-budget", type=int, required=True)
     row.add_argument("--reader-qualification-record")
     row.add_argument("--cost-total-per-world", type=float)
