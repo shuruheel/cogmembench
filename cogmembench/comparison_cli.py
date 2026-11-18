@@ -12,6 +12,7 @@ import json
 import sys
 from pathlib import Path
 
+from .budget_sweep_cli import render_sweep
 from .evaluators import trial_io
 from .evaluators.outcome_v2 import SCORING_VERSION, SCORING_VERSIONS
 from .reports.capture_cost import load_prices
@@ -58,6 +59,10 @@ def cmd_run_controls_v2(args: argparse.Namespace) -> int:
 
 
 def cmd_compare_v2(args: argparse.Namespace) -> int:
+    if getattr(args, "sweep", None):
+        return render_sweep(args)
+    if getattr(args, "plot", None):
+        raise SystemExit("compare-v2: --plot draws a budget sweep; give --sweep")
     inputs = []
     for bundle in args.bundle or []:
         inputs.extend(load_bundle(Path(bundle)))
@@ -210,4 +215,10 @@ def register(sub: argparse._SubParsersAction) -> None:
     )
     compare.add_argument("--output-json")
     compare.add_argument("--output-markdown")
+    compare.add_argument(
+        "--sweep",
+        help="a .sweep.json budget sweep manifest: print accuracy by read budget instead "
+        "(--worlds defaults to the sweep's scenario file)",
+    )
+    compare.add_argument("--plot", help="with --sweep: write the accuracy curve as SVG here")
     compare.set_defaults(func=cmd_compare_v2)

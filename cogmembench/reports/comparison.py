@@ -310,11 +310,15 @@ def _condition_value(row: dict[str, Any], field: str) -> Any:
 
 
 def condition_differences(
-    rows_by_arm: dict[str, list[dict[str, Any]]], worlds: set[str]
+    rows_by_arm: dict[str, list[dict[str, Any]]],
+    worlds: set[str],
+    budget_free_arms: tuple[str, ...] = (),
 ) -> list[str]:
     """What the arms did not share: tested model, mode, turns, scaffold, checkpoint budgets.
 
     A field a row does not record is not compared. Rows of an absent capability are skipped.
+    Arms in ``budget_free_arms`` (the budget sweep's ``stateless`` and ``transcript-full``, run
+    once for every budget) skip the budget check only.
     """
     values: dict[str, dict[str, set[str]]] = defaultdict(lambda: defaultdict(set))
     budgets: dict[str, dict[str, set[int]]] = defaultdict(lambda: defaultdict(set))
@@ -326,6 +330,8 @@ def condition_differences(
                 value = _condition_value(row, field)
                 if value is not None:
                     values[field][arm].add(str(value))
+            if arm in budget_free_arms:
+                continue
             for checkpoint in row.get("retrievals") or {}:
                 budget = checkpoint_budget(row, checkpoint)
                 if budget is not None:
@@ -400,8 +406,14 @@ def build_comparison_report(
     allow_mismatched_conditions: bool = False,
     scenarios: list[Scenario] | None = None,
     headroom_report: dict[str, Any] | None = None,
+    budget_free_arms: tuple[str, ...] = (),
+    best_controls: tuple[str, ...] = CONTROL_ARMS,
 ) -> dict[str, Any]:
     """Arm means by family on the worlds the system arms ran; refuses an unfair table.
+
+    ``budget_free_arms`` skip the read-budget check (``condition_differences``), and
+    ``best_controls`` are the arms ``system_minus_best_control`` picks from. The budget sweep
+    passes its budget-free arms and its budget-bound controls; the defaults keep this report.
 
     With ``scenarios`` (the worlds the rows ran on) the report also has ``by_stratum``
     (``family/tier/recipe``, ``transforms.stratum_of``), splits a family that mixes recipes
@@ -462,7 +474,7 @@ def build_comparison_report(
         if uncovered:
             warnings.append(f"{arm} not run on {len(uncovered)} world(s)")
 
-    differences = condition_differences(rows_by_arm, required)
+    differences = condition_differences(rows_by_arm, required, budget_free_arms)
     if differences and not allow_mismatched_conditions:
         raise ComparisonError(
             "arms ran under different conditions: "
@@ -569,7 +581,9 @@ def build_comparison_report(
             )
 
     paired = _paired(world_means, systems, set(family_of))
-    versus_controls = _versus_best_control(world_means, systems, family_of)
+    versus_controls = _versus_best_control(
+        world_means, systems, family_of, controls=best_controls
+    )
     version = next(iter(versions), None)
     headroom = _headroom(
         rows_by_arm, required, scenarios, headroom_report, metric, version or SCORING_VERSION
@@ -644,7 +658,10 @@ def _paired(
 
 
 def _versus_best_control(
-    world_means: dict[str, dict[str, float]], systems: list[str], family_of: dict[str, str]
+    world_means: dict[str, dict[str, float]],
+    systems: list[str],
+    family_of: dict[str, str],
+    controls: tuple[str, ...] = CONTROL_ARMS,
 ) -> dict[str, Any]:
     """Per system arm: minus the best standard control, by world, with p3's world inference.
 
@@ -656,7 +673,7 @@ def _versus_best_control(
     for system in systems:
         own = world_means.get(system, {})
         best: tuple[float, str, list[str]] | None = None
-        for control in CONTROL_ARMS:
+        for control in controls:
             shared = sorted(set(own) & set(world_means.get(control, {})))
             if not shared:
                 continue

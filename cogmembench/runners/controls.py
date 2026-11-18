@@ -67,6 +67,13 @@ class ControlsSpec:
     scoring_version: str = SCORING_VERSION
     reader_qualification: str = DEFAULT_POLICY
     reader_qualification_record: Path | None = None
+    # The conditions of the bm25-content run; ``None`` keeps the standard plan. The budget
+    # sweep runs ``("transcript", "automatic-passive")`` per budget and
+    # ``("stateless", "transcript-full")`` once.
+    keyword_conditions: tuple[str, ...] | None = None
+    # The conditions of the dense-content run; ``None`` keeps ``automatic-passive`` and an empty
+    # tuple skips the run (and its embedding spend).
+    dense_conditions: tuple[str, ...] | None = None
 
 
 class ControlsRefused(RuntimeError):
@@ -92,12 +99,17 @@ def estimate_controls(
         )
         for _, conditions in plan
     ]
-    tokens = sum(count_tokens(event.content) for world in worlds for event in world.public.events)
+    dense = any(adapter == "dense-content" for adapter, _ in plan)
+    tokens = (
+        sum(count_tokens(event.content) for world in worlds for event in world.public.events)
+        if dense
+        else 0
+    )
     pinned = dense_embedding["model"] == DENSE_CONTENT_MODEL
     price = DENSE_CONTENT_PRICE_PER_MILLION if pinned else None
     embedding_usd = tokens * price / 1_000_000 if price is not None else 0.0
     fidelities = [item["fidelity"] for item in agent]
-    if dense_embedding["scientific_evidence"]:
+    if dense and dense_embedding["scientific_evidence"]:
         fidelities.append("measured" if price is not None else "unknown")
     return {
         "usd": sum(item["usd"] for item in agent) + embedding_usd,
@@ -225,9 +237,18 @@ def run_standard_controls(
     keyword_conditions = ["stateless", "transcript-full", "automatic-passive"]
     if spec.include_matched_transcript:
         keyword_conditions.insert(1, MATCHED_TRANSCRIPT_ARM)
-    plan = (
-        ("bm25-content", keyword_conditions),
-        ("dense-content", ["automatic-passive"]),
+    if spec.keyword_conditions is not None:
+        keyword_conditions = list(spec.keyword_conditions)
+    dense_conditions = (
+        ["automatic-passive"] if spec.dense_conditions is None else list(spec.dense_conditions)
+    )
+    plan = tuple(
+        (adapter, conditions)
+        for adapter, conditions in (
+            ("bm25-content", keyword_conditions),
+            ("dense-content", dense_conditions),
+        )
+        if conditions
     )
     estimate = None
     if spec.model != DETERMINISTIC_MODEL:
@@ -260,6 +281,12 @@ def run_standard_controls(
     arms = list(CONTROL_ARMS)
     if spec.include_matched_transcript:
         arms.append(MATCHED_TRANSCRIPT_ARM)
+    if spec.keyword_conditions is not None or spec.dense_conditions is not None:
+        arms = [
+            adapter if condition == "automatic-passive" else condition
+            for adapter, conditions in plan
+            for condition in conditions
+        ]
     document = {
         "kind": BUNDLE_KIND,
         "schema_version": BUNDLE_SCHEMA_VERSION,

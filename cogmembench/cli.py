@@ -8,7 +8,7 @@ from collections.abc import Callable, Mapping
 from pathlib import Path
 from types import SimpleNamespace
 
-from . import cli_judge, comparison_cli, efficiency_cli
+from . import budget_sweep_cli, cli_judge, comparison_cli, efficiency_cli
 from .agents import (
     CONDITIONS,
     CORE_CONDITIONS,
@@ -1169,6 +1169,7 @@ def build_parser() -> argparse.ArgumentParser:
     register_headroom(sub)
     comparison_cli.register(sub)
     efficiency_cli.register(sub)
+    budget_sweep_cli.register(sub)
     register_saved_graph_commands(sub)
     register_split_commands(sub)
     register_leaderboard_commands(sub)

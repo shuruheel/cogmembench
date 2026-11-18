@@ -382,8 +382,12 @@ def check_acknowledgement(
     allow_unknown: bool = False,
     rendered: str = "",
     safety: float = DEFAULT_SAFETY,
+    cap_flag: str = "--max-campaign-usd",
 ) -> None:
     """Raise :class:`CampaignRefused` unless the campaign may start.
+
+    ``cap_flag`` names the cap option in the messages (the budget sweep's is
+    ``--max-sweep-usd``).
 
     - A free campaign ($0, fidelity ``free``) needs nothing.
     - An ``unknown`` fidelity is refused unless ``allow_unknown``.
@@ -407,7 +411,7 @@ def check_acknowledgement(
     if acknowledged_usd is None:
         raise CampaignRefused(
             f"{prefix}Nothing was run. Re-run with --acknowledge-estimate {needed:.2f} to start "
-            f"(and a cap of at least --max-campaign-usd {required:.2f})."
+            f"(and a cap of at least {cap_flag} {required:.2f})."
         )
     if acknowledged_usd < needed:
         raise CampaignRefused(
@@ -417,7 +421,7 @@ def check_acknowledgement(
     if cap_usd is None:
         raise CampaignRefused(
             f"{prefix}Nothing was run. A paid campaign needs a cap of at least ${required:.2f} "
-            "(--max-campaign-usd)."
+            f"({cap_flag})."
         )
     if cap_usd < required:
         raise CampaignRefused(
