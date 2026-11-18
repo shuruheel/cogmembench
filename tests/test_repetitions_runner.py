@@ -104,10 +104,15 @@ def test_agent_trials_ride_on_the_primary_row(tmp_path, suite) -> None:
         assert all(
             rep["metrics"] == row["evaluation"]["metrics"] for rep in row["evaluation_replicates"]
         )
-    # Each replicate is one more model call per scored checkpoint.
+    # Each replicate is one more model call per scored checkpoint, counted apart so the
+    # primary trial's efficiency metrics match an agent_trials=1 run.
     for row, base in zip(rows, single_rows, strict=True):
         checkpoints = len(row["answers"])
-        assert row["metrics"]["model_calls"] == base["metrics"]["model_calls"] + 2 * checkpoints
+        for key in ("model_calls", "input_tokens", "output_tokens"):
+            assert row["metrics"][key] == base["metrics"][key]
+        assert row["metrics"]["replicate_model_calls"] == 2 * checkpoints
+        assert row["metrics"]["replicate_input_tokens"] > 0
+        assert "replicate_model_calls" not in base["metrics"]
 
 
 def test_replicates_share_the_primary_context_and_are_scored_separately(

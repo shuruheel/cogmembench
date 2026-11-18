@@ -146,6 +146,18 @@ class CognitiveAgentTrialExecutor:
             "observation_turns_skipped": 0,
             "selection_duplicate_candidates_removed": 0,
         }
+        if agent_trials > 1:
+            # Replicate answers are counted apart, so the primary trial's efficiency metrics
+            # (model calls, tokens, cost, latency) stay comparable with agent_trials=1.
+            self.metrics.update(
+                {
+                    "replicate_model_calls": 0,
+                    "replicate_input_tokens": 0,
+                    "replicate_output_tokens": 0,
+                    "replicate_inference_cost_usd": 0.0,
+                    "replicate_latency_ms": 0.0,
+                }
+            )
 
     @staticmethod
     def _temporal_axes(text: str) -> tuple[int | None, int | None]:
@@ -456,6 +468,8 @@ class CognitiveAgentTrialExecutor:
         tools: list[dict[str, Any]] | None,
         scenario: Scenario,
         event: Event,
+        *,
+        replicate: bool = False,
     ) -> Any:
         started = time.perf_counter()
         response = self.provider.complete(
@@ -467,6 +481,13 @@ class CognitiveAgentTrialExecutor:
         duration = (time.perf_counter() - started) * 1000
         input_tokens = response.input_tokens or count_messages(messages)
         output_tokens = response.output_tokens or count_tokens(response.content)
+        if replicate:
+            self.metrics["replicate_model_calls"] += 1
+            self.metrics["replicate_input_tokens"] += input_tokens
+            self.metrics["replicate_output_tokens"] += output_tokens
+            self.metrics["replicate_latency_ms"] += duration
+            self.metrics["replicate_inference_cost_usd"] += response.cost_usd or 0.0
+            return response
         self.metrics["model_calls"] += 1
         self.metrics["input_tokens"] += input_tokens
         self.metrics["output_tokens"] += output_tokens
@@ -658,7 +679,7 @@ class CognitiveAgentTrialExecutor:
                     # Replicates are asked on the same context and never observed, stored or
                     # fed forward: they measure agent variance given the context only.
                     answer_replicates[checkpoint] = [
-                        self._provider_call(messages, None, scenario, event).content
+                        self._provider_call(messages, None, scenario, event, replicate=True).content
                         for _ in range(self.agent_trials - 1)
                     ]
                 retrievals[checkpoint] = {

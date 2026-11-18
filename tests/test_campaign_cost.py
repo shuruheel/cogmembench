@@ -452,3 +452,47 @@ def test_unit_killed_after_its_last_row_is_recovered_not_rerun(worlds, tmp_path)
     assert recovered["event"] == "finished" and recovered["recovered"] is True
     assert recovered["unit_id"] == last and recovered["spend_usd"] == pytest.approx(0.5)
     assert result.spent_usd == pytest.approx(1.0)
+
+
+def test_unit_spend_counts_replicates_and_charges_unreported_agent_cost(tmp_path) -> None:
+    estimate = cc.UnitEstimate(0.0, 0.40, 0.0, "measured", agent_calls=4)
+    reported = [
+        {
+            "metrics": {
+                "model_calls": 2,
+                "provider_cost_observations": 2,
+                "estimated_inference_cost_usd": 0.10,
+                "replicate_inference_cost_usd": 0.05,
+            }
+        }
+    ]
+    spend = cp._unit_spend(tmp_path, reported, estimate)
+    assert spend["agent_usd"] == pytest.approx(0.15) and spend["agent_source"] == "provider"
+    # Calls were made but the provider reported no cost: charge the estimate, not $0.
+    silent = [{"metrics": {"model_calls": 2, "provider_cost_observations": 0}}]
+    spend = cp._unit_spend(tmp_path, silent, estimate)
+    assert spend["agent_usd"] == pytest.approx(0.40) and spend["agent_source"] == "estimate"
+    # A free model (estimate $0) stays at $0.
+    free = cc.UnitEstimate(0.0, 0.0, 0.0, "free")
+    assert cp._unit_spend(tmp_path, silent, free)["agent_usd"] == 0.0
+
+
+def test_in_process_executor_resets_the_extraction_token_count(worlds, tmp_path) -> None:
+    from cogmembench.substrate.mindgraph_natural import MindGraphNaturalAdapter
+
+    seen: list[int] = []
+
+    class Recorder:
+        def run(self, path):
+            seen.append(MindGraphNaturalAdapter.extraction_tokens_used)
+            MindGraphNaturalAdapter.extraction_tokens_used += 1000
+            return {}
+
+    unit = cp.plan_units(_spec(worlds, conditions=("automatic-passive",)))[0]
+    executor = cp.InProcessUnitExecutor(lambda **kwargs: Recorder())
+    try:
+        for _ in range(2):
+            executor.execute(unit, unit_dir=tmp_path, results_root=tmp_path, env={})
+    finally:
+        MindGraphNaturalAdapter.extraction_tokens_used = 0
+    assert seen == [0, 0]

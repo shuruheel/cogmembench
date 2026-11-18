@@ -620,6 +620,13 @@ class InProcessUnitExecutor:
     def execute(
         self, unit: UnitSpec, *, unit_dir: Path, results_root: Path, env: Mapping[str, str]
     ) -> dict[str, Any]:
+        if unit.runner_kwargs.get("adapter") == "mindgraph-natural":
+            # The adapter's extraction token count is process-wide (one run per process).
+            # A unit is one run: start its max_extraction_tokens budget from zero, as a
+            # SubprocessUnitExecutor process does.
+            from ..substrate.mindgraph_natural import MindGraphNaturalAdapter
+
+            MindGraphNaturalAdapter.extraction_tokens_used = 0
         with _patched_env(env):
             runner = build_unit_runner(unit, results_root, self.runner_factory)
             return runner.run(Path(unit.world.path))
@@ -726,9 +733,19 @@ def _unit_spend(
     estimate (a lower bound when the rate is one, as for Supermemory).
     """
     ledger = read_usage_ledger(unit_dir / "llm-usage.jsonl")
+    metrics = [row.get("metrics") or {} for row in rows]
     agent = sum(
-        float((row.get("metrics") or {}).get("estimated_inference_cost_usd") or 0.0) for row in rows
+        float(m.get("estimated_inference_cost_usd") or 0.0)
+        + float(m.get("replicate_inference_cost_usd") or 0.0)
+        for m in metrics
     )
+    agent_source = "provider"
+    calls = sum(int(m.get("model_calls") or 0) for m in metrics)
+    reported = sum(int(m.get("provider_cost_observations") or 0) for m in metrics)
+    if estimate is not None and estimate.agent_usd > 0 and calls and reported == 0:
+        # A paid model whose provider reports no cost would otherwise count as $0 and the
+        # between-unit guard would never see it. Charge the estimate instead.
+        agent, agent_source = estimate.agent_usd, "estimate"
     extraction: float | None = None
     source = None
     if ledger is not None:
@@ -738,6 +755,7 @@ def _unit_spend(
         source = "estimate-lower-bound" if estimate.fidelity == "lower_bound" else "estimate"
     return {
         "agent_usd": agent,
+        "agent_source": agent_source,
         "extraction_usd": extraction,
         "extraction_source": source,
         "spend_usd": agent + (extraction or 0.0),
