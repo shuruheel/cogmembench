@@ -17,6 +17,7 @@ from .agents import (
 )
 from .config import ROOT, load_config
 from .evaluators import evaluate_trial, evaluate_trial_v2
+from .headroom_cli import register as register_headroom
 from .memory import OpenAIEmbeddingProvider
 from .protocol_v2 import freeze_protocol, verify_protocol_freeze
 from .reports import (
@@ -1074,6 +1075,7 @@ def build_parser() -> argparse.ArgumentParser:
     agreement_v2.add_argument("--gold-accuracy-threshold", type=float, default=0.9)
     agreement_v2.add_argument("--output")
     agreement_v2.set_defaults(func=cmd_agreement_v2)
+    register_headroom(sub)
     return parser
 
 
