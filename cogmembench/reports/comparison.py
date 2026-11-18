@@ -408,6 +408,8 @@ def build_comparison_report(
     headroom_report: dict[str, Any] | None = None,
     budget_free_arms: tuple[str, ...] = (),
     best_controls: tuple[str, ...] = CONTROL_ARMS,
+    amortise: bool = False,
+    usage_ledgers: dict[str, dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """Arm means by family on the worlds the system arms ran; refuses an unfair table.
 
@@ -421,6 +423,10 @@ def build_comparison_report(
     averaged together), and a ``headroom`` section: p1's ``headroom_gate`` measured on the
     comparison's own control rows, or, with ``headroom_report``, that report checked through
     ``release_headroom_check`` (which refuses a proxy). A failing stratum is a warning.
+
+    With ``amortise`` the report also has ``amortised``: cost per correct answer amortised
+    over the reads one ingestion serves (``reports.amortised_cost``), with E from
+    ``usage_ledgers`` (arm to ``read_usage_ledger`` output) where given.
     """
     prices = prices if prices is not None else load_prices()
     scenarios = list(scenarios) if scenarios is not None else None
@@ -595,7 +601,7 @@ def build_comparison_report(
                 "differences there cannot separate memory from search"
             )
 
-    return {
+    report: dict[str, Any] = {
         "kind": REPORT_KIND,
         "schema_version": REPORT_SCHEMA_VERSION,
         "scoring_version": version,
@@ -626,6 +632,26 @@ def build_comparison_report(
         "invalid_trials": invalid_trials,
         "warnings": warnings,
     }
+    if amortise:
+        # Imported here: amortised_cost reads checkpoint scores from this module.
+        from .amortised_cost import build_amortised, checkpoints_per_history, split_by_budget
+
+        rows_by_budget, free_rows = split_by_budget(
+            {
+                arm: [row for row in rows if _world(row) in required]
+                for arm, rows in rows_by_arm.items()
+            }
+        )
+        report["amortised"] = build_amortised(
+            rows_by_budget,
+            free_rows,
+            prices=prices,
+            metric=metric,
+            family_of=lambda row: family_of.get(_world(row), str(row.get("family"))),
+            shared=checkpoints_per_history(scenarios),
+            ledgers=usage_ledgers,
+        )
+    return report
 
 
 def _scored(valid: list[dict[str, Any]], metric: str) -> dict[str, list[float]]:
@@ -835,6 +861,11 @@ def render_comparison_markdown(report: dict[str, Any]) -> str:
     lines += _versus_markdown(report)
     lines += _budget_markdown(report)
     lines += _capture_cost_markdown(report)
+    if report.get("amortised"):
+        from .amortised_cost import render_amortised_markdown
+
+        labels = {arm["arm"]: arm["label"] for arm in report["arms"]}
+        lines += render_amortised_markdown(report["amortised"], labels, FAMILY_TITLES)
     return "\n".join(lines) + "\n"
 
 

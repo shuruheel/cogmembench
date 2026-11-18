@@ -13,7 +13,9 @@ budget-bound controls, so the full transcript is never the best control. From th
   within family and ``sign_flip_test`` flips group signs. Members of a group share one history,
   so they are not independent;
 - for information, whether keyword search scores at most 0.40 at B. The gate stays at k 8 and
-  1,200 tokens.
+  1,200 tokens;
+- cost per correct answer amortised over the reads one ingestion serves
+  (``reports.amortised_cost``): budget-free arms once, the others per budget, by family.
 """
 
 from __future__ import annotations
@@ -30,6 +32,8 @@ from ..runners.budget_sweep import BUDGET_ARMS, FREE_ARMS, SWEEP_KIND, TRUNCATIO
 from ..runners.controls import bundle_path
 from ..scenarios.schema import Scenario
 from ..scenarios.transforms import stratum_of
+from .amortised_cost import build_amortised, checkpoints_per_history, render_amortised_markdown
+from .capture_cost import load_prices
 from .comparison import (
     FAMILY_TITLES,
     ComparisonError,
@@ -166,8 +170,13 @@ def build_budget_sweep_report(
     metric: str = "answer_accuracy",
     prices: dict[str, Any] | None = None,
     allow_mismatched_conditions: bool = False,
+    usage_ledgers: dict[str, dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
-    """The sweep's tables. ``worlds`` default to the manifest's scenario file."""
+    """The sweep's tables. ``worlds`` default to the manifest's scenario file.
+
+    ``usage_ledgers`` (arm to ``read_usage_ledger`` output) give an arm's E: the ledger's
+    dollars over all its trials in the sweep, every budget together.
+    """
     if isinstance(sweep_manifest, Mapping):
         sweep = dict(sweep_manifest)
         if results_root is None:
@@ -197,6 +206,8 @@ def build_budget_sweep_report(
     versus: dict[str, dict[str, Any]] = {system: {} for system in systems}
     keyword: dict[str, bool | None] = {}
     per_budget_warnings: dict[str, list[int]] = {}
+    budget_rows: dict[str, dict[str, list[dict[str, Any]]]] = {}
+    free_rows: dict[str, list[dict[str, Any]]] = {}
     for budget in budgets:
         key = str(budget)
         if key not in bundles:
@@ -220,6 +231,8 @@ def build_budget_sweep_report(
         for warning in report["warnings"]:
             per_budget_warnings.setdefault(warning, []).append(budget)
         rows = _rows_by_arm(inputs)
+        budget_rows[key] = {arm: rows[arm] for arm in arms if arm not in FREE_ARMS and rows.get(arm)}
+        free_rows = free_rows or {arm: rows[arm] for arm in FREE_ARMS if rows.get(arm)}
         means = {arm: _world_means(rows.get(arm, []), metric) for arm in arms}
         for arm in arms:
             cell = _combine(report["by_budget"].get(arm, {}))
@@ -305,6 +318,14 @@ def build_budget_sweep_report(
         "gate_note": (
             "The headroom gate stays at k 8 and 1,200 tokens; the keyword line here is "
             "information only."
+        ),
+        "amortised": build_amortised(
+            budget_rows,
+            free_rows,
+            prices=prices if prices is not None else load_prices(),
+            metric=metric,
+            shared=checkpoints_per_history(worlds),
+            ledgers=usage_ledgers,
         ),
         "per_budget": reports,
         "warnings": warnings,
@@ -457,6 +478,8 @@ def render_budget_sweep_markdown(report: Mapping[str, Any]) -> str:
             for budget, value in screen["by_budget"].items()
         ],
     )
+    if report.get("amortised"):
+        lines += render_amortised_markdown(report["amortised"], labels, FAMILY_TITLES)
     if report["warnings"]:
         lines += ["", "## Warnings", "", *(f"- {warning}" for warning in report["warnings"])]
     return "\n".join(lines) + "\n"

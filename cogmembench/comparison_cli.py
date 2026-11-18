@@ -15,6 +15,7 @@ from pathlib import Path
 from .budget_sweep_cli import render_sweep
 from .evaluators import trial_io
 from .evaluators.outcome_v2 import SCORING_VERSION, SCORING_VERSIONS
+from .reports.amortised_cost import parse_usage_ledgers
 from .reports.capture_cost import load_prices
 from .reports.comparison import (
     build_comparison_report,
@@ -59,8 +60,14 @@ def cmd_run_controls_v2(args: argparse.Namespace) -> int:
 
 
 def cmd_compare_v2(args: argparse.Namespace) -> int:
+    try:
+        ledgers = parse_usage_ledgers(getattr(args, "usage_ledger", None))
+    except ValueError as exc:
+        raise SystemExit(f"compare-v2: {exc}") from exc
+    if ledgers and not (getattr(args, "amortise", False) or getattr(args, "sweep", None)):
+        raise SystemExit("compare-v2: --usage-ledger sets E for --amortise; give --amortise")
     if getattr(args, "sweep", None):
-        return render_sweep(args)
+        return render_sweep(args, ledgers)
     if getattr(args, "plot", None):
         raise SystemExit("compare-v2: --plot draws a budget sweep; give --sweep")
     inputs = []
@@ -107,6 +114,8 @@ def cmd_compare_v2(args: argparse.Namespace) -> int:
             allow_mismatched_conditions=args.allow_mismatched_conditions,
             scenarios=scenarios,
             headroom_report=headroom,
+            amortise=getattr(args, "amortise", False),
+            usage_ledgers=ledgers,
         )
     except ValueError as exc:  # ComparisonError, or trial_io.HashMismatch
         raise SystemExit(f"compare-v2: {exc}") from exc
@@ -221,4 +230,17 @@ def register(sub: argparse._SubParsersAction) -> None:
         "(--worlds defaults to the sweep's scenario file)",
     )
     compare.add_argument("--plot", help="with --sweep: write the accuracy curve as SVG here")
+    compare.add_argument(
+        "--amortise",
+        action="store_true",
+        help="add cost per correct answer, amortised over the reads one ingestion serves, "
+        "and the break-even reads against the full transcript (the sweep report always has it)",
+    )
+    compare.add_argument(
+        "--usage-ledger",
+        action="append",
+        metavar="ARM=PATH",
+        help="a server usage log whose provider_cost_usd sum, over the arm's trials, is the "
+        "arm's E (one ingestion of the history) instead of the capture price file",
+    )
     compare.set_defaults(func=cmd_compare_v2)

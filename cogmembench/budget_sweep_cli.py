@@ -76,7 +76,7 @@ def cmd_run_budget_sweep(args: argparse.Namespace) -> int:
     return 1 if document["invalid_trials"] else 0
 
 
-def render_sweep(args: argparse.Namespace) -> int:
+def render_sweep(args: argparse.Namespace, usage_ledgers: dict | None = None) -> int:
     """``compare-v2 --sweep``: the sweep's tables instead of one comparison."""
     try:
         worlds = trial_io.load_scenarios([Path(args.worlds)]) if args.worlds else None
@@ -86,6 +86,7 @@ def render_sweep(args: argparse.Namespace) -> int:
             metric=args.metric,
             prices=load_prices(Path(args.prices) if args.prices else None),
             allow_mismatched_conditions=args.allow_mismatched_conditions,
+            usage_ledgers=usage_ledgers,
         )
     except (ValueError, FileNotFoundError) as exc:
         raise SystemExit(f"compare-v2: {exc}") from exc
