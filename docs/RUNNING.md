@@ -831,7 +831,7 @@ free adapters the sweep is free and needs no flags.
 On the default tier (72 worlds, 144 checkpoints, 48,000-token histories) with `strong-model`,
 the estimate is $9.06 for the controls: $1.09 per budget-bound arm over four budgets, $1.37 for
 dense with embeddings, $0.15 stateless and $5.36 for `transcript-full`. MindGraph would add
-$4,263 (1,065 per budget) and Supermemory at least $70.55, because each re-ingests the history
+$4,263 ($1,065 per budget) and Supermemory at least $70.55, because each re-ingests the history
 at every budget in today's runner. Run named systems only after shared group ingestion lands.
 
 `compare-v2 --sweep` prints accuracy by budget (see SCORING.md, "Views by read budget"); without
