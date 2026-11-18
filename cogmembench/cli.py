@@ -17,6 +17,7 @@ from .agents import (
 )
 from .config import ROOT, load_config
 from .evaluators import evaluate_trial, evaluate_trial_v2
+from .leaderboard_cli import register_leaderboard_commands
 from .memory import OpenAIEmbeddingProvider
 from .protocol_v2 import freeze_protocol, verify_protocol_freeze
 from .reports import (
@@ -58,6 +59,7 @@ from .scenarios.history import (
 from .scenarios.realization import apply_publication_holdout_v1
 from .scenarios.release import prepare_release
 from .scenarios.schema import Scenario, load_jsonl, save_jsonl
+from .split_cli import register_split_commands
 from .substrate import (
     AblationFeature,
     CogneeRecordStore,
@@ -1082,6 +1084,8 @@ def build_parser() -> argparse.ArgumentParser:
     agreement_v2.add_argument("--output")
     agreement_v2.set_defaults(func=cmd_agreement_v2)
     register_saved_graph_commands(sub)
+    register_split_commands(sub)
+    register_leaderboard_commands(sub)
     return parser
 
 

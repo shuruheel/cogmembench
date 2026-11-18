@@ -530,3 +530,7 @@ Saved MindGraph graphs are not under `results/`. `run-cognitive-v2 --save-graphs
 `mindgraph-natural` world's database under `$COGMEMBENCH_ARTIFACTS_DIR` (default
 `~/.local/share/cogmembench`), and `replay-graph` reads one again without extraction. See
 [SAVED_GRAPHS.md](SAVED_GRAPHS.md).
+
+Held-out worlds and their seeds are also kept under the artifacts root, never in the repository;
+only a hash commitment is committed. See [HELD_OUT.md](HELD_OUT.md). Leaderboard rows and their
+required fields are in [LEADERBOARD.md](LEADERBOARD.md).

@@ -34,8 +34,9 @@ SEED_BITS = 62
 def world_set_sha256(public_hashes: Iterable[str]) -> str:
     """sha256 of the sorted distinct public hashes joined by newlines (shared contract)."""
     try:
-        from ..evaluators.trial_io import world_set_sha256 as shared  # type: ignore[import-not-found]
-    except ImportError:
+        from ..evaluators import trial_io  # type: ignore[attr-defined]
+        shared = trial_io.world_set_sha256
+    except (ImportError, AttributeError):
         return hashlib.sha256("\n".join(sorted(set(public_hashes))).encode()).hexdigest()
     return str(shared(public_hashes))
 
@@ -83,13 +84,16 @@ def seed_commitment(seeds: Sequence[int], nonce_hex: str) -> str:
     return hashlib.sha256(material.encode()).hexdigest()
 
 
-def _world_entry(scenario: Scenario) -> dict[str, Any]:
+def difficulty_tier(scenario: Scenario) -> str:
     hidden = scenario.hidden_world or {}
     incident = hidden.get("incident_world") or {}
+    return str(hidden.get("difficulty_tier") or incident.get("difficulty_tier") or "unspecified")
+
+
+def _world_entry(scenario: Scenario) -> dict[str, Any]:
     return {
         "family": scenario.public.family,
-        "difficulty_tier": hidden.get("difficulty_tier")
-        or incident.get("difficulty_tier", "unspecified"),
+        "difficulty_tier": difficulty_tier(scenario),
         "public_hash": scenario.public_hash(),
         "world_sha256": world_sha256(scenario),
     }
@@ -106,7 +110,9 @@ def build_commitment(
     open_seeds: Sequence[int],
     held_out_fraction: float,
     created_at: str,
+    tiers: Sequence[str] | None = None,
 ) -> dict[str, Any]:
+    """The public commitment. ``tiers`` records a tier filter applied after generation."""
     worlds = sorted((_world_entry(s) for s in held_out), key=lambda row: row["world_sha256"])
     return {
         "schema": COMMITMENT_SCHEMA,
@@ -116,6 +122,7 @@ def build_commitment(
         "recipe_argv": list(recipe_argv),
         "generator": dict(generator_state),
         "held_out_fraction": held_out_fraction,
+        "tiers": sorted(tiers) if tiers else None,
         "open_seeds": sorted(int(s) for s in open_seeds),
         "held_out_seed_count": len(held_out_seeds),
         "seed_commitment_sha256": seed_commitment(held_out_seeds, nonce_hex),
@@ -213,3 +220,17 @@ def _file_leaks(path: Path, world_hashes: set[str], public_hashes: set[str]) -> 
                 except (KeyError, TypeError, ValueError):
                     continue
     return False
+
+
+def load_commitments(paths: Iterable[Path]) -> dict[str, dict[str, Any]]:
+    """Commitment files (or directories of ``*.commitment.json``) keyed by commitment sha256."""
+    found: dict[str, dict[str, Any]] = {}
+    for path in paths:
+        path = Path(path)
+        files = sorted(path.glob("*.commitment.json")) if path.is_dir() else [path]
+        for item in files:
+            commitment = json.loads(item.read_text(encoding="utf-8"))
+            if commitment.get("schema") != COMMITMENT_SCHEMA:
+                raise ValueError(f"{item}: not a held-out commitment")
+            found[commitment_sha256(commitment)] = commitment
+    return found

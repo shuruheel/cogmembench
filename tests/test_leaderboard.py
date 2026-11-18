@@ -1,0 +1,266 @@
+"""Leaderboard rows: building, validation with reasons, the board and its markdown."""
+
+from __future__ import annotations
+
+import copy
+
+import pytest
+
+from cogmembench.reports import leaderboard as lb
+from cogmembench.scenarios.split import world_set_sha256
+
+WORLDS = [(f"{i:064x}", fam) for i, fam in enumerate(
+    ["bitemporal_belief_revision", "recursive_investigation", "decision_lineage"] * 2, start=1
+)]
+ADAPTER = "mindgraph-natural"
+
+
+def _trial(world, condition, backend, det, judged, *, extraction=None, rep=0):
+    metrics = {"answer_accuracy": det}
+    if judged is not None:
+        metrics["answer_accuracy_judged"] = judged
+    row = {
+        "trial_id": f"{world[0][:6]}-{condition}-{backend}-{extraction}-{rep}",
+        "run_id": "run-a",
+        "scenario_public_hash": world[0],
+        "family": world[1],
+        "condition": condition,
+        "backend": backend,
+        "valid": True,
+        "evaluation": {"metrics": metrics},
+    }
+    if extraction is not None:
+        row["extraction_index"] = extraction
+    return row
+
+
+def _rows(*, extractions=2, trials=2, judged=True, control_worlds=None):
+    rows = []
+    for world in WORLDS:
+        for extraction in range(extractions):
+            for rep in range(trials):
+                rows.append(_trial(world, "automatic-passive", ADAPTER, 0.5, 0.6 if judged else None,
+                                   extraction=extraction, rep=rep))
+    for world in control_worlds or WORLDS:
+        rows.append(_trial(world, "stateless", "none", 0.0, 0.0))
+        rows.append(_trial(world, "transcript-full", "none", 0.9, 0.95))
+        rows.append(_trial(world, "automatic-passive", "bm25-content", 0.3, 0.35))
+    return rows
+
+
+def _headroom(world_set):
+    return {
+        "kind": "headroom-gate",
+        "passed": True,
+        "min_worlds": 3,
+        "world_set_sha256": world_set,
+        "strata": [{"stratum": "all", "worlds": 6, "passed": True}],
+    }
+
+
+def _row(rows=None, **overrides):
+    rows = rows if rows is not None else _rows()
+    world_set = world_set_sha256(w for w, _ in WORLDS)
+    kwargs = {
+        "rows": rows,
+        "scenarios": None,
+        "system": {"name": "MindGraph", "adapter": ADAPTER, "version": "abc1234",
+                "settings": {"mode": "natural"}},
+        "split": {"name": "open"},
+        "read_budget_tokens": 1200,
+        "evidence": {"record": "results/aggregated/x.md"},
+        "created_at": "2026-11-17T00:00:00+00:00",
+        "reader_qualification": {"record_id": "rq-1", "passed": True, "record_sha256": "a" * 64},
+        "cost": {"total_usd_per_world": 0.4, "status": "known", "extraction_usd_per_world": 0.3,
+              "agent_usd_per_world": 0.1, "source": "usage ledger"},
+        "capture_latency": {"p50_seconds": 2.0, "p90_seconds": 5.0, "method": "flags",
+                         "measured": 12, "censored": 0},
+        "headroom": _headroom(world_set),
+        "judge_model": "openai/gpt-5.5",
+        "judge_prompt_version": "v1",
+    }
+    kwargs.update(overrides)
+    return lb.build_row(**kwargs)
+
+
+def test_complete_row_is_accepted():
+    row = _row()
+    assert lb.validate_row(row) == []
+    assert row["worlds"]["count"] == 6
+    assert row["worlds"]["families"] == {
+        "bitemporal_belief_revision": 2, "decision_lineage": 2, "recursive_investigation": 2
+    }
+    assert row["extractions_per_world"] == 2 and row["agent_trials"] == 2
+    assert row["scores"]["judged"] == {
+        "status": "complete", "mean": 0.6, "trials": 24, "unjudged_trials": 0,
+        "judge_model": "openai/gpt-5.5", "judge_prompt_version": "v1",
+    }
+    assert row["scores"]["deterministic"]["mean"] == 0.5
+    assert set(row["controls"]) == {"stateless", "transcript-full", "bm25-content"}
+    assert row["controls"]["bm25-content"]["judged"] == 0.35
+    assert row["evidence"]["runs"] == ["run-a"]
+    assert len(row["system"]["settings_sha256"]) == 64
+
+
+@pytest.mark.parametrize(
+    ("path", "reason"),
+    [
+        ("scoring_version", "missing scoring_version"),
+        ("scores.judged", "missing scores.judged"),
+        ("scores.deterministic", "missing scores.deterministic.mean"),
+        ("controls.stateless", "missing controls.stateless"),
+        ("controls.bm25-content", "missing controls.bm25-content"),
+        ("controls.transcript-full", "missing controls.transcript-full"),
+        ("worlds", "missing worlds.count"),
+        ("extractions_per_world", "missing extractions_per_world"),
+        ("agent_trials", "missing agent_trials"),
+        ("reader_qualification", "missing reader_qualification.record_id"),
+        ("cost", "missing cost"),
+        ("capture_latency", "missing capture_latency"),
+        ("headroom", "missing headroom"),
+        ("system.settings_sha256", "missing system.settings_sha256"),
+        ("evidence.record", "missing evidence.record"),
+    ],
+)
+def test_missing_field_is_rejected_with_a_reason(path, reason):
+    row = copy.deepcopy(_row())
+    *parents, leaf = path.split(".")
+    target = row
+    for part in parents:
+        target = target[part]
+    del target[leaf]
+    reasons = lb.validate_row(row)
+    assert any(r.startswith(reason) for r in reasons), reasons
+
+
+def test_control_on_other_worlds_is_rejected():
+    row = _row(_rows(control_worlds=WORLDS[:5]))
+    reasons = lb.validate_row(row)
+    assert any("control run on other worlds" in r for r in reasons)
+    assert "controls.stateless.trials is below worlds.count" in reasons
+
+
+def test_incomplete_judged_score_gives_its_range():
+    row = _row(_rows(judged=False))
+    assert row["scores"]["judged"]["status"] == "incomplete"
+    assert "scores.judged is incomplete (0.500–1.000): rank needs a complete judged score" in (
+        lb.validate_row(row)
+    )
+
+
+@pytest.mark.parametrize(
+    ("field", "value", "reason"),
+    [
+        ("scoring_version", "natural-v0", "scoring_version 'natural-v0' is unknown"),
+        ("cost", {"total_usd_per_world": 1.0, "status": "unknown", "source": "x"},
+         "cost.status 'unknown' cannot be ranked"),
+        ("capture_latency", {"p50_seconds": 5.0, "p90_seconds": 1.0, "method": "m",
+                             "measured": 1, "censored": 0},
+         "capture_latency.p90_seconds < p50_seconds"),
+        ("reader_qualification", {"record_id": "rq", "passed": False, "record_sha256": "a" * 64},
+         "reader_qualification.passed is not true"),
+    ],
+)
+def test_bad_values_are_rejected(field, value, reason):
+    row = _row()
+    row[field] = value
+    assert reason in lb.validate_row(row)
+
+
+def test_headroom_rules():
+    row = _row()
+    row["headroom"]["strata"] = [
+        {"stratum": "easy", "worlds": 2, "passed": True},
+        {"stratum": "hard", "worlds": 4, "passed": False},
+    ]
+    reasons = lb.validate_row(row)
+    assert "headroom stratum easy has fewer than 3 worlds" in reasons
+    assert "headroom gate not met in stratum hard" in reasons
+    row["headroom"] = {"kind": "headroom-proxy"}
+    assert "headroom is a proxy, not a measured gate" in lb.validate_row(row)
+    diagnostic = _row(split={"name": "diagnostic"}, headroom=None)
+    assert lb.validate_row(diagnostic) == []
+
+
+def test_held_out_row_needs_a_matching_commitment():
+    world_set = world_set_sha256(w for w, _ in WORLDS)
+    commitment = {"held_out_public_set_sha256": world_set}
+    row = _row(split={"name": "held-out", "commitment_sha256": "c" * 64})
+    assert "held-out row cannot be checked: no commitment files given" in lb.validate_row(row)
+    assert lb.validate_row(row, commitments={"c" * 64: commitment}) == []
+    assert "split.commitment_sha256 does not match any commitment given" in lb.validate_row(
+        row, commitments={"d" * 64: commitment}
+    )
+    other = {"held_out_public_set_sha256": "e" * 64}
+    assert any(
+        "held_out_public_set_sha256" in r
+        for r in lb.validate_row(row, commitments={"c" * 64: other})
+    )
+
+
+def test_a_bank_shaped_row_cannot_be_ranked():
+    """The 2026-11-12 bank: one extraction, one agent trial, no reader record, no timing."""
+    row = _row(_rows(extractions=1, trials=1), reader_qualification=None, capture_latency=None,
+               headroom=None, cost=None)
+    assert row["extractions_per_world"] == 1 and row["agent_trials"] == 1
+    reasons = lb.validate_row(row)
+    for expected in ("missing reader_qualification.record_id", "missing capture_latency",
+                     "missing cost", "missing headroom"):
+        assert any(r.startswith(expected) for r in reasons), reasons
+
+
+def test_rescoring_uses_worlds_by_public_hash(monkeypatch):
+    class World:
+        def __init__(self, public_hash):
+            self._hash = public_hash
+
+        def public_hash(self):
+            return self._hash
+
+    seen = []
+
+    def fake_eval(trial, scenario, judge=None):
+        seen.append((trial["scenario_public_hash"], scenario.public_hash(), judge))
+        if judge == "cached-without-verdict":
+            raise LookupError("no verdict")
+        metrics = {"answer_accuracy": 1.0}
+        if judge is not None:
+            metrics["answer_accuracy_judged"] = 1.0
+        return {"metrics": metrics}
+
+    monkeypatch.setattr(lb, "evaluate_outcome_v2", fake_eval)
+    worlds = [World(h) for h, _ in WORLDS]
+    raw = [{k: v for k, v in r.items() if k != "evaluation"} for r in _rows()]
+    row = _row(raw, scenarios=worlds, judge="fake")
+    assert all(a == b for a, b, _ in seen)
+    assert row["scores"]["judged"]["status"] == "complete"
+    row = _row(raw, scenarios=worlds, judge="cached-without-verdict")
+    assert row["scores"]["judged"]["status"] == "incomplete"
+    with pytest.raises(ValueError, match="no world with public hash"):
+        _row(raw, scenarios=worlds[:1])
+
+
+def test_board_sorts_groups_and_renders():
+    best = _row(system={"name": "B", "adapter": ADAPTER, "version": "1", "settings": {}})
+    worse = _row(_rows(extractions=1), system={"name": "A", "adapter": ADAPTER, "version": "1",
+                                               "settings": {}})
+    worse["scores"]["judged"]["mean"] = 0.4
+    worse["cost"]["status"] = "lower_bound"
+    diagnostic = _row(split={"name": "diagnostic"}, headroom=None)
+    rejected = _row(cost=None)
+    board = lb.build_leaderboard(
+        [("a.json", worse), ("b.json", best), ("d.json", diagnostic), ("r.json", rejected)],
+        generated_at="2026-11-17T00:00:00+00:00",
+    )
+    assert [t["split"] for t in board["tables"]] == ["open", "diagnostic"]
+    assert [r["system"]["name"] for r in board["tables"][0]["rows"]] == ["B", "A"]
+    assert board["rejected"] == [
+        {"source": "r.json", "system": "MindGraph", "reasons": ["missing cost"]}
+    ]
+    text = lb.render_leaderboard_markdown(board)
+    assert "| B (1) | 6 | 2 × 2 | 0.60 | 0.50 | 0.00 | 0.35 | 0.95 | 0.60 | $0.40 |" in text
+    assert "≥ $0.40" in text
+    assert lb.EXTRACTION_VARIANCE_LINE in text
+    assert lb.DIAGNOSTIC_LINE in text
+    assert "## Rejected rows" in text and "  - missing cost" in text
+    assert "0.45" not in text
