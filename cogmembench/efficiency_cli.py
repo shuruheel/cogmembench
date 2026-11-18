@@ -23,7 +23,12 @@ from .scenarios.efficiency import (
 )
 from .scenarios.schema import load_jsonl, save_jsonl
 from .scenarios.transforms import REFERENCE_STYLES, SUBJECT_REFERENCES
-from .validation.efficiency import efficiency_report, render_efficiency_markdown
+from .validation.efficiency import (
+    BASE_RETRIEVAL_K,
+    K_POLICIES,
+    efficiency_report,
+    render_efficiency_markdown,
+)
 
 DEFAULT_FAMILIES = "decision_lineage,bitemporal_belief_revision"
 DEFAULT_BUDGETS = "300,600,1200,2400"
@@ -81,7 +86,7 @@ def cmd_check_efficiency(args: argparse.Namespace) -> int:
     worlds = load_jsonl(Path(args.scenarios))
     try:
         budgets = [int(item) for item in _csv(args.budgets)]
-        report = efficiency_report(worlds, budgets)
+        report = efficiency_report(worlds, budgets, k_policy=args.k_policy, base_k=args.retrieval_k)
     except ValueError as error:
         raise SystemExit(str(error)) from error
     json_path, md_path = write_report(args.output, report, render_efficiency_markdown(report))
@@ -92,6 +97,8 @@ def cmd_check_efficiency(args: argparse.Namespace) -> int:
             for budget, cell in row["budgets"].items()
         )
         print(f"{group}: search given transcript {cells}")
+    for warning in report["warnings"]:
+        print(f"warning: {warning}")
     print(f"passed: {report['passed']}; wrote {json_path} and {md_path}")
     return 0 if report["passed"] else 1
 
@@ -123,5 +130,12 @@ def register(sub: Any) -> None:
     )
     check.add_argument("--scenarios", required=True)
     check.add_argument("--budgets", default=DEFAULT_BUDGETS)
+    check.add_argument(
+        "--k-policy",
+        choices=K_POLICIES,
+        default="fill",
+        help="as run-budget-sweep: fill (k = retrieval-k x budget / 300) or fixed",
+    )
+    check.add_argument("--retrieval-k", type=int, default=BASE_RETRIEVAL_K, help="k at 300 tokens")
     check.add_argument("--output", required=True, help="prefix for PREFIX.json and PREFIX.md")
     check.set_defaults(func=cmd_check_efficiency)

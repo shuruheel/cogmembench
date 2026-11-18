@@ -42,7 +42,7 @@ from cogmembench.validation.cognitive_v2 import validate_cognitive_v2_scenarios
 from cogmembench.validation.efficiency import (
     check_group,
     efficiency_report,
-    retrieval_k_for,
+    k_for_budget,
     window_report,
 )
 from cogmembench.validation.world_transforms import reference_overlap_report
@@ -154,8 +154,22 @@ def test_pinned_proxy_numbers_for_one_small_group() -> None:
 
 
 def test_retrieval_depth_grows_with_the_budget() -> None:
-    assert [retrieval_k_for(b) for b in (100, 300, 600, 1200, 2400)] == [8, 8, 16, 32, 64]
+    assert [k_for_budget(b) for b in (300, 600, 1200, 2400)] == [8, 16, 32, 64]
     assert sweep_budgets(2400) == [300, 600, 1200, 2400]
+
+
+def test_the_proxy_reads_at_the_sweeps_depth() -> None:
+    from cogmembench.runners import budget_sweep
+
+    # One function: the sweep runs the depth the check reports, off the standard budgets too.
+    assert budget_sweep.k_for_budget is k_for_budget
+    assert [k_for_budget(b) for b in (100, 250, 500, 700)] == [3, 7, 14, 19]
+    worlds = list(_group("decision_lineage", "alias"))
+    report = efficiency_report(worlds, [25, 50])
+    assert report["retrieval_k"] == {"25": 1, "50": 2}
+    fixed = efficiency_report(worlds, [25, 50], k_policy="fixed", base_k=5)
+    assert fixed["retrieval_k"] == {"25": 5, "50": 5}
+    assert next(iter(fixed["proxy"].values()))["budgets"]["50"]["retrieval_k"] == 5
 
 
 def test_members_share_no_name_and_aliases_avoid_the_group() -> None:
@@ -245,7 +259,46 @@ def test_cli_generates_and_checks(tmp_path: Path) -> None:
                  "--output", str(prefix)]) == 0  # fmt: skip
     report = json.loads((tmp_path / "check.json").read_text())
     assert report["passed"] and report["kind"] == "efficiency-check"
+    markdown = (tmp_path / "check.md").read_text()
+    assert "| 50 | 2 | 1.00 |" in markdown  # k at 50 tokens, as run-budget-sweep runs it
+    # Two worlds hold one template half the time: a warning, not a failure.
+    assert any("largest template share" in warning for warning in report["warnings"])
+    assert "- warning: decision_lineage: largest template share" in markdown
+    assert main(["check-efficiency", "--scenarios", str(worlds), "--budgets", "25,50",
+                 "--k-policy", "fixed", "--output", str(prefix)]) == 0  # fmt: skip
     assert "| 50 | 8 | 1.00 |" in (tmp_path / "check.md").read_text()
+
+
+def test_the_ratio_holds_at_every_checked_budget() -> None:
+    worlds = list(_group("decision_lineage", "alias"))
+    # Twice the ratio budget leaves the history under 20 x the budget.
+    failures = check_group(worlds, budgets=[50, 100])
+    assert any("ratio at 100" in failure for failure in failures)
+    assert not any("ratio at 50" in failure for failure in failures)
+
+
+def test_later_checkpoints_are_checked_with_earlier_questions_and_answers() -> None:
+    from cogmembench.agents.cognitive_agent_v2 import CognitiveAgentTrialExecutor
+    from cogmembench.scenarios.efficiency import checkpoint_leaks, window_leaks
+    from cogmembench.scenarios.schema import Event
+
+    def event(eid: str, words: int) -> Event:
+        return Event("s", 0, "user", " ".join(["w"] * words), event_id=eid)
+
+    # A short member event far back, behind longer filler: only a leftover of 5 reaches it.
+    history = [event("m-1:own", 5), *(event(f"g:background:{i}", 9) for i in range(10))]
+    leaks = dict(window_leaks(history, {"m-1"}, 40))
+    prior = [{"content": e.content, "event_id": e.event_id} for e in history]
+    for leftover in range(1, 41):
+        window = CognitiveAgentTrialExecutor._bounded_prior(prior, leftover)
+        reached = any(str(m["event_id"]).startswith("m-1:") for m in window)
+        assert reached == (leftover in leaks)  # the same rule as the agent's window
+    assert 5 in leaks
+    # First checkpoint at 40: the window fills with filler. The second, after a 20-token
+    # question and a 15-token answer, leaves the history 5 tokens.
+    assert checkpoint_leaks(leaks, [[20]], [40], answer_tokens=[15]) == []
+    found = checkpoint_leaks(leaks, [[20, 20]], [40], answer_tokens=[15])
+    assert [(row["checkpoint"], row["leftover"]) for row in found] == [(1, 5)]
 
 
 @pytest.mark.parametrize(

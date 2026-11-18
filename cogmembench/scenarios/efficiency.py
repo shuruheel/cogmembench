@@ -254,11 +254,23 @@ def compose_history_group(
     add_filler(target - tokens)
     # A transcript window keeps scanning back for messages that fit its leftover tokens, so a
     # short member event far back can still slip in. More tail changes the leftover; add
-    # filler one event at a time until no swept window holds a member's event.
+    # filler one event at a time until no swept window holds a member's event, at any
+    # checkpoint (earlier questions and answers in the prior; see checkpoint_leaks).
+    questions = [
+        [
+            count_tokens(event.content)
+            for event in sorted(member.public.events, key=lambda e: int(e.report_time or 0))
+            if event.evaluate
+        ]
+        for member in members
+    ]
     for _ in range(MAX_TAIL_TOP_UP):
-        if not _window_leaks(history, member_ids, sweep_budgets(ratio_budget)):
+        if not _window_leaks(history, member_ids, sweep_budgets(ratio_budget), questions):
             break
-        add_filler(1)
+        try:
+            add_filler(1)
+        except ValueError:
+            break  # check_group below names the leaking window
     end = cursor
     digest = history_sha256(history)
     checkpoints_per_history = sum(
@@ -332,17 +344,92 @@ def compose_history_group(
     return worlds
 
 
-def _window_leaks(history: list[Event], member_ids: set[str], budgets: list[int]) -> bool:
-    """Whether a transcript window at any budget replays a member's event."""
-    from ..agents.cognitive_agent_v2 import CognitiveAgentTrialExecutor
+# Answer lengths, in tokens, the window check puts after each earlier checkpoint question: every
+# length up to 1,024, the priced models' max_output_tokens in configs/models.yaml.
+CHECKED_ANSWER_TOKENS = range(1025)
 
+
+def _window_leaks(
+    history: list[Event],
+    member_ids: set[str],
+    budgets: list[int],
+    questions: list[list[int]] | None = None,
+) -> bool:
+    """Whether a transcript window at any budget, at any checkpoint, replays a member's event."""
+    leaks = dict(window_leaks(history, member_ids, max(budgets)))
+    return bool(checkpoint_leaks(leaks, questions or [[]], budgets))
+
+
+def checkpoint_leaks(
+    leaks: dict[int, str],
+    questions: list[list[int]],
+    budgets: list[int],
+    answer_tokens: Iterable[int] = CHECKED_ANSWER_TOKENS,
+) -> list[dict[str, Any]]:
+    """Checkpoints whose transcript window reaches a member event, from ``window_leaks``.
+
+    ``questions`` holds each world's checkpoint question sizes in order. Before checkpoint i
+    the prior is the history, then questions 1..i-1 each followed by an answer; every answer
+    length in ``answer_tokens`` is tried. The window takes what fits of those messages first
+    (the same rule), and the history gets what is left: a leak when ``leaks`` has that leftover.
+    """
+    found = []
+    for world, sizes in enumerate(questions):
+        for budget in budgets:
+            for answer in answer_tokens:
+                for index in range(len(sizes) or 1):
+                    left = budget
+                    for size in reversed([t for q in sizes[:index] for t in (q, answer)]):
+                        if size <= left:
+                            left -= size
+                    if left in leaks:
+                        found.append(
+                            {
+                                "world": world,
+                                "checkpoint": index,
+                                "budget": budget,
+                                "answer_tokens": answer,
+                                "leftover": left,
+                                "event_id": leaks[left],
+                            }
+                        )
+    return found
+
+
+def window_leaks(
+    history: list[Event], member_ids: set[str], max_budget: int
+) -> list[tuple[int, str]]:
+    """(leftover, event id) for each leftover 1..``max_budget`` whose window holds a member event.
+
+    The transcript window (``CognitiveAgentTrialExecutor._bounded_prior``) scans messages newest
+    first and takes each one that still fits. At the first checkpoint the history gets the whole
+    budget B. At a later one the earlier questions and answers come first and take part of B,
+    so the history gets any leftover from 0 to B, depending on the answers. This scans the
+    history once per leftover, with the same rule, and stops a scan once the leftover is smaller
+    than every member event still ahead.
+    """
     prefixes = tuple(f"{scenario_id}:" for scenario_id in member_ids)
-    prior = [{"content": event.content, "event_id": event.event_id} for event in history]
-    return any(
-        str(message["event_id"]).startswith(prefixes)
-        for budget in budgets
-        for message in CognitiveAgentTrialExecutor._bounded_prior(prior, budget)
-    )
+    sizes = [count_tokens(event.content) for event in history]
+    member = [str(event.event_id).startswith(prefixes) for event in history]
+    smallest_ahead: list[float] = []
+    smallest = math.inf
+    for size, own in zip(sizes, member, strict=True):
+        if own:
+            smallest = min(smallest, size)
+        smallest_ahead.append(smallest)
+    leaks: list[tuple[int, str]] = []
+    for leftover in range(1, max_budget + 1):
+        left = leftover
+        for index in range(len(history) - 1, -1, -1):
+            if left < smallest_ahead[index]:
+                break
+            if sizes[index] > left:
+                continue
+            if member[index]:
+                leaks.append((leftover, str(history[index].event_id)))
+                break
+            left -= sizes[index]
+    return leaks
 
 
 def _filler_events(
