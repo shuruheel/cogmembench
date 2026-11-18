@@ -30,7 +30,7 @@ import time
 import urllib.request
 from collections.abc import Callable, Iterator, Mapping
 from contextlib import contextmanager
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Protocol, TextIO
@@ -38,6 +38,19 @@ from typing import Any, Protocol, TextIO
 from ..config import ROOT
 from ..scenarios.schema import Scenario
 from ..substrate.conditions import COGNITIVE_V2_CONDITIONS
+from .campaign_cost import (
+    DEFAULT_SAFETY,
+    CampaignEstimate,
+    UnitEstimate,
+    UnitLimits,
+    check_acknowledgement,
+    estimate_campaign,
+    load_rates,
+    must_stop_before,
+    read_usage_ledger,
+    render_estimate,
+    unit_limits,
+)
 
 EXTRACTING_ADAPTERS: dict[str, str] = {
     "mindgraph-natural": "server",
@@ -78,6 +91,7 @@ class WorldRef:
     public_hash: str
     sessions: int
     checkpoints: int
+    events: int | None = None
 
     @classmethod
     def from_scenario(cls, scenario: Scenario, path: Path) -> WorldRef:
@@ -89,6 +103,7 @@ class WorldRef:
             public_hash=scenario.public_hash(),
             sessions=len({event.session_id for event in events}),
             checkpoints=sum(1 for event in events if event.evaluate),
+            events=len(events),
         )
 
 
@@ -231,11 +246,16 @@ def _round_robin_by_family(worlds: tuple[WorldRef, ...]) -> list[WorldRef]:
     return ordered
 
 
-def _adapter_env(spec: CampaignSpec, extraction_index: int) -> dict[str, str]:
+def _adapter_env(
+    spec: CampaignSpec, extraction_index: int, max_extraction_tokens: int | None = None
+) -> dict[str, str]:
     settings = dict(spec.adapter_settings)
     if spec.adapter == "mindgraph-natural":
-        if spec.max_extraction_tokens is not None:
-            settings["max_extraction_tokens"] = spec.max_extraction_tokens
+        tokens = max_extraction_tokens
+        if tokens is None:
+            tokens = spec.max_extraction_tokens
+        if tokens is not None:
+            settings["max_extraction_tokens"] = tokens
         return {
             MINDGRAPH_DEDICATED_ENV: "1",
             MINDGRAPH_SETTINGS_ENV: _canonical(settings),
@@ -576,7 +596,16 @@ class CampaignResult:
     skipped: list[str] = field(default_factory=list)
     failed: list[str] = field(default_factory=list)
     stopped_reason: str | None = None
+    stopped_at_cap: bool = False
     spent_usd: float = 0.0
+    estimate: CampaignEstimate | None = None
+
+    @property
+    def exit_code(self) -> int:
+        """0 finished, 3 stopped at the cap, 1 a unit failed. A refusal raises (exit 2)."""
+        if self.stopped_at_cap:
+            return 3
+        return 1 if self.failed else 0
 
 
 def default_graphs_dir(campaign_id: str) -> Path:
@@ -611,30 +640,54 @@ def unit_complete(campaign_dir: Path, unit: UnitSpec) -> bool:
     return len(rows) == expected and all(row.get("valid") for row in rows)
 
 
-def _usage_ledger_usd(path: Path) -> float | None:
-    """Sum of ``provider_cost_usd`` in a server usage log, or None when there is none."""
-    if not path.exists():
-        return None
-    total = 0.0
-    for line in path.read_text(errors="replace").splitlines():
-        try:
-            total += float(json.loads(line).get("provider_cost_usd") or 0.0)
-        except (json.JSONDecodeError, AttributeError, TypeError, ValueError):
-            continue
-    return total
+def _unit_spend(
+    unit_dir: Path, rows: list[dict[str, Any]], estimate: UnitEstimate | None = None
+) -> dict[str, Any]:
+    """Spend of one attempt: agent cost from the rows, extraction from the server usage ledger.
 
-
-def _unit_spend(unit_dir: Path, rows: list[dict[str, Any]]) -> dict[str, Any]:
-    extraction = _usage_ledger_usd(unit_dir / "llm-usage.jsonl")
+    Without a ledger, an extracting unit is charged its full extraction and sentinel
+    estimate (a lower bound when the rate is one, as for Supermemory).
+    """
+    ledger = read_usage_ledger(unit_dir / "llm-usage.jsonl")
     agent = sum(
         float((row.get("metrics") or {}).get("estimated_inference_cost_usd") or 0.0) for row in rows
     )
+    extraction: float | None = None
+    source = None
+    if ledger is not None:
+        extraction, source = ledger["usd"], ledger["source"]
+    elif estimate is not None and estimate.extraction_runs:
+        extraction = estimate.extraction_usd + estimate.sentinel_usd
+        source = "estimate-lower-bound" if estimate.fidelity == "lower_bound" else "estimate"
     return {
         "agent_usd": agent,
         "extraction_usd": extraction,
-        "extraction_source": "server-ledger" if extraction is not None else None,
+        "extraction_source": source,
         "spend_usd": agent + (extraction or 0.0),
     }
+
+
+def _with_limits(spec: CampaignSpec, unit: UnitSpec, limits: UnitLimits) -> UnitSpec:
+    """The unit with its per-unit limits in ``runner_kwargs`` and ``adapter_env``."""
+    return replace(
+        unit,
+        runner_kwargs={
+            **unit.runner_kwargs,
+            "max_inference_cost_usd": limits.max_inference_cost_usd,
+        },
+        adapter_env=_adapter_env(spec, unit.extraction_index, limits.max_extraction_tokens),
+    )
+
+
+def _remaining(campaign_dir: Path, units: list[UnitSpec], states: Mapping[str, UnitState]):
+    return [
+        unit
+        for unit in units
+        if not (
+            states.get(unit.unit_id, UnitState()).status == "finished"
+            and unit_complete(campaign_dir, unit)
+        )
+    ]
 
 
 def _archive_attempt(campaign_dir: Path, unit: UnitSpec, attempt: int) -> None:
@@ -686,29 +739,73 @@ def run_campaign(
     graphs_dir: Path | None = None,
     base_port: int = 18800,
     cap_usd: float | None = None,
+    acknowledged_usd: float | None = None,
+    rates: Mapping[str, Any] | None = None,
+    safety: float = DEFAULT_SAFETY,
+    allow_unknown_cost: bool = False,
     stop_on_invalid: bool = True,
     keep_failed_graphs: bool = False,
     discard_graphs: bool = False,
     dry_run: bool = False,
     stdout: TextIO = sys.stdout,
 ) -> CampaignResult:
-    """Run (or resume) every unit of ``spec`` in plan order, one at a time."""
+    """Run (or resume) every unit of ``spec`` in plan order, one at a time.
+
+    The estimate of the units still to run is printed first. A paid campaign then needs
+    ``acknowledged_usd`` of at least that estimate and a ``cap_usd`` (see
+    :func:`~cogmembench.runners.campaign_cost.check_acknowledgement`); otherwise
+    :class:`~cogmembench.runners.campaign_cost.CampaignRefused` is raised and nothing runs.
+    Between units the campaign stops when ``spent + safety x unit estimate`` would pass the
+    cap; inside a unit, the remaining budget is the unit's token and agent-cost limit.
+    """
     if spec.isolation == "server" and launcher is None and not dry_run:
         raise ValueError(f"{spec.adapter} needs a server launcher: one fresh graph per unit")
     if spec.isolation != "server" and launcher is not None:
         raise ValueError(f"{spec.adapter} does not run against a launched server")
+    if safety < 1:
+        raise ValueError("safety must be at least 1")
+    rates = load_rates() if rates is None else rates
     graphs_dir = graphs_dir or default_graphs_dir(spec.campaign_id)
     units = plan_units(spec)
-    result = CampaignResult(spec.campaign_id, planned=len(units))
+    estimate = estimate_campaign(units, spec, rates)
+    result = CampaignResult(spec.campaign_id, planned=len(units), estimate=estimate)
     if dry_run:
         for unit in units:
-            print(f"{unit.unit_id}\t{unit.run_id}\t{unit.isolation}", file=stdout)
+            usd = estimate.units[unit.unit_id].total_usd
+            print(f"{unit.unit_id}\t{unit.run_id}\t{unit.isolation}\t${usd:.4f}", file=stdout)
+        print(render_estimate(estimate, cap_usd), file=stdout)
+        print("Dry run: nothing was run.", file=stdout)
         return result
-    campaign_dir.mkdir(parents=True, exist_ok=True)
-    _prepare(spec, campaign_dir)
+    if (campaign_dir / "campaign.json").exists():
+        _prepare(spec, campaign_dir)  # refuses a different plan before anything else
     ledger = CampaignLedger(campaign_dir / "ledger.jsonl")
     states = ledger.state()
+    spent = ledger.spent_usd()
+    remaining = estimate_campaign(_remaining(campaign_dir, units, states), spec, rates)
+    rendered = render_estimate(remaining, cap_usd, spent_usd=spent, resumed=bool(states))
+    print(rendered, file=stdout)
+    check_acknowledgement(
+        remaining,
+        acknowledged_usd,
+        cap_usd,
+        spent_usd=spent,
+        allow_unknown=allow_unknown_cost,
+        rendered=rendered,
+    )
+    campaign_dir.mkdir(parents=True, exist_ok=True)
+    _prepare(spec, campaign_dir)
+    with (campaign_dir / "estimates.jsonl").open("a", encoding="utf-8") as handle:
+        record = {
+            "at": _now(),
+            "acknowledged_usd": acknowledged_usd,
+            "cap_usd": cap_usd,
+            "safety": safety,
+            "spent_usd": spent,
+            "remaining": remaining.to_dict(),
+        }
+        handle.write(json.dumps(record, sort_keys=True) + "\n")
     for unit in units:
+        unit_estimate = estimate.units[unit.unit_id]
         unit_dir = campaign_dir / "units" / unit.unit_id
         db_dir = graphs_dir / unit.unit_id / "db"
         state = states.get(unit.unit_id, UnitState())
@@ -718,7 +815,8 @@ def run_campaign(
         if state.attempts:
             # An earlier attempt was interrupted, failed or left incomplete rows.
             if state.status == "started":
-                spend = _unit_spend(unit_dir, _evaluated_rows(campaign_dir, unit.run_id))
+                rows = _evaluated_rows(campaign_dir, unit.run_id)
+                spend = _unit_spend(unit_dir, rows, unit_estimate)
                 ledger.record(unit.unit_id, "abandoned", attempt=state.attempts, **spend)
             _archive_attempt(campaign_dir, unit, state.attempts)
             if db_dir.exists() and not keep_failed_graphs:
@@ -726,13 +824,44 @@ def run_campaign(
             elif db_dir.exists():
                 db_dir.parent.rename(db_dir.parent.with_name(f"{unit.unit_id}.{state.attempts}"))
         spent = ledger.spent_usd()
-        if cap_usd is not None and spent >= cap_usd:
-            result.stopped_reason = f"spend cap reached: {spent:.4f} >= {cap_usd:.4f} USD"
+        left = None if cap_usd is None else cap_usd - spent
+        limits = unit_limits(unit_estimate, left, rates, spec)
+        cannot_fit = any(
+            value is not None and value <= 0
+            for value in (limits.max_extraction_tokens, limits.max_inference_cost_usd)
+        )
+        if cap_usd is not None and (
+            spent >= cap_usd
+            or cannot_fit
+            or must_stop_before(spent, unit_estimate, cap_usd, safety)
+        ):
+            result.stopped_at_cap = True
+            result.stopped_reason = (
+                f"stopped_at_cap: spent {spent:.4f} + {safety} x unit estimate "
+                f"{unit_estimate.total_usd:.4f} would pass the {cap_usd:.4f} USD cap"
+            )
+            ledger.record(
+                unit.unit_id,
+                "stopped_at_cap",
+                spent_usd=spent,
+                unit_estimate_usd=unit_estimate.total_usd,
+                cap_usd=cap_usd,
+                safety=safety,
+            )
+            print(result.stopped_reason, file=stdout)
             break
+        unit = _with_limits(spec, unit, limits)
         attempt = state.attempts + 1
         _write_json(unit_dir / "unit.json", unit.to_dict())
         ledger.record(
-            unit.unit_id, "started", attempt=attempt, isolation=_isolation(launcher, unit)
+            unit.unit_id,
+            "started",
+            attempt=attempt,
+            isolation=_isolation(launcher, unit),
+            estimate_usd=unit_estimate.total_usd,
+            estimate_fidelity=unit_estimate.fidelity,
+            max_extraction_tokens=limits.max_extraction_tokens,
+            max_inference_cost_usd=limits.max_inference_cost_usd,
         )
         server: dict[str, Any] = {"server_exit_code": None, "stopped_cleanly": None}
         error = None
@@ -748,7 +877,7 @@ def run_campaign(
         except Exception as exc:  # noqa: BLE001 - recorded in the ledger, retried on resume
             error = f"{type(exc).__name__}: {exc}"
         rows = _evaluated_rows(campaign_dir, unit.run_id)
-        spend = _unit_spend(unit_dir, rows)
+        spend = _unit_spend(unit_dir, rows, unit_estimate)
         invalid = sum(1 for row in rows if not row.get("valid"))
         if launcher is not None or unit.isolation != "none":
             _write_json(

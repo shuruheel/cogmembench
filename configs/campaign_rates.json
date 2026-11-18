@@ -17,7 +17,9 @@
     },
     "supermemory-natural": {
       "fidelity": "lower_bound",
-      "usd_per_session": {"default": 0.00025},
+      "usd_per_session": {
+        "default": 0.00025
+      },
       "note": "list price of document tokens; operations are not priced"
     }
   },
@@ -33,5 +35,13 @@
     }
   },
   "active_pull_calls_per_checkpoint": 3,
-  "free_adapters": ["reference", "flat", "bm25-content", "summary"]
+  "free_adapters": [
+    "reference",
+    "flat",
+    "bm25-content",
+    "summary"
+  ],
+  "free_models": [
+    "deterministic-v1"
+  ]
 }

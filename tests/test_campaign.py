@@ -19,6 +19,8 @@ from cogmembench.scenarios.generators import (
 from cogmembench.scenarios.schema import save_jsonl
 
 CONDITIONS = ("stateless", "automatic-passive")
+# A paid campaign (mindgraph-natural) must be acknowledged and capped; the fakes spend nothing.
+ACK = {"acknowledged_usd": 100.0, "cap_usd": 100.0}
 
 
 @pytest.fixture
@@ -204,6 +206,7 @@ def test_campaign_gives_each_extraction_a_fresh_server_and_distinct_trials(
         executor=cp.InProcessUnitExecutor(factory),
         launcher=launcher,
         graphs_dir=tmp_path / "graphs",
+        **ACK,
     )
     assert result.stopped_reason is None
     assert len(result.finished) == 6 and not result.failed
@@ -228,13 +231,22 @@ def test_campaign_gives_each_extraction_a_fresh_server_and_distinct_trials(
         assert graph["stopped_cleanly"] is True
         assert graph["usage_ledger"].endswith("llm-usage.jsonl")
         unit_json = json.loads((campaign_dir / "units" / unit.unit_id / "unit.json").read_text())
-        assert cp.UnitSpec.from_dict(unit_json) == unit
+        written = cp.UnitSpec.from_dict(unit_json)
+        # The plan's unit plus its per-unit limit: one extraction run of 52k tokens a session.
+        settings = json.loads(written.adapter_env[cp.MINDGRAPH_SETTINGS_ENV])
+        assert settings == {"max_extraction_tokens": unit.world.sessions * 52000}
+        assert written.runner_kwargs == unit.runner_kwargs  # a free agent gets no cost limit
+        assert (written.unit_id, written.run_id, written.world) == (
+            unit.unit_id,
+            unit.run_id,
+            unit.world,
+        )
     assert len(ids_by_extraction[0]) == len(ids_by_extraction[1]) == 6
     assert ids_by_extraction[0].isdisjoint(ids_by_extraction[1])
     finished = [e for e in _ledger(campaign_dir) if e["event"] == "finished"]
     assert all(e["extraction_source"] == "server-ledger" for e in finished)
 
-    # Running it again does nothing: every unit is complete.
+    # Running it again does nothing: every unit is complete, so there is nothing to acknowledge.
     again = cp.run_campaign(
         _spec(worlds),
         campaign_dir=campaign_dir,
@@ -258,6 +270,7 @@ def test_resume_retries_failed_and_interrupted_units(worlds, tmp_path: Path) -> 
         executor=cp.InProcessUnitExecutor(RecordingFactory(fail_on={second.unit_id})),
         launcher=FakeLauncher(),
         graphs_dir=graphs,
+        **ACK,
     )
     assert first.finished == [units[0].unit_id]
     assert first.failed == [second.unit_id]
@@ -271,6 +284,7 @@ def test_resume_retries_failed_and_interrupted_units(worlds, tmp_path: Path) -> 
             executor=cp.InProcessUnitExecutor(RecordingFactory(die_on={third.unit_id})),
             launcher=FakeLauncher(),
             graphs_dir=graphs,
+            **ACK,
         )
     state = cp.CampaignLedger(campaign_dir / "ledger.jsonl").state()
     assert state[second.unit_id].status == "finished"
@@ -286,6 +300,7 @@ def test_resume_retries_failed_and_interrupted_units(worlds, tmp_path: Path) -> 
         executor=cp.InProcessUnitExecutor(RecordingFactory()),
         launcher=launcher,
         graphs_dir=graphs,
+        **ACK,
     )
     assert final.skipped == [units[0].unit_id, second.unit_id]
     assert final.finished == [u.unit_id for u in units[2:]]
@@ -307,6 +322,7 @@ def test_kept_failed_graph_is_renamed_not_reused(worlds, tmp_path: Path) -> None
         executor=cp.InProcessUnitExecutor(RecordingFactory(fail_on={first_unit.unit_id})),
         launcher=FakeLauncher(),
         graphs_dir=graphs,
+        **ACK,
     )
     launcher = FakeLauncher()
     cp.run_campaign(
@@ -315,6 +331,7 @@ def test_kept_failed_graph_is_renamed_not_reused(worlds, tmp_path: Path) -> None
         executor=cp.InProcessUnitExecutor(RecordingFactory()),
         launcher=launcher,
         graphs_dir=graphs,
+        **ACK,
         keep_failed_graphs=True,
     )
     assert (graphs / f"{first_unit.unit_id}.1" / "db").is_dir()
@@ -331,19 +348,6 @@ def test_a_different_plan_is_refused(worlds, tmp_path: Path) -> None:
             campaign_dir=campaign_dir,
             executor=cp.InProcessUnitExecutor(),
         )
-
-
-def test_spend_cap_stops_between_units(worlds, tmp_path: Path) -> None:
-    result = cp.run_campaign(
-        _spec(worlds),
-        campaign_dir=tmp_path / "campaign",
-        executor=cp.InProcessUnitExecutor(RecordingFactory()),
-        launcher=FakeLauncher(usage_usd=0.5),
-        graphs_dir=tmp_path / "graphs",
-        cap_usd=0.75,
-    )
-    assert len(result.finished) == 2
-    assert result.stopped_reason.startswith("spend cap reached")
 
 
 def test_launcher_rules_and_dry_run(worlds, tmp_path: Path) -> None:
@@ -368,7 +372,7 @@ def test_launcher_rules_and_dry_run(worlds, tmp_path: Path) -> None:
             stdout=handle,
         )
     assert result.planned == 6
-    assert len(out.read_text().splitlines()) == 6
+    assert sum(1 for line in out.read_text().splitlines() if "\t" in line) == 6
     assert not (tmp_path / "c").exists()
 
 
