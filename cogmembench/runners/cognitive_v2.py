@@ -55,6 +55,7 @@ from ..substrate import (
 )
 from ..substrate.conditions import COGNITIVE_V2_CONDITIONS, CaptureMode
 from ..substrate.dense_content import build_dense_content_adapter
+from ..substrate.natural_vendors import NATURAL_VENDOR_ADAPTERS, build_natural_vendor_adapter
 from ..telemetry import EventLog
 from ..validation import audit_adapter_portability
 from .run import _repo_state
@@ -269,6 +270,8 @@ class CognitiveV2Runner:
             "mindgraph-native-v2",
             "mindgraph-natural",
             "supermemory-natural",
+            "mem0-natural",
+            "zep-natural",
             "mem0-oss",
             "zep-cloud",
             "cognee",
@@ -402,6 +405,8 @@ class CognitiveV2Runner:
             return MindGraphNaturalAdapter.from_env()
         if self.adapter_name == "supermemory-natural":
             return SupermemoryNaturalAdapter.from_env()
+        if self.adapter_name in NATURAL_VENDOR_ADAPTERS:
+            return build_natural_vendor_adapter(self.adapter_name)
         if self.adapter_name == "mem0-oss":
             return MappedJournalSubstrateAdapter(
                 Mem0OSSRecordStore(

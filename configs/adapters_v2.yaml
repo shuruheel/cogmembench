@@ -76,6 +76,30 @@ adapters:
     settings_env: COGMEMBENCH_SUPERMEMORY_NATURAL
     supported_conditions: ["automatic-passive"]
     live_validation: none-as-of-2026-11-11
+  mem0-natural:
+    evidence_mode: native
+    clock_mode: mapped
+    base_url_env: MEM0_PLATFORM_BASE_URL
+    api_key_env: MEM0_API_KEY
+    default_base_url: https://api.mem0.ai
+    api_surface: platform-v3-add+search-v1
+    retrieval: mem0-search
+    representation: extracted-memories
+    settings_env: COGMEMBENCH_MEM0_NATURAL
+    supported_conditions: ["automatic-passive"]
+    live_validation: none-as-of-2026-11-17
+  zep-natural:
+    evidence_mode: native
+    clock_mode: mapped
+    base_url_env: ZEP_API_URL
+    api_key_env: ZEP_API_KEY
+    default_base_url: https://api.getzep.com
+    api_surface: v4-threads+graph-context-v1
+    retrieval: zep-graph-context-block
+    representation: extracted-temporal-graph
+    settings_env: COGMEMBENCH_ZEP_NATURAL
+    supported_conditions: ["automatic-passive"]
+    live_validation: none-as-of-2026-11-17
   mem0-oss:
     evidence_mode: mapped
     clock_mode: mapped

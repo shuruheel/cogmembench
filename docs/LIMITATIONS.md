@@ -39,6 +39,18 @@
   that a later session updated is dropped from an earlier-dated read even if part of it was
   already known, which can under-credit Supermemory on historical checkpoints; the usage
   metadata counts those drops. The search API takes no valid-time parameter.
+- `mem0-natural` and `zep-natural` are written from the public API documentation read on
+  2026-11-17 and tested against fake transports only. No live call has been made, so every
+  request and response shape is unverified. Unverified in particular: whether Mem0's event
+  `results` carry memory ids, whether Mem0's list filters on metadata, Zep's message batch
+  limit, whether Zep's date filters apply to nodes, and whether Zep context results carry
+  `created_at` and episode lists.
+- Mem0 search has no valid-time parameter; Zep's valid-time filter is sent. A fact that a later
+  session updated (Mem0) or expired (Zep) may be missing from an earlier-dated read.
+- `zep-natural`'s as-of fence assumes Zep processes one user's messages in order. If it does
+  not, an earlier fact created after a later session started is dropped from earlier-dated
+  reads. Zep entity and thread summaries without an episode list are always dropped from such
+  reads. Context assembly selects no episodes, so raw session text never reaches the agent.
 - A `mindgraph-natural` checkpoint context cannot be regenerated after the run. Sessions
   ingested later go into the same graph and change what the same request returns (canary
   re-run: five transcript windows at the checkpoint, two afterwards). The stored row is the

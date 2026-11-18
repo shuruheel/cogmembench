@@ -469,6 +469,50 @@ What to know before running it:
 - Usage is a lower bound: Supermemory reports no extraction or embedding tokens, so only the
   adapter's write and read counts are known.
 
+## Run Mem0 and Zep in natural mode
+
+`mem0-natural` (Mem0 Platform, API v3) and `zep-natural` (Zep Cloud, API v4) run through the
+same capture-only contract as `supermemory-natural`. Each session part of public events is
+sent through the service's own write path. Each checkpoint reads through its own read path.
+Nothing is re-ranked and no benchmark record is written. Only `automatic-passive` is
+supported; `agent-directed-active` and `oracle-passive` are recorded with
+`capability_absent: true`.
+
+**Status: implemented from the public API documentation as read on 2026-11-17 and tested
+against fake transports only. No live call has been made.** The documentation pages each call
+is based on are listed at the top of `cogmembench/substrate/mem0_natural.py` and
+`cogmembench/substrate/zep_natural.py`.
+
+```bash
+export MEM0_API_KEY=...   # or ZEP_API_KEY for zep-natural
+
+# Ingests one sentinel event on the live service; refused without --live.
+cogmembench validate-adapter-v2 --adapter mem0-natural --portability-audit --live
+
+cogmembench run-cognitive-v2 \
+  --scenarios scenarios/fixtures/cognitive-v2-pressure-42.jsonl \
+  --model strong-model --adapter mem0-natural --operating-mode natural \
+  --conditions stateless,transcript,transcript-full,automatic-passive \
+  --max-inference-cost-usd 5 --run-id mem0-natural-42
+```
+
+| | `mem0-natural` | `zep-natural` |
+|---|---|---|
+| Key, base URL | `MEM0_API_KEY`, `MEM0_PLATFORM_BASE_URL` (default `https://api.mem0.ai`; `MEM0_BASE_URL` stays the OSS server) | `ZEP_API_KEY`, `ZEP_API_URL` (default `https://api.getzep.com`) |
+| Settings | JSON in `COGMEMBENCH_MEM0_NATURAL` | JSON in `COGMEMBENCH_ZEP_NATURAL` |
+| Isolation | One Mem0 user `sessions-<hash>` per namespace. `reset` deletes its memories, waits for the delete event, then checks the list count and a search are empty | One Zep user `sessions-<hash>` per namespace. `reset` deletes the user, waits for the delete task, creates it again and checks edge and episode search are empty |
+| Write | `POST /v3/memories/add/` per session part, with `observation_date`, `timestamp` (backdates `created_at`) and the session date in metadata | One thread per session part; `POST /api/v4/threads/{uuid}/messages` in batches of 30, `reference_time` = session date |
+| Polling | `GET /v1/event/{id}/` until `SUCCEEDED`; `FAILED` fails the trial | `GET /api/v4/tasks/{uuid}` until `succeeded`; `partial` is counted (`tasks_partial`); `failed` fails the trial |
+| Read | `POST /v3/memories/search/`, `top_k` 10, service defaults otherwise; each memory shown as `[date] memory` | `POST /api/v4/graphs/{uuid}/context` with the question as `query`; the block is split into lines |
+| As-of | Search filter `created_at lte <as-of date>` and `reference_date`; the client also drops a result dated later, updated by a later session, or undated | A `created_at` fence at the server start of the first later-dated session; the client drops what was created after it and summaries linked to a later session, then re-renders the block |
+| Valid time | Not sent: the search has no valid-time parameter | Sent as `valid_at` / `invalid_at` date filters (`send_valid_time`) |
+
+Both ingest at the service's expense, outside `--max-inference-cost-usd`; their cost per world
+shows `unknown`. Set `max_ingest_tokens` on every live run. The last trial's user stays on the
+service after the run; delete the `sessions-*` users afterwards. Usage is a lower bound and
+counts every dropped result by reason (`results_dropped`); a non-zero count is worth reading
+before the scores.
+
 ## Score natural-mode answers
 
 The scoring rules are frozen as `natural-v1` and written down in [SCORING.md](SCORING.md).
@@ -571,7 +615,7 @@ python -m cogmembench.cli compare-v2 \
 ```
 
 Capture latency is the time from an ingest call to the first poll that saw the memory readable.
-`mindgraph-natural` and `supermemory-natural` record it in `usage.metadata.capture_timing`. A
+The four natural adapters record it in `usage.metadata.capture_timing`. A
 synchronous adapter shows `immediate`, an arm without memory `n/a`, and older rows
 `not recorded`. Memory cost per world follows `configs/capture_prices.json` (`--prices` reads
 another file). An adapter without a known price shows `unknown`, never 0; Supermemory's is a
