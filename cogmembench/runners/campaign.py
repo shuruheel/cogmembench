@@ -1,0 +1,822 @@
+"""Repeated-extraction campaigns: E extractions of each world, each on a fresh graph.
+
+A campaign runs one *unit* per (extraction index, world). A unit is one cognitive-v2 run of
+one world file under every requested condition. Each unit gets its own isolation:
+
+- ``server`` adapters (``mindgraph-natural``) get a fresh server process on a new database
+  directory (:class:`SubprocessServer`), or a whole-graph clear on an operator's dedicated
+  server (:class:`ExternalServer`, recorded as ``isolation: "clear"``);
+- ``namespace`` adapters (``supermemory-natural``) get a namespace prefix ending in ``-x{e}``;
+- every other adapter builds its store from the rows alone, so it runs one extraction.
+
+Trial ids carry the extraction index (see ``CognitiveV2Runner``), so the E copies of a trial
+never collide. The run id of a unit is ``{campaign_id}-{world_id}-x{e}``.
+
+The campaign is resumable. ``campaign.json`` pins the plan by hash, and ``ledger.jsonl`` is
+an append-only log of unit events. Running the same campaign again skips finished units whose
+rows are complete and valid, and retries an interrupted or failed unit as a new attempt after
+moving its old run files to ``attempts/``.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+import urllib.request
+from collections.abc import Callable, Iterator, Mapping
+from contextlib import contextmanager
+from dataclasses import asdict, dataclass, field
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Protocol, TextIO
+
+from ..config import ROOT
+from ..scenarios.schema import Scenario
+from ..substrate.conditions import COGNITIVE_V2_CONDITIONS
+
+EXTRACTING_ADAPTERS: dict[str, str] = {
+    "mindgraph-natural": "server",
+    "supermemory-natural": "namespace",
+}
+CAMPAIGN_SCHEMA = "cogmembench-campaign-v1"
+UNIT_SCHEMA = "cogmembench-campaign-unit-v1"
+GRAPH_SCHEMA = "cogmembench-campaign-graph-v1"
+MINDGRAPH_SETTINGS_ENV = "COGMEMBENCH_MINDGRAPH_NATURAL"
+MINDGRAPH_DEDICATED_ENV = "COGMEMBENCH_MINDGRAPH_DEDICATED"
+SUPERMEMORY_SETTINGS_ENV = "COGMEMBENCH_SUPERMEMORY_NATURAL"
+GRAPHS_DIR_ENV = "COGMEMBENCH_GRAPHS_DIR"
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+def _canonical(value: Any) -> str:
+    return json.dumps(value, sort_keys=True, separators=(",", ":"))
+
+
+def _check_count(name: str, value: Any, minimum: int) -> None:
+    if isinstance(value, bool) or not isinstance(value, int) or value < minimum:
+        raise ValueError(f"{name} must be an integer >= {minimum}")
+
+
+# ── worlds ────────────────────────────────────────────────────────────────────
+
+
+@dataclass(frozen=True)
+class WorldRef:
+    """One world file the campaign runs, pinned by its public hash."""
+
+    world_id: str
+    family: str
+    path: str
+    public_hash: str
+    sessions: int
+    checkpoints: int
+
+    @classmethod
+    def from_scenario(cls, scenario: Scenario, path: Path) -> WorldRef:
+        events = scenario.public.events
+        return cls(
+            world_id=scenario.public.scenario_id,
+            family=scenario.public.family,
+            path=str(path),
+            public_hash=scenario.public_hash(),
+            sessions=len({event.session_id for event in events}),
+            checkpoints=sum(1 for event in events if event.evaluate),
+        )
+
+
+def load_worlds(
+    path: Path, *, world_ids: list[str] | None = None, split_dir: Path | None = None
+) -> tuple[WorldRef, ...]:
+    """Worlds from a directory of JSONL files or from one JSONL file.
+
+    A file that holds one world is used in place. A file with several worlds is split into
+    ``split_dir/<world_id>.jsonl``, each a byte copy of its line, so every unit runs one world.
+    """
+    files = sorted(path.glob("*.jsonl")) if path.is_dir() else [path]
+    if not files:
+        raise ValueError(f"no world files under {path}")
+    worlds: dict[str, WorldRef] = {}
+    for file in files:
+        lines = [line for line in file.read_bytes().splitlines(keepends=True) if line.strip()]
+        for line in lines:
+            scenario = Scenario.from_dict(json.loads(line))
+            world_id = scenario.public.scenario_id
+            if world_id in worlds:
+                raise ValueError(f"world {world_id!r} appears more than once")
+            if world_ids is not None and world_id not in world_ids:
+                continue
+            if len(lines) == 1:
+                world_path = file
+            else:
+                if split_dir is None:
+                    raise ValueError(f"{file} holds several worlds; give split_dir")
+                split_dir.mkdir(parents=True, exist_ok=True)
+                world_path = split_dir / f"{world_id}.jsonl"
+                body = line if line.endswith(b"\n") else line + b"\n"
+                if not world_path.exists() or world_path.read_bytes() != body:
+                    world_path.write_bytes(body)
+            worlds[world_id] = WorldRef.from_scenario(scenario, world_path)
+    if world_ids is not None:
+        missing = sorted(set(world_ids) - set(worlds))
+        if missing:
+            raise ValueError(f"unknown world ids: {missing}")
+        return tuple(worlds[world_id] for world_id in world_ids)
+    return tuple(worlds.values())
+
+
+# ── plan ──────────────────────────────────────────────────────────────────────
+
+
+@dataclass(frozen=True)
+class CampaignSpec:
+    campaign_id: str
+    arm: str
+    worlds: tuple[WorldRef, ...]
+    adapter: str
+    conditions: tuple[str, ...]
+    extractions: int
+    agent_trials: int = 1
+    model: str = "deterministic-v1"
+    model_config: str = "models.yaml"
+    operating_mode: str = "natural"
+    observation_turns: str = "silent"
+    adapter_settings: Mapping[str, Any] = field(default_factory=dict)
+    seed: int = 42
+    max_extraction_tokens: int | None = None
+    max_inference_cost_usd: float | None = None
+
+    def __post_init__(self) -> None:
+        if not self.campaign_id or "/" in self.campaign_id or self.campaign_id.startswith("."):
+            raise ValueError("campaign_id must be a plain, non-empty name")
+        if not self.worlds:
+            raise ValueError("a campaign needs at least one world")
+        _check_count("extractions", self.extractions, 1)
+        _check_count("agent_trials", self.agent_trials, 1)
+        unknown = set(self.conditions) - set(COGNITIVE_V2_CONDITIONS)
+        if not self.conditions or unknown:
+            raise ValueError(f"unknown or empty conditions: {sorted(unknown)}")
+        if self.adapter_settings and self.adapter not in EXTRACTING_ADAPTERS:
+            raise ValueError(f"adapter_settings apply only to {sorted(EXTRACTING_ADAPTERS)}")
+        if self.max_extraction_tokens is not None:
+            _check_count("max_extraction_tokens", self.max_extraction_tokens, 1)
+
+    @property
+    def isolation(self) -> str:
+        return EXTRACTING_ADAPTERS.get(self.adapter, "none")
+
+    @property
+    def effective_extractions(self) -> int:
+        """Repeated extraction only means something for adapters that extract."""
+        return self.extractions if self.adapter in EXTRACTING_ADAPTERS else 1
+
+    def to_dict(self) -> dict[str, Any]:
+        data = asdict(self)
+        data["worlds"] = [asdict(world) for world in self.worlds]
+        data["conditions"] = list(self.conditions)
+        data["adapter_settings"] = dict(self.adapter_settings)
+        return data
+
+    @classmethod
+    def from_dict(cls, data: Mapping[str, Any]) -> CampaignSpec:
+        values = dict(data)
+        values["worlds"] = tuple(WorldRef(**world) for world in values["worlds"])
+        values["conditions"] = tuple(values["conditions"])
+        return cls(**values)
+
+    def plan_hash(self) -> str:
+        """sha256 of the canonical spec, world public hashes included, paths excluded."""
+        data = self.to_dict()
+        data["worlds"] = [
+            {key: value for key, value in world.items() if key != "path"}
+            for world in data["worlds"]
+        ]
+        return hashlib.sha256(_canonical(data).encode()).hexdigest()
+
+
+@dataclass(frozen=True)
+class UnitSpec:
+    unit_id: str
+    run_id: str
+    world: WorldRef
+    extraction_index: int
+    runner_kwargs: dict[str, Any]
+    adapter_env: dict[str, str]
+    isolation: str
+
+    def to_dict(self) -> dict[str, Any]:
+        return {"schema": UNIT_SCHEMA, **asdict(self)}
+
+    @classmethod
+    def from_dict(cls, data: Mapping[str, Any]) -> UnitSpec:
+        values = {key: value for key, value in data.items() if key != "schema"}
+        values["world"] = WorldRef(**values["world"])
+        return cls(**values)
+
+
+def _round_robin_by_family(worlds: tuple[WorldRef, ...]) -> list[WorldRef]:
+    families: dict[str, list[WorldRef]] = {}
+    for world in worlds:
+        families.setdefault(world.family, []).append(world)
+    ordered: list[WorldRef] = []
+    for depth in range(max(len(group) for group in families.values())):
+        ordered.extend(group[depth] for group in families.values() if depth < len(group))
+    return ordered
+
+
+def _adapter_env(spec: CampaignSpec, extraction_index: int) -> dict[str, str]:
+    settings = dict(spec.adapter_settings)
+    if spec.adapter == "mindgraph-natural":
+        if spec.max_extraction_tokens is not None:
+            settings["max_extraction_tokens"] = spec.max_extraction_tokens
+        return {
+            MINDGRAPH_DEDICATED_ENV: "1",
+            MINDGRAPH_SETTINGS_ENV: _canonical(settings),
+        }
+    if spec.adapter == "supermemory-natural":
+        # A separate namespace per extraction. The prefix names neither the benchmark nor
+        # the operator.
+        prefix = str(settings.get("namespace_prefix", "sessions"))
+        settings["namespace_prefix"] = f"{prefix}-x{extraction_index}"
+        return {SUPERMEMORY_SETTINGS_ENV: _canonical(settings)}
+    return {}
+
+
+def plan_units(spec: CampaignSpec) -> list[UnitSpec]:
+    """Extraction index outer, worlds inner with families round-robin.
+
+    A campaign stopped part way then holds complete E=1 data before any E=2.
+    """
+    worlds = _round_robin_by_family(spec.worlds)
+    units = []
+    for extraction_index in range(spec.effective_extractions):
+        for world in worlds:
+            unit_id = f"{world.world_id}-x{extraction_index}"
+            run_id = f"{spec.campaign_id}-{unit_id}"
+            units.append(
+                UnitSpec(
+                    unit_id=unit_id,
+                    run_id=run_id,
+                    world=world,
+                    extraction_index=extraction_index,
+                    runner_kwargs={
+                        "model": spec.model,
+                        "model_config": spec.model_config,
+                        "conditions": list(spec.conditions),
+                        "adapter": spec.adapter,
+                        "base_seed": spec.seed,
+                        "operating_mode": spec.operating_mode,
+                        "observation_turns": spec.observation_turns,
+                        "max_inference_cost_usd": spec.max_inference_cost_usd,
+                        "run_id": run_id,
+                        "extraction_index": extraction_index,
+                        "agent_trials": spec.agent_trials,
+                    },
+                    adapter_env=_adapter_env(spec, extraction_index),
+                    isolation=spec.isolation,
+                )
+            )
+    return units
+
+
+# ── ledger ────────────────────────────────────────────────────────────────────
+
+
+@dataclass
+class UnitState:
+    status: str = "planned"  # planned | started | finished | failed
+    attempts: int = 0
+    spend_usd: float = 0.0
+
+
+class CampaignLedger:
+    """``ledger.jsonl``: append-only unit events, one fsynced JSON line each."""
+
+    def __init__(self, path: Path) -> None:
+        self.path = path
+
+    def record(self, unit_id: str, event: str, **fields: Any) -> None:
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        line = json.dumps({"at": _now(), "unit_id": unit_id, "event": event, **fields})
+        with self.path.open("a", encoding="utf-8") as handle:
+            handle.write(line + "\n")
+            handle.flush()
+            os.fsync(handle.fileno())
+
+    def events(self) -> list[dict[str, Any]]:
+        if not self.path.exists():
+            return []
+        events = []
+        for line in self.path.read_text(encoding="utf-8").splitlines():
+            if not line.strip():
+                continue
+            try:
+                events.append(json.loads(line))
+            except json.JSONDecodeError:
+                # A line cut short by a crash. Everything before it is intact.
+                continue
+        return events
+
+    def state(self) -> dict[str, UnitState]:
+        states: dict[str, UnitState] = {}
+        for event in self.events():
+            state = states.setdefault(event["unit_id"], UnitState())
+            kind = event["event"]
+            if kind == "started":
+                state.status = "started"
+                state.attempts = max(state.attempts, int(event.get("attempt", 1)))
+            elif kind in {"finished", "failed"}:
+                state.status = kind
+            elif kind == "abandoned":
+                state.status = "failed"
+            state.spend_usd += float(event.get("spend_usd") or 0.0)
+        return states
+
+    def spent_usd(self) -> float:
+        return sum(state.spend_usd for state in self.state().values())
+
+
+# ── servers ───────────────────────────────────────────────────────────────────
+
+
+class ServerLauncher(Protocol):
+    isolation: str
+
+    def start(self, unit_dir: Path, db_dir: Path, port: int) -> str: ...
+
+    def stop(self) -> dict[str, Any]: ...
+
+
+def _healthy(base_url: str) -> bool:
+    try:
+        with urllib.request.urlopen(f"{base_url}/health", timeout=2) as response:
+            return 200 <= response.status < 300
+    except OSError:
+        return False
+
+
+def _file_sha256(path: Path) -> str | None:
+    if not path.is_file():
+        return None
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for block in iter(lambda: handle.read(1 << 20), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+class SubprocessServer:
+    """A fresh MindGraph server process on a new database directory, one per unit.
+
+    Mirrors ``start_server``/``stop_server`` in the rd1 ``server-env.sh``: the server gets
+    ``MINDGRAPH_DB_PATH``, ``MINDGRAPH_PORT`` and ``MINDGRAPH_LLM_USAGE_LOG``; startup waits
+    for ``/health``; stop sends TERM, then KILL after ``stop_timeout`` seconds.
+    """
+
+    isolation = "server"
+
+    def __init__(
+        self,
+        command: list[str],
+        env: Mapping[str, str] | None = None,
+        *,
+        health_timeout: float = 120.0,
+        stop_timeout: float = 60.0,
+        host: str = "127.0.0.1",
+        poll_interval: float = 1.0,
+    ) -> None:
+        if not command:
+            raise ValueError("server command is empty")
+        self.command = list(command)
+        self.env = dict(env or {})
+        self.health_timeout = health_timeout
+        self.stop_timeout = stop_timeout
+        self.host = host
+        self.poll_interval = poll_interval
+        self._process: subprocess.Popen[bytes] | None = None
+        self._log: Any = None
+
+    def provenance(self) -> dict[str, Any]:
+        binary = shutil.which(self.command[0]) or self.command[0]
+        return {
+            "server_build_sha": self.env.get("MINDGRAPH_SERVER_SOURCE_SHA")
+            or os.environ.get("MINDGRAPH_SERVER_SOURCE_SHA"),
+            "server_binary_sha256": _file_sha256(Path(binary)),
+        }
+
+    def start(self, unit_dir: Path, db_dir: Path, port: int) -> str:
+        if db_dir.exists():
+            raise FileExistsError(f"refusing to reuse a database directory: {db_dir}")
+        db_dir.parent.mkdir(parents=True, exist_ok=True)
+        unit_dir.mkdir(parents=True, exist_ok=True)
+        env = {
+            **os.environ,
+            **self.env,
+            "MINDGRAPH_DB_PATH": str(db_dir),
+            "MINDGRAPH_PORT": str(port),
+            "MINDGRAPH_LLM_USAGE_LOG": str(unit_dir / "llm-usage.jsonl"),
+        }
+        self._log = (unit_dir / "server.log").open("ab")
+        self._process = subprocess.Popen(
+            self.command, env=env, stdout=self._log, stderr=subprocess.STDOUT
+        )
+        base_url = f"http://{self.host}:{port}"
+        deadline = time.monotonic() + self.health_timeout
+        while time.monotonic() < deadline:
+            if self._process.poll() is not None:
+                code = self._process.returncode
+                self.stop()
+                raise RuntimeError(f"server exited during startup with code {code}")
+            if _healthy(base_url):
+                return base_url
+            time.sleep(self.poll_interval)
+        self.stop()
+        raise RuntimeError(f"server did not become healthy within {self.health_timeout:g} s")
+
+    def stop(self) -> dict[str, Any]:
+        process, self._process = self._process, None
+        result: dict[str, Any] = {"server_exit_code": None, "stopped_cleanly": None}
+        if process is not None:
+            clean = True
+            if process.poll() is None:
+                process.terminate()
+                try:
+                    process.wait(timeout=self.stop_timeout)
+                except subprocess.TimeoutExpired:
+                    clean = False
+                    process.kill()
+                    process.wait()
+            result = {"server_exit_code": process.returncode, "stopped_cleanly": clean}
+        if self._log is not None:
+            self._log.close()
+            self._log = None
+        return result
+
+
+class ExternalServer:
+    """A dedicated server the operator started. Isolation is the adapter's ``POST /clear``.
+
+    That is a fresh graph, not a fresh database: the ledger records ``isolation: "clear"``.
+    """
+
+    isolation = "clear"
+
+    def __init__(self, base_url: str) -> None:
+        self.base_url = base_url.rstrip("/")
+
+    def provenance(self) -> dict[str, Any]:
+        return {"server_build_sha": None, "server_binary_sha256": None}
+
+    def start(self, unit_dir: Path, db_dir: Path, port: int) -> str:
+        return self.base_url
+
+    def stop(self) -> dict[str, Any]:
+        return {"server_exit_code": None, "stopped_cleanly": None}
+
+
+# ── unit execution ────────────────────────────────────────────────────────────
+
+
+class UnitExecutor(Protocol):
+    def execute(
+        self, unit: UnitSpec, *, unit_dir: Path, results_root: Path, env: Mapping[str, str]
+    ) -> dict[str, Any]: ...
+
+
+@contextmanager
+def _patched_env(env: Mapping[str, str]) -> Iterator[None]:
+    saved = {key: os.environ.get(key) for key in env}
+    os.environ.update(env)
+    try:
+        yield
+    finally:
+        for key, value in saved.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
+
+
+def build_unit_runner(
+    unit: UnitSpec, results_root: Path, factory: Callable[..., Any] | None = None
+):
+    if factory is None:
+        from .cognitive_v2 import CognitiveV2Runner
+
+        factory = CognitiveV2Runner
+    return factory(**unit.runner_kwargs, results_root=results_root)
+
+
+class InProcessUnitExecutor:
+    """Runs a unit in this process. For tests and for adapters that need no environment."""
+
+    def __init__(self, runner_factory: Callable[..., Any] | None = None) -> None:
+        self.runner_factory = runner_factory
+
+    def execute(
+        self, unit: UnitSpec, *, unit_dir: Path, results_root: Path, env: Mapping[str, str]
+    ) -> dict[str, Any]:
+        with _patched_env(env):
+            runner = build_unit_runner(unit, results_root, self.runner_factory)
+            return runner.run(Path(unit.world.path))
+
+
+class SubprocessUnitExecutor:
+    """Runs each unit in its own Python process, so its ``COGMEMBENCH_*`` env and any crash
+    stay inside the unit."""
+
+    def __init__(self, python: str = sys.executable) -> None:
+        self.python = python
+
+    def execute(
+        self, unit: UnitSpec, *, unit_dir: Path, results_root: Path, env: Mapping[str, str]
+    ) -> dict[str, Any]:
+        python_path = os.pathsep.join(
+            part for part in (str(ROOT), os.environ.get("PYTHONPATH", "")) if part
+        )
+        command = [
+            self.python,
+            "-m",
+            "cogmembench.runners.campaign_unit",
+            "--spec",
+            str(unit_dir / "unit.json"),
+            "--results-root",
+            str(results_root),
+        ]
+        with (unit_dir / "run.out").open("wb") as out, (unit_dir / "run.err").open("wb") as err:
+            completed = subprocess.run(
+                command,
+                env={**os.environ, **env, "PYTHONPATH": python_path},
+                stdout=out,
+                stderr=err,
+                check=False,
+            )
+        if completed.returncode != 0:
+            tail = (unit_dir / "run.err").read_text(errors="replace").strip().splitlines()[-1:]
+            raise RuntimeError(f"unit exited with code {completed.returncode}: {tail}")
+        lines = (unit_dir / "run.out").read_text().strip().splitlines()
+        return json.loads(lines[-1]) if lines else {}
+
+
+# ── campaign ──────────────────────────────────────────────────────────────────
+
+
+@dataclass
+class CampaignResult:
+    campaign_id: str
+    planned: int
+    finished: list[str] = field(default_factory=list)
+    skipped: list[str] = field(default_factory=list)
+    failed: list[str] = field(default_factory=list)
+    stopped_reason: str | None = None
+    spent_usd: float = 0.0
+
+
+def default_graphs_dir(campaign_id: str) -> Path:
+    """Outside the repository: ``$COGMEMBENCH_GRAPHS_DIR`` or ``~/.cache``."""
+    root = os.environ.get(GRAPHS_DIR_ENV)
+    base = Path(root) if root else Path.home() / ".cache" / "cogmembench" / "graphs"
+    return base / campaign_id
+
+
+def _run_files(results_root: Path, run_id: str) -> list[Path]:
+    return [
+        results_root / "raw" / f"{run_id}.jsonl",
+        results_root / "raw" / f"{run_id}.manifest.json",
+        results_root / "evaluated" / f"{run_id}.jsonl",
+        results_root / "traces" / f"{run_id}.jsonl",
+        results_root / "aggregated" / f"{run_id}-steering.json",
+        results_root / "aggregated" / f"{run_id}-steering.md",
+    ]
+
+
+def _evaluated_rows(results_root: Path, run_id: str) -> list[dict[str, Any]]:
+    path = results_root / "evaluated" / f"{run_id}.jsonl"
+    if not path.exists():
+        return []
+    return [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
+
+
+def unit_complete(campaign_dir: Path, unit: UnitSpec) -> bool:
+    """Every planned trial of the unit has a valid evaluated row."""
+    rows = _evaluated_rows(campaign_dir, unit.run_id)
+    expected = len(unit.runner_kwargs["conditions"])
+    return len(rows) == expected and all(row.get("valid") for row in rows)
+
+
+def _usage_ledger_usd(path: Path) -> float | None:
+    """Sum of ``provider_cost_usd`` in a server usage log, or None when there is none."""
+    if not path.exists():
+        return None
+    total = 0.0
+    for line in path.read_text(errors="replace").splitlines():
+        try:
+            total += float(json.loads(line).get("provider_cost_usd") or 0.0)
+        except (json.JSONDecodeError, AttributeError, TypeError, ValueError):
+            continue
+    return total
+
+
+def _unit_spend(unit_dir: Path, rows: list[dict[str, Any]]) -> dict[str, Any]:
+    extraction = _usage_ledger_usd(unit_dir / "llm-usage.jsonl")
+    agent = sum(
+        float((row.get("metrics") or {}).get("estimated_inference_cost_usd") or 0.0) for row in rows
+    )
+    return {
+        "agent_usd": agent,
+        "extraction_usd": extraction,
+        "extraction_source": "server-ledger" if extraction is not None else None,
+        "spend_usd": agent + (extraction or 0.0),
+    }
+
+
+def _archive_attempt(campaign_dir: Path, unit: UnitSpec, attempt: int) -> None:
+    target = campaign_dir / "attempts" / f"{unit.run_id}.{attempt}"
+    for path in _run_files(campaign_dir, unit.run_id):
+        if path.exists():
+            target.mkdir(parents=True, exist_ok=True)
+            shutil.move(str(path), str(target / path.name))
+    unit_dir = campaign_dir / "units" / unit.unit_id
+    for name in ("run.out", "run.err", "llm-usage.jsonl", "server.log", "graph.json"):
+        if (unit_dir / name).exists():
+            target.mkdir(parents=True, exist_ok=True)
+            shutil.move(str(unit_dir / name), str(target / name))
+
+
+def _write_json(path: Path, data: Any) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+
+
+def _prepare(spec: CampaignSpec, campaign_dir: Path) -> None:
+    campaign_path = campaign_dir / "campaign.json"
+    plan_hash = spec.plan_hash()
+    if campaign_path.exists():
+        recorded = json.loads(campaign_path.read_text())
+        if recorded.get("plan_hash") != plan_hash:
+            raise ValueError(
+                f"campaign {spec.campaign_id!r} already exists with a different plan; "
+                "rerun the same plan to resume, or choose a new campaign id"
+            )
+        return
+    _write_json(
+        campaign_path,
+        {
+            "schema": CAMPAIGN_SCHEMA,
+            "plan_hash": plan_hash,
+            "created_at": _now(),
+            "spec": spec.to_dict(),
+        },
+    )
+
+
+def run_campaign(
+    spec: CampaignSpec,
+    *,
+    campaign_dir: Path,
+    executor: UnitExecutor,
+    launcher: ServerLauncher | None = None,
+    graphs_dir: Path | None = None,
+    base_port: int = 18800,
+    cap_usd: float | None = None,
+    stop_on_invalid: bool = True,
+    keep_failed_graphs: bool = False,
+    discard_graphs: bool = False,
+    dry_run: bool = False,
+    stdout: TextIO = sys.stdout,
+) -> CampaignResult:
+    """Run (or resume) every unit of ``spec`` in plan order, one at a time."""
+    if spec.isolation == "server" and launcher is None and not dry_run:
+        raise ValueError(f"{spec.adapter} needs a server launcher: one fresh graph per unit")
+    if spec.isolation != "server" and launcher is not None:
+        raise ValueError(f"{spec.adapter} does not run against a launched server")
+    graphs_dir = graphs_dir or default_graphs_dir(spec.campaign_id)
+    units = plan_units(spec)
+    result = CampaignResult(spec.campaign_id, planned=len(units))
+    if dry_run:
+        for unit in units:
+            print(f"{unit.unit_id}\t{unit.run_id}\t{unit.isolation}", file=stdout)
+        return result
+    campaign_dir.mkdir(parents=True, exist_ok=True)
+    _prepare(spec, campaign_dir)
+    ledger = CampaignLedger(campaign_dir / "ledger.jsonl")
+    states = ledger.state()
+    for unit in units:
+        unit_dir = campaign_dir / "units" / unit.unit_id
+        db_dir = graphs_dir / unit.unit_id / "db"
+        state = states.get(unit.unit_id, UnitState())
+        if state.status == "finished" and unit_complete(campaign_dir, unit):
+            result.skipped.append(unit.unit_id)
+            continue
+        if state.attempts:
+            # An earlier attempt was interrupted, failed or left incomplete rows.
+            if state.status == "started":
+                spend = _unit_spend(unit_dir, _evaluated_rows(campaign_dir, unit.run_id))
+                ledger.record(unit.unit_id, "abandoned", attempt=state.attempts, **spend)
+            _archive_attempt(campaign_dir, unit, state.attempts)
+            if db_dir.exists() and not keep_failed_graphs:
+                shutil.rmtree(db_dir.parent)
+            elif db_dir.exists():
+                db_dir.parent.rename(db_dir.parent.with_name(f"{unit.unit_id}.{state.attempts}"))
+        spent = ledger.spent_usd()
+        if cap_usd is not None and spent >= cap_usd:
+            result.stopped_reason = f"spend cap reached: {spent:.4f} >= {cap_usd:.4f} USD"
+            break
+        attempt = state.attempts + 1
+        _write_json(unit_dir / "unit.json", unit.to_dict())
+        ledger.record(
+            unit.unit_id, "started", attempt=attempt, isolation=_isolation(launcher, unit)
+        )
+        server: dict[str, Any] = {"server_exit_code": None, "stopped_cleanly": None}
+        error = None
+        try:
+            env = dict(unit.adapter_env)
+            if launcher is not None:
+                env["MINDGRAPH_BASE_URL"] = launcher.start(unit_dir, db_dir, base_port)
+            try:
+                executor.execute(unit, unit_dir=unit_dir, results_root=campaign_dir, env=env)
+            finally:
+                if launcher is not None:
+                    server = launcher.stop()
+        except Exception as exc:  # noqa: BLE001 - recorded in the ledger, retried on resume
+            error = f"{type(exc).__name__}: {exc}"
+        rows = _evaluated_rows(campaign_dir, unit.run_id)
+        spend = _unit_spend(unit_dir, rows)
+        invalid = sum(1 for row in rows if not row.get("valid"))
+        if launcher is not None or unit.isolation != "none":
+            _write_json(
+                unit_dir / "graph.json",
+                _graph_record(spec, unit, launcher, db_dir, unit_dir, server),
+            )
+        if error is None and unit_complete(campaign_dir, unit):
+            ledger.record(
+                unit.unit_id,
+                "finished",
+                attempt=attempt,
+                valid_trials=len(rows),
+                invalid_trials=0,
+                **spend,
+            )
+            result.finished.append(unit.unit_id)
+            if discard_graphs and db_dir.exists():
+                shutil.rmtree(db_dir.parent)
+            continue
+        error = error or f"{invalid} invalid of {len(rows)} rows"
+        ledger.record(
+            unit.unit_id,
+            "failed",
+            attempt=attempt,
+            error=error,
+            valid_trials=len(rows) - invalid,
+            invalid_trials=invalid,
+            **spend,
+        )
+        result.failed.append(unit.unit_id)
+        print(f"unit {unit.unit_id} failed: {error}", file=stdout)
+        if stop_on_invalid:
+            result.stopped_reason = f"unit {unit.unit_id} failed: {error}"
+            break
+    result.spent_usd = ledger.spent_usd()
+    return result
+
+
+def _isolation(launcher: ServerLauncher | None, unit: UnitSpec) -> str:
+    return launcher.isolation if launcher is not None else unit.isolation
+
+
+def _graph_record(
+    spec: CampaignSpec,
+    unit: UnitSpec,
+    launcher: ServerLauncher | None,
+    db_dir: Path,
+    unit_dir: Path,
+    server: Mapping[str, Any],
+) -> dict[str, Any]:
+    provenance = getattr(launcher, "provenance", dict)() if launcher is not None else {}
+    fresh_db = launcher is not None and launcher.isolation == "server"
+    usage = unit_dir / "llm-usage.jsonl"
+    log = unit_dir / "server.log"
+    return {
+        "schema": GRAPH_SCHEMA,
+        "campaign_id": spec.campaign_id,
+        "unit_id": unit.unit_id,
+        "run_id": unit.run_id,
+        "world_id": unit.world.world_id,
+        "scenario_public_hash": unit.world.public_hash,
+        "extraction_index": unit.extraction_index,
+        "isolation": _isolation(launcher, unit),
+        "db_path": str(db_dir) if fresh_db else None,
+        "server_build_sha": provenance.get("server_build_sha"),
+        "server_binary_sha256": provenance.get("server_binary_sha256"),
+        "server_exit_code": server.get("server_exit_code"),
+        "stopped_cleanly": server.get("stopped_cleanly"),
+        "usage_ledger": str(usage) if usage.exists() else None,
+        "server_log": str(log) if log.exists() else None,
+    }
