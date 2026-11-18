@@ -86,7 +86,14 @@ class CognitiveAgentTrialExecutor:
         recursive_selection_policy: str = "adapter-default",
         disabled_tools: set[str] | None = None,
         observation_turns: str = "respond",
+        agent_trials: int = 1,
     ) -> None:
+        if isinstance(agent_trials, bool) or not isinstance(agent_trials, int) or agent_trials < 1:
+            raise ValueError("agent_trials must be a positive integer")
+        if agent_trials > 1 and condition.retrieval_policy is RetrievalPolicy.ACTIVE_PULL:
+            raise ValueError(
+                "agent trials per context need a context that does not depend on the answer"
+            )
         if observation_turns not in OBSERVATION_TURNS:
             raise ValueError(f"unknown observation turn mode: {observation_turns}")
         if condition.persistent != (adapter is not None):
@@ -120,6 +127,7 @@ class CognitiveAgentTrialExecutor:
         self.recursive_selection_policy = recursive_selection_policy
         self.disabled_tools = frozenset(disabled_tools or ())
         self.observation_turns = observation_turns
+        self.agent_trials = agent_trials
         self._tool_retrievals: dict[str, dict[str, Any]] = {}
         self.metrics: dict[str, Any] = {
             "model_calls": 0,
@@ -614,6 +622,7 @@ class CognitiveAgentTrialExecutor:
             self.adapter.reset(scenario.public.scenario_id)
         prior: list[dict[str, Any]] = []
         answers: dict[str, str] = {}
+        answer_replicates: dict[str, list[str]] = {}
         retrievals: dict[str, dict[str, Any]] = {}
         previous_session: str | None = None
         final_answer = ""
@@ -645,6 +654,13 @@ class CognitiveAgentTrialExecutor:
             if event.evaluate:
                 checkpoint = event.checkpoint_id or f"turn-{event.turn_id}"
                 answers[checkpoint] = response.content
+                if self.agent_trials > 1:
+                    # Replicates are asked on the same context and never observed, stored or
+                    # fed forward: they measure agent variance given the context only.
+                    answer_replicates[checkpoint] = [
+                        self._provider_call(messages, None, scenario, event).content
+                        for _ in range(self.agent_trials - 1)
+                    ]
                 retrievals[checkpoint] = {
                     "artifact_ids": context_ids,
                     "items": context_items,
@@ -719,6 +735,7 @@ class CognitiveAgentTrialExecutor:
             "condition": self.condition.condition_id,
             "answer": final_answer,
             "answers": answers,
+            **({"answer_replicates": answer_replicates} if self.agent_trials > 1 else {}),
             "retrievals": retrievals,
             "decision_context_artifact_ids": reuse.get("artifact_ids", []),
             "decision_context_tokens": reuse.get("context_tokens", 0),
