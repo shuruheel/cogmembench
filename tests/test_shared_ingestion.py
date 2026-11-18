@@ -249,6 +249,75 @@ def test_the_estimate_counts_the_prefix_once_per_group(tmp_path: Path, capsys, d
     assert "2 history groups" in printed and "mg@50: $" in printed
 
 
+class _Opened(Exception):
+    """Raised by the fake runner once the shared runs are built: nothing more is needed."""
+
+
+def test_every_runner_run_gets_guard_headroom_in_the_cap(tmp_path: Path, durable_tmp) -> None:
+    from cogmembench.runners.campaign_cost import cents_up, required_cap
+    from cogmembench.scenarios.history import observed_tokens
+
+    spec = _spec(tmp_path, model="strong-model", context_window_tokens=200_000)
+    worlds = list(_worlds())
+    cells = plan_sweep(spec, worlds)
+    headroom = budget_sweep.sweep_headroom(spec, worlds, cells)
+    assert set(headroom) == {
+        *(f"s-b{b}-{adapter}" for b in BUDGETS for adapter in ("bm25-content", "dense-content")),
+        *(f"s-b{b}-mg" for b in BUDGETS),  # one run per budget over every history group
+        "s-free-bm25-content",
+    }
+    longest = max(observed_tokens(world) for world in worlds)
+
+    def bound(tokens: int) -> float:  # the guard's bound by hand: 4 bytes a token, safety 2
+        return 2 * ((4 * tokens + 4096) * 0.75e-6 + 1024 * 4.5e-6)
+
+    for budget in BUDGETS:
+        assert headroom[f"s-b{budget}-mg"] == pytest.approx(bound(500 + min(budget, longest)))
+    assert headroom["s-free-bm25-content"] == pytest.approx(bound(500 + longest))
+
+    estimate, detail = budget_sweep.estimate_sweep(
+        spec, worlds, cells, dense_embedding=budget_sweep._dense_embedding(spec.model, ENV),
+        rates=load_rates(), prices=load_prices(),
+    )  # fmt: skip
+    by_block = budget_sweep.block_estimate(estimate, cells)
+    margin = sum(headroom.values())
+    cap = required_cap(by_block, headroom_usd=margin)
+    largest = max(unit.total_usd for unit in by_block.units.values())
+    assert cap == cents_up(estimate.total_usd + 0.25 * largest + margin)
+    rendered = budget_sweep.render_sweep_estimate(spec, estimate, detail, worlds, cells)
+    assert f"Guard headroom: ${margin:.4f}" in rendered
+    assert f"Required cap: ${cap:.2f}" in rendered
+
+    # At that cap, each budget's shared agent gets twice its estimate plus its headroom.
+    built: list[dict] = []
+
+    class FakeRunner:
+        def __init__(self, *, adapter, conditions, run_id, results_root, **kwargs) -> None:
+            built.append({"adapter": adapter, "run_id": run_id, **kwargs})
+            self.manifest_path = Path(results_root) / "raw" / f"{run_id}.manifest.json"
+
+        def run(self, _path):
+            return {"invalid_trials": 0}
+
+        def open_run(self, *_args, **_kwargs):
+            raise _Opened
+
+    spec = _spec(
+        tmp_path, model="strong-model", context_window_tokens=200_000,
+        acknowledge_estimate=cents_up(estimate.total_usd), max_sweep_usd=cap,
+    )  # fmt: skip
+    with pytest.raises(_Opened):
+        run_budget_sweep(spec, runner_factory=FakeRunner, launcher=object(), env=ENV)
+    shared = next(row for row in built if row["adapter"] == "mindgraph-natural")
+    budget = shared["retrieval_tokens"]
+    agent = sum(row["agent_usd"] for cell, row in detail.items() if cell.startswith(f"mg@{budget}#"))
+    assert shared["max_inference_cost_usd"] == pytest.approx(
+        2 * agent + headroom[f"s-b{budget}-mg"]
+    )
+    for row in built[:-1]:  # the controls ran before the system, each with room for one call
+        assert row["max_inference_cost_usd"] > headroom[row["run_id"]]
+
+
 # ── refusals ─────────────────────────────────────────────────────────────────
 
 

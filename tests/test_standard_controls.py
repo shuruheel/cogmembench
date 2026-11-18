@@ -6,6 +6,8 @@ from pathlib import Path
 import pytest
 
 from cogmembench.cli import main
+from cogmembench.config import load_config
+from cogmembench.providers import ProviderResponse
 from cogmembench.reports.comparison import (
     ComparisonError,
     ComparisonInput,
@@ -14,13 +16,18 @@ from cogmembench.reports.comparison import (
     load_bundle,
     render_comparison_markdown,
 )
+from cogmembench.runners import cognitive_v2
 from cogmembench.runners.controls import (
     BUNDLE_KIND,
     CONTROL_ARMS,
     ControlsRefused,
     ControlsSpec,
+    _dense_embedding,
     cap_shares,
     check_controls_estimate,
+    estimate_controls,
+    largest_request_tokens,
+    required_controls_cap,
     run_standard_controls,
 )
 from cogmembench.scenarios.generators import (
@@ -28,7 +35,8 @@ from cogmembench.scenarios.generators import (
     generate_decision_lineage,
     generate_recursive_investigation,
 )
-from cogmembench.scenarios.schema import save_jsonl
+from cogmembench.scenarios.history import observed_tokens
+from cogmembench.scenarios.schema import load_jsonl, save_jsonl
 from cogmembench.substrate.dense_content import HASH_NOTE
 
 
@@ -408,3 +416,183 @@ def test_run_controls_v2_exits_2_when_refused(tmp_path: Path, monkeypatch, capsy
     assert code == 2
     assert "Nothing was run" in capsys.readouterr().err
     assert not (tmp_path / "raw").exists()
+
+
+# ── guard headroom ───────────────────────────────────────────────────────────
+
+PER_CALL = 0.002  # about what one budget-bound read of strong-model costs
+STRONG_RATES = {
+    "schema_version": 1,
+    "agent": {"strong-model": {"usd_per_call": {"default": PER_CALL}}},
+    "free_models": ["deterministic-v1"],
+}
+STRONG = load_config("models.yaml")["strong-model"]
+
+
+class _PricedProvider:
+    """Every call costs exactly its estimate."""
+
+    model_id = "strong-model"
+
+    def complete(self, *_args, **_kwargs):
+        return ProviderResponse(
+            content="ok", input_tokens=None, output_tokens=None, cost_usd=PER_CALL,
+            model=self.model_id,
+        )  # fmt: skip
+
+
+def _drive(cap: float, worlds, conditions, read_tokens: int, calls: int) -> dict:
+    """``calls`` requests through the real cost guard at ``cap``, each of the run's largest size.
+
+    A request is a little under 4 UTF-8 bytes per token of ``o + context``, so the guard's own
+    bound on it is what the run's largest read would get.
+    """
+    guard = cognitive_v2._CostGuardedProvider(
+        _PricedProvider(),
+        budget_usd=cap,
+        input_cost_per_million=STRONG["input_cost_per_million"],
+        output_cost_per_million=STRONG["output_cost_per_million"],
+    )
+    tokens = largest_request_tokens(worlds, conditions, read_tokens)
+    messages = [{"role": "user", "content": "x" * (4 * tokens - 200)}]
+    bound = guard._request_upper_bound(messages, None, cognitive_v2.AGENT_MAX_OUTPUT_TOKENS)
+    for _ in range(calls):
+        try:
+            guard.complete(messages)
+        except RuntimeError as exc:
+            assert "inference_cost_limit_exceeded" in str(exc)
+        assert guard.spent_usd <= cap
+    return {**guard.report(), "bound": bound}
+
+
+def _guarded_runner(reports: dict, calls_per_trial: int = 1):
+    class FakeRunner:
+        def __init__(self, *, adapter, conditions, run_id, results_root, **kwargs) -> None:
+            self.adapter, self.conditions = adapter, conditions
+            self.cap, self.read_tokens = kwargs["max_inference_cost_usd"], kwargs["retrieval_tokens"]
+            self.manifest_path = results_root / "raw" / f"{run_id}.manifest.json"
+
+        def run(self, path):
+            worlds = load_jsonl(path)
+            calls = len(worlds) * len(self.conditions) * calls_per_trial  # one checkpoint each
+            reports[self.adapter] = _drive(
+                self.cap, worlds, self.conditions, self.read_tokens, calls
+            )
+            return {"invalid_trials": 0}
+
+    return FakeRunner
+
+
+def _pilot_bundle(tmp_path: Path):
+    """12 one-checkpoint worlds at B = 300: the dense run is 12 calls, as in the pilot sweep."""
+    suite = tmp_path / "suite.jsonl"
+    save_jsonl(suite, generate_decision_lineage(42, variants=12)[:12])
+    spec = ControlsSpec(
+        scenarios=suite,
+        model="strong-model",
+        results_root=tmp_path,
+        retrieval_tokens=300,
+        keyword_conditions=("transcript", "automatic-passive"),
+    )
+    plan = (
+        ("bm25-content", ["transcript", "automatic-passive"]),
+        ("dense-content", ["automatic-passive"]),
+    )
+    dense = _dense_embedding(spec.model, {"OPENAI_API_KEY": "test-key"})
+    return spec, load_jsonl(suite), estimate_controls(
+        load_jsonl(suite), plan, spec, dense, STRONG_RATES
+    )
+
+
+def test_a_run_capped_at_its_old_share_refuses_its_last_calls_and_the_headroom_fixes_it(
+    tmp_path: Path, capsys
+) -> None:
+    spec, worlds, estimate = _pilot_bundle(tmp_path)
+    adapters = ["bm25-content", "dense-content"]
+    assert estimate["agent_usd_by_adapter"]["dense-content"] == pytest.approx(12 * PER_CALL)
+
+    # Before: a cap equal to the estimate (what the old check allowed) gives the dense run
+    # exactly its estimate, and the guard refuses every call after the first few.
+    old = {key: value for key, value in estimate.items() if not key.startswith("headroom")}
+    old_share = cap_shares(estimate["usd"], old, adapters)["dense-content"]
+    assert old_share == pytest.approx(12 * PER_CALL)
+    before = _drive(old_share, worlds, ["automatic-passive"], 300, 12)
+    assert before["bound"] > 5 * PER_CALL  # one conservative bound is many estimated calls
+    assert before["refused_requests"] > 0
+    assert before["completed_requests"] + before["refused_requests"] == 12
+
+    # The headroom of a run is the guard's own bound on the run's largest request, or above it.
+    headroom = estimate["headroom_usd_by_adapter"]
+    assert headroom["dense-content"] >= before["bound"]
+    tokens = largest_request_tokens(worlds, ["automatic-passive"], 300)
+    assert tokens == 500 + min(300, max(observed_tokens(world) for world in worlds))
+    assert headroom["dense-content"] == pytest.approx(
+        cognitive_v2.call_headroom_usd(
+            tokens,
+            input_cost_per_million=STRONG["input_cost_per_million"],
+            output_cost_per_million=STRONG["output_cost_per_million"],
+        )
+    )
+    assert estimate["headroom_usd"] == pytest.approx(sum(headroom.values()))
+
+    # The old cap is now refused: run-controls-v2 needs the estimate plus the headroom.
+    with pytest.raises(ControlsRefused, match="guard headroom"):
+        run_standard_controls(
+            ControlsSpec(**{**spec.__dict__, "max_inference_cost_usd": estimate["usd"]}),
+            runner_factory=_guarded_runner({}),
+            env={"OPENAI_API_KEY": "test-key"},
+            rates=STRONG_RATES,
+        )
+
+    # After: at the new required cap every run completes every call, none refused.
+    reports: dict = {}
+    run_standard_controls(
+        ControlsSpec(
+            **{**spec.__dict__, "max_inference_cost_usd": required_controls_cap(estimate)}
+        ),
+        runner_factory=_guarded_runner(reports),
+        env={"OPENAI_API_KEY": "test-key"},
+        rates=STRONG_RATES,
+    )
+    assert "Guard headroom: $" in capsys.readouterr().out
+    assert {adapter: r["refused_requests"] for adapter, r in reports.items()} == {
+        "bm25-content": 0, "dense-content": 0,
+    }  # fmt: skip
+    assert reports["dense-content"]["completed_requests"] == 12
+    assert reports["bm25-content"]["completed_requests"] == 24
+
+
+def test_the_guard_still_stops_a_run_before_its_cap(tmp_path: Path) -> None:
+    spec, _worlds, estimate = _pilot_bundle(tmp_path)
+    reports: dict = {}
+    cap = required_controls_cap(estimate)
+    shares = cap_shares(cap, estimate, ["bm25-content", "dense-content"])
+    # Three times the estimated calls: the guard refuses before the spend passes the share.
+    run_standard_controls(
+        ControlsSpec(**{**spec.__dict__, "max_inference_cost_usd": cap}),
+        runner_factory=_guarded_runner(reports, calls_per_trial=3),
+        env={"OPENAI_API_KEY": "test-key"},
+        rates=STRONG_RATES,
+    )
+    for adapter, report in reports.items():
+        assert report["refused_requests"] > 0
+        assert report["limit_usd"] == pytest.approx(shares[adapter])
+        assert report["spent_usd"] <= report["limit_usd"]
+        # It stopped only once the next call's bound no longer fit.
+        assert report["spent_usd"] + PER_CALL + report["bound"] > report["limit_usd"]
+
+
+def test_cap_shares_give_each_run_its_headroom() -> None:
+    estimate = {"usd": 3.0, "embedding_usd": 1.0, "fidelity": "measured",
+                "agent_usd_by_adapter": {"bm25-content": 1.5, "dense-content": 0.5},
+                "headroom_usd": 0.4,
+                "headroom_usd_by_adapter": {"bm25-content": 0.3, "dense-content": 0.1}}
+    assert required_controls_cap(estimate) == pytest.approx(3.4)
+    with pytest.raises(ControlsRefused, match=r"plus \$0.4000 guard headroom; pass at least 3.40"):
+        check_controls_estimate(estimate, 3.0)
+    check_controls_estimate(estimate, 3.4)
+    shares = cap_shares(3.4, estimate, ["bm25-content", "dense-content"])
+    assert shares == {"bm25-content": pytest.approx(1.8), "dense-content": pytest.approx(0.6)}
+    shares = cap_shares(5.4, estimate, ["bm25-content", "dense-content"])
+    assert shares == {"bm25-content": pytest.approx(3.3), "dense-content": pytest.approx(1.1)}
+    assert sum(shares.values()) + estimate["embedding_usd"] == pytest.approx(5.4)

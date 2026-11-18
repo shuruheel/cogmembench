@@ -175,6 +175,26 @@ def _hand_total(worlds, budgets, *, o=500, a=150, supermemory=False) -> tuple[fl
     return sum(runs), max(runs)
 
 
+def _bound(tokens: int) -> float:
+    """The guard's conservative bound on one call of ``tokens`` input tokens, by hand.
+
+    UTF-8 bytes at 4 per token plus the 4,096 framing allowance at the input price, 1,024
+    output tokens at the output price, times the safety multiplier 2.
+    """
+    return 2 * ((4 * tokens + 4096) * P_IN + 1024 * P_OUT)
+
+
+def _hand_headroom(worlds, budgets, *, o=500, systems=0) -> float:
+    """One conservative call per runner run, at the run's largest request.
+
+    Per budget: the bm25-content run (bm25 and transcript), the dense-content run and each
+    system's run read ``o + min(B, H)``; the budget-free run reads ``o + H`` (transcript-full).
+    """
+    longest = max(observed_tokens(world) for world in worlds)
+    per_budget = sum((2 + systems) * _bound(o + min(budget, longest)) for budget in budgets)
+    return per_budget + _bound(o + longest)
+
+
 def test_the_estimate_matches_the_hand_formula_on_two_worlds(tmp_path: Path, capsys) -> None:
     worlds = list(_two_worlds())
     assert min(observed_tokens(w) for w in worlds) > 100  # so min(B, H) takes both branches
@@ -190,8 +210,12 @@ def test_the_estimate_matches_the_hand_formula_on_two_worlds(tmp_path: Path, cap
         run_budget_sweep(spec, runner_factory=_recording_runner([]), env=ENV)
     printed = capsys.readouterr().out
     total, largest = _hand_total(worlds, (100, 400))
+    headroom = _hand_headroom(worlds, (100, 400))
     assert f"Estimated ${total:.2f} for 8 cells" in printed
-    assert f"Required cap: ${cents_up(total + 0.25 * largest):.2f}" in printed
+    assert f"Guard headroom: ${headroom:.4f}, one conservative call per runner run (5 runs" in (
+        printed
+    )
+    assert f"Required cap: ${cents_up(total + 0.25 * largest + headroom):.2f}" in printed
 
     systems = (SweepSystem("sm", "supermemory-natural"),)
     spec = SweepSpec(**{**spec.__dict__, "systems": systems, "allow_reingestion": True})
@@ -220,7 +244,8 @@ def test_a_paid_sweep_needs_an_acknowledgement_and_a_cap(tmp_path: Path, capsys)
         **PLAIN,
     )
     total, largest = _hand_total(worlds, (100, 400))
-    needed, cap = cents_up(total), cents_up(total + 0.25 * largest)
+    headroom = _hand_headroom(worlds, (100, 400))
+    needed, cap = cents_up(total), cents_up(total + 0.25 * largest + headroom)
     calls: list[dict] = []
     for ack, limit, message in (
         (None, None, "--acknowledge-estimate"),
@@ -250,6 +275,17 @@ def test_a_paid_sweep_needs_an_acknowledgement_and_a_cap(tmp_path: Path, capsys)
     # The runner shares and the embedding reserve never pass the cap.
     shares = sum(c["max_inference_cost_usd"] for c in calls)
     assert shares <= cap
+    # Every run's guard cap holds its estimate plus one conservative call at its largest read.
+    estimate = document["estimate"]
+    longest = max(observed_tokens(world) for world in worlds)
+    for call in calls:
+        budget = call["retrieval_tokens"]
+        tokens = 500 + (longest if "transcript-full" in call["conditions"] else min(budget, longest))
+        assert estimate["headroom_by_run"][call["run_id"]] == pytest.approx(_bound(tokens))
+    for call, cells in zip(calls, (["bm25-content@100", "transcript@100"], ["dense-content@100"])):
+        own = sum(estimate["cells"][cell]["agent_usd"] for cell in cells)
+        assert call["max_inference_cost_usd"] >= own + _bound(500 + 100)
+    assert estimate["headroom_usd"] == pytest.approx(headroom)
     assert document["spent_usd"] == pytest.approx(total)
     bundle = json.loads((tmp_path / "raw" / "s-free.controls.json").read_text())
     assert bundle["arms"] == ["stateless", "transcript-full"]
@@ -258,6 +294,7 @@ def test_a_paid_sweep_needs_an_acknowledgement_and_a_cap(tmp_path: Path, capsys)
 def test_the_sweep_stops_before_a_block_that_could_pass_the_cap(tmp_path: Path) -> None:
     worlds = list(_two_worlds())
     total, largest = _hand_total(worlds, (100, 400))
+    headroom = _hand_headroom(worlds, (100, 400))
     spec = SweepSpec(
         scenarios=_suite(tmp_path, worlds),
         sweep_id="s",
@@ -265,7 +302,7 @@ def test_the_sweep_stops_before_a_block_that_could_pass_the_cap(tmp_path: Path) 
         budgets=(100, 400),
         results_root=tmp_path,
         acknowledge_estimate=cents_up(total),
-        max_sweep_usd=cents_up(total + 0.25 * largest),
+        max_sweep_usd=cents_up(total + 0.25 * largest + headroom),
         **PLAIN,
     )
     calls: list[dict] = []
@@ -292,7 +329,7 @@ def test_a_sweep_at_the_printed_cap_runs_every_block(tmp_path: Path, capsys) -> 
         run_budget_sweep(spec, runner_factory=_recording_runner([]), env=ENV)
     printed = capsys.readouterr().out
     total, largest = _hand_total(worlds, (100, 400), o=3000)
-    cap = cents_up(total + 0.25 * largest)
+    cap = cents_up(total + 0.25 * largest + _hand_headroom(worlds, (100, 400), o=3000))
     assert f"Required cap: ${cap:.2f}" in printed
     calls: list[dict] = []
     spec = SweepSpec(
@@ -354,8 +391,13 @@ def test_named_system_extraction_is_capped_and_measured(tmp_path: Path) -> None:
     assert mg["extraction_tokens_used"] == 0
     assert json.loads(mg["settings_env"])["max_extraction_tokens"] > 0
     assert json.loads(sm["supermemory_env"])["max_ingest_tokens"] > 0
-    # The agent cap is the agent part: twice its estimate, not the run's whole share.
-    assert mg["max_inference_cost_usd"] == pytest.approx(2 * estimate["mg@100"]["agent_usd"])
+    # The agent cap is the agent part: twice its estimate plus one conservative call at its
+    # largest read, not the run's whole share.
+    headroom = _bound(500 + min(100, max(observed_tokens(world) for world in worlds)))
+    assert document["estimate"]["headroom_by_run"]["s-b100-mg"] == pytest.approx(headroom)
+    assert mg["max_inference_cost_usd"] == pytest.approx(
+        2 * estimate["mg@100"]["agent_usd"] + headroom
+    )
     # Extraction spend comes from the usage ledger, per run.
     assert document["extraction_spent_usd"] == {
         "s-b100-mg": pytest.approx(0.5), "s-b100-sm": pytest.approx(0.5),

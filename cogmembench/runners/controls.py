@@ -27,8 +27,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, TextIO
 
-from ..config import ROOT
+from ..config import ROOT, load_config
 from ..evaluators.outcome_v2 import SCORING_VERSION
+from ..scenarios.history import observed_tokens
 from ..scenarios.schema import load_jsonl
 from ..substrate.dense_content import (
     DENSE_CONTENT_DIMENSIONS,
@@ -40,12 +41,14 @@ from ..substrate.dense_content import (
 from ..telemetry.tokens import count_tokens
 from ..validation.reader_qualification import DEFAULT_POLICY, DETERMINISTIC_MODEL
 from .campaign_cost import cents_up, estimate_agent_calls, load_rates, worst_fidelity
-from .cognitive_v2 import CognitiveV2Runner
+from .cognitive_v2 import CognitiveV2Runner, call_headroom_usd
 
 CONTROL_ARMS = ("stateless", "bm25-content", "dense-content", "transcript-full")
 MATCHED_TRANSCRIPT_ARM = "transcript"
 BUNDLE_KIND = "cogmembench-standard-controls"
 BUNDLE_SCHEMA_VERSION = 1
+# Assumed prompt tokens around the read context of one agent call (the budget sweep's too).
+PROMPT_OVERHEAD_TOKENS = 500
 
 
 @dataclass(frozen=True)
@@ -74,10 +77,56 @@ class ControlsSpec:
     # The conditions of the dense-content run; ``None`` keeps ``automatic-passive`` and an empty
     # tuple skips the run (and its embedding spend).
     dense_conditions: tuple[str, ...] | None = None
+    # Prompt tokens around the read context, for each run's guard headroom.
+    prompt_overhead_tokens: int = PROMPT_OVERHEAD_TOKENS
 
 
 class ControlsRefused(RuntimeError):
     """A paid controls bundle was refused before anything ran."""
+
+
+def largest_request_tokens(
+    worlds: list[Any],
+    conditions: list[str] | tuple[str, ...],
+    read_tokens: int,
+    prompt_overhead_tokens: int = PROMPT_OVERHEAD_TOKENS,
+) -> int:
+    """Input tokens of the largest request a runner run sends: ``o`` plus its read context.
+
+    The context is ``min(B, H)`` for a read condition (``B`` the read budget, ``H`` the longest
+    observed history), ``H`` for ``transcript-full`` and nothing for ``stateless``.
+    """
+    longest = max((observed_tokens(world) for world in worlds), default=0)
+    context = 0
+    for condition in conditions:
+        if condition == "stateless":
+            continue
+        read = longest if condition == "transcript-full" else min(int(read_tokens), longest)
+        context = max(context, read)
+    return int(prompt_overhead_tokens) + context
+
+
+def run_headroom_usd(
+    worlds: list[Any],
+    conditions: list[str] | tuple[str, ...],
+    read_tokens: int,
+    *,
+    model: str,
+    model_config: str = "models.yaml",
+    prompt_overhead_tokens: int = PROMPT_OVERHEAD_TOKENS,
+) -> float:
+    """The guard headroom of one runner run: one conservative call at its largest request.
+
+    Priced as the runtime guard prices it (``cognitive_v2.call_headroom_usd``, the model's
+    catalog prices from ``model_config``, safety 2). 0 for a free or unpriced model, which
+    runs without a guard.
+    """
+    config = load_config(model_config).get(model) or {}
+    return call_headroom_usd(
+        largest_request_tokens(worlds, conditions, read_tokens, prompt_overhead_tokens),
+        input_cost_per_million=float(config.get("input_cost_per_million") or 0),
+        output_cost_per_million=float(config.get("output_cost_per_million") or 0),
+    )
 
 
 def estimate_controls(
@@ -92,6 +141,10 @@ def estimate_controls(
     Embedding tokens count the text of every event once, checkpoint questions included (the
     dense run embeds the session text and each question). ``fidelity`` is ``unknown`` when the
     model or the embedding model has no price; ``usd`` then counts only what is priced.
+
+    ``headroom_usd`` is not expected spend: it is one conservative guard call per run
+    (:func:`run_headroom_usd`), which the cap must cover on top of ``usd`` so that no run's
+    guard refuses its last calls.
     """
     agent = [
         estimate_agent_calls(
@@ -108,6 +161,17 @@ def estimate_controls(
     pinned = dense_embedding["model"] == DENSE_CONTENT_MODEL
     price = DENSE_CONTENT_PRICE_PER_MILLION if pinned else None
     embedding_usd = tokens * price / 1_000_000 if price is not None else 0.0
+    headroom = {
+        adapter: run_headroom_usd(
+            worlds,
+            conditions,
+            spec.retrieval_tokens,
+            model=spec.model,
+            model_config=spec.model_config,
+            prompt_overhead_tokens=spec.prompt_overhead_tokens,
+        )
+        for adapter, conditions in plan
+    }
     fidelities = [item["fidelity"] for item in agent]
     if dense and dense_embedding["scientific_evidence"]:
         fidelities.append("measured" if price is not None else "unknown")
@@ -120,29 +184,40 @@ def estimate_controls(
         },
         "embedding_tokens": tokens,
         "embedding_usd": embedding_usd,
+        "headroom_usd": sum(headroom.values()),
+        "headroom_usd_by_adapter": headroom,
         "fidelity": worst_fidelity(fidelities),
     }
 
 
+def required_controls_cap(estimate: Mapping[str, Any]) -> float:
+    """The smallest ``--max-inference-cost-usd``: the estimate plus every run's guard headroom."""
+    return float(estimate["usd"]) + float(estimate.get("headroom_usd") or 0.0)
+
+
 def check_controls_estimate(estimate: Mapping[str, Any], cap_usd: float | None) -> None:
-    """Refuse unless ``--max-inference-cost-usd`` covers the estimate.
+    """Refuse unless ``--max-inference-cost-usd`` covers the estimate plus the guard headroom.
 
     With ``unknown`` fidelity the estimate's ``usd`` counts only what is priced; the cap must
-    still cover that part.
+    still cover that part. The headroom is one conservative call per run
+    (``headroom_usd``); without it a run whose share is its estimate refuses its last calls.
     """
     if estimate["fidelity"] == "free":
         return
+    required = required_controls_cap(estimate)
+    headroom = float(estimate.get("headroom_usd") or 0.0)
+    plus = f" plus ${headroom:.4f} guard headroom" if headroom else ""
     if cap_usd is None:
         raise ControlsRefused(
             f"Nothing was run. Estimated cost ${estimate['usd']:.4f} "
-            f"({estimate['fidelity']}); pass --max-inference-cost-usd of at least "
-            f"{cents_up(estimate['usd']):.2f}."
+            f"({estimate['fidelity']}){plus}; pass --max-inference-cost-usd of at least "
+            f"{cents_up(required):.2f}."
         )
-    if cap_usd < estimate["usd"]:
+    if cap_usd < required:
         priced = " (its priced part)" if estimate["fidelity"] == "unknown" else ""
         raise ControlsRefused(
             f"Nothing was run. --max-inference-cost-usd {cap_usd:.2f} is below the estimate"
-            f"{priced} ${estimate['usd']:.4f}; pass at least {cents_up(estimate['usd']):.2f}."
+            f"{priced} ${estimate['usd']:.4f}{plus}; pass at least {cents_up(required):.2f}."
         )
 
 
@@ -154,26 +229,34 @@ def cap_shares(
     """Each runner run's share of ``--max-inference-cost-usd``; the shares sum to the cap.
 
     The cap is the total exposure of the bundle, not a per-run cap. The estimated dense
-    embedding spend is reserved first (the runtime guard wraps only the agent provider), and
-    the rest is split in proportion to each run's estimated agent spend, or evenly without an
-    estimate. A cap that covers the estimate gives each run at least its own estimate.
+    embedding spend is reserved first (the runtime guard wraps only the agent provider), then
+    each run's guard headroom (one conservative call, ``headroom_usd_by_adapter``) goes to that
+    run. The rest is split in proportion to each run's estimated agent spend, or evenly without
+    an estimate. A cap that covers the estimate plus the headroom gives each run at least its
+    own estimate plus its headroom, so its guard never refuses a call the estimate expects.
     """
     if cap_usd is None:
         return {adapter: None for adapter in adapters}
-    agent_cap = cap_usd - (float(estimate["embedding_usd"]) if estimate else 0.0)
+    headroom = {
+        adapter: float(((estimate or {}).get("headroom_usd_by_adapter") or {}).get(adapter, 0.0))
+        for adapter in adapters
+    }
+    agent_cap = (
+        cap_usd - (float(estimate["embedding_usd"]) if estimate else 0.0) - sum(headroom.values())
+    )
     if agent_cap <= 0:
         raise ControlsRefused(
             f"Nothing was run. --max-inference-cost-usd {cap_usd:.2f} leaves nothing for the "
-            "agent after the estimated embedding spend."
+            "agent after the estimated embedding spend and the guard headroom."
         )
     weights = dict((estimate or {}).get("agent_usd_by_adapter") or {})
     total = sum(float(weights.get(adapter, 0.0)) for adapter in adapters)
     if total <= 0:
-        return {adapter: agent_cap / len(adapters) for adapter in adapters}
+        return {adapter: agent_cap / len(adapters) + headroom[adapter] for adapter in adapters}
     shares = {adapter: agent_cap * float(weights.get(adapter, 0.0)) / total for adapter in adapters}
     # A run with no estimated agent spend still needs a positive cap for its guard.
     floor = agent_cap * 1e-6
-    return {adapter: max(share, floor) for adapter, share in shares.items()}
+    return {adapter: max(share, floor) + headroom[adapter] for adapter, share in shares.items()}
 
 
 def bundle_path(results_root: Path, bundle_id: str) -> Path:
@@ -258,6 +341,12 @@ def run_standard_controls(
             f"Estimate: ${estimate['usd']:.4f} ({estimate['fidelity']}): "
             f"{estimate['agent_calls']} agent calls ${estimate['agent_usd']:.4f}, "
             f"{estimate['embedding_tokens']} embedding tokens ${estimate['embedding_usd']:.4f}",
+            file=stdout or sys.stdout,
+        )
+        print(
+            f"Guard headroom: ${estimate['headroom_usd']:.4f} (one conservative call per run, "
+            "not expected spend); the cap must cover the estimate plus it: "
+            f"${required_controls_cap(estimate):.4f}.",
             file=stdout or sys.stdout,
         )
         check_controls_estimate(estimate, spec.max_inference_cost_usd)

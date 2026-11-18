@@ -88,6 +88,27 @@ def test_cost_guard_refuses_before_crossing_run_limit() -> None:
     assert provider.report()["refused_requests"] == 1
 
 
+def test_the_guard_bound_is_unchanged_and_the_headroom_prices_it_the_same_way() -> None:
+    class Inner:
+        model_id = "fake"
+
+    guard = cognitive_v2._CostGuardedProvider(
+        Inner(), budget_usd=1.0, input_cost_per_million=0.75, output_cost_per_million=4.5
+    )
+    messages = [{"role": "user", "content": "x" * 1000}]
+    size = len(json.dumps({"messages": messages, "tools": []}, separators=(",", ":")).encode())
+    assert guard._request_upper_bound(messages, None, 1024) == pytest.approx(
+        2 * ((size + 4096) * 0.75 + 1024 * 4.5) / 1_000_000
+    )
+    # A run's headroom: the same bound for a request of 4 bytes per input token.
+    assert cognitive_v2.call_headroom_usd(
+        250, input_cost_per_million=0.75, output_cost_per_million=4.5
+    ) == pytest.approx(2 * ((1000 + 4096) * 0.75 + 1024 * 4.5) / 1_000_000)
+    assert cognitive_v2.call_headroom_usd(
+        250, input_cost_per_million=0, output_cost_per_million=0
+    ) == 0.0
+
+
 def test_runner_emits_balanced_cells_manifest_and_steering(tmp_path: Path) -> None:
     scenarios = [
         generate_bitemporal_belief_revision(42, variants=1)[0],
