@@ -169,3 +169,23 @@ def test_supermemory_natural_reports_capture_timing() -> None:
     assert timing["read_wait_seconds"] > 0
     # Supermemory's documented document shape has no processing time.
     assert timing["server_reported_seconds"]["observations"] == 0
+
+
+def test_the_final_drain_in_usage_report_is_not_counted_as_read_wait() -> None:
+    from test_mem0_natural import FakeMem0
+    from test_mem0_natural import _adapter as _mem0_adapter
+    from test_zep_natural import FakeZep
+    from test_zep_natural import _adapter as _zep_adapter
+
+    for adapter in (_mem0_adapter(FakeMem0(polls_until_done=2)), _zep_adapter(FakeZep())):
+        adapter.reset("world")
+        adapter.observe(_event("s1", 1, "The vault code is ORCHID-11."), 1)
+        adapter.close_session("s1", 2)
+
+        usage = adapter.usage_report()
+        timing = usage.metadata["capture_timing"]
+
+        assert usage.read_operations == 0
+        assert timing["submitted"] == 1
+        assert timing["reads_waited"] == 0, adapter.adapter_name
+        assert timing["read_wait_seconds"] is None, adapter.adapter_name

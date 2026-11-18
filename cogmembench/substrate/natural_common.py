@@ -16,6 +16,7 @@ import re
 import urllib.error
 import urllib.parse
 from collections.abc import Callable
+from contextlib import nullcontext
 from dataclasses import fields
 from datetime import date, datetime, timedelta, timezone
 from typing import Any
@@ -314,10 +315,14 @@ class NaturalVendorBase:
         type(self).ingest_tokens_submitted += tokens
         self._latest_submitted = max(self._latest_submitted, logical_time)
 
-    def _drain(self) -> None:
-        """Submit open sessions, then wait until every submission is readable."""
+    def _drain(self, *, read: bool = True) -> None:
+        """Submit open sessions, then wait until every submission is readable.
+
+        ``read=False`` is the final drain in ``usage_report``: no read waits on it, so the
+        wait is not counted as read wait.
+        """
         self._require_namespace()
-        with self._timer.waiting():
+        with self._timer.waiting() if read else nullcontext():
             for session_id in list(self._open):
                 self._submit_session(session_id, self._open.pop(session_id))
             self._drain_inflight()

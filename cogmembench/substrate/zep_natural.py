@@ -586,7 +586,7 @@ class ZepNaturalAdapter(NaturalVendorBase):
 
     def usage_report(self) -> UsageReport:
         if self._namespace is not None:
-            self._drain()
+            self._drain(read=False)
         return UsageReport(
             fidelity=UsageFidelity.LOWER_BOUND,
             read_operations=self._reads,
