@@ -14,6 +14,7 @@ from ..evaluators import (
 )
 from ..scenarios.schema import Scenario
 from .generator_validity import validate_scenario_leakage
+from .transcript_oracle import validate_apply_world
 
 PRIMARY_CEILING_METRICS = (
     "belief_v_k_accuracy",
@@ -58,6 +59,13 @@ def validate_cognitive_v2_scenarios(scenarios: list[Scenario]) -> dict[str, Any]
     rows = []
     failures = []
     for scenario in scenarios:
+        if scenario.hidden_world.get("recursive_variant") == "apply":
+            # Apply worlds have no oracle executor; the transcript oracle checks them.
+            row = validate_apply_world(scenario)
+            rows.append(row)
+            if not row["passed"]:
+                failures.append({"scenario_id": scenario.public.scenario_id, "oracle": row})
+            continue
         if scenario.public.family not in FAMILY_VALIDATORS:
             raise ValueError(f"unsupported cognitive-v2 family: {scenario.public.family}")
         executor_type, evaluator, primary_metrics = FAMILY_VALIDATORS[scenario.public.family]

@@ -149,6 +149,10 @@ class CognitiveAgentTrialExecutor:
         )
 
     def _checkpoint_budget(self, scenario: Scenario, checkpoint_id: str | None) -> int:
+        # A world may declare a checkpoint's read budget (recursive apply variant).
+        declared = scenario.hidden_world.get("checkpoint_read_budgets") or {}
+        if checkpoint_id in declared:
+            return int(declared[checkpoint_id])
         if checkpoint_id in {"reuse", "reuse_repaired"}:
             control = scenario.hidden_world.get("rederivability_control", {})
             return int(control.get("read_budget_tokens", self.retrieval_tokens))
