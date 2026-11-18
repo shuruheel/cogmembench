@@ -254,3 +254,19 @@ def test_base_url_must_be_loopback_and_is_marked_unverified(tmp_path: Path, scen
                        base_url="http://127.0.0.1:1", trials=1)
     assert document["saved_graph"]["served_graph_verified"] is False
     assert document["server"]["env_source"].startswith("benchmark process")
+
+
+def test_replay_scores_under_the_saved_runs_scoring_version(tmp_path: Path, scenario) -> None:
+    artifact = _artifact(tmp_path, scenario)
+    artifact.manifest["run"]["scoring_version"] = "natural-v2"
+    document = _replay(tmp_path, scenario, ReadOnlyGraph(scenario), artifact=artifact,
+                       base_url="http://127.0.0.1:1")
+    assert document["scoring_version"] == "natural-v2"
+    assert document["captured_scoring_version"] == "natural-v2"
+    document = _replay(tmp_path, scenario, ReadOnlyGraph(scenario), artifact=artifact,
+                       base_url="http://127.0.0.1:1", scoring_version="natural-v1")
+    assert document["scoring_version"] == "natural-v1"
+    assert document["captured_scoring_version"] == "natural-v2"
+    with pytest.raises(ValueError, match="unknown scoring version"):
+        _replay(tmp_path, scenario, ReadOnlyGraph(scenario), artifact=artifact,
+                base_url="http://127.0.0.1:1", scoring_version="natural-v0")

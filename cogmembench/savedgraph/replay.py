@@ -31,6 +31,7 @@ from typing import Any
 
 from ..agents import CognitiveAgentTrialExecutor
 from ..evaluators import evaluate_outcome_v2
+from ..evaluators.outcome_v2 import SCORING_VERSION, SCORING_VERSIONS
 from ..substrate import COGNITIVE_V2_CONDITIONS, MindGraphNaturalAdapter, NaturalSettings
 from ..substrate.vendors import HTTPJSONTransport
 from ..telemetry import EventLog
@@ -138,6 +139,7 @@ def replay_trials(
     trials: int,
     trace: EventLog,
     transport_factory: Callable[[str], Any] = lambda url: HTTPJSONTransport(url, timeout=120),
+    scoring_version: str = SCORING_VERSION,
 ) -> dict[str, Any]:
     """Score ``trials`` agent trials per arm on the graph at ``base_url``; arms rotate per trial."""
     if trials < 1:
@@ -169,7 +171,7 @@ def replay_trials(
                 recursive_selection_policy=executor["recursive_selection_policy"],
                 observation_turns=executor["observation_turns"],
             ).run(scenario)
-            evaluation = evaluate_outcome_v2(trial, scenario)
+            evaluation = evaluate_outcome_v2(trial, scenario, scoring_version=scoring_version)
             results[arm.name]["trials"].append({
                 "trial": trial_index,
                 "answer_accuracy": evaluation["metrics"]["answer_accuracy"],
@@ -283,7 +285,14 @@ def replay_saved_graph(
     server_factory: Callable[..., Any] = LocalMindGraphServer,
     transport_factory: Callable[[str], Any] = lambda url: HTTPJSONTransport(url, timeout=120),
     clone: Callable[[Path, Path], str] = clone_database,
+    scoring_version: str | None = None,
 ) -> dict[str, Any]:
+    """Replay a saved graph and score each arm's trials.
+
+    ``scoring_version`` defaults to the one the graph's run was scored under (the manifest's
+    ``run.scoring_version``), else the default, so replay arms are comparable with the rows of
+    the run the graph came from. The document records both.
+    """
     if (server_binary is None) == (base_url is None):
         raise ValueError("give exactly one of server_binary and base_url")
     if (artifact is None) == (db_path is None):
@@ -302,6 +311,12 @@ def replay_saved_graph(
         executor = dict(DEFAULT_EXECUTOR)
         saved_settings = {**NaturalSettings().to_manifest(), **RD1_LIVE_SETTINGS}
         source_db = Path(db_path)  # type: ignore[arg-type]
+    captured_version = (
+        (artifact.manifest.get("run") or {}).get("scoring_version") if artifact else None
+    )
+    scoring_version = scoring_version or captured_version or SCORING_VERSION
+    if scoring_version not in SCORING_VERSIONS:
+        raise ValueError(f"unknown scoring version {scoring_version!r}")
     if base_url is not None and not is_loopback_url(base_url):
         raise ValueError(f"--base-url must be a loopback address, not {base_url!r}")
     base_settings = {**saved_settings, **(settings_override or {})}
@@ -347,7 +362,7 @@ def replay_saved_graph(
         arms_result = replay_trials(
             scenario=scenario, base_url=url, provider=provider, executor=executor,
             base_settings=base_settings, arms=arms, trials=trials, trace=trace,
-            transport_factory=transport_factory,
+            transport_factory=transport_factory, scoring_version=scoring_version,
         )
         reads = latency_pass(base_url=url, arms_result=arms_result, repeats=latency_repeats,
                              transport_factory=transport_factory)
@@ -373,6 +388,7 @@ def replay_saved_graph(
         "world": scenario.public.scenario_id,
         "scenario_public_hash": scenario.public_hash(),
         "scoring_version": scoring_versions[0] if len(scoring_versions) == 1 else scoring_versions,
+        "captured_scoring_version": captured_version,
         "model": model,
         "provider_model_id": getattr(provider, "model_id", None),
         "provider": provider_name,

@@ -12,6 +12,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from .evaluators.outcome_v2 import SCORING_VERSIONS
 from .savedgraph.capture import DB_PATH_ENV, NATURAL_ADAPTER, GraphSaver
 from .savedgraph.server import LocalMindGraphServer, credential_keys
 from .savedgraph.store import (
@@ -298,6 +299,7 @@ def cmd_replay_graph(args: argparse.Namespace) -> int:
         extra_server_env=extra_env,
         keep_work_dir=args.keep_work_dir,
         settings_override=json.loads(args.settings) if args.settings else None,
+        scoring_version=args.scoring_version,
         model=args.model,
     )
     print(json.dumps({"world": document["world"], "arm_means": document["arm_means"],
@@ -358,6 +360,12 @@ def register_saved_graph_commands(sub: Any) -> None:
     arms.add_argument("--arms-preset", choices=("as-run", "rd1"), default="as-run")
     arms.add_argument("--arm", action="append", metavar="NAME=JSON")
     replay.add_argument("--settings", help="JSON object of NaturalSettings overrides")
+    replay.add_argument(
+        "--scoring-version",
+        choices=SCORING_VERSIONS,
+        help="rules for scoring the replay (docs/SCORING.md); default: the version the saved "
+        "graph's run was scored under, else the default",
+    )
     replay.add_argument("--trials", type=int, default=1)
     replay.add_argument("--latency-repeats", type=int, default=0)
     replay.add_argument("--model", default="deterministic-v1")
