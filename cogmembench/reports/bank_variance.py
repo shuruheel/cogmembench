@@ -87,6 +87,7 @@ def _relabel(observations: list[Observation], *, arm: str | None = None, **chang
             changes.get("extraction", row.extraction),
             changes.get("agent_trial", row.agent_trial),
             row.value,
+            row.world_hash,
         )
         for row in observations
     ]

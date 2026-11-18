@@ -41,6 +41,30 @@ class Observation:
     extraction: str
     agent_trial: int
     value: float
+    # The world's public hash when the row carried one. Two rows that share an id but not
+    # a hash are different worlds (the bank and nickname worlds share ids); pairing refuses
+    # them rather than merge them under one id.
+    world_hash: str | None = None
+
+
+def check_world_hashes(*arms: Iterable[Observation]) -> None:
+    """Refuse observations where one world id carries two public hashes.
+
+    Pairing keys worlds by id; every hashed observation of an id, in every arm given, must
+    name the same world. Observations without a hash (older rows) are not checked.
+    """
+    seen: dict[str, str] = {}
+    for arm in arms:
+        for row in arm:
+            if row.world_hash is None:
+                continue
+            previous = seen.setdefault(row.world, row.world_hash)
+            if previous != row.world_hash:
+                raise trial_io.HashMismatch(
+                    f"world {row.world} appears with two public hashes "
+                    f"({previous[:12]}, {row.world_hash[:12]}); these are different worlds "
+                    "that share an id. Analyse each world set separately."
+                )
 
 
 @dataclass
@@ -167,8 +191,17 @@ def observations_from_rows(
                     f"{scoring_version!r}; give the scenarios to rescore it"
                 )
             stored = None  # rescore below
+        world_hash = row.get("scenario_public_hash")
         evaluations: list[Mapping[str, Any]]
         if stored is not None:
+            if scenarios is not None and world in scenarios:
+                try:
+                    trial_io.match_trials([dict(row)], [scenarios[world]])
+                except trial_io.HashMismatch as error:
+                    raise trial_io.HashMismatch(
+                        f"row for {world} was run on another version of the world: {error}"
+                    ) from error
+                world_hash = world_hash or scenarios[world].public_hash()
             evaluations = [row["evaluation"], *(row.get("evaluation_replicates") or [])]
         else:
             if metric in JUDGED_METRICS and judge is None:
@@ -183,6 +216,7 @@ def observations_from_rows(
                 raise trial_io.HashMismatch(
                     f"row for {world} was run on another version of the world: {error}"
                 ) from error
+            world_hash = scenario.public_hash()
             evaluations = [
                 trial_io.rescore(trial, scenario, judge=judge, scoring_version=scoring_version)
             ]
@@ -203,7 +237,18 @@ def observations_from_rows(
                 if metric in JUDGED_METRICS:
                     raise ValueError(f"{metric} is missing on a row for {world}")
                 continue
-            observations.append(Observation(family, world, arm, key, index, value))
+            observations.append(
+                Observation(
+                    family,
+                    world,
+                    arm,
+                    key,
+                    index,
+                    value,
+                    str(world_hash) if world_hash else None,
+                )
+            )
+    check_world_hashes(observations)
     return observations
 
 
@@ -248,7 +293,15 @@ def observations_from_replay_file(
         if value is None:
             raise ValueError(f"{path}: trial {index} of {replay_arm} has no {metric}")
         observations.append(
-            Observation(family or "unspecified", world, arm_label, extraction, index, value)
+            Observation(
+                family or "unspecified",
+                world,
+                arm_label,
+                extraction,
+                index,
+                value,
+                document.get("scenario_public_hash"),
+            )
         )
     return observations
 
@@ -257,6 +310,8 @@ def observations_from_replay_file(
 
 
 def _cells(observations: Iterable[Observation]) -> dict[str, dict[str, list[float]]]:
+    observations = list(observations)
+    check_world_hashes(observations)
     cells: dict[str, dict[str, list[float]]] = defaultdict(lambda: defaultdict(list))
     for row in observations:
         cells[row.world][row.extraction].append(row.value)
@@ -305,6 +360,7 @@ def world_differences(
     if pair_on not in {"world", "extraction"}:
         raise ValueError("pair_on must be 'world' or 'extraction'")
     treatment, baseline = list(treatment), list(baseline)
+    check_world_hashes(treatment, baseline)
     t_cells, b_cells = extraction_means(treatment), extraction_means(baseline)
     t_families, b_families = _families(treatment), _families(baseline)
     warnings = []
@@ -677,7 +733,11 @@ def collapse_extractions(observations: list[Observation]) -> list[Observation]:
         key = first_key.setdefault(cell, obs.extraction)
         trial = counts.get(cell, 0)
         counts[cell] = trial + 1
-        collapsed.append(Observation(obs.family, obs.world, obs.arm, key, trial, obs.value))
+        collapsed.append(
+            Observation(
+                obs.family, obs.world, obs.arm, key, trial, obs.value, obs.world_hash
+            )
+        )
     return collapsed
 
 

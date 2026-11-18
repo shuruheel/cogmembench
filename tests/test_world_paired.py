@@ -423,6 +423,37 @@ def test_observations_from_rows_rescore_checks_world_hash():
         observations_from_rows(rows, arm="mg", metric="answer_accuracy_judged")
 
 
+def test_rows_that_share_an_id_but_not_a_hash_are_not_paired():
+    # The bank and nickname worlds share ids; stored evaluations must not pair them.
+    bank = row("w1", "automatic-passive", 0.9, scenario_public_hash="A" * 64)
+    nick = row("w1", "stateless", 0.1, scenario_public_hash="B" * 64)
+    treatment = observations_from_rows([bank], arm="t")
+    baseline = observations_from_rows([nick], arm="b")
+    assert treatment[0].world_hash == "A" * 64
+    with pytest.raises(ValueError, match="two public hashes"):
+        world_differences(treatment, baseline)
+    with pytest.raises(ValueError, match="two public hashes"):
+        observations_from_rows(
+            [{**bank, "extraction_index": 0}, {**nick, "extraction_index": 1}], arm="t"
+        )
+    same = observations_from_rows([{**nick, "scenario_public_hash": "A" * 64}], arm="b")
+    assert world_differences(treatment, same).differences == [pytest.approx(0.8)]
+
+
+def test_stored_rows_are_matched_to_given_worlds_by_hash():
+    from cogmembench.scenarios.schema import load_jsonl
+
+    bank = ROOT / "scenarios/diagnostic/natural-bank-20261112"
+    scenario = load_jsonl(bank / "recursive-20261112-00.jsonl")[0]
+    world = scenario.public.scenario_id
+    stored = row(world, "automatic-passive", 0.5, scenario_public_hash="0" * 64)
+    with pytest.raises(ValueError, match="another version"):
+        observations_from_rows([stored], arm="mg", scenarios={world: scenario})
+    stored["scenario_public_hash"] = scenario.public_hash()
+    (value,) = observations_from_rows([stored], arm="mg", scenarios={world: scenario})
+    assert value.world_hash == scenario.public_hash()
+
+
 def test_observations_rescore_through_trial_io_under_either_scoring_version():
     from cogmembench.evaluators import trial_io
 

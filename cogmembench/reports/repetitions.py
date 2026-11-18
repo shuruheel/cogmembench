@@ -72,6 +72,7 @@ def _world_clustered_contrast(
                 str(manifest["run_id"]),
                 0,
                 float(row["evaluation"]["metrics"][metric]),
+                row.get("scenario_public_hash"),
             )
             for manifest, rows in model_runs
             for row in rows
