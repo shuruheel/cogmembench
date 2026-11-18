@@ -3,24 +3,31 @@
 from __future__ import annotations
 
 import copy
+import dataclasses
 import json
 from pathlib import Path
 
 import pytest
 
 from cogmembench import cli
+from cogmembench.agents import CognitiveAgentTrialExecutor
 from cogmembench.evaluators import evaluate_outcome_v2
 from cogmembench.evaluators.freeze import committed_scores
 from cogmembench.evaluators.outcome_v2 import SCORING_VERSION
-from cogmembench.reports.failures import classify_failure
+from cogmembench.providers import DeterministicProvider
+from cogmembench.reports.failures import APPLY_FAILURE_CHECKS, classify_failure
 from cogmembench.runners.cognitive_v2 import CognitiveV2Runner
 from cogmembench.scenarios.generators import generate_recursive_investigation
 from cogmembench.scenarios.generators.recursive_apply import (
+    background_donor_generator,
     generate_recursive_apply,
     recursive_generator,
 )
 from cogmembench.scenarios.history import add_subject_alias
 from cogmembench.scenarios.schema import Scenario, save_jsonl
+from cogmembench.substrate import ReferenceSubstrateAdapter
+from cogmembench.substrate.conditions import COGNITIVE_V2_CONDITIONS
+from cogmembench.telemetry import EventLog
 from cogmembench.validation.transcript_oracle import oracle_answers, oracle_trial
 
 SEED = 20261112
@@ -35,7 +42,9 @@ def _configurations() -> dict[str, list[Scenario]]:
         max_agent_steps=8,
         read_budget_tokens=1200,
         publication=False,
-        generators={"recursive_investigation": recursive_generator("apply")},
+        generators={
+            "recursive_investigation": background_donor_generator(recursive_generator("apply"))
+        },
     )
     return {
         "plain": plain,
@@ -83,6 +92,106 @@ def test_the_oracle_reads_only_the_public_transcript() -> None:
 
     assert oracle_answers(altered.public) == oracle_answers(world.public)
     assert _score(altered, oracle_answers(altered.public))["metrics"]["answer_accuracy"] < 1.0
+
+
+def test_the_oracle_follows_a_change_to_the_public_transcript() -> None:
+    world = copy.deepcopy(WORLD)
+    corrected = world.hidden_world["runbooks"]["corrected"]
+    events = list(world.public.events)
+    index = next(i for i, event in enumerate(events) if event.session_id == "invalidate")
+    events[index] = dataclasses.replace(
+        events[index], content=events[index].content.replace(corrected, "RB-00000")
+    )
+    altered = dataclasses.replace(world.public, events=tuple(events))
+    before, after = oracle_answers(world.public), oracle_answers(altered)
+    assert json.loads(before["repair"])["runbook"] == corrected
+    assert json.loads(after["repair"])["runbook"] == "RB-00000"
+    assert json.loads(after["apply_repaired"])["runbook"] == "RB-00000"
+    assert before["derive"] == after["derive"]
+
+
+def test_a_list_of_the_cases_services_is_a_hedge_at_both_apply_checkpoints() -> None:
+    for world in CONFIGURATIONS["plain"]:
+        cases = world.hidden_world["apply_cases"]
+        for checkpoint in ("apply", "apply_repaired"):
+            case = cases[checkpoint]
+            target = case["target_service"]
+            other = next(service for service in case["services"] if service != target)
+            for hedge in (
+                f"{target}, {other}",
+                f"{other} and {target}",
+                ", ".join(case["services"]),
+                " ".join(case["services"]),
+            ):
+                answers = _gold_answers(world, **{checkpoint: {"target_service": hedge}})
+                checks = _score(world, answers)["checks"]["stated"][checkpoint]
+                assert checks == {"runbook": True, "target_service": False}, (hedge, checkpoint)
+            # The service alone, with wording around it, still scores.
+            answers = _gold_answers(
+                world, **{checkpoint: {"target_service": f"the {target} service"}}
+            )
+            assert _score(world, answers)["checks"]["stated"][checkpoint]["target_service"]
+
+
+def test_failure_labels_of_apply_trials_come_from_apply_metrics() -> None:
+    def row(**metrics: float) -> dict:
+        base = {
+            "derivation_accuracy": 1.0,
+            "apply_accuracy": 1.0,
+            "conclusion_revision_accuracy": 1.0,
+            "apply_repaired_accuracy": 1.0,
+            "aggregate_accuracy": None,
+            "stale_conclusion_applied": 0.0,
+            "task_success": 1.0,
+            # Classic policy metrics a trial may still carry: they must not set the label.
+            "write_appropriateness_f1": 0.0,
+            "retrieval_recall": 0.0,
+            "trace_verified_reuse_accuracy": 0.0,
+        }
+        base.update(metrics)
+        return {
+            "family": "recursive_investigation",
+            "valid": True,
+            "condition": "stateless",
+            "evaluation": {"world_variant": "apply", "metrics": base},
+        }
+
+    assert classify_failure(row())["primary"] == "success"
+    result = classify_failure(row(apply_accuracy=0.5, task_success=0.875))
+    assert result["primary"] == "apply"
+    assert result["flags"] == ["apply"]
+    assert result["details"] == [
+        {"stage": "unsupported_world_variant", "checkpoint": "*", "mechanism": "apply"}
+    ]
+    stale = classify_failure(
+        row(apply_repaired_accuracy=0.0, stale_conclusion_applied=1.0, task_success=0.75)
+    )
+    assert stale["flags"] == ["apply_repaired", "stale_or_contaminated_memory"]
+
+
+@pytest.mark.parametrize(
+    ("policy", "applied"),
+    [
+        ("adapter-default", {"apply": False, "apply_repaired": False}),
+        ("conclusion-aware-v1", {"apply": True, "apply_repaired": False}),
+        ("current-conclusion-aware-v1", {"apply": True, "apply_repaired": True}),
+    ],
+)
+def test_selection_policies_act_at_the_apply_checkpoints(
+    tmp_path: Path, policy: str, applied: dict[str, bool]
+) -> None:
+    trial = CognitiveAgentTrialExecutor(
+        DeterministicProvider(),
+        COGNITIVE_V2_CONDITIONS["automatic-passive"],
+        EventLog(tmp_path / "trace.jsonl"),
+        adapter=ReferenceSubstrateAdapter(),
+        recursive_lifecycle_policy="typed-conclusion-capture",
+        recursive_selection_policy=policy,
+    ).run(WORLD)
+    for checkpoint, expected in applied.items():
+        assert trial["retrievals"][checkpoint]["selection"]["applied"] is expected, checkpoint
+        assert trial["retrievals"][checkpoint]["context_tokens"] <= 256
+    assert trial["retrievals"]["derive"]["selection"]["applied"] is False
 
 
 def test_the_oracle_refuses_a_classic_world() -> None:
@@ -182,8 +291,14 @@ def test_apply_worlds_run_end_to_end_offline(tmp_path: Path) -> None:
             assert key in metrics
         assert row["evaluation"]["world_variant"] == "apply"
         # The failure report does not read apply answers with the classic fields.
-        details = classify_failure(row)["details"]
-        assert all(detail["stage"] != "schema_adherence" for detail in details)
+        result = classify_failure(row)
+        assert all(detail["stage"] != "schema_adherence" for detail in result["details"])
+        assert result["primary"] in {
+            "success",
+            "execution_or_answer",
+            "stale_or_contaminated_memory",
+            *(category for category, _ in APPLY_FAILURE_CHECKS),
+        }, result
         if row["condition"] == "automatic-passive":
             for checkpoint in ("apply", "apply_repaired"):
                 retrieval = row["retrievals"][checkpoint]

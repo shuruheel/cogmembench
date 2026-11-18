@@ -82,6 +82,10 @@ def _identity_terms(scenario: Scenario) -> set[str]:
         world = hidden.get(key)
         if isinstance(world, dict):
             terms.update(str(service) for service in world.get("services", ()))
+            # An apply world's catalog maps its causes to runbook codes; a donor stating one of
+            # those causes would map it to another code. Classic worlds keep their donors.
+            if hidden.get("recursive_variant") == "apply" and world.get("root_cause"):
+                terms.add(f"cause:{world['root_cause']}")
     return terms
 
 
@@ -284,7 +288,7 @@ def add_background_history(
     events = tuple(
         sorted((*observed, *inserted, *moved), key=lambda event: int(event.report_time or 0))
     )
-    return Scenario(
+    result = Scenario(
         PublicScenario(
             public.scenario_id,
             public.family,
@@ -313,6 +317,13 @@ def add_background_history(
             },
         },
     )
+    if result.hidden_world.get("recursive_variant") == "apply":
+        # Donor events now sit before the reuse checkpoints; re-size the apply world's
+        # follow-ups so a reuse window still cannot hold the stored conclusion.
+        from .generators.recursive_apply import refit_follow_ups
+
+        result = refit_follow_ups(result)
+    return result
 
 
 def history_pressure_report(

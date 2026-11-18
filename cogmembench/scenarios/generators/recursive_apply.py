@@ -34,6 +34,7 @@ cannot move another generator's output.
 from __future__ import annotations
 
 import argparse
+import dataclasses
 import functools
 import hashlib
 import json
@@ -55,10 +56,15 @@ from .recursive_investigation import (
 RECURSIVE_VARIANTS = ("classic", "apply")
 APPLY_VARIANT = "apply"
 DEFAULT_APPLY_REUSE_BUDGET = 256
+# The smallest reuse budget fits the stored conclusion (the derived artifact, about 50
+# tokens); the largest keeps the follow-up count under ``_MAX_FOLLOW_UPS``.
+MIN_APPLY_REUSE_BUDGET = 64
+MAX_APPLY_REUSE_BUDGET = 1024
 APPLY_CASE_SEED_OFFSET = 700_000
 RECURSIVE_WORLD_SCHEMA = 4
 UNRELATED_RUNBOOKS = 4
 CORRECTED_LOGS = 2
+COUNT_RIVALS = 10
 # Neutral notes: they name the incident and nothing a question asks for. They avoid the
 # words runbook, case, conclusion, signature and inspection.
 FOLLOW_UP_NOTES = (
@@ -69,7 +75,8 @@ FOLLOW_UP_NOTES = (
     "a customer liaison confirmed the support queue is stable",
     "dashboards for the affected region were archived",
 )
-_MAX_FOLLOW_UPS = 60
+_MAX_FOLLOW_UPS = 120
+_MAX_PAD = 24
 _MAX_CASE_ATTEMPTS = 50
 _LOG_ROLES = ("database", "cache", "gateway", "worker", "search")
 
@@ -181,8 +188,71 @@ def _transcript_before(events: list[Event], gold: dict[str, dict[str, str]]) -> 
     return prior
 
 
-def _window_holds(prior: list[str], budget: int, value: str) -> bool:
-    return any(value in message for message in _bounded_prior(prior, budget))
+def _follow_up_note(number: int, subject: str) -> str:
+    note = FOLLOW_UP_NOTES[(number - 1) % len(FOLLOW_UP_NOTES)]
+    return f"Follow-up {number} for {subject}: {note}."
+
+
+def _fill_note(
+    note: str, newer: list[str], budget: int, smallest: int, max_size: int
+) -> str | None:
+    """``note`` sized so that a transcript window of ``budget`` cannot hold a message of
+    ``smallest`` tokens older than it; ``None`` if that needs a note over ``max_size``.
+
+    The window is greedy: newest first; it skips a message that does not fit and keeps going.
+    ``note`` is the oldest message after the stored conclusion, so the window reaches it after
+    ``newer``. Sized to the room ``newer`` leaves, it fills the window exactly, and no older
+    message fits, whatever the length of the answer that carried the conclusion.
+    """
+    room = _slack(newer, budget)
+    if room < smallest:
+        return note
+    if room > max_size:
+        return None
+    return _sized(note, room)
+
+
+def _slack(newer: list[str], budget: int) -> int:
+    """Tokens left in a window of ``budget`` after it takes what it can of ``newer``."""
+    return budget - sum(count_tokens(message) for message in _bounded_prior(newer, budget))
+
+
+def _smallest_carrier(prior: list[str], value: str) -> int:
+    """Token size of the smallest message that could carry ``value``: the smallest message in
+    ``prior`` that does, or a JSON answer holding only ``{"runbook": value}``, if smaller.
+
+    A model's answer can be shorter than the gold JSON (no confidence, fewer fields)."""
+    return min(
+        [count_tokens(json.dumps({"runbook": value}))]
+        + [count_tokens(message) for message in prior if value in message]
+    )
+
+
+def _sized(note: str, tokens: int) -> str:
+    """A follow-up of exactly ``tokens`` tokens: ``note``, or its heading, padded with
+    neutral words (``Checks ok ok``)."""
+    for base in (note, note.split(":", 1)[0] + ":"):
+        extra = tokens - count_tokens(base)
+        if extra >= 0:
+            sized = base + (" Checks" + " ok" * (extra - 1) if extra else "")
+            break
+    else:
+        sized = "Checks" + " ok" * (tokens - 1)
+    if count_tokens(sized) != tokens:
+        raise AssertionError(f"follow-up sized to {count_tokens(sized)} tokens, not {tokens}")
+    return sized
+
+
+def check_reuse_budget(budget: Any) -> int:
+    """The reuse budget; TypeError if not an int, ValueError outside the supported range."""
+    if isinstance(budget, bool) or not isinstance(budget, int):
+        raise TypeError("the reuse budget must be an integer number of tokens")
+    if not MIN_APPLY_REUSE_BUDGET <= budget <= MAX_APPLY_REUSE_BUDGET:
+        raise ValueError(
+            f"the reuse budget must be {MIN_APPLY_REUSE_BUDGET} to {MAX_APPLY_REUSE_BUDGET} "
+            f"tokens, got {budget}"
+        )
+    return budget
 
 
 def _aggregate_question(subject: str) -> str:
@@ -207,9 +277,7 @@ def generate_recursive_apply(
     del explicit_subjects
     if variants <= 0:
         raise ValueError("variants must be positive")
-    if isinstance(reuse_budget_tokens, bool) or int(reuse_budget_tokens) < 1:
-        raise ValueError("reuse_budget_tokens must be a positive integer")
-    budget = int(reuse_budget_tokens)
+    budget = check_reuse_budget(reuse_budget_tokens)
     return [
         _apply_world(seed, variant, max_agent_steps, budget, aggregation)
         for variant in range(variants)
@@ -324,21 +392,21 @@ def _apply_world(
 
     def follow_ups_then(case_world: IncidentWorld, case: str, label: str) -> None:
         """Follow-ups, then the session opening ``case``, until a transcript window of the
-        reuse budget no longer holds the conclusion stored at the last checkpoint."""
+        reuse budget cannot hold the conclusion stored at the last checkpoint (``_fill_note``).
+        """
         stored = gold[events[-1].checkpoint_id or ""]["runbook"]
-        base = list(events)
+        smallest = _smallest_carrier(_transcript_before(list(events), gold), stored)
         case_text = (
             f"New case {case}: elevated errors at {case_world.alert_service}. "
             f"Services and dependencies: {case_world.public_brief()['dependencies']}."
         )
         for count in range(1, _MAX_FOLLOW_UPS + 1):
             notes = [
-                f"Follow-up {follow_up_count[0] + k + 1} for {subject}: "
-                f"{FOLLOW_UP_NOTES[(follow_up_count[0] + k) % len(FOLLOW_UP_NOTES)]}."
-                for k in range(count)
+                _follow_up_note(follow_up_count[0] + k + 1, subject) for k in range(count)
             ]
-            prior = _transcript_before(base, gold) + notes + [case_text]
-            if not _window_holds(prior, budget, stored):
+            fitted = _fill_note(notes[0], [*notes[1:], case_text], budget, smallest, _MAX_PAD)
+            if fitted is not None:
+                notes[0] = fitted
                 break
         else:
             raise ValueError(f"{sid}: follow-ups never pushed the stored conclusion out")
@@ -505,7 +573,12 @@ def _apply_world(
                 "quoted_signature": incident.root_cause,
             },
         },
-        "rivals": {"apply_repaired": {"target_service": [stale_target_b]}},
+        # A field's rivals are refused alongside the gold value (natural-v1 rival rule): every
+        # other service of the asked case, so a list of services is a hedge; and every other
+        # count from 0 to 10, so a range ("2-4") is one too.
+        "rivals": _rivals(
+            case_a_world.services, target_a, case_b_world.services, target_b, gold
+        ),
         "follow_up_sessions": follow_up_count[0],
     }
     if aggregation:
@@ -555,6 +628,76 @@ def _apply_world(
     )
 
 
+def _rivals(
+    services_a: Any, target_a: str, services_b: Any, target_b: str, gold: dict[str, Any]
+) -> dict[str, dict[str, list[str]]]:
+    rivals: dict[str, dict[str, list[str]]] = {
+        "apply": {"target_service": sorted(set(services_a) - {target_a})},
+        "apply_repaired": {"target_service": sorted(set(services_b) - {target_b})},
+    }
+    if "aggregate" in gold:
+        count = gold["aggregate"]["count"]
+        rivals["aggregate"] = {
+            "count": [str(value) for value in range(COUNT_RIVALS + 1) if str(value) != count]
+        }
+    return rivals
+
+
+# Stored-conclusion checkpoint -> the reuse checkpoint whose window must not hold it.
+_STORED_THEN_REUSED = (("derive", "apply"), ("repair", "apply_repaired"))
+_REFIT_MAX_NOTE = 64
+
+
+def refit_follow_ups(scenario: Scenario) -> Scenario:
+    """Re-size the first follow-up after each stored conclusion, for a world whose events
+    changed after generation (background history puts donor events before each reuse
+    checkpoint). Without this a window could again leave room for a short answer that
+    carries the stored runbook. Worlds of other kinds are returned unchanged."""
+    hidden = scenario.hidden_world
+    if hidden.get("recursive_variant") != APPLY_VARIANT:
+        return scenario
+    gold = scenario.evaluator.expected_answers
+    subject = str(hidden["incident_world"]["world_id"])
+    events = list(scenario.public.events)
+    delta = 0
+    for stored_at, reused_at in _STORED_THEN_REUSED:
+        budget = int(hidden["checkpoint_read_budgets"][reused_at])
+        ids = [event.checkpoint_id for event in events]
+        start, end = ids.index(stored_at), ids.index(reused_at)
+        first = next(
+            index
+            for index in range(start + 1, end)
+            if events[index].session_id.startswith("follow-up-")
+        )
+        stored = gold[stored_at]["runbook"]
+        smallest = _smallest_carrier(_transcript_before(events[:first], gold), stored)
+        number = int(events[first].session_id.removeprefix("follow-up-"))
+        fitted = _fill_note(
+            _follow_up_note(number, subject),
+            [event.content for event in events[first + 1 : end]],
+            budget,
+            smallest,
+            _REFIT_MAX_NOTE,
+        )
+        if fitted is None:
+            raise ValueError(
+                f"{scenario.public.scenario_id}: no follow-up size keeps {reused_at}'s window "
+                "from holding the stored conclusion"
+            )
+        delta += count_tokens(fitted) - count_tokens(events[first].content)
+        events[first] = dataclasses.replace(events[first], content=fitted)
+    new_hidden = dict(hidden)
+    if isinstance(hidden.get("background_history"), dict) and delta:
+        background = dict(hidden["background_history"])
+        background["observed_tokens"] = int(background["observed_tokens"]) + delta
+        new_hidden["background_history"] = background
+    return Scenario(
+        dataclasses.replace(scenario.public, events=tuple(events)),
+        scenario.evaluator,
+        new_hidden,
+    )
+
+
 def recursive_generator(
     variant: str = "classic",
     *,
@@ -574,15 +717,36 @@ def recursive_generator(
             )
         return generate_recursive_investigation
     if variant == APPLY_VARIANT:
-        budget = DEFAULT_APPLY_REUSE_BUDGET if reuse_budget_tokens is None else reuse_budget_tokens
-        if isinstance(budget, bool) or int(budget) < 1:
-            raise ValueError("the reuse budget must be at least 1 token")
+        budget = check_reuse_budget(
+            DEFAULT_APPLY_REUSE_BUDGET if reuse_budget_tokens is None else reuse_budget_tokens
+        )
         return functools.partial(
             generate_recursive_apply,
-            reuse_budget_tokens=int(budget),
+            reuse_budget_tokens=budget,
             aggregation=bool(aggregation),
         )
     raise ValueError(f"unknown recursive variant {variant!r}; choose from {RECURSIVE_VARIANTS}")
+
+
+def background_donor_generator(
+    generator: Callable[..., list[Scenario]],
+) -> Callable[..., list[Scenario]]:
+    """The donor generator for ``generate --history-pressure``.
+
+    The CLI sizes a donor pool from a whole world's tokens, but a donor gives only what comes
+    before its first question (about 700 tokens here); follow-ups make an apply world about
+    1,200 tokens. Apply donors are asked for twice as many worlds; the first ones do not
+    change. The classic generator is returned as is.
+    """
+    if generator is generate_recursive_investigation:
+        return generator
+
+    def donors(
+        seed: int, max_agent_steps: int, variants: int, explicit_subjects: bool = True
+    ) -> list[Scenario]:
+        return generator(seed, max_agent_steps, 2 * variants, explicit_subjects)
+
+    return donors
 
 
 def recursive_generator_from_args(args: argparse.Namespace) -> Callable[..., list[Scenario]]:
@@ -612,8 +776,8 @@ def add_generate_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         "--recursive-reuse-budget",
         type=int,
-        help=f"read budget of the apply checkpoints in tokens (default "
-        f"{DEFAULT_APPLY_REUSE_BUDGET}; apply variant only)",
+        help=f"read budget of the apply checkpoints in tokens, {MIN_APPLY_REUSE_BUDGET} to "
+        f"{MAX_APPLY_REUSE_BUDGET} (default {DEFAULT_APPLY_REUSE_BUDGET}; apply variant only)",
     )
     parser.add_argument(
         "--aggregation-checkpoints",

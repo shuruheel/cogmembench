@@ -154,9 +154,10 @@ Four checkpoints, in this order:
 - `target_service` is the one service of the new case whose role (the name before the first
   `-`) matches the root service of the conclusion current at that point. No session states
   that pair.
-- The rivals of a field are the other gold values for that field in the world. At
-  `apply_repaired`, `target_service` also has the service the superseded conclusion would
-  point to. An answer that names a rival as well is refused.
+- The rivals of a field are the other gold values for that field in the world. At `apply`
+  and `apply_repaired`, `target_service` also has every other service of the asked case
+  (`hidden_world["rivals"]`), including the one the superseded conclusion would point to. An
+  answer that names a rival as well is refused, so a list of the case's services scores 0.
 - There is no `basis` field, so the basis rule does not arise.
 - `answer_accuracy` is the mean over the checkpoints the world asks. `task_success` equals it:
   the classic world's trace-verified metrics have no meaning here.
@@ -185,8 +186,9 @@ that the incident's original, since-rejected conclusion prescribed?" Fields: `ca
 - `cases` is not a string, so it keeps the strict rule: it must be a JSON list holding exactly
   the gold ids, in any order. A missing id, an extra id, or the ids joined in one string score
   0 on that field.
-- `count` is a string gold value, so the string rules apply. `3`, `"3"` and `"3 cases"` state
-  `"3"`; `"three"`, `"3 or 4"` and `"unknown"` do not.
+- `count` is a string gold value, so the string rules apply. Every other count from 0 to 10
+  is a declared rival. `3`, `"3"` and `"3 cases"` state `"3"`; `"three"`, `"3 or 4"`,
+  `"unknown"`, `"3-5"`, `"between 3 and 5"` and `[3, 5]` do not.
 - The checkpoint enters the `answer_accuracy` mean (five checkpoints instead of four).
   `aggregate_accuracy` is also reported on its own. It is `None` for a world without the
   checkpoint.

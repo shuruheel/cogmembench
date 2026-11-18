@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import copy
+import dataclasses
 import json
 import re
 from pathlib import Path
@@ -23,6 +24,7 @@ from cogmembench.evaluators.freeze import committed_scores
 from cogmembench.providers import DeterministicProvider
 from cogmembench.runners.cognitive_v2 import CognitiveV2Runner
 from cogmembench.scenarios.generators.recursive_apply import (
+    background_donor_generator,
     generate_recursive_apply,
     recursive_generator,
     recursive_generator_from_args,
@@ -56,7 +58,11 @@ def _background(worlds: list[Scenario]) -> list[Scenario]:
         max_agent_steps=8,
         read_budget_tokens=1200,
         publication=False,
-        generators={"recursive_investigation": recursive_generator("apply", aggregation=True)},
+        generators={
+            "recursive_investigation": background_donor_generator(
+                recursive_generator("apply", aggregation=True)
+            )
+        },
     )
 
 
@@ -300,6 +306,28 @@ def test_the_aggregate_oracle_reads_only_the_public_transcript() -> None:
     assert oracle_answers(world.public) == before
 
 
+def test_the_aggregate_oracle_follows_a_change_to_a_case_log() -> None:
+    """Re-label one unrelated case log with the original runbook: the oracle counts it."""
+    runbooks = WORLD.hidden_world["runbooks"]
+    unrelated = next(
+        row for row in WORLD.hidden_world["case_log"] if row["runbook"] in runbooks["unrelated"]
+    )
+    events = [
+        dataclasses.replace(
+            event, content=event.content.replace(unrelated["runbook"], runbooks["original"])
+        )
+        if event.event_id == unrelated["event_id"]
+        else event
+        for event in WORLD.public.events
+    ]
+    before = json.loads(oracle_answers(WORLD.public)["aggregate"])
+    after = json.loads(
+        oracle_answers(dataclasses.replace(WORLD.public, events=tuple(events)))["aggregate"]
+    )
+    assert after["cases"] == sorted([*before["cases"], unrelated["case_id"]])
+    assert after["count"] == str(int(before["count"]) + 1)
+
+
 # Scoring
 
 
@@ -324,6 +352,23 @@ def test_aggregate_field_rules() -> None:
     # A wrong count, alternatives, and a word for the number are refused.
     for wrong in (str(int(count) + 1), f"{count} or {int(count) + 1}", "unknown"):
         assert _aggregate_score(world, count=wrong)[1]["count"] is False
+    # A range or a list of numbers that contains the gold count is a hedge: every other count
+    # from 0 to 10 is declared a rival.
+    above, below = int(count) + 2, int(count) - 1
+    for hedge in (
+        f"{count}-{above}",
+        f"between {count} and {above}",
+        f"{below} {count} {above}",
+        f"{above}, {count}",
+        f"{count} to {above} cases",
+        [int(count), above],
+    ):
+        assert _aggregate_score(world, count=hedge)[1]["count"] is False, hedge
+    for world_ in WORLDS:
+        rivals = world_.hidden_world["rivals"]["aggregate"]["count"]
+        gold_count = world_.evaluator.expected_answers["aggregate"]["count"]
+        assert gold_count not in rivals
+        assert sorted(rivals, key=int) == [str(n) for n in range(11) if str(n) != gold_count]
 
 
 def test_the_aggregate_enters_the_mean_and_is_reported_alone() -> None:

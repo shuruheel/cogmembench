@@ -24,6 +24,17 @@ RECURSIVE_SCHEMA_FIELDS = {
 }
 
 
+# Apply worlds (``generate --recursive-variant apply``): flags come from their own answer
+# metrics; the classic trace and policy metrics do not describe them.
+APPLY_FAILURE_CHECKS = (
+    ("derivation", ("derivation_accuracy",)),
+    ("apply", ("apply_accuracy",)),
+    ("dependency_repair", ("conclusion_revision_accuracy",)),
+    ("apply_repaired", ("apply_repaired_accuracy",)),
+    ("aggregate", ("aggregate_accuracy",)),
+)
+
+
 def _metric(row: dict[str, Any], key: str) -> float | None:
     value = row.get("evaluation", {}).get("metrics", {}).get(key)
     if isinstance(value, bool) or not isinstance(value, (int, float)):
@@ -197,6 +208,7 @@ def classify_failure(row: dict[str, Any]) -> dict[str, Any]:
         }
     success = _metric(row, "task_success")
     flags = []
+    apply_world = row.get("evaluation", {}).get("world_variant") == "apply"
     checks = (
         (
             "capture",
@@ -222,13 +234,17 @@ def classify_failure(row: dict[str, Any]) -> dict[str, Any]:
         ),
         ("audit", ("audit_receipt_fidelity", "provenance_completeness")),
     )
+    if apply_world:
+        checks = APPLY_FAILURE_CHECKS
     for category, metrics in checks:
         values = [_metric(row, metric) for metric in metrics]
         available = [value for value in values if value is not None]
         if available and min(available) < 1.0:
             flags.append(category)
-    stale = _metric(row, "stale_conclusion_intrusion_rate")
-    contamination = _metric(row, "memory_contamination")
+    stale = _metric(
+        row, "stale_conclusion_applied" if apply_world else "stale_conclusion_intrusion_rate"
+    )
+    contamination = None if apply_world else _metric(row, "memory_contamination")
     if (stale is not None and stale > 0) or (contamination is not None and contamination > 0):
         flags.append("stale_or_contaminated_memory")
     if success is not None and success < 1.0 and not flags:

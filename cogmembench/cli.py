@@ -48,6 +48,7 @@ from .scenarios.generators.recursive_apply import (
     add_generate_arguments as add_recursive_variant_arguments,
 )
 from .scenarios.generators.recursive_apply import (
+    background_donor_generator,
     recursive_generator_from_args,
 )
 from .scenarios.history import (
@@ -251,7 +252,7 @@ def cmd_generate(args: argparse.Namespace) -> int:
             max_agent_steps=int(config["max_agent_steps"]),
             read_budget_tokens=int(cognitive_config["retrieval"]["default_context_tokens"]),
             publication=args.scale == "publication",
-            generators={"recursive_investigation": recursive},
+            generators={"recursive_investigation": background_donor_generator(recursive)},
         )
     path = Path(args.output) if args.output else _scenario_path(args.scale, args.seed)
     save_jsonl(path, scenarios)

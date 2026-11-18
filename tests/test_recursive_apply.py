@@ -18,6 +18,9 @@ from cogmembench.providers import DeterministicProvider
 from cogmembench.scenarios.generators import generate_recursive_investigation
 from cogmembench.scenarios.generators.recursive_apply import (
     DEFAULT_APPLY_REUSE_BUDGET,
+    MAX_APPLY_REUSE_BUDGET,
+    MIN_APPLY_REUSE_BUDGET,
+    background_donor_generator,
     generate_recursive_apply,
     recursive_generator,
     recursive_generator_from_args,
@@ -48,7 +51,7 @@ def _background(worlds, reuse_budget: int = DEFAULT_APPLY_REUSE_BUDGET):
         max_agent_steps=8,
         read_budget_tokens=1200,
         publication=False,
-        generators={"recursive_investigation": donors},
+        generators={"recursive_investigation": background_donor_generator(donors)},
     )
 
 
@@ -207,9 +210,60 @@ def test_the_agent_uses_a_declared_checkpoint_budget(tmp_path: Path) -> None:
     assert executor._checkpoint_budget(classic, "derive") == 1200
 
 
-def _silent_prior(world, checkpoint: str) -> list[dict[str, str]]:
+# Answers of different lengths: the gold JSON as a model might write it, shorter forms, and
+# the smallest JSON that still carries the runbook.
+ANSWER_FORMS = {
+    "gold": lambda gold: {**gold, "confidence": 0.9},
+    "confidence-1": lambda gold: {**gold, "confidence": 1},
+    "no-confidence": lambda gold: dict(gold),
+    "runbook-only": lambda gold: {"runbook": gold.get("runbook", "")},
+}
+
+
+@pytest.mark.parametrize("budget", [1, 16, 63, 1025, 2048])
+def test_a_reuse_budget_outside_the_range_is_refused_up_front(budget: int) -> None:
+    with pytest.raises(ValueError, match="64 to 1024"):
+        generate_recursive_apply(SEED, variants=1, reuse_budget_tokens=budget)
+    with pytest.raises(ValueError, match="64 to 1024"):
+        recursive_generator("apply", reuse_budget_tokens=budget)
+    with pytest.raises(SystemExit):
+        recursive_generator_from_args(
+            argparse.Namespace(
+                generator_version="cognitive-v2",
+                recursive_variant="apply",
+                recursive_reuse_budget=budget,
+            )
+        )
+
+
+@pytest.mark.parametrize("budget", [MIN_APPLY_REUSE_BUDGET, MAX_APPLY_REUSE_BUDGET])
+def test_both_ends_of_the_budget_range_generate(budget: int) -> None:
+    for aggregation in (False, True):
+        worlds = generate_recursive_apply(
+            SEED, variants=9, reuse_budget_tokens=budget, aggregation=aggregation
+        )
+        assert all(world.hidden_world["follow_up_sessions"] >= 2 for world in worlds)
+
+
+def test_no_background_donor_states_the_worlds_causes() -> None:
+    """A donor with the same cause would map it to another runbook in the catalog."""
+    for seed in (1, 2, SEED):
+        for world in _background(generate_recursive_apply(seed, variants=9)):
+            causes = {
+                world.hidden_world[key]["root_cause"]
+                for key in ("incident_world", "corrected_incident_world")
+            }
+            for event in world.public.events:
+                if event.session_id.startswith("bg"):
+                    assert not any(cause in event.content for cause in causes), (
+                        world.public.scenario_id,
+                        event.session_id,
+                    )
+
+
+def _silent_prior(world, checkpoint: str, form: str = "gold") -> list[dict[str, str]]:
     """What a silent-mode agent holds before ``checkpoint``: observed events as user turns,
-    each earlier question with its gold JSON as the answer."""
+    each earlier question with its gold JSON (in ``form``) as the answer."""
     gold = world.evaluator.expected_answers
     prior: list[dict[str, str]] = []
     for event in world.public.events:
@@ -217,12 +271,12 @@ def _silent_prior(world, checkpoint: str) -> list[dict[str, str]]:
             return prior
         prior.append({"role": "user", "content": event.content})
         if event.evaluate:
-            answer = json.dumps({**gold[str(event.checkpoint_id)], "confidence": 0.9})
+            answer = json.dumps(ANSWER_FORMS[form](gold[str(event.checkpoint_id)]))
             prior.append({"role": "assistant", "content": answer})
     raise AssertionError(f"no checkpoint {checkpoint}")
 
 
-@pytest.mark.parametrize("budget", [256, 512])
+@pytest.mark.parametrize("budget", [64, 128, 256, 512, 1024])
 @pytest.mark.parametrize("background", [False, True])
 def test_a_transcript_cut_to_the_reuse_budget_misses_the_stored_conclusion(
     budget: int, background: bool
@@ -236,13 +290,15 @@ def test_a_transcript_cut_to_the_reuse_budget_misses_the_stored_conclusion(
             ("apply", runbooks["original"], "derive"),
             ("apply_repaired", runbooks["corrected"], "repair"),
         ):
-            window = CognitiveAgentTrialExecutor._bounded_prior(
-                _silent_prior(world, checkpoint), budget
-            )
-            assert not any(stored in row["content"] for row in window), (
-                world.public.scenario_id,
-                checkpoint,
-            )
+            for form in ANSWER_FORMS:
+                window = CognitiveAgentTrialExecutor._bounded_prior(
+                    _silent_prior(world, checkpoint, form), budget
+                )
+                assert not any(stored in row["content"] for row in window), (
+                    world.public.scenario_id,
+                    checkpoint,
+                    form,
+                )
             # At least one follow-up session sits between the stored conclusion and its reuse.
             ids = [event.checkpoint_id for event in world.public.events]
             between = world.public.events[ids.index(after) + 1 : ids.index(checkpoint)]
@@ -276,7 +332,22 @@ def test_apply_worlds_accept_background_history_and_validate() -> None:
         assert "background_history" in world.hidden_world
         donors = world.hidden_world["background_history"]["donor_scenario_ids"]
         assert donors and all(donor.startswith("recursive-apply-") for donor in donors)
-    assert validate_cognitive_v2_scenarios(worlds)["passed"]
+    validation = validate_cognitive_v2_scenarios(worlds)
+    assert validation["passed"]
+    # Apply worlds are gated on answer accuracy, not on the classic trace metrics.
+    assert validation["primary_ceiling_metrics"] == {
+        "recursive_investigation:apply": ["answer_accuracy"]
+    }
+    for row in validation["results"]:
+        assert row["world_variant"] == "apply"
+        assert row["temporal_probe_count"] == 0
+        assert row["phase_count"] > 0
+    classic = generate_recursive_investigation(SEED, variants=1)[0]
+    mixed = validate_cognitive_v2_scenarios([worlds[0], classic])
+    assert set(mixed["primary_ceiling_metrics"]) == {
+        "recursive_investigation",
+        "recursive_investigation:apply",
+    }
     report = history_pressure_report(worlds, 1200)
     assert report["families"]["recursive_investigation"]["min_pressure"] >= 1.0
 
