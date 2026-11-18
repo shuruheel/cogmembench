@@ -1,8 +1,17 @@
 # Scoring, natural mode
 
-Versions: `natural-v1` (frozen 2026-11-12, the default) and `natural-v2` (added 2026-11-17,
-selected with `--scoring-version natural-v2`). Unless a section says otherwise, the rules
-below are natural-v1. natural-v2 differs in one rule, described in "natural-v2".
+Versions: `natural-v2` (added 2026-11-17, the default from 2026-11-18 by owner ruling) and
+`natural-v1` (frozen 2026-11-12, still selectable with `--scoring-version natural-v1`). Unless
+a section says otherwise, the rules below are natural-v1's. natural-v2 adds one rule,
+described in "natural-v2".
+
+Every committed natural-v1 number equals its natural-v2 number. All 118 committed trials and
+their 301 checkpoint answers score the same under both versions (the table in "natural-v2").
+Figures computed under natural-v1 stay labelled natural-v1: the golden file
+`tests/fixtures/scoring-natural-v1-golden.json`, the repetitions variance report and the
+subject-reader experiments pin natural-v1 explicitly and still reproduce. A row, manifest or
+plan that records no scoring version predates natural-v2 and is read as natural-v1, never as
+the default.
 
 This is how an answer becomes `answer_accuracy` and `answer_accuracy_judged` for the three
 natural-mode families. Every evaluation result carries `scoring_version`. The rules below do
@@ -177,8 +186,9 @@ trials are in `results/raw/natural-bank-20261112`, worlds in
 | Re-run | MindGraph | 0.55 | 0.61 |
 | Third run | MindGraph | 0.52 | 0.61 |
 
-`python -m cogmembench.evaluators.freeze` prints all 54 trial scores from the committed
-files. `tests/test_scoring_freeze.py` fails if any of them moves.
+`python -m cogmembench.evaluators.freeze --scoring-version natural-v1` prints all 54 trial
+scores from the committed files. `tests/test_scoring_freeze.py` fails if any of them moves.
+The same 54 scores under natural-v2 are pinned by `tests/test_scoring_freeze_v2.py`.
 
 These are single trials. One world's score moved by 0.25 to 0.50 between runs of the same
 build, so a difference of 0.05 between two means is not a result. No number here is a
@@ -265,7 +275,8 @@ A change that moves any committed score is a new version:
 
 1. Add the version to `SCORING_VERSIONS` in `evaluators/outcome_v2.py`. `SCORING_VERSION`
    names the default; change it only by an owner decision, with the old version's golden test
-   kept.
+   kept and pinned to the old version. The default moved from natural-v1 to natural-v2 on
+   2026-11-18 this way.
 2. Regenerate the golden file under a new name
    (`python -m cogmembench.evaluators.freeze --scoring-version <version> --write
    tests/fixtures/scoring-<version>-golden.json`) and add a test for it.
@@ -291,7 +302,8 @@ the record (`results/aggregated/natural-bank-20261112.md`) gives the numbers bef
 ## Additions (not in the frozen worlds)
 
 These checkpoints exist only in worlds generated with new options. They use the natural-v1
-field rules above and report `scoring_version` `natural-v1`. None of them is in a committed
+field rules above, which natural-v2 keeps, and report the version they were scored under
+(`natural-v2` by default). None of them is in a committed
 run, so no published score moves, and `tests/test_scoring_freeze.py` still passes on the
 unchanged golden file. Code: `evaluators/recursive_apply.py`, reached from
 `evaluate_outcome_v2` only when `hidden_world["recursive_variant"] == "apply"`.
@@ -354,8 +366,8 @@ that the incident's original, since-rejected conclusion prescribed?" Fields: `ca
 ## Views by read budget
 
 The comparison report (`compare-v2`) also breaks `answer_accuracy` down by each checkpoint's
-read budget. Nothing is rescored; the view reads the natural-v1 per-checkpoint stated checks
-already in each evaluation.
+read budget. Nothing is rescored; the view reads the per-checkpoint stated checks already in
+each evaluation (the natural-v1 field rules, which natural-v2 keeps).
 
 - Bitemporal: `evaluation.stated_checks[checkpoint]`. Recursive:
   `evaluation.checks.stated[checkpoint]`. A checkpoint's score is the mean of its field

@@ -410,7 +410,13 @@ def test_reader_settings_do_not_change_the_plan_but_a_scoring_version_does(world
     base = _spec(worlds).plan_hash()
     gated = _spec(worlds, reader_qualification="require", reader_qualification_record="/r.json")
     assert gated.plan_hash() == base
-    assert _spec(worlds, scoring_version="natural-v2").plan_hash() != base
+    assert _spec(worlds, scoring_version="natural-v1").plan_hash() != base
+    # natural-v1 is left out of the hash, so plans written before natural-v2 became the
+    # default keep their hash; a campaign.json without the field reads back as natural-v1.
+    legacy = _spec(worlds, scoring_version="natural-v1")
+    data = legacy.to_dict()
+    del data["scoring_version"]
+    assert cp.CampaignSpec.from_dict(data) == legacy
     with pytest.raises(ValueError, match="unknown scoring version"):
         _spec(worlds, scoring_version="natural-v9")
     with pytest.raises(ValueError, match="qualification policy"):

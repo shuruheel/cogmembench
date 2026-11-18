@@ -239,12 +239,14 @@
 
 ### Reader qualification and scoring versions
 
-- `natural-v1` is the default scoring version and stays frozen. `natural-v2` is opt-in
-  (`--scoring-version natural-v2`); every consumer refuses rows scored under two versions, so a
-  natural-v2 result cannot be pooled with the committed natural-v1 bank. Making natural-v2 the
-  default is an owner decision.
-- `judge-cognitive-v2 --trials` without `--run-id` judges under natural-v1; rows scored under
-  natural-v2 are refused there. The `--run-id` path uses the run manifest's version.
+- `natural-v2` is the default scoring version from 2026-11-18 (owner ruling). `natural-v1`
+  stays frozen and selectable (`--scoring-version natural-v1`). Every consumer refuses rows
+  scored under two versions. The committed bank was scored under natural-v1; all 301 of its
+  answers score the same under natural-v2, but a pooled table must still rescore every row
+  under one version.
+- `judge-cognitive-v2 --trials` without `--run-id` judges under the version the rows record
+  (two versions are refused); raw trials are judged under the default. The `--run-id` path
+  uses the run manifest's version, and a manifest without one is natural-v1.
 - No reader has run the reader qualification ladder (`docs/READER_QUALIFICATION.md`) with a
   model, so no natural run is qualified. Natural runs warn by default and do not block; use
   `--reader-qualification require` to block. The deterministic provider fails every rung.

@@ -9,7 +9,6 @@ import pytest
 from cogmembench.evaluators import evaluate_outcome_v2, judged
 from cogmembench.evaluators.freeze import VERDICTS, committed_scores
 from cogmembench.evaluators.judged import CachedVerdicts
-from cogmembench.evaluators.outcome_v2 import SCORING_VERSION
 from cogmembench.scenarios.generators import generate_recursive_investigation
 
 GOLDEN = Path(__file__).parent / "fixtures" / "scoring-natural-v1-golden.json"
@@ -19,8 +18,8 @@ JUDGE_PROMPT_SHA256 = "b0fbf3a024f614714f55952e8942abb90d9a9a9cc942c7ea4f0d6b6e5
 def test_the_committed_runs_score_exactly_as_published() -> None:
     golden = json.loads(GOLDEN.read_text())
 
-    assert golden["scoring_version"] == SCORING_VERSION, "bump the golden file with the version"
-    scores = committed_scores()
+    assert golden["scoring_version"] == "natural-v1", "bump the golden file with the version"
+    scores = committed_scores(scoring_version="natural-v1")
     assert len(scores) == 54
     changed = [(now, then) for now, then in zip(scores, golden["trials"]) if now != then]
     assert not changed, (
@@ -64,4 +63,4 @@ def test_recorded_verdicts_never_call_a_model_and_never_guess() -> None:
 
 def test_every_result_names_the_scoring_version() -> None:
     scenario = generate_recursive_investigation(42, variants=1)[0]
-    assert evaluate_outcome_v2({"answers": {}, "metrics": {}}, scenario)["scoring_version"] == "natural-v1"
+    assert evaluate_outcome_v2({"answers": {}, "metrics": {}}, scenario, scoring_version="natural-v1")["scoring_version"] == "natural-v1"

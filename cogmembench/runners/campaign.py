@@ -40,7 +40,11 @@ from typing import Any, Protocol, TextIO
 
 from ..artifacts import check_free_space, default_artifacts_root, graphs_root, wait_for_health
 from ..config import ROOT
-from ..evaluators.outcome_v2 import SCORING_VERSION, SCORING_VERSIONS
+from ..evaluators.outcome_v2 import (
+    SCORING_VERSION,
+    SCORING_VERSIONS,
+    UNVERSIONED_SCORING_VERSION,
+)
 from ..scenarios.schema import Scenario, load_jsonl
 from ..substrate.conditions import COGNITIVE_V2_CONDITIONS, CaptureMode, RetrievalPolicy
 from ..substrate.mem0_natural import SETTINGS_ENV as MEM0_SETTINGS_ENV
@@ -277,18 +281,21 @@ class CampaignSpec:
         values = dict(data)
         values["worlds"] = tuple(WorldRef(**world) for world in values["worlds"])
         values["conditions"] = tuple(values["conditions"])
+        # A campaign.json written before the field existed was scored under natural-v1.
+        values.setdefault("scoring_version", UNVERSIONED_SCORING_VERSION)
         return cls(**values)
 
     def plan_hash(self) -> str:
         """sha256 of the canonical spec, world public hashes included, paths excluded.
 
         The reader-qualification policy and record gate a run but do not change it, so they
-        are left out; ``scoring_version`` counts only when it is not the default, so the hash
-        of a plan written before it existed is unchanged.
+        are left out; ``scoring_version`` counts only when it is not natural-v1, so the hash
+        of a plan written before the field existed (or before natural-v2 became the default)
+        is unchanged.
         """
         data = self.to_dict()
         del data["reader_qualification"], data["reader_qualification_record"]
-        if data["scoring_version"] == SCORING_VERSION:
+        if data["scoring_version"] == UNVERSIONED_SCORING_VERSION:
             del data["scoring_version"]
         data["worlds"] = [
             {key: value for key, value in world.items() if key != "path"}

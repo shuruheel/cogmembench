@@ -45,11 +45,14 @@ from .subject_resolution import (
     SpendLedger,
 )
 from ..evaluators import outcome_v2
-from ..evaluators.outcome_v2 import SCORING_VERSION, evaluate_outcome_v2
+from ..evaluators.outcome_v2 import evaluate_outcome_v2
 from ..scenarios.schema import Scenario
 from ..substrate.flat import bm25_scores
 from ..substrate.mindgraph_natural import MindGraphNaturalAdapter, NaturalSettings
 
+# This experiment was registered and scored under natural-v1. It stays pinned there after
+# natural-v2 became the default scoring version (owner ruling, 2026-11-18).
+SCORING_VERSION = "natural-v1"
 ANSWER_SYSTEM = "Answer only from the supplied context. Do not use outside knowledge. Return the requested JSON; use unknown when supporting evidence is absent."
 SETTINGS = dict(
     node_limit=40,
@@ -857,7 +860,9 @@ def read_arm(
 def score_answer(world: Scenario, answer: str) -> dict[str, Any]:
     if SCORING_VERSION != "natural-v1":
         raise PreflightError("scorer drift")
-    score = evaluate_outcome_v2({"answers": {"audit": answer}}, world)
+    score = evaluate_outcome_v2(
+        {"answers": {"audit": answer}}, world, scoring_version=SCORING_VERSION
+    )
     score["subject_discriminating_accuracy"] = (
         sum(bool(score["checks"][k]) for k in ("evidence", "decision", "action"))
         / 3

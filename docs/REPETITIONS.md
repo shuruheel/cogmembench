@@ -125,8 +125,9 @@ cogmembench run-campaign --campaign-id mg-e3 --arm mindgraph \
   see `docs/READER_QUALIFICATION.md`). The record is looked up in `results/qualification`,
   or given with `--reader-qualification-record`, and handed to every unit, whose own results
   sit under the campaign directory. Under `require` an unqualified reader exits 2 before
-  anything runs. `--scoring-version` (default `natural-v1`) is passed to every unit; only a
-  non-default version changes the plan hash.
+  anything runs. `--scoring-version` (default `natural-v2`) is passed to every unit. Only a
+  version other than natural-v1 changes the plan hash, so plans written before natural-v2
+  became the default keep their hash; a `campaign.json` without the field reads as natural-v1.
 - To resume, run the same command again. A different plan under the same id is refused.
   Finished units are skipped. A unit that wrote all its rows before the process died is
   recorded as finished, not rerun. Other interrupted units are archived under `attempts/`
@@ -180,7 +181,7 @@ cogmembench analyze-paired-worlds --campaign results/campaigns/mg-e3 \
   `--baseline-extracts` when the guess is wrong. A control rerun in every campaign unit is
   read as agent trials, not extractions.
 - Rows are loaded, matched to `--scenarios` by id and public hash and rescored through
-  `evaluators.trial_io`, under `--scoring-version` (default `natural-v1`). A stored score
+  `evaluators.trial_io`, under `--scoring-version` (default `natural-v2`). A stored score
   from another version is rescored, or refused without `--scenarios`, so one analysis never
   mixes versions. A judged metric needs every valid row's judged score complete.
 - A term the data cannot identify is reported as `None`. Pass `--extraction-variance` (the

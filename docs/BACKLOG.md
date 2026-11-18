@@ -64,7 +64,7 @@ unchanged. No package made a paid call; every live path needs a flag, a cap and 
 
 | Package | What landed | Owner-gated or open |
 | --- | --- | --- |
-| p2 reader | Scoring-version contract (`natural-v1` default, `natural-v2` opt-in, mixed versions refused everywhere); `qualify-reader` ladder and record; answer schema 2; `strong-reader` in `configs/models-readers.yaml` | Live qualification run (paid). Making natural-v2 the default. `judge-cognitive-v2 --scoring-version` for `--trials` without `--run-id` |
+| p2 reader | Scoring-version contract (`natural-v1` default, `natural-v2` opt-in, mixed versions refused everywhere); `qualify-reader` ladder and record; answer schema 2; `strong-reader` in `configs/models-readers.yaml` | Live qualification run (paid). (natural-v2 became the default 2026-11-18 by owner ruling; `--trials` without `--run-id` now judges under the rows' own version.) |
 | p1b recursive | `--recursive-variant apply` and aggregation checkpoints; transcript oracle refuses unsupported references; failures report marks apply worlds unsupported | Any model run on apply worlds (paid) |
 | p4 judged | Judged-first columns (`judged_columns`), judge budget, `judge_ledger.LedgerJudge`, `validate-judge` | Human labels for judge agreement on new answer shapes; any live judging (paid). `freeze._UnjudgedRecorder` still stands in for `LedgerJudge(assume=False)` |
 | p3 repetitions | `run-campaign` with cost guard and repeated extraction; `world_paired` (world bootstrap CI, sign-flip test, variance components); bank variance record, marked provisional in JSON and MD; paired analysis refuses one world id with two public hashes | A campaign on worlds that pass the gate (paid). `analyze-paired-worlds --verdicts` for judged metrics |

@@ -20,7 +20,11 @@ from pathlib import Path
 from typing import Any
 
 from ..evaluators import trial_io
-from ..evaluators.outcome_v2 import SCORING_VERSION, SCORING_VERSIONS
+from ..evaluators.outcome_v2 import (
+    SCORING_VERSION,
+    SCORING_VERSIONS,
+    UNVERSIONED_SCORING_VERSION,
+)
 from ..reports.judged_columns import require_complete_judged
 from ..reports.world_paired import world_bootstrap_ci
 from ..scenarios.schema import Scenario
@@ -79,7 +83,7 @@ def _score(trial: dict[str, Any], scenario: Scenario, metric: str, scoring_versi
             f"trial {trial.get('trial_id')!r} has no {metric}; judge the run first (no judge "
             "is called here)"
         )
-    version = evaluation.get("scoring_version", SCORING_VERSION)
+    version = evaluation.get("scoring_version", UNVERSIONED_SCORING_VERSION)
     if version != scoring_version:
         raise ValueError(
             f"trial {trial.get('trial_id')!r} was judged under {version}, not {scoring_version}; "

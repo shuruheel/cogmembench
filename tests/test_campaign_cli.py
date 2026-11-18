@@ -247,16 +247,17 @@ def test_analyze_paired_worlds_from_run_files(tmp_path, capsys) -> None:
         )
         == 2
     )
-    # Rows stored under natural-v1 are not read as natural-v2; without worlds they are refused.
+    # Rows stored under natural-v2 (the default) are not read as natural-v1; without worlds
+    # they are refused.
     assert (
         cli.main(
             ["analyze-paired-worlds", "--arm", f"mg={tmp_path}/r?.jsonl@automatic-passive"]
             + ["--arm", f"tx={tmp_path}/r?-control.jsonl@transcript"]
-            + ["--treatment", "mg", "--baseline", "tx", "--scoring-version", "natural-v2"]
+            + ["--treatment", "mg", "--baseline", "tx", "--scoring-version", "natural-v1"]
         )
         == 2
     )
-    assert "not 'natural-v2'" in capsys.readouterr().err
+    assert "not 'natural-v1'" in capsys.readouterr().err
 
 
 def test_power_and_compare_flags_are_wired(tmp_path, capsys, monkeypatch) -> None:

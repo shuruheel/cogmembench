@@ -855,7 +855,7 @@ def add_run_arguments(parser: argparse.ArgumentParser) -> None:
         "--scoring-version",
         choices=SCORING_VERSIONS,
         default=SCORING_VERSION,
-        help="scoring rules (docs/SCORING.md); the default is the frozen natural-v1",
+        help="scoring rules (docs/SCORING.md); the default is natural-v2; natural-v1 is frozen",
     )
     parser.add_argument(
         "--reader-qualification",

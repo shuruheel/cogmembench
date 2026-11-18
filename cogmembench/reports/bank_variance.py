@@ -26,7 +26,6 @@ from pathlib import Path
 from typing import Any
 
 from ..evaluators import trial_io
-from ..evaluators.outcome_v2 import SCORING_VERSION
 from .power import build_design_power, minimum_detectable_effect
 from .world_paired import (
     Observation,
@@ -57,6 +56,9 @@ ANALYSIS_ORDER = (
 )
 DESIGN_ORDER = ("system_vs_no_extraction_control", "build_vs_build", "read_change_same_graph")
 SYSTEM = "automatic-passive"
+# These figures were computed under natural-v1 and stay pinned there. natural-v2 became the
+# default on 2026-11-18; it scores all 301 committed answers the same (docs/SCORING.md).
+SCORING_VERSION = "natural-v1"
 
 
 def _scenarios() -> dict[str, Any]:
@@ -74,7 +76,12 @@ def _arm(
     pattern: str, *, arm: str, extraction: str, scenarios: dict[str, Any], condition: str = SYSTEM
 ) -> list[Observation]:
     return observations_from_rows(
-        _rows(pattern), arm=arm, extraction=extraction, condition=condition, scenarios=scenarios
+        _rows(pattern),
+        arm=arm,
+        extraction=extraction,
+        condition=condition,
+        scenarios=scenarios,
+        scoring_version=SCORING_VERSION,
     )
 
 
@@ -158,6 +165,7 @@ def bank_observations() -> dict[str, list[Observation]]:
                 replay_arm=replay_arm,
                 extraction="saved-graph",
                 scenarios=scenarios,
+                scoring_version=SCORING_VERSION,
             )
         arms[f"replay-{replay_arm}"] = observations
     return arms
@@ -177,8 +185,6 @@ PROVISIONAL = "Provisional: nine worlds that fail the headroom gate; not a campa
 
 
 def build_bank_variance() -> dict[str, Any]:
-    if SCORING_VERSION != "natural-v1":
-        raise RuntimeError("these are natural-v1 figures; regenerate for the new version")
     arms = bank_observations()
 
     # Agent variance: pooled within (world, read) over the two RD1 replay arms.
@@ -201,6 +207,7 @@ def build_bank_variance() -> dict[str, Any]:
         "extractions": EXTRACTIONS,
         "agent_trials": AGENT_TRIALS,
         "agent_variance": agent,
+        "scoring_version": SCORING_VERSION,
     }
     analyses = {
         "fourth_minus_bank5": build_paired_analysis(

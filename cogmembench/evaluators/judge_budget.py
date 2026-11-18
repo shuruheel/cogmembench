@@ -293,8 +293,24 @@ def _judgeable(row: dict[str, Any]) -> bool:
     return evaluation is None or "scoring_version" in evaluation
 
 
-def _row_scoring_version(row: dict[str, Any]) -> str:
-    return str((row.get("evaluation") or {}).get("scoring_version") or SCORING_VERSION)
+def _row_scoring_version(row: dict[str, Any], default: str) -> str:
+    """The version an evaluated row was scored under; a raw trial is scored under ``default``."""
+    return str((row.get("evaluation") or {}).get("scoring_version") or default)
+
+
+def recorded_scoring_version(rows: list[dict[str, Any]]) -> str:
+    """The one version the judgeable evaluated rows were scored under, else the default.
+
+    Raw trials carry no version and take the default. Two versions raise ``ValueError``.
+    """
+    versions = {
+        str(row["evaluation"]["scoring_version"])
+        for row in rows
+        if _judgeable(row) and row.get("evaluation") is not None
+    }
+    if len(versions) > 1:
+        raise ValueError(f"rows were scored under {sorted(versions)}; judge one version at a time")
+    return next(iter(versions), SCORING_VERSION)
 
 
 def judge_rows(
@@ -315,7 +331,7 @@ def judge_rows(
     ``metrics["answer_accuracy_judged"]`` is set only for a complete trial.
     """
     eligible = [index for index, row in enumerate(rows) if _judgeable(row)]
-    versions = {_row_scoring_version(rows[index]) for index in eligible}
+    versions = {_row_scoring_version(rows[index], scoring_version) for index in eligible}
     if versions - {scoring_version}:
         raise ValueError(
             f"rows were scored under {sorted(versions)}; judging uses {scoring_version} only"

@@ -380,12 +380,12 @@ def test_the_aggregate_enters_the_mean_and_is_reported_alone() -> None:
     assert metrics["task_success"] == metrics["answer_accuracy"]
     result = evaluate_outcome_v2({"answers": _gold_answers(WORLD)}, WORLD)
     assert result["checkpoint_kinds"]["aggregate"] == "aggregate"
-    assert result["scoring_version"] == "natural-v1"
+    assert result["scoring_version"] == "natural-v2"
 
 
 def test_aggregation_leaves_the_frozen_scores_unchanged() -> None:
     golden = json.loads(GOLDEN.read_text())
-    assert committed_scores() == golden["trials"]
+    assert committed_scores("natural-v1") == golden["trials"]
 
 
 # End to end, offline

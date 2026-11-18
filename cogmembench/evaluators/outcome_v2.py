@@ -26,13 +26,17 @@ from .recursive_apply import evaluate_recursive_apply
 # The rules behind ``answer_accuracy`` and ``answer_accuracy_judged`` in natural mode. Frozen:
 # a change that moves any score in tests/fixtures/scoring-natural-v1-golden.json needs a new
 # version here, a new golden file, and the old numbers restated. See docs/SCORING.md.
-# ``SCORING_VERSION`` is the default. Changing the default is an owner decision.
-SCORING_VERSION = "natural-v1"
+# ``SCORING_VERSION`` is the default. Changing the default is an owner decision: natural-v2
+# became the default on 2026-11-18 (owner ruling); natural-v1 stays selectable and frozen.
+SCORING_VERSION = "natural-v2"
 # Every version ``evaluate_outcome_v2`` can score under; ``SCORING_VERSION`` is the default.
 # natural-v2 = natural-v1 plus one step: a JSON object inside Markdown fences or prose is
 # recovered before the family evaluator reads the answer (``canonical_answer``).
 SCORING_VERSIONS: tuple[str, ...] = ("natural-v1", "natural-v2")
 LATEST_SCORING_VERSION = "natural-v2"
+# The version of an evaluation, manifest or plan that records none. Only natural-v1 was ever
+# written without a version, so a missing version means natural-v1, never the default.
+UNVERSIONED_SCORING_VERSION = "natural-v1"
 
 
 def _check_scoring_version(scoring_version: str) -> None:

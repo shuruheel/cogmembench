@@ -122,7 +122,7 @@ def test_recipe_names_every_option_and_ignores_the_release_key() -> None:
 def test_gate_on_the_nickname_decision_lineage_controls() -> None:
     report = headroom_gate(load_scenarios([NICKNAME]), nickname_controls())
     assert report["kind"] == GATE_KIND
-    assert report["scoring_version"] == "natural-v1"
+    assert report["scoring_version"] == "natural-v2"
     assert report["thresholds"] == headroom.thresholds()
     row = report["strata"][NICKNAME_DL]
     assert row["trials"] == {"stateless": 3, "control": 3, "transcript-full": 3}
@@ -364,8 +364,22 @@ def test_judged_metric_is_read_never_computed() -> None:
     trials = nickname_controls()
     with pytest.raises(ValueError, match="judge the run first"):
         headroom_gate(nickname_dl_worlds(), trials, metric="answer_accuracy_judged")
-    judged = [
+    unversioned = [
         {**row, "evaluation": {"metrics": {"answer_accuracy_judged": 0.5}}} for row in trials
+    ]
+    # A row that records no version was judged under natural-v1, never the default.
+    with pytest.raises(ValueError, match="judged under natural-v1, not natural-v2"):
+        headroom_gate(nickname_dl_worlds(), unversioned, metric="answer_accuracy_judged")
+    v1 = headroom_gate(
+        nickname_dl_worlds(),
+        unversioned,
+        metric="answer_accuracy_judged",
+        scoring_version="natural-v1",
+    )
+    assert v1["strata"][NICKNAME_DL]["control"] == 0.5
+    judged = [
+        {**row, "evaluation": {**row["evaluation"], "scoring_version": "natural-v2"}}
+        for row in unversioned
     ]
     report = headroom_gate(nickname_dl_worlds(), judged, metric="answer_accuracy_judged")
     assert report["metric"] == "answer_accuracy_judged"
@@ -430,7 +444,7 @@ def test_release_check_on_a_passing_stratum() -> None:
     worlds = nickname_dl_worlds()
     check = release_headroom_check(worlds, passing_report())
     assert check["releasable"] is True
-    assert check["scoring_version"] == "natural-v1"
+    assert check["scoring_version"] == "natural-v2"
     assert check["thresholds"] == headroom.thresholds()
     assert check["strata"] == {
         NICKNAME_DL: {
@@ -467,7 +481,7 @@ def test_release_check_refuses_old_thresholds_or_scoring() -> None:
     stale = {**report, "thresholds": {**report["thresholds"], "max_control": 0.5}}
     with pytest.raises(ValueError, match="differ from the current"):
         release_headroom_check(nickname_dl_worlds(), stale)
-    stale = {**report, "scoring_version": "natural-v2"}
+    stale = {**report, "scoring_version": "natural-v1"}
     with pytest.raises(ValueError, match="not the current default"):
         release_headroom_check(nickname_dl_worlds(), stale)
 

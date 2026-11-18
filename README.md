@@ -18,9 +18,12 @@ answers are known.
 - **Natural mode.** The memory system receives the session transcripts, as a deployed agent
   would give them, and is read through its own read path (`--operating-mode natural`). Nothing
   benchmark-specific is written into it.
-- **Scoring.** `natural-v1`, frozen 2026-11-12, is the default ([scoring](docs/SCORING.md)).
-  `natural-v2` is opt-in with `--scoring-version natural-v2` on every command that scores; making
-  it the default is an owner decision. Every report refuses rows scored under two versions. Each
+- **Scoring.** `natural-v2` is the default from 2026-11-18 (owner ruling;
+  [scoring](docs/SCORING.md)). It is the frozen `natural-v1` plus recovery of a JSON object
+  inside Markdown fences or prose. All 301 committed answers score the same under both, so
+  every committed natural-v1 number is also its natural-v2 number. `natural-v1` stays
+  selectable with `--scoring-version natural-v1`. Every report refuses rows scored under two
+  versions. Each
   answer gets a deterministic score and a judged score. The judge (`openai/gpt-5.5`, prompt `v1`) agreed with
   20 of 20 hand-labelled pairs before use.
 - **Controls on the same worlds.** No memory (floor), the full transcript (ceiling), and keyword
@@ -149,7 +152,7 @@ To add a system, see the [external adapter kit](docs/EXTERNAL_ADAPTER_KIT.md).
 
 | Document | What it covers |
 | --- | --- |
-| [SCORING](docs/SCORING.md) | How an answer becomes a score; the `natural-v1` freeze |
+| [SCORING](docs/SCORING.md) | How an answer becomes a score; `natural-v2` (default) and the `natural-v1` freeze |
 | [RUNNING](docs/RUNNING.md) | Commands, servers, keys and artifacts |
 | [LIMITATIONS](docs/LIMITATIONS.md) | Known threats to every result above |
 | [FAIRNESS](docs/FAIRNESS.md) | Isolation, reset, leakage and invalid-trial rules |

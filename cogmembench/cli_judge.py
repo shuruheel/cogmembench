@@ -27,10 +27,11 @@ from .evaluators.judge_budget import (
     judge_config_sha256,
     judge_rows,
     load_judge_config,
+    recorded_scoring_version,
 )
 from .evaluators.judge_ledger import load_scenarios, load_trials, load_verdicts
 from .evaluators.judged import JUDGE_MODEL, PROMPT_VERSION
-from .evaluators.outcome_v2 import SCORING_VERSION
+from .evaluators.outcome_v2 import SCORING_VERSION, UNVERSIONED_SCORING_VERSION
 from .providers.base import ModelProvider
 from .reports import build_steering_report, render_steering_markdown
 
@@ -204,7 +205,7 @@ def _judge_run(
         cache_path=cache_path,
         provider=provider,
         # The run's own version (every manifest records it); older manifests are natural-v1.
-        scoring_version=str(manifest.get("scoring_version") or SCORING_VERSION),
+        scoring_version=str(manifest.get("scoring_version") or UNVERSIONED_SCORING_VERSION),
     )
     _write_jsonl_atomic(evaluated, rows)
     _write_json(ledger_path, {"run_id": run_id, **ledger})
@@ -284,13 +285,16 @@ def cmd_judge_cognitive_v2(
             raise SystemExit("give --run-id, or --trials with --scenarios")
         if budget > 0 and cache is None:
             raise SystemExit("--cache is required with --trials when --budget-usd is above 0")
+        trials = load_trials(_paths([args.trials]))
         rows, ledger = _judge(
-            load_trials(_paths([args.trials])),
+            trials,
             _paths([args.scenarios]),
             budget=budget,
             verdict_paths=verdict_paths,
             cache_path=cache,
             provider=provider,
+            # The rows' own version; raw trials are scored under the default.
+            scoring_version=recorded_scoring_version(trials),
         )
         document = {
             "ledger": ledger,

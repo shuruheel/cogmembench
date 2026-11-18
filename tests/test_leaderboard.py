@@ -262,7 +262,7 @@ def test_rescoring_uses_worlds_by_public_hash(monkeypatch):
     assert row["scores"]["judged"]["status"] == "complete"
     row = _row(raw, scenarios=worlds, judge="cached-without-verdict")
     assert row["scores"]["judged"]["status"] == "incomplete"
-    assert versions == {"natural-v1"}
+    assert versions == {"natural-v2"}
     with pytest.raises(ValueError, match="unknown world"):
         _row(raw, scenarios=worlds[:1])
     # A known id with another hash is the shared contract's HashMismatch.
@@ -270,8 +270,8 @@ def test_rescoring_uses_worlds_by_public_hash(monkeypatch):
     with pytest.raises(trial_io.HashMismatch):
         _row(moved, scenarios=worlds)
     versions.clear()
-    row = _row(raw, scenarios=worlds, judge="fake", scoring_version="natural-v2")
-    assert versions == {"natural-v2"} and row["scoring_version"] == "natural-v2"
+    row = _row(raw, scenarios=worlds, judge="fake", scoring_version="natural-v1")
+    assert versions == {"natural-v1"} and row["scoring_version"] == "natural-v1"
     with pytest.raises(ValueError, match="unknown scoring version"):
         _row(raw, scenarios=worlds, scoring_version="natural-v9")
 
@@ -421,7 +421,7 @@ def _bank_gate(passed=True, kind=None):
         cell["scenario_public_hashes"].append(world.public_hash())
     first = min(strata)
     strata[first]["passed"] = passed
-    report = {"kind": kind or GATE_KIND, "thresholds": thresholds(), "scoring_version": "natural-v1",
+    report = {"kind": kind or GATE_KIND, "thresholds": thresholds(), "scoring_version": "natural-v2",
               "metric": "answer_accuracy", "strata": strata}
     return worlds, report, first
 

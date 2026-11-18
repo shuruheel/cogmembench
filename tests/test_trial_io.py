@@ -157,18 +157,18 @@ def test_unmatched_must_be_raise_or_skip() -> None:
 def test_rescoring_the_committed_runs_reproduces_the_frozen_scores() -> None:
     judge = CachedVerdicts(VERDICTS)
     pairs = match_trials(load_trials([RUNS]), committed_worlds().values())
-    expected = committed_scores()
+    expected = committed_scores("natural-v1")
 
     assert len(pairs) == len(expected)
     for (trial, scenario), frozen in zip(pairs, expected, strict=True):
-        result = rescore(trial, scenario, judge=judge)
+        result = rescore(trial, scenario, judge=judge, scoring_version="natural-v1")
         assert result["scoring_version"] == "natural-v1"
         assert round(result["metrics"]["answer_accuracy"], 4) == frozen["answer_accuracy"]
         assert (
             round(result["metrics"]["answer_accuracy_judged"], 4)
             == frozen["answer_accuracy_judged"]
         )
-        assert result == evaluate_outcome_v2(trial, scenario, judge)
+        assert result == evaluate_outcome_v2(trial, scenario, judge, scoring_version="natural-v1")
 
 
 def test_rescore_rejects_an_unknown_scoring_version() -> None:

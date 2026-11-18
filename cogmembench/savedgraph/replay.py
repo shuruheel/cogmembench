@@ -31,7 +31,11 @@ from typing import Any
 
 from ..agents import CognitiveAgentTrialExecutor
 from ..evaluators import evaluate_outcome_v2
-from ..evaluators.outcome_v2 import SCORING_VERSION, SCORING_VERSIONS
+from ..evaluators.outcome_v2 import (
+    SCORING_VERSION,
+    SCORING_VERSIONS,
+    UNVERSIONED_SCORING_VERSION,
+)
 from ..substrate import COGNITIVE_V2_CONDITIONS, MindGraphNaturalAdapter, NaturalSettings
 from ..substrate.vendors import HTTPJSONTransport
 from ..telemetry import EventLog
@@ -311,8 +315,11 @@ def replay_saved_graph(
         executor = dict(DEFAULT_EXECUTOR)
         saved_settings = {**NaturalSettings().to_manifest(), **RD1_LIVE_SETTINGS}
         source_db = Path(db_path)  # type: ignore[arg-type]
+    # A saved run that records no version predates natural-v2: it was scored under natural-v1.
     captured_version = (
-        (artifact.manifest.get("run") or {}).get("scoring_version") if artifact else None
+        (artifact.manifest.get("run") or {}).get("scoring_version") or UNVERSIONED_SCORING_VERSION
+        if artifact
+        else None
     )
     scoring_version = scoring_version or captured_version or SCORING_VERSION
     if scoring_version not in SCORING_VERSIONS:

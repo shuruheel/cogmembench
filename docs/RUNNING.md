@@ -550,15 +550,17 @@ before the scores.
 
 ## Score natural-mode answers
 
-The scoring rules are frozen as `natural-v1` and written down in [SCORING.md](SCORING.md).
-Every result carries `scoring_version`.
+The scoring rules are written down in [SCORING.md](SCORING.md). The default is `natural-v2`
+(from 2026-11-18); `natural-v1` is frozen and stays selectable with `--scoring-version
+natural-v1`. Every result carries `scoring_version`. A row that records none is natural-v1.
 
 ```bash
-python -m cogmembench.evaluators.freeze          # the 54 committed trial scores, no model calls
+python -m cogmembench.evaluators.freeze --scoring-version natural-v1   # 54 committed scores, no model calls
 python -m cogmembench.evaluators.judged validate --pairs tests/fixtures/judge_pairs.jsonl   # paid
 ```
 
-`tests/test_scoring_freeze.py` fails if a rule change moves a committed score. Change a rule
+`tests/test_scoring_freeze.py` (natural-v1) and `tests/test_scoring_freeze_v2.py` (natural-v2)
+fail if a rule change moves a committed score. Change a rule
 only by the steps in SCORING.md, "Changing a rule".
 
 Judge a run's wording misses under a cap (SCORING.md, "Judge budget"):
@@ -764,7 +766,7 @@ and headroom were not checked.
 The report also has a table by read budget (see SCORING.md, "Views by read budget") and a
 capture and cost table. To compare committed raw rows that were never evaluated, pass them with
 the worlds they ran on; they are scored here without a judge, under `--scoring-version`
-(natural-v1 by default). Rows are matched to worlds by id and public hash, so a row from another
+(natural-v2 by default). Rows are matched to worlds by id and public hash, so a row from another
 world with the same id is refused:
 
 ```bash

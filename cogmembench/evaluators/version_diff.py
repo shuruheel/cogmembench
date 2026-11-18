@@ -23,7 +23,7 @@ from . import trial_io
 from .equivalence import parse_json_object_tolerant
 from .freeze import VERDICTS
 from .judge_ledger import LedgerJudge, load_verdicts
-from .outcome_v2 import SCORING_VERSION, SCORING_VERSIONS
+from .outcome_v2 import SCORING_VERSIONS
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -62,7 +62,7 @@ def _mean(values: list[float | None]) -> float | None:
 
 
 def compare(
-    old: str = SCORING_VERSION,
+    old: str = "natural-v1",
     new: str = "natural-v2",
     *,
     root: Path = ROOT,
@@ -178,7 +178,7 @@ def render_markdown(report: dict[str, Any]) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="cogmembench.evaluators.version_diff")
-    parser.add_argument("--old", choices=SCORING_VERSIONS, default=SCORING_VERSION)
+    parser.add_argument("--old", choices=SCORING_VERSIONS, default="natural-v1")
     parser.add_argument("--new", choices=SCORING_VERSIONS, default="natural-v2")
     parser.add_argument("--markdown", action="store_true")
     args = parser.parse_args(argv)

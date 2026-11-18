@@ -103,8 +103,8 @@ never overwrites one. Fields:
   parse result (`strict`, `recovered` or `invalid`) and token counts;
 - `first_failed_rung`, `parse_counts` and `passed`.
 
-`parse_counts` shows how many answers natural-v2 would recover. A reader that wraps its JSON in
-fences fails natural-v1 and is visible as `recovered`.
+`parse_counts` shows how many answers natural-v2 (the default) recovers. A reader that wraps
+its JSON in fences fails under `--scoring-version natural-v1` and is visible as `recovered`.
 
 ## The run gate
 

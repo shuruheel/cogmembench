@@ -260,7 +260,11 @@ def test_listing_every_stated_value_fails_each_fact_rung(tmp_path: Path) -> None
 def test_a_fencing_reader_fails_natural_v1_and_passes_natural_v2(tmp_path: Path) -> None:
     ladder = rq.build_ladder()
     v1 = rq.run_ladder(
-        ladder, _OracleReader(ladder, "fenced"), _config(), trace_path=tmp_path / "v1.jsonl"
+        ladder,
+        _OracleReader(ladder, "fenced"),
+        _config(),
+        scoring_version="natural-v1",
+        trace_path=tmp_path / "v1.jsonl",
     )
     v2 = rq.run_ladder(
         ladder,
@@ -453,14 +457,20 @@ def test_require_stops_a_run_before_the_provider_exists(tmp_path: Path, monkeypa
     with pytest.raises(rq.ReaderQualificationError, match="nothing was run"):
         runner.run(_suite(tmp_path))
     assert runner.raw_path.read_text() == "earlier\n"
-    _record(tmp_path, "reader-pass", passed=True, config=runner.reader_config())
+    _record(
+        tmp_path,
+        "reader-pass",
+        passed=True,
+        config=runner.reader_config(),
+        scoring=runner.scoring_version,
+    )
     with pytest.raises(_Spent):
         runner.run(_suite(tmp_path))
 
 
 def test_warn_is_the_default_and_still_runs(tmp_path: Path, monkeypatch, capsys) -> None:
     runner = _runner(tmp_path, monkeypatch)
-    assert runner.reader_qualification == "warn" and runner.scoring_version == "natural-v1"
+    assert runner.reader_qualification == "warn" and runner.scoring_version == "natural-v2"
     with pytest.raises(_Spent):
         runner.run(_suite(tmp_path))
     assert "reader qualification missing" in capsys.readouterr().err
@@ -472,10 +482,10 @@ def test_natural_manifest_records_the_check(tmp_path: Path) -> None:
         conditions=["transcript-full"],
         run_id="natural",
         results_root=tmp_path,
-        scoring_version="natural-v2",
+        scoring_version="natural-v1",
     )
     manifest = runner.run(_suite(tmp_path))
-    assert manifest["scoring_version"] == "natural-v2"
+    assert manifest["scoring_version"] == "natural-v1"
     assert manifest["reader_qualified"] is None  # no reader to qualify, not "unqualified"
     assert manifest["reader_qualification"]["status"] == "not_applicable"
     assert manifest["reader_qualification"]["answer_schema"] == 1
@@ -485,7 +495,7 @@ def test_natural_manifest_records_the_check(tmp_path: Path) -> None:
     matched = CognitiveV2Runner(
         conditions=["transcript-full"], run_id="matched", results_root=tmp_path
     ).run(_suite(tmp_path))
-    assert matched["scoring_version"] == "natural-v1"
+    assert matched["scoring_version"] == "natural-v2"
     assert "reader_qualification" not in matched and "reader_qualified" not in matched
     with pytest.raises(ValueError):
         CognitiveV2Runner(scoring_version="natural-v9")
@@ -555,9 +565,9 @@ def test_execute_with_the_deterministic_provider_writes_a_record(tmp_path: Path,
     assert set(record["rungs"]) == set(rq.RUNGS)
     assert (directory / "traces" / f"{Path(out['record']).stem}.jsonl").exists()
     # The record is what the run gate finds for this reader.
-    found = rq.find_record(directory, record["reader_config_sha256"], "natural-v1", 2)
+    found = rq.find_record(directory, record["reader_config_sha256"], "natural-v2", 2)
     assert found is not None and found[1]["record_id"] == record["record_id"]
-    assert rq.find_record(directory, record["reader_config_sha256"], "natural-v1", 1) is None
+    assert rq.find_record(directory, record["reader_config_sha256"], "natural-v2", 1) is None
 
 
 def test_run_cognitive_v2_refuses_with_exit_code_2(tmp_path: Path, monkeypatch, capsys) -> None:

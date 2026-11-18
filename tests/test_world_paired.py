@@ -474,7 +474,12 @@ def test_observations_rescore_through_trial_io_under_either_scoring_version():
     # p2 showed every committed answer scores the same under both versions.
     assert by_version["natural-v1"] == by_version["natural-v2"]
     # A stored natural-v1 evaluation is rescored, not reused, for a natural-v2 analysis.
-    stored = row("recursive-20261112-00", "automatic-passive", 0.123)
+    stored = row(
+        "recursive-20261112-00",
+        "automatic-passive",
+        0.123,
+        evaluation={"scoring_version": "natural-v1", "metrics": {"answer_accuracy": 0.123}},
+    )
     with pytest.raises(ValueError, match="scored with 'natural-v1', not 'natural-v2'"):
         observations_from_rows([stored], arm="mg", scoring_version="natural-v2")
     rows[0]["scenario_public_hash"] = "0" * 64

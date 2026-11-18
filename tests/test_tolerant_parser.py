@@ -104,8 +104,8 @@ def test_v1_scores_a_fenced_answer_zero_and_v2_scores_it_right() -> None:
     fenced = {"answers": {"audit": f"```json\n{_oracle_audit(scenario)}\n```"}, "metrics": {}}
 
     assert evaluate_outcome_v2(plain, scenario)["metrics"]["answer_accuracy"] == 1.0
-    v1 = evaluate_outcome_v2(fenced, scenario)
-    v2 = evaluate_outcome_v2(fenced, scenario, scoring_version="natural-v2")
+    v1 = evaluate_outcome_v2(fenced, scenario, scoring_version="natural-v1")
+    v2 = evaluate_outcome_v2(fenced, scenario)
 
     assert v1["metrics"]["answer_accuracy"] == 0.0
     assert "answer_parse" not in v1
@@ -123,7 +123,7 @@ def test_v2_leaves_a_strict_answer_as_written() -> None:
 
 
 def test_scoring_versions_and_default() -> None:
-    assert SCORING_VERSION == "natural-v1"
+    assert SCORING_VERSION == "natural-v2"
     assert SCORING_VERSIONS == ("natural-v1", "natural-v2")
     assert LATEST_SCORING_VERSION == "natural-v2"
 

@@ -243,8 +243,8 @@ def test_gold_answers_score_one_and_the_field_rules_apply() -> None:
 
 def test_apply_scoring_keeps_the_frozen_version() -> None:
     result = _score(WORLD, _gold_answers(WORLD))
-    assert SCORING_VERSION == "natural-v1"
-    assert result["scoring_version"] == "natural-v1"
+    assert SCORING_VERSION == "natural-v2"
+    assert result["scoring_version"] == "natural-v2"
     assert result["world_variant"] == "apply"
     assert result["checkpoint_kinds"] == {
         "derive": "derive",

@@ -15,8 +15,7 @@ import urllib.error
 import urllib.request
 
 from .subject_resolution import DEVELOPMENT_SEEDS, PRIOR_ONLY, cost_bound, digest, generate_world
-from .subject_runner import ANSWER_SYSTEM, public_sources, score_answer
-from ..evaluators.outcome_v2 import SCORING_VERSION
+from .subject_runner import ANSWER_SYSTEM, SCORING_VERSION, public_sources, score_answer
 from ..scenarios.schema import Scenario
 from ..telemetry.tokens import count_tokens
 

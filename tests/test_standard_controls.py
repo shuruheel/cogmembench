@@ -141,7 +141,7 @@ def test_the_comparison_table_includes_every_control(bundle) -> None:
     assert report["controls"]["complete"] is True
     assert report["controls"]["scientific"] is False
     assert report["controls"]["dense_embedding_model"] == "sha256-token-hash-v1"
-    assert report["scoring_version"] == "natural-v1"
+    assert report["scoring_version"] == "natural-v2"
     dense = next(arm for arm in report["arms"] if arm["arm"] == "dense-content")
     assert dense["label"].endswith("[hash embedder, not evidence]")
     assert "dense-content uses the hash embedder: CI only, not evidence" in report["warnings"]
@@ -336,7 +336,7 @@ def test_a_paid_model_needs_a_cap_covering_the_estimate(tmp_path: Path, capsys) 
     assert estimate["agent_calls"] > 0 and estimate["embedding_tokens"] > 0
     assert estimate["usd"] == pytest.approx(estimate["agent_usd"] + estimate["embedding_usd"])
     assert [call["adapter"] for call in calls] == ["bm25-content", "dense-content"]
-    assert {call["scoring_version"] for call in calls} == {"natural-v1"}
+    assert {call["scoring_version"] for call in calls} == {"natural-v2"}
     assert {call["reader_qualification"] for call in calls} == {"warn"}
     # The cap is the bundle's total: the two runs' shares plus the embedding reserve sum to it.
     shares = [call["max_inference_cost_usd"] for call in calls]
@@ -385,7 +385,7 @@ def test_an_unpriced_model_runs_only_with_a_cap(tmp_path: Path) -> None:
 def test_the_deterministic_model_has_no_estimate(bundle) -> None:
     _results, document = bundle
     assert document["estimate"] is None
-    assert document["scoring_version"] == "natural-v1"
+    assert document["scoring_version"] == "natural-v2"
 
 
 def test_run_controls_v2_exits_2_when_refused(tmp_path: Path, monkeypatch, capsys) -> None:
