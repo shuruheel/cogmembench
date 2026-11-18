@@ -39,7 +39,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, TextIO
 
-from ..artifacts import default_artifacts_root, graphs_root
+from ..artifacts import default_artifacts_root
 from ..config import ROOT, load_config
 from ..evaluators.outcome_v2 import SCORING_VERSION
 from ..reports.capture_cost import load_prices
@@ -839,7 +839,8 @@ def _run_shared_system(
     caps = {budget: (2 * usd if usd > 0 else None) for budget, usd in agent.items()}
     blocks = _blocks(cells)
     root = _artifacts_root(spec)
-    work_root = graphs_root(root) / SWEEP_WORK_DIR / spec.sweep_id
+    # Beside the store (one filesystem, so keeping a snapshot is a rename), not inside it.
+    work_root = root / SWEEP_WORK_DIR / spec.sweep_id
     result: dict[str, Any] = {
         "runs": {},
         "extraction_spent": {},

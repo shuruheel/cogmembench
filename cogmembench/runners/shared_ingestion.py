@@ -660,6 +660,9 @@ def run_member(
         finally:
             stopped = context.launcher.stop()
             shutil.rmtree(db_dir, ignore_errors=True)  # this run's own copy of the snapshot
+        ledger_usd = _ledger_usd(unit_dir / "llm-usage.jsonl")
+        if ledger_usd is None and not any(trial["sessions_ingested"] for trial in trials):
+            ledger_usd = 0.0  # nothing was sent, so the server wrote no log
         servers.append(
             {
                 "server": name,
@@ -667,7 +670,7 @@ def run_member(
                 "budgets": list(budgets),
                 "clone": clone,
                 "stop": stopped,
-                "ledger_usd": _ledger_usd(unit_dir / "llm-usage.jsonl"),
+                "ledger_usd": ledger_usd,
                 "trials": trials,
             }
         )

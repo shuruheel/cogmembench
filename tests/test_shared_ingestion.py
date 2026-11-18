@@ -1,0 +1,496 @@
+"""Shared group ingestion in the budget sweep, against a local stub server. All offline.
+
+The stub stands in for mindgraph-server: it keeps ingested sessions in its database
+directory (so a copied snapshot carries them), writes MINDGRAPH_LLM_USAGE_LOG, and logs every
+request with the sessions it held at that moment. What a read could see is checked there.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import sys
+from functools import cache
+from pathlib import Path
+
+import pytest
+
+from cogmembench.cli import main
+from cogmembench.reports.budget_sweep import build_budget_sweep_report
+from cogmembench.reports.capture_cost import load_prices
+from cogmembench.runners import budget_sweep
+from cogmembench.runners.budget_sweep import (
+    SweepRefused,
+    SweepSpec,
+    SweepSystem,
+    plan_sweep,
+    run_budget_sweep,
+)
+from cogmembench.runners.campaign import SubprocessServer, WorldRef
+from cogmembench.runners.campaign_cost import CampaignRefused, load_rates
+from cogmembench.runners.shared_ingestion import ROW_KEY, member_submissions, plan_groups
+from cogmembench.savedgraph import store
+from cogmembench.scenarios.efficiency import efficiency_groups
+from cogmembench.scenarios.schema import Scenario, save_jsonl
+
+STUB_SERVER = r'''
+import http.server, json, os, pathlib, signal, sys, uuid
+db = pathlib.Path(os.environ["MINDGRAPH_DB_PATH"])
+db.mkdir(parents=True, exist_ok=True)
+store = db / "sessions.jsonl"
+usage = os.environ.get("MINDGRAPH_LLM_USAGE_LOG")
+log = os.environ["STUB_REQUEST_LOG"]
+
+def held():
+    if not store.exists():
+        return []
+    return [json.loads(line) for line in store.read_text().splitlines() if line]
+
+def record(entry):
+    with open(log, "a") as handle:
+        handle.write(json.dumps({"db": str(db), **entry}) + "\n")
+
+class H(http.server.BaseHTTPRequestHandler):
+    def _send(self, code, body):
+        data = json.dumps(body).encode()
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def do_GET(self):
+        if self.path == "/health":
+            return self._send(200, {"ok": True})
+        if self.path == "/jobs":
+            return self._send(200, {"jobs": []})
+        if self.path.startswith("/jobs/"):
+            usage_row = {"prompt_tokens": 100, "completion_tokens": 10, "calls": 1}
+            telemetry = {"extraction": {"by_model": {"stub-model": usage_row}}}
+            return self._send(200, {"status": "completed",
+                                    "result": {"provider_telemetry": telemetry}})
+        return self._send(404, {})
+
+    def do_POST(self):
+        body = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"{}")
+        if self.path == "/clear":
+            store.write_text("")
+            record({"path": "/clear"})
+            return self._send(200, {"cleared": True})
+        if self.path == "/ingest/session":
+            with store.open("a") as handle:
+                handle.write(json.dumps({k: body[k] for k in ("title", "occurred_at", "content")})
+                             + "\n")
+            if usage:
+                with open(usage, "a") as handle:
+                    handle.write(json.dumps({"provider_cost_usd": 0.001}) + "\n")
+            record({"path": "/ingest/session", "title": body["title"]})
+            return self._send(200, {"job_id": uuid.uuid4().hex})
+        if self.path == "/retrieve/context":
+            rows = held()
+            visible = [row for row in rows if row["occurred_at"] <= body["as_of"]]
+            visible = visible[-int(body.get("node_limit") or 40):]
+            record({"path": "/retrieve/context", "as_of": body["as_of"], "query": body["query"],
+                    "held": [row["title"] for row in rows]})
+            text = "\n".join(
+                f"[{row['occurred_at']}] Observation — {row['title']}: "
+                + " ".join(row["content"].split()[:20])
+                for row in visible
+            )
+            nodes = [{"uid": str(index)} for index, _ in enumerate(visible)]
+            return self._send(200, {"context_text": text, "graph": {"nodes": nodes},
+                                    "chunks": [], "articles": [], "truncated": False})
+        return self._send(404, {})
+
+    def log_message(self, *args):
+        pass
+
+signal.signal(signal.SIGTERM, lambda *args: sys.exit(0))
+http.server.ThreadingHTTPServer(("127.0.0.1", int(os.environ["MINDGRAPH_PORT"])), H).serve_forever()
+'''
+
+BUDGETS = (50, 100)
+ENV = {"OPENAI_API_KEY": "test-key"}  # builds the dense adapter; nothing is requested
+TITLE = re.compile(r"^Session (?P<session>.+) \(logical time (?P<time>\d+)\)$")
+
+
+@cache
+def _worlds() -> tuple[Scenario, ...]:
+    """One decision-lineage group (one checkpoint each) and one bitemporal group (three)."""
+    common = {"references": "alias", "seed": 20261112, "groups": 1, "group_size": 2,
+              "ratio": 4, "ratio_budget": 100}  # fmt: skip
+    return (
+        *efficiency_groups("decision_lineage", **common),
+        *efficiency_groups("bitemporal_belief_revision", **common),
+    )
+
+
+def _suite(path: Path, worlds=None) -> Path:
+    save_jsonl(path, list(worlds or _worlds()))
+    return path
+
+
+def _launcher(log: Path, script: Path) -> SubprocessServer:
+    return SubprocessServer(
+        [sys.executable, str(script)],
+        {"STUB_REQUEST_LOG": str(log)},
+        health_timeout=20,
+        stop_timeout=10,
+        poll_interval=0.05,
+        min_free_bytes=0,
+    )
+
+
+# ── plan ─────────────────────────────────────────────────────────────────────
+
+
+def test_the_shared_prefix_is_the_history_and_members_hold_only_checkpoints() -> None:
+    plans = plan_groups(list(_worlds()))
+    assert [plan.family for plan in plans] == ["decision_lineage", "bitemporal_belief_revision"]
+    for plan in plans:
+        history = plan.members[0].world.hidden_world["efficiency_history"]
+        # The prefix is H, byte for byte: same hash, same event count, every unit one session.
+        assert plan.prefix_sha256 == plan.history_sha256 == history["history_sha256"]
+        assert len(plan.prefix) == history["history_events"]
+        assert plan.reads_per_ingestion == history["checkpoints_per_history"]
+        for member in plan.members:
+            rest = member.world.public.events[len(plan.prefix) :]
+            assert rest and all(event.evaluate for event in rest)
+    dl, bt = plans
+    # One checkpoint: nothing is ingested before the read, the answer after it is not needed.
+    assert [(m.reads, m.before_reads, m.after_last_read) for m in dl.members] == [(1, 0, 1)] * 2
+    assert all(m.one_server and m.servers(BUDGETS) == [BUDGETS] for m in dl.members)
+    # Three checkpoints: the first two question-and-answer sessions are read later.
+    assert [(m.reads, m.before_reads, m.after_last_read) for m in bt.members] == [(3, 2, 1)] * 2
+    assert all(m.servers(BUDGETS) == [(50,), (100,)] for m in bt.members)
+    assert bt.members[0].submissions(BUDGETS) == 4
+
+
+def test_member_submissions_follow_the_executor_order() -> None:
+    world = _worlds()[2]
+    events = world.public.events
+    prefix = len(plan_groups([world])[0].prefix)
+    # A read submits what closed before it and what is still open.
+    assert member_submissions(events[prefix:], events[prefix - 1].session_id) == {
+        "reads": 3, "before_reads": 2, "after_last_read": 1,
+    }  # fmt: skip
+
+
+def test_a_world_outside_a_group_or_without_a_shared_prefix_is_refused(tmp_path: Path) -> None:
+    from cogmembench.scenarios.generators import generate_decision_lineage
+
+    with pytest.raises(ValueError, match="not an efficiency world"):
+        plan_groups(generate_decision_lineage(42, variants=1)[:1])
+
+
+# ── estimate ─────────────────────────────────────────────────────────────────
+
+
+def _spec(tmp_path: Path, **overrides) -> SweepSpec:
+    values = {
+        "scenarios": _suite(tmp_path / "suite.jsonl"),
+        "sweep_id": "s",
+        "budgets": BUDGETS,
+        "systems": (SweepSystem("mg", "mindgraph-natural"),),
+        "shared_ingestion": True,
+        "server_command": ("mindgraph-server",),
+        "artifacts_dir": tmp_path / "artifacts",
+        "results_root": tmp_path / "results",
+    }
+    values.update(overrides)
+    return SweepSpec(**values)
+
+
+@pytest.fixture
+def durable_tmp(monkeypatch):
+    """pytest's tmp_path counts as a temporary directory; the store would refuse it."""
+    monkeypatch.setattr(store, "scratch_prefixes", lambda: ())
+
+
+def test_the_estimate_counts_the_prefix_once_per_group(tmp_path: Path, capsys, durable_tmp) -> None:
+    spec = _spec(tmp_path, model="strong-model", context_window_tokens=200_000)
+    worlds = list(_worlds())
+    rates = load_rates()
+    rate = rates["extraction"]["mindgraph-natural"]
+    per_session = rate["usd_per_session"]
+    cells = plan_sweep(spec, worlds)
+    estimate, detail = budget_sweep.estimate_sweep(
+        spec, worlds, cells, dense_embedding=budget_sweep._dense_embedding(spec.model, ENV),
+        rates=rates, prices=load_prices(),
+    )  # fmt: skip
+    plans = plan_groups(worlds)
+    for plan in plans:
+        row = detail[f"mg@ingestion#g{plan.index:02d}"]
+        sessions = plan.prefix_sessions + sum(m.submissions(BUDGETS) for m in plan.members)
+        assert row["sessions"] == sessions
+        family_rate = per_session.get(plan.family, per_session.get("default"))
+        assert row["extraction_usd"] == pytest.approx(sessions * family_rate)
+        assert row["sentinel_usd"] == pytest.approx(rate["sentinel_usd"])
+        assert row["agent_calls"] == 0
+        for budget in BUDGETS:
+            read = detail[f"mg@{budget}#g{plan.index:02d}"]
+            assert read["extraction_usd"] == 0 and read["agent_usd"] > 0
+            assert read["agent_calls"] == plan.reads_per_ingestion
+    # The unshared plan ingests every world at every budget.
+    unshared = sum(
+        WorldRef.from_scenario(world, spec.scenarios).sessions
+        * per_session.get(world.public.family, per_session.get("default"))
+        for world in worlds
+    ) * len(BUDGETS) + len(BUDGETS) * rate["sentinel_usd"]
+    with pytest.raises(CampaignRefused, match="--acknowledge-estimate"):
+        run_budget_sweep(spec, launcher=object(), env=ENV)
+    printed = capsys.readouterr().out
+    shared_total = sum(
+        unit.total_usd for cell, unit in estimate.units.items() if cell.startswith("mg@")
+    )
+    agents = sum(detail[f"mg@{b}#g{p.index:02d}"]["agent_usd"] for p in plans for b in BUDGETS)
+    assert f"mg: ${shared_total:.2f} with shared ingestion; ${unshared + agents:.2f} if" in printed
+    assert "2 history groups" in printed and "mg@50: $" in printed
+
+
+# ── refusals ─────────────────────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize(
+    ("overrides", "message"),
+    [
+        ({"systems": ()}, "give --system"),
+        ({"systems": (SweepSystem("sm", "supermemory-natural"),)}, "Only mindgraph-natural"),
+        ({"observation_turns": "respond"}, "must be silent"),
+        ({"usage_log": Path("server-usage.jsonl")}, "drop --usage-log"),
+        ({"server_command": ()}, "give --server-command"),
+    ],
+)
+def test_shared_ingestion_refusals(tmp_path: Path, overrides, message, durable_tmp) -> None:
+    calls: list = []
+    with pytest.raises(SweepRefused, match=message):
+        run_budget_sweep(_spec(tmp_path, **overrides), launcher=calls)
+    assert not (tmp_path / "results").exists()
+
+
+def test_plain_worlds_and_scratch_roots_are_refused(tmp_path: Path, durable_tmp) -> None:
+    from cogmembench.scenarios.generators import generate_decision_lineage
+
+    plain = _suite(tmp_path / "plain.jsonl", generate_decision_lineage(42, variants=2)[:2])
+    with pytest.raises(SweepRefused, match="not an efficiency world"):
+        run_budget_sweep(_spec(tmp_path, scenarios=plain, allow_plain_worlds=True))
+    with pytest.raises(SweepRefused, match="scratchpad"):
+        run_budget_sweep(_spec(tmp_path, artifacts_dir=tmp_path / "scratchpad" / "a"))
+
+
+def test_the_cli_refuses_shared_ingestion_for_other_systems(tmp_path: Path, capsys) -> None:
+    suite = _suite(tmp_path / "suite.jsonl")
+    code = main([
+        "run-budget-sweep", "--scenarios", str(suite), "--sweep-id", "x",
+        "--results-root", str(tmp_path / "r"), "--system", "sm=supermemory-natural",
+        "--shared-ingestion", "--server-command", "mindgraph-server",
+    ])  # fmt: skip
+    assert code == 2
+    assert "Only mindgraph-natural" in capsys.readouterr().err
+
+
+# ── end to end against the stub ──────────────────────────────────────────────
+
+
+@pytest.fixture(scope="module")
+def runs(tmp_path_factory):
+    """A shared sweep and an unshared one on the same worlds, each against stub servers."""
+    tmp = tmp_path_factory.mktemp("shared")
+    patch = pytest.MonkeyPatch()
+    patch.setattr(store, "scratch_prefixes", lambda: ())
+    script = tmp / "stub_server.py"
+    script.write_text(STUB_SERVER)
+    suite = _suite(tmp / "suite.jsonl")
+    try:
+        shared_log = tmp / "shared-requests.jsonl"
+        shared = run_budget_sweep(
+            SweepSpec(
+                scenarios=suite, sweep_id="s", budgets=BUDGETS,
+                systems=(SweepSystem("mg", "mindgraph-natural"),), shared_ingestion=True,
+                server_command=(sys.executable, str(script)), artifacts_dir=tmp / "artifacts",
+                results_root=tmp / "results", acknowledge_estimate=100.0, max_sweep_usd=100.0,
+            ),
+            launcher=_launcher(shared_log, script),
+        )  # fmt: skip
+        # Today's path: one dedicated server, cleared at every trial, ingested per budget.
+        plain_log = tmp / "plain-requests.jsonl"
+        server = _launcher(plain_log, script)
+        port = __import__("cogmembench.savedgraph.server", fromlist=["x"]).free_loopback_port()
+        url = server.start(tmp / "plain-unit", tmp / "plain-db", port)
+        patch.setenv("MINDGRAPH_BASE_URL", url)
+        patch.setenv("COGMEMBENCH_MINDGRAPH_DEDICATED", "1")
+        try:
+            plain = run_budget_sweep(
+                SweepSpec(
+                    scenarios=suite, sweep_id="u", budgets=BUDGETS,
+                    systems=(SweepSystem("mg", "mindgraph-natural"),), allow_reingestion=True,
+                    results_root=tmp / "results", acknowledge_estimate=100.0,
+                    max_sweep_usd=100.0,
+                )
+            )  # fmt: skip
+        finally:
+            server.stop()
+        yield {
+            "tmp": tmp,
+            "shared": shared,
+            "plain": plain,
+            "log": [json.loads(line) for line in shared_log.read_text().splitlines()],
+            "results": tmp / "results",
+        }
+    finally:
+        patch.undo()
+
+
+def _rows(results: Path, run_id: str) -> list[dict]:
+    path = results / "raw" / f"{run_id}.jsonl"
+    return [json.loads(line) for line in path.read_text().splitlines()]
+
+
+def _by_db(log: list[dict]) -> dict[str, list[dict]]:
+    servers: dict[str, list[dict]] = {}
+    for entry in log:
+        servers.setdefault(entry["db"], []).append(entry)
+    return servers
+
+
+def test_the_sweep_completes_with_the_usual_run_ids(runs) -> None:
+    shared = runs["shared"]
+    assert shared["complete"] and shared["invalid_trials"] == 0
+    assert shared["systems"]["mg"]["runs"] == {"50": "s-b50-mg", "100": "s-b100-mg"}
+    assert runs["plain"]["systems"]["mg"]["runs"] == {"50": "u-b50-mg", "100": "u-b100-mg"}
+    for budget in BUDGETS:
+        assert len(_rows(runs["results"], f"s-b{budget}-mg")) == len(_worlds())
+    # compare-v2 --sweep reads the shared runs unchanged.
+    report = build_budget_sweep_report(runs["results"] / "raw" / "s.sweep.json")
+    assert set(report["accuracy"]["mg"]) == {"50", "100"}
+
+
+def test_the_snapshot_is_made_once_per_group(runs) -> None:
+    plans = plan_groups(list(_worlds()))
+    record = runs["shared"]["systems"]["mg"]["shared_ingestion"]
+    assert [group["group_id"] for group in record["groups"]] == [p.group_id for p in plans]
+    servers = _by_db(runs["log"])
+    snapshot_dbs = [db for db in servers if db.endswith("/prefix/db")]
+    assert len(snapshot_dbs) == len(plans)
+    prefix_titles = set()
+    for plan, group in zip(plans, record["groups"], strict=True):
+        manifest_path = Path(group["snapshot"]["path"]) / "manifest.json"
+        manifest = json.loads(manifest_path.read_text())
+        assert manifest["world"]["prefix_sha256"] == plan.prefix_sha256 == plan.history_sha256
+        assert manifest["capture"]["consistency"] == "stopped-server"
+        assert group["snapshot"]["db_sha256"] == manifest["database"]["sha256"]
+        assert not group["snapshot"]["reused"]
+        # Never inside the repository: under the artifacts root.
+        assert manifest_path.is_relative_to(runs["tmp"] / "artifacts" / "graphs")
+        db = next(d for d in snapshot_dbs if f"/{plan.group_id}/prefix/" in d)
+        ingested = [e["title"] for e in servers[db] if e["path"] == "/ingest/session"]
+        # The portability sentinel, then each prefix session once.
+        assert ingested[1:] == [f"Session {e.session_id} (logical time {e.report_time})"
+                                for e in plan.prefix]  # fmt: skip
+        prefix_titles |= set(ingested[1:])
+    # No member server ingests a prefix session again, or clears the graph.
+    for db, entries in servers.items():
+        if db in snapshot_dbs:
+            continue
+        assert not any(e["path"] == "/clear" for e in entries)
+        assert not prefix_titles & {e.get("title") for e in entries}
+
+
+def test_each_member_starts_from_the_snapshot_and_reads_every_budget_at_one_point(runs) -> None:
+    plans = plan_groups(list(_worlds()))
+    servers = _by_db(runs["log"])
+    for plan in plans:
+        prefix = {f"Session {e.session_id} (logical time {e.report_time})" for e in plan.prefix}
+        for member in plan.members:
+            dbs = [db for db in servers if f"/{plan.group_id}/{member.scenario_id}/" in db]
+            assert len(dbs) == len(member.servers(BUDGETS))
+            first_reads = []
+            for db in dbs:
+                reads = [e for e in servers[db] if e["path"] == "/retrieve/context"]
+                assert set(reads[0]["held"]) == prefix  # the snapshot, nothing else
+                first_reads.append(reads[0])
+            if member.one_server:
+                # One server: every budget reads the snapshot at the checkpoint and nothing is
+                # ingested or cleared between the reads.
+                (db,) = dbs
+                assert {e["path"] for e in servers[db]} == {"/retrieve/context"}
+                reads = servers[db]
+            else:
+                reads = first_reads
+            assert len({e["as_of"] for e in reads}) == 1
+            assert len({tuple(sorted(e["held"])) for e in reads}) == 1
+
+
+def test_no_member_sees_another_member_or_its_own_future(runs) -> None:
+    plans = plan_groups(list(_worlds()))
+    servers = _by_db(runs["log"])
+    for plan in plans:
+        prefix = {f"Session {e.session_id} (logical time {e.report_time})" for e in plan.prefix}
+        for member in plan.members:
+            rest = member.world.public.events[len(plan.prefix) :]
+            own = {e.session_id for e in rest}
+            asked_at = {e.content: int(e.report_time or 0) for e in rest if e.evaluate}
+            for db in (d for d in servers if f"/{plan.group_id}/{member.scenario_id}/" in d):
+                seen = 0
+                for entry in servers[db]:
+                    if entry["path"] != "/retrieve/context":
+                        continue
+                    now = asked_at[entry["query"]]  # the checkpoint this read answers
+                    extra = set(entry["held"]) - prefix
+                    for title in extra:
+                        found = TITLE.match(title)
+                        assert found and found["session"] in own, title
+                        assert int(found["time"]) < now, (title, now)
+                    seen = max(seen, len(extra))
+                # Its own earlier questions and answers, and only those, by the last read.
+                assert seen == member.before_reads
+
+
+def test_rows_have_the_unshared_shape_and_carry_the_shared_record(runs) -> None:
+    plans = {p.group_id: p for p in plan_groups(list(_worlds()))}
+    groups = {g["group_id"]: g for g in runs["shared"]["systems"]["mg"]["shared_ingestion"]["groups"]}
+    for budget in BUDGETS:
+        shared = _rows(runs["results"], f"s-b{budget}-mg")
+        plain = _rows(runs["results"], f"u-b{budget}-mg")
+        assert {r["scenario_id"] for r in shared} == {r["scenario_id"] for r in plain}
+        plain_by_world = {r["scenario_id"]: r for r in plain}
+        for row in shared:
+            other = plain_by_world[row["scenario_id"]]
+            assert set(row) == set(other) | {ROW_KEY}
+            assert row["trial_id"] == other["trial_id"]
+            for key in ("usage", "metrics", "retrievals", "capabilities"):
+                assert set(row[key]) == set(other[key]), key
+            assert set(row["usage"]["metadata"]) == set(other["usage"]["metadata"])
+            for checkpoint, retrieval in row["retrievals"].items():
+                assert set(retrieval) == set(other["retrievals"][checkpoint])
+                assert retrieval["budget_tokens"] == budget
+            mark = row[ROW_KEY]
+            plan = plans[mark["group_id"]]
+            assert mark["extraction_counted_once"] is True
+            assert mark["snapshot_db_sha256"] == groups[plan.group_id]["snapshot"]["db_sha256"]
+            assert mark["reads_per_ingestion"] == plan.reads_per_ingestion
+            assert mark["snapshot_extraction_by_model"]["stub-model"]["prompt_tokens"] > 0
+        evaluated = runs["results"] / "evaluated" / f"s-b{budget}-mg.jsonl"
+        assert all(json.loads(line)["valid"] for line in evaluated.read_text().splitlines())
+
+
+def test_extraction_is_charged_per_group_from_the_server_logs(runs) -> None:
+    shared = runs["shared"]
+    record = shared["systems"]["mg"]["shared_ingestion"]
+    ingests = sum(1 for e in runs["log"] if e["path"] == "/ingest/session")
+    spent = shared["extraction_spent_usd"]
+    assert sum(spent.values()) == pytest.approx(0.001 * ingests)
+    assert set(spent) == {g["block"] for g in record["groups"]}
+    assert all(g["extraction_measured"] for g in record["groups"])
+    ledger = Path(record["usage_ledger"])
+    assert len(ledger.read_text().splitlines()) == ingests
+    # Far fewer extractions than the unshared sweep: there every world ingests H per budget.
+    plain_ingests = sum(
+        1 for path in [runs["tmp"] / "plain-requests.jsonl"]
+        for line in path.read_text().splitlines()
+        if json.loads(line)["path"] == "/ingest/session"
+    )  # fmt: skip
+    assert ingests < plain_ingests / 2
+    manifest = json.loads((runs["results"] / "raw" / "s-b50-mg.manifest.json").read_text())
+    assert manifest["portability_audit"]["passed"] is True
+    assert manifest["shared_ingestion"]["system"] == "mg"
