@@ -30,8 +30,11 @@ from pathlib import Path
 from statistics import fmean
 from typing import Any
 
+from ..evaluators import trial_io
+from ..evaluators.outcome_v2 import SCORING_VERSION
 from ..runners.controls import BUNDLE_KIND, CONTROL_ARMS, MATCHED_TRANSCRIPT_ARM
 from .capture_cost import arm_capture, arm_cost, format_usd, load_prices
+from .judged_columns import require_complete_judged
 
 REPORT_KIND = "cogmembench-comparison"
 REPORT_SCHEMA_VERSION = 1
@@ -114,48 +117,46 @@ def load_bundle(bundle_manifest: Path, results_root: Path | None = None) -> list
     )
 
 
-def _jsonl_files(path: Path) -> list[Path]:
-    return sorted(path.glob("*.jsonl")) if path.is_dir() else [path]
-
-
-def load_raw_and_score(raw: list[Path], worlds: Path, role: str) -> list[ComparisonInput]:
-    """Raw trial rows scored with the deterministic natural-v1 evaluator, no judge.
+def load_raw_and_score(
+    raw: list[Path],
+    worlds: Path,
+    role: str,
+    *,
+    scoring_version: str = SCORING_VERSION,
+) -> list[ComparisonInput]:
+    """Raw trial rows scored with the deterministic evaluator, no judge.
 
     ``raw`` holds trial files or directories of them; ``worlds`` is a scenario ``.jsonl`` or a
-    directory of them. A row is matched to its world by ``scenario_id``; a row whose
-    ``scenario_public_hash`` differs from the world's is refused. Invalid rows keep an empty
-    evaluation. This is how a committed bank without evaluated rows is compared.
+    directory of them. Rows are matched to worlds by id and public hash through
+    ``trial_io.match_trials``: an unknown id, or an id shared by several worlds on a row without
+    a hash, is refused, and a known id with another hash raises ``HashMismatch``. Invalid rows
+    keep an empty evaluation. This is how a committed bank without evaluated rows is compared.
     """
-    from ..evaluators.outcome_v2 import evaluate_outcome_v2
-    from ..scenarios.schema import load_jsonl
-
     if role not in {"controls", "system"}:
         raise ValueError(f"unknown role: {role}")
-    scenarios = {
-        scenario.public.scenario_id: scenario
-        for path in _jsonl_files(Path(worlds))
-        for scenario in load_jsonl(path)
-    }
+    scenarios = trial_io.load_scenarios([Path(worlds)])
     inputs: list[ComparisonInput] = []
     for entry in raw:
-        for path in _jsonl_files(Path(entry)):
-            rows = []
-            for trial in _read_jsonl(path):
-                scenario = scenarios.get(str(trial.get("scenario_id")))
-                if scenario is None:
-                    raise ComparisonError(f"{path}: no world {trial.get('scenario_id')!r}")
-                expected = trial.get("scenario_public_hash")
-                if expected and expected != scenario.public_hash():
-                    raise ComparisonError(
-                        f"{path}: {trial.get('scenario_id')} does not match its world's hash"
-                    )
-                evaluation = (
-                    evaluate_outcome_v2(trial, scenario)
-                    if trial.get("valid")
-                    else {"metrics": {}, "checks": {}}
-                )
-                rows.append({**trial, "evaluation": evaluation})
-            inputs.append(ComparisonInput(rows, str(path), role))
+        for described in trial_io.describe_inputs([Path(entry)]):
+            path = described["path"]
+            try:
+                matched = trial_io.match_trials(trial_io.load_trials([path]), scenarios)
+            except trial_io.HashMismatch as exc:
+                raise trial_io.HashMismatch(f"{path}: {exc}") from exc
+            except ValueError as exc:
+                raise ComparisonError(f"{path}: {exc}") from exc
+            rows = [
+                {
+                    **trial,
+                    "evaluation": (
+                        trial_io.rescore(trial, scenario, scoring_version=scoring_version)
+                        if trial.get("valid")
+                        else {"metrics": {}, "checks": {}}
+                    ),
+                }
+                for trial, scenario in matched
+            ]
+            inputs.append(ComparisonInput(rows, path, role))
     return inputs
 
 
@@ -171,6 +172,10 @@ def comparison_arm(row: dict[str, Any]) -> str:
 
 def _world(row: dict[str, Any]) -> str:
     return str(row.get("scenario_public_hash") or row.get("scenario_id"))
+
+
+def _public_hashes(rows: list[dict[str, Any]]) -> set[str]:
+    return {str(row["scenario_public_hash"]) for row in rows if row.get("scenario_public_hash")}
 
 
 def _embedding(row: dict[str, Any]) -> dict[str, Any]:
@@ -432,6 +437,10 @@ def build_comparison_report(
     for arm in _arm_order(arms_present):
         rows = [row for row in rows_by_arm.get(arm, []) if _world(row) in required]
         valid = [row for row in rows if row.get("valid")]
+        try:
+            require_complete_judged(valid, metric)
+        except ValueError as exc:
+            raise ComparisonError(f"{arm}: {exc}") from exc
         invalid_trials[arm] = sum(
             not row.get("valid") and not row.get("capability_absent") for row in rows
         )
@@ -456,6 +465,9 @@ def build_comparison_report(
                 "label": _label(arm, embedding_model) + ("" if scientific else NOT_EVIDENCE),
                 "scientific": scientific,
                 "notes": notes,
+                "world_set_sha256": (
+                    trial_io.world_set_sha256(hashes) if (hashes := _public_hashes(rows)) else None
+                ),
             }
         )
         scored = _scored(valid, metric)

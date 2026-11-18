@@ -65,7 +65,7 @@ def cmd_compare_v2(args: argparse.Namespace) -> int:
         if args.raw_system:
             raw = [Path(path) for path in args.raw_system]
             inputs.extend(load_raw_and_score(raw, Path(args.worlds), "system"))
-    except ComparisonError as exc:
+    except ValueError as exc:  # ComparisonError, or trial_io.HashMismatch
         raise SystemExit(f"compare-v2: {exc}") from exc
     if not inputs:
         raise SystemExit("compare-v2 needs --bundle, --controls, --system or raw rows")

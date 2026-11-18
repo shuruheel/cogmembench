@@ -9,6 +9,7 @@ from typing import Any
 import pytest
 
 from cogmembench.cli import main
+from cogmembench.evaluators.trial_io import HashMismatch, world_set_sha256
 from cogmembench.reports.capture_cost import (
     arm_capture,
     arm_cost,
@@ -422,3 +423,42 @@ def test_an_arm_with_only_absent_rows_is_absent_in_capture_and_cost() -> None:
     row = _capture_row(render_comparison_markdown(report), "mem0-natural/agent-directed")
     assert "not run" not in row
     assert row.count("absent") == 6
+
+
+def test_raw_rows_on_another_world_with_the_same_id_are_refused(tmp_path: Path) -> None:
+    rows = [json.loads(line) for line in (BANK / "bank-recursive-20261112-00.jsonl").open()]
+    trial = next(row for row in rows if row.get("trial_id"))
+    raw = tmp_path / "raw.jsonl"
+    raw.write_text(json.dumps({**trial, "scenario_public_hash": "another-world"}) + "\n")
+    with pytest.raises(HashMismatch, match="raw.jsonl"):
+        load_raw_and_score([raw], WORLDS, "system")
+    with pytest.raises(SystemExit, match="compare-v2: .*raw.jsonl"):
+        main(["compare-v2", "--raw-system", str(raw), "--worlds", str(WORLDS)])
+
+
+def test_raw_rows_naming_no_world_are_refused(tmp_path: Path) -> None:
+    raw = tmp_path / "raw.jsonl"
+    raw.write_text(json.dumps({"trial_id": "t", "scenario_id": "nowhere", "condition": "x"}) + "\n")
+    with pytest.raises(ComparisonError, match="raw.jsonl"):
+        load_raw_and_score([raw], WORLDS, "system")
+
+
+def test_each_arm_carries_the_hash_of_its_world_set(bank, bank_report) -> None:
+    worlds = {
+        str(row["scenario_public_hash"])
+        for item in bank
+        if item.role == "system"
+        for row in item.rows
+    }
+    arms = {doc["arm"]: doc for doc in bank_report["arms"]}
+    bm25 = arms["bm25-content"]["world_set_sha256"]
+    assert bm25 == world_set_sha256(worlds)
+    assert arms["stateless"]["world_set_sha256"] == bm25
+    assert arms["dense-content"]["world_set_sha256"] is None  # not run on the bank
+
+
+def test_the_judged_metric_is_refused_over_incomplete_judged_rows() -> None:
+    controls = ComparisonInput(_controls(), "c", "controls")
+    system = ComparisonInput([_row(world, "summary") for world in ("w1", "w2")], "s", "system")
+    with pytest.raises(ComparisonError, match="no complete judged score"):
+        build_comparison_report([controls, system], metric="answer_accuracy_judged")
