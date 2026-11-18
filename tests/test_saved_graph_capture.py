@@ -200,3 +200,14 @@ def test_save_graphs_refuses_a_scratch_root(tmp_path: Path, monkeypatch) -> None
             "--mindgraph-db-path", str(tmp_path),
             "--artifacts-dir", str(tmp_path / "scratchpad" / "artifacts"),
         ))
+
+
+def test_a_save_with_running_jobs_is_not_labelled_idle(tmp_path: Path, monkeypatch) -> None:
+    ticks = iter(range(0, 100000, 30))
+    saver = _saver(tmp_path, monotonic=lambda: next(ticks))
+    server = SavingFakeMindGraph(jobs=[{"id": "j", "status": "running"}])
+    _, _, rows = _run(tmp_path, monkeypatch, server, saver, "busy")
+    artifact = load_saved_graph(rows["automatic-passive"]["saved_graph"]["path"])
+    assert artifact.manifest["capture"]["jobs_check"] == "running-jobs-at-save"
+    assert artifact.manifest["capture"]["consistency"] == "unknown"
+    assert artifact.manifest["server"]["env_source"].startswith("benchmark process")

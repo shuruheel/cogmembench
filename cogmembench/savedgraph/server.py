@@ -3,8 +3,8 @@
 Used only to read a saved graph (``replay-graph`` and ``saved-graphs verify --open``). It is
 not the campaign launcher: that one refuses an existing database, this one requires one.
 
-Provider credentials (``*_API_KEY``, ``*_TOKEN``, ``*_SECRET``) are removed from the server's
-environment. A key reaches the server only through ``extra_env``, which the commands fill from
+Provider credentials (``*_KEY``, ``*_TOKEN``, ``*_SECRET``, ``*_PASSWORD``; the list is
+``store.CREDENTIAL_SUFFIXES``) are removed from the server's environment. A key reaches the server only through ``extra_env``, which the commands fill from
 an explicit ``--server-env``. A replay server still embeds each query, so with a key it spends.
 """
 
@@ -22,9 +22,7 @@ from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any
 
-from .store import file_sha256
-
-CREDENTIAL_SUFFIXES = ("_API_KEY", "_TOKEN", "_SECRET")
+from .store import CREDENTIAL_SUFFIXES, file_sha256
 
 
 class ServerStartError(RuntimeError):

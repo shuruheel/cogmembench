@@ -250,3 +250,40 @@ def test_the_real_scratch_prefixes_include_tmp() -> None:
     prefixes = _REAL_SCRATCH_PREFIXES()
     assert Path("/tmp").resolve() in prefixes
     assert Path("/var/tmp").resolve() in prefixes
+
+
+def test_a_file_removed_during_the_copy_is_retried(tmp_path: Path, monkeypatch) -> None:
+    db = _db(tmp_path / "db")
+    calls = {"n": 0}
+    real = store.tree_sha256
+
+    def vanishing(path):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            raise FileNotFoundError("000001.sst removed by compaction")
+        return real(path)
+
+    monkeypatch.setattr(store, "tree_sha256", vanishing)
+    result = copy_idle_database(db, tmp_path / "copy", attempts=2, sleep=lambda _s: None)
+    assert result["attempts"] == 2
+    assert tree_sha256(tmp_path / "copy")[0] == tree_sha256(db)[0]
+
+    def copy_fails(src, dst, **_k):
+        Path(dst).mkdir()
+        raise store.shutil.Error([("a", "b", "gone")])
+
+    monkeypatch.setattr(store, "tree_sha256", real)
+    monkeypatch.setattr(store.shutil, "copytree", copy_fails)
+    with pytest.raises(UnstableSource):
+        copy_idle_database(db, tmp_path / "copy2", attempts=2, sleep=lambda _s: None)
+    assert not (tmp_path / "copy2").exists()
+
+
+def test_replay_server_strips_every_credential_suffix() -> None:
+    from cogmembench.savedgraph.server import credential_keys, strip_credentials
+
+    env = {"OPENAI_API_KEY": "a", "VOYAGE_KEY": "b", "DB_PASSWORD": "c", "GH_TOKEN": "d",
+           "X_SECRET": "e", "PATH": "/bin", "MINDGRAPH_LLM_MODEL": "m"}
+    assert strip_credentials(env) == {"PATH": "/bin", "MINDGRAPH_LLM_MODEL": "m"}
+    assert credential_keys(env) == ["DB_PASSWORD", "GH_TOKEN", "OPENAI_API_KEY", "VOYAGE_KEY",
+                                    "X_SECRET"]

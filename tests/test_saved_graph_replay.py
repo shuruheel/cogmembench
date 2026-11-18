@@ -233,5 +233,24 @@ def test_replay_graph_command_guards(tmp_path: Path) -> None:
               "--output", str(tmp_path / "o.json")]
     with pytest.raises(SystemExit, match="exactly one"):
         main(common)
+    with pytest.raises(SystemExit, match="loopback"):
+        main([*common, "--base-url", "http://x"])
     with pytest.raises(SystemExit, match="max-agent-usd"):
-        main([*common, "--base-url", "http://x", "--model", "strong-model"])
+        main([*common, "--base-url", "http://127.0.0.1:1", "--model", "strong-model"])
+
+
+def test_base_url_must_be_loopback_and_is_marked_unverified(tmp_path: Path, scenario) -> None:
+    from cogmembench.savedgraph.replay import is_loopback_url
+
+    assert is_loopback_url("http://127.0.0.1:18790") and is_loopback_url("http://localhost:1")
+    assert is_loopback_url("http://[::1]:1")
+    for url in ("http://10.0.0.5:18790", "https://api.example.com", "http://x", "not a url"):
+        assert not is_loopback_url(url)
+    artifact = _artifact(tmp_path, scenario)
+    with pytest.raises(ValueError, match="loopback"):
+        _replay(tmp_path, scenario, ReadOnlyGraph(scenario), artifact=artifact,
+                base_url="http://10.0.0.5:18790")
+    document = _replay(tmp_path, scenario, ReadOnlyGraph(scenario), artifact=artifact,
+                       base_url="http://127.0.0.1:1", trials=1)
+    assert document["saved_graph"]["served_graph_verified"] is False
+    assert document["server"]["env_source"].startswith("benchmark process")

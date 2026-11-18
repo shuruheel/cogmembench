@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Any
 
 from ..substrate.mindgraph_natural import TERMINAL_JOB_STATES
-from .store import DEFAULT_MIN_FREE_BYTES, safe_env, save_graph
+from .store import DEFAULT_MIN_FREE_BYTES, RUNNER_ENV_SOURCE, safe_env, save_graph
 
 NATURAL_ADAPTER = "mindgraph-natural"
 SAVED_CONDITION = "automatic-passive"
@@ -171,10 +171,15 @@ class GraphSaver:
                     "build_sha": self.server_build_sha,
                     "binary_sha256": self.binary_sha256,
                     "env": safe_env(self._env),
+                    "env_source": RUNNER_ENV_SOURCE,
                     "stats_at_save": stats,
                 },
                 capture_mode="attached-copy",
-                consistency="idle-copy-verified",
+                # The copy check proves no file changed while copying. "Idle" also needs /jobs to
+                # have shown no running job; otherwise the graph's state is not known.
+                consistency=(
+                    "idle-copy-verified" if jobs_check == "no-running-jobs" else "unknown"
+                ),
                 created_at=self._clock(),
                 extraction_usage=usage_metadata.get("extraction_by_model"),
                 jobs_check=jobs_check,

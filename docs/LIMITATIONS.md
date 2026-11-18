@@ -29,12 +29,14 @@
   vary by world, and are scored.
 - `mindgraph-v2` and `mindgraph-native-v2` store the benchmark's canonical records as plain
   nodes and read them back by keyword search: they measure MindGraph as a record store.
-  `mindgraph-natural` runs real ingestion, extraction and `/retrieve/context`, but has been run
-  live only as a two-world canary (2026-11-10, one trial per world), supports only
+  `mindgraph-natural` runs real ingestion, extraction and `/retrieve/context`. It has been run
+  live on a two-world canary (2026-11-10) and on nine bank worlds (2026-11-12 to 2026-11-15,
+  one extraction per world; `results/aggregated/natural-bank-20261112.md`). It supports only
   `automatic-passive`, and cannot take part in the instrumented track. Its isolation is a
   whole-graph clear, so it needs a dedicated server.
 - `supermemory-natural` is written from the public API documentation and tested against a
-  fake transport; no live call has been made, so every request and response shape is
+  fake transport. It has run live once, on the nine bank worlds (2026-11-12, one trial per
+  world, mean 0.72; same record). Request and response shapes outside those runs are
   unverified. Its as-of bound depends on search results carrying the session date. A memory
   that a later session updated is dropped from an earlier-dated read even if part of it was
   already known, which can under-credit Supermemory on historical checkpoints; the usage

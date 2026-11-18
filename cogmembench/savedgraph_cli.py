@@ -16,6 +16,7 @@ from .savedgraph.capture import DB_PATH_ENV, NATURAL_ADAPTER, GraphSaver
 from .savedgraph.server import LocalMindGraphServer, credential_keys
 from .savedgraph.store import (
     DEFAULT_MIN_FREE_BYTES,
+    RUNNER_ENV_SOURCE,
     ScratchRoot,
     check_durable_root,
     default_artifacts_root,
@@ -226,7 +227,8 @@ def cmd_saved_graphs_import(args: argparse.Namespace) -> int:
         executor={},
         adapter={"name": NATURAL_ADAPTER, "settings": None},
         server={"build_sha": args.server_build_sha or unit.get("build_sha"),
-                "binary_sha256": binary_sha, "env": safe_env(os.environ), "stats_at_save": None},
+                "binary_sha256": binary_sha, "env": safe_env(os.environ),
+                "env_source": RUNNER_ENV_SOURCE, "stats_at_save": None},
         capture_mode="import-copy" if args.copy else "import-move",
         consistency=args.consistency,
         created_at=_now(),
@@ -243,11 +245,13 @@ def cmd_saved_graphs_import(args: argparse.Namespace) -> int:
 
 def cmd_replay_graph(args: argparse.Namespace) -> int:
     from .runners import CognitiveV2Runner
-    from .savedgraph.replay import ARM_PRESETS, parse_arm, replay_saved_graph
+    from .savedgraph.replay import ARM_PRESETS, is_loopback_url, parse_arm, replay_saved_graph
     from .scenarios.schema import load_jsonl
 
     if (args.server_binary is None) == (args.base_url is None):
         raise SystemExit("give exactly one of --server-binary and --base-url")
+    if args.base_url is not None and not is_loopback_url(args.base_url):
+        raise SystemExit(f"--base-url must be a loopback address, not {args.base_url!r}")
     real_model = args.model != "deterministic-v1"
     if real_model and args.max_agent_usd is None:
         raise SystemExit("a real model needs --max-agent-usd: a replay states its cap")

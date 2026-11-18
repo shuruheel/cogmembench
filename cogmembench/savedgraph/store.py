@@ -47,7 +47,11 @@ _ENV_ALLOW = frozenset(
         "MINDGRAPH_SUBJECT_RESOLUTION",
     }
 )
-_ENV_DENY_SUFFIXES = ("_KEY", "_TOKEN", "_SECRET", "_URL", "_PASSWORD")
+# Names that hold a credential. The replay server strips these from its environment too.
+CREDENTIAL_SUFFIXES = ("_KEY", "_TOKEN", "_SECRET", "_PASSWORD")
+_ENV_DENY_SUFFIXES = (*CREDENTIAL_SUFFIXES, "_URL")
+# ``server.env`` is read from the benchmark process, not from the server it describes.
+RUNNER_ENV_SOURCE = "benchmark process environment; not read from the server"
 
 
 class InsufficientDisk(RuntimeError):
@@ -187,18 +191,25 @@ def copy_idle_database(
 
     Each attempt hashes the source, copies it, hashes the source again and hashes the copy. All
     three must agree. Otherwise the copy is removed (it is this function's own) and the attempt
-    is repeated after ``settle_seconds``.
+    is repeated after ``settle_seconds``. A file removed or renamed during the walk (a RocksDB
+    compaction) counts as a change, not as a failure.
     """
     if attempts < 1:
         raise ValueError("attempts must be at least 1")
+    if not Path(source).is_dir():
+        raise FileNotFoundError(f"no database directory at {source}")
     for attempt in range(1, attempts + 1):
-        before = tree_sha256(source)[0]
-        shutil.copytree(source, destination, symlinks=True)
-        after = tree_sha256(source)[0]
-        copied = tree_sha256(destination)[0]
+        try:
+            before = tree_sha256(source)[0]
+            shutil.copytree(source, destination, symlinks=True)
+            after = tree_sha256(source)[0]
+            copied = tree_sha256(destination)[0]
+        except (shutil.Error, OSError):
+            before, after, copied = "changed", "", ""
         if before == after == copied:
             return {"attempts": attempt, "digest": copied}
-        shutil.rmtree(destination)
+        if Path(destination).exists():
+            shutil.rmtree(destination)
         if attempt < attempts:
             sleep(settle_seconds)
     raise UnstableSource(

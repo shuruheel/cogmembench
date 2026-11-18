@@ -15,12 +15,14 @@ when it has an embedding key.
 from __future__ import annotations
 
 import copy
+import ipaddress
 import json
 import os
 import platform
 import shutil
 import subprocess
 import time
+import urllib.parse
 import uuid
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, fields
@@ -34,7 +36,7 @@ from ..substrate.vendors import HTTPJSONTransport
 from ..telemetry import EventLog
 from ..telemetry.tokens import count_tokens
 from .server import LocalMindGraphServer
-from .store import SavedGraph, safe_env, verify_saved_graph
+from .store import RUNNER_ENV_SOURCE, SavedGraph, safe_env, verify_saved_graph
 
 
 class RecordingTransport:
@@ -244,6 +246,19 @@ def clone_database(source: Path, destination: Path) -> str:
     return "copy"
 
 
+def is_loopback_url(url: str) -> bool:
+    """True when ``url``'s host is localhost or a loopback IP address."""
+    host = urllib.parse.urlsplit(str(url)).hostname
+    if host is None:
+        return False
+    if host == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False
+
+
 def replay_saved_graph(
     *,
     artifact: SavedGraph | None,
@@ -287,6 +302,8 @@ def replay_saved_graph(
         executor = dict(DEFAULT_EXECUTOR)
         saved_settings = {**NaturalSettings().to_manifest(), **RD1_LIVE_SETTINGS}
         source_db = Path(db_path)  # type: ignore[arg-type]
+    if base_url is not None and not is_loopback_url(base_url):
+        raise ValueError(f"--base-url must be a loopback address, not {base_url!r}")
     base_settings = {**saved_settings, **(settings_override or {})}
     _check_settings(base_settings, "replay settings")
     for arm in arms:
@@ -300,6 +317,8 @@ def replay_saved_graph(
         "env": safe_env(dict(os.environ if server_env is None else server_env)
                         | dict(extra_server_env or {})),
     }
+    if base_url is not None:
+        server_record["env_source"] = RUNNER_ENV_SOURCE
     output = Path(output)
     output.parent.mkdir(parents=True, exist_ok=True)
     trace = EventLog(output.with_suffix(".trace.jsonl"))
@@ -374,6 +393,9 @@ def replay_saved_graph(
             "db_path": str(source_db),
             "verified_before": verified_before,
             "unchanged_after": unchanged_after,
+            # With --base-url nothing ties the attached server to this artifact: the artifact id
+            # and db_sha256 above name what was asked for, not what the server read.
+            "served_graph_verified": server_binary is not None and artifact is not None,
             "work_dir_kept": str(work_dir) if (work_dir is not None and keep_work_dir) else None,
         },
         "server": server_record,

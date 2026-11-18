@@ -54,8 +54,12 @@ cogmembench run-cognitive-v2 --adapter mindgraph-natural --operating-mode natura
 - The graph is saved after each world's `automatic-passive` trial, before the next world clears
   it. The adapter has already waited for every extraction job; the hook also checks `GET /jobs`.
 - The copy is kept only if no database file changed between the hashes taken before and after
-  copying (up to three attempts). Such a copy is crash-consistent: RocksDB replays its log on
-  open. The manifest says `idle-copy-verified`.
+  copying (up to three attempts; a file removed mid-copy counts as a change). Such a copy is
+  crash-consistent: RocksDB replays its log on open. The manifest says `idle-copy-verified`
+  only when `GET /jobs` also showed no running job; if a job was still running after the 60 s
+  wait, or `/jobs` was unavailable, it says `unknown`.
+- `server.env` holds the `MINDGRAPH_*` settings of the benchmark process (`env_source` says
+  so), not settings read from the server.
 - A copy that would leave less than `--min-free-gb` (default 1) free is refused.
 - A failed save never invalidates the trial. The row gets `saved_graph: {"error": ...}` and
   the run manifest lists it under `saved_graphs.failed`.
@@ -91,7 +95,9 @@ cogmembench replay-graph --artifact <artifact_id> --scenarios suite.jsonl \
   macOS, which uses no extra disk), and a server is started on the copy. After the replay the
   artifact is verified again (`unchanged_after`) and the copy is removed unless
   `--keep-work-dir`.
-- With `--base-url`, you started the server on your own copy. It must be a loopback address.
+- With `--base-url`, you started the server on your own copy. It must be a loopback address
+  (other hosts are refused). Nothing ties that server to the artifact, so the output records
+  `served_graph_verified: false`.
 - `--db` replays a bare database saved before this command existed, with the RD1 settings.
 - The scenario must match the manifest's world id and public hash.
 - Arms: `--arms-preset as-run` (default) or `rd1` (chunk limit omitted, 0 and 5), or one or
@@ -99,8 +105,8 @@ cogmembench replay-graph --artifact <artifact_id> --scenarios suite.jsonl \
   arms.
 
 Cost: the default model is `deterministic-v1`, which makes no agent call. A real model needs
-`--max-agent-usd`. The replay server starts with every `*_API_KEY`, `*_TOKEN` and `*_SECRET`
-removed from its environment. A key reaches it only through `--server-env KEY=VALUE`, and the
+`--max-agent-usd`. The replay server starts with every `*_KEY`, `*_TOKEN`, `*_SECRET` and
+`*_PASSWORD` variable removed from its environment. A key reaches it only through `--server-env KEY=VALUE`, and the
 command then warns that server-side embedding calls are billed: the server embeds each query,
 and the RD1 replay made 876 embedding calls.
 
