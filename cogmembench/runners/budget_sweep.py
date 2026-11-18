@@ -24,6 +24,11 @@ from its share (``campaign_cost.unit_limits``), and its agent cap is the agent p
 
 Worlds must be efficiency worlds (``efficiency_history``) unless ``allow_plain_worlds``, and
 no budget may pass their ``ratio_budget`` or leave the history under ``ratio x budget``.
+
+With ``shared_ingestion`` (``runners.shared_ingestion``), a ``mindgraph-natural`` system
+extracts each history group's shared prefix once, on servers the sweep starts, and every
+member and budget reads copies of it. Its cells are then one block per group: an ingestion
+cell and a read cell per budget. Its runs and rows keep today's names and shape.
 """
 
 from __future__ import annotations

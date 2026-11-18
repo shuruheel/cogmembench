@@ -34,6 +34,13 @@
   one extraction per world; `results/aggregated/natural-bank-20261112.md`). It supports only
   `automatic-passive`, and cannot take part in the instrumented track. Its isolation is a
   whole-graph clear, so it needs a dedicated server.
+- `run-budget-sweep --shared-ingestion` extracts a history group's shared history once and
+  copies the database to every member and budget. Each read sees the same sessions an unshared
+  run would, but the extraction is one sample: the members and budgets of a group share its
+  noise, and differences between budgets are measured on one graph. A member's last session is
+  not ingested, since no read sees it. The snapshot server is stopped and restarted before the
+  reads; whether a restart or the wall-clock gap changes `/retrieve/context` has been checked
+  only against a stub server, not a real one.
 - `supermemory-natural` is written from the public API documentation and tested against a
   fake transport. It has run live once, on the nine bank worlds (2026-11-12, one trial per
   world, mean 0.72; same record). Request and response shapes outside those runs are

@@ -843,9 +843,10 @@ gets the campaign's limits (`campaign_cost.unit_limits`) from its share: MindGra
 `max_extraction_tokens` cap, Supermemory a `max_ingest_tokens` cap from its capture price, and
 the agent a cap of twice its own estimate. MindGraph's extraction count restarts at each run.
 With `--usage-log` (the server's `MINDGRAPH_LLM_USAGE_LOG`), each run is charged the ledger's
-extraction spend; without it, the estimate. Start the dedicated server yourself, with
-`COGMEMBENCH_MINDGRAPH_DEDICATED=1`; the sweep does not start one. Named systems are refused without
-`--allow-reingestion`, and an adapter with no price is refused. With `deterministic-v1` and
+extraction spend; without it, the estimate. Without `--shared-ingestion`, start the dedicated
+server yourself, with `COGMEMBENCH_MINDGRAPH_DEDICATED=1`; the sweep does not start one. Named
+systems are refused without `--allow-reingestion` or `--shared-ingestion`, and an adapter with
+no price is refused. With `deterministic-v1` and
 free adapters the sweep is free and needs no flags.
 
 On the default tier (72 worlds, 144 checkpoints, 48,000-token histories) with `strong-model`,
@@ -853,10 +854,94 @@ the estimate is $9.06 for the controls: $1.09 per budget-bound arm over four bud
 dense with embeddings, $0.15 stateless and $5.36 for `transcript-full`. The required cap is
 $10.44 (the budget-free run is $5.51). MindGraph would add $4,268 ($1,067 per budget: sessions x
 the family rate, plus a $0.01 sentinel per run) and Supermemory at least $70.55, because each
-re-ingests the history at every budget in today's runner. Run named systems only after shared group ingestion lands.
+re-ingests the history at every budget. With `--shared-ingestion` MindGraph adds $92.55
+instead (next section).
 
 `compare-v2 --sweep` prints accuracy by budget (see SCORING.md, "Views by read budget"); without
 `--sweep`, compare-v2 is unchanged.
+
+### Budget sweep: shared ingestion
+
+Each member world of a history group is H, then that member's own checkpoints. H holds every
+member's observed events, interleaved with filler, so the members share it byte for byte.
+Without sharing, a named system extracts H again for every world at every budget.
+`--shared-ingestion` extracts it once per group. Today only `mindgraph-natural` supports it.
+
+```bash
+cogmembench run-budget-sweep --scenarios W.jsonl --model strong-model --sweep-id S \
+  --system mg=mindgraph-natural --shared-ingestion \
+  --server-command ../mindgraph-rs/target/release/mindgraph-server \
+  --server-env MINDGRAPH_WIKI_AUTOCOMPILE=off --server-env MINDGRAPH_BIBLIO_ENRICHMENT=off \
+  --context-window-tokens N --max-sweep-usd CAP --acknowledge-estimate EST \
+  [--artifacts-dir DIR]
+```
+
+Steps:
+
+1. **Plan.** A world's sessions are its runs of events with one session id. Each run is one
+   `POST /ingest/session`. The shared prefix is the longest run of sessions that every member
+   has, byte for byte, before any checkpoint. On efficiency worlds it is H, and its hash equals
+   `efficiency_history.history_sha256`.
+2. **Snapshot.** Per group, a fresh server on a new database runs the portability preflight,
+   ingests the prefix as a trial would and waits for every job. Then it is stopped, and the
+   database is kept with the saved-graph store ([SAVED_GRAPHS.md](SAVED_GRAPHS.md)) under
+   `<artifacts root>/graphs/<group id>/<S>--<name>--prefix/`. The manifest records the prefix
+   hash, the group hash, each member's public hash and the extraction usage. A rerun with the
+   same sweep id reuses a matching snapshot without extraction, and refuses one that differs.
+3. **Members.** Each member gets a copy of the snapshot (an APFS clone on macOS) and a server
+   on it. The adapter never clears the graph and skips the sessions the server holds. It sends
+   the member's own sessions just before the next read, in order.
+   - A decision-lineage member has one checkpoint. One server serves all budgets. Every
+     budget reads the same graph at the same logical time, and nothing is ingested between
+     the reads.
+   - A bitemporal member has three checkpoints. The question and the agent's answer at each
+     checkpoint are written back, and the next read sees them. The answers differ by budget, so
+     each budget gets its own copy of the snapshot. Only those small sessions are extracted per
+     budget.
+
+A member's read sees what an unshared run of that member sees: the same sessions, sent in the
+same order, nothing from its own future and nothing from another member. Two things differ.
+The session after the last read is not ingested, since no read sees it. And one extraction of
+H serves every member and budget of the group (see LIMITATIONS.md).
+
+Rows keep the runs `S-b<B>-<name>` and today's shape, so `compare-v2 --sweep` and the amortised
+tables read them unchanged. Each row adds `shared_ingestion`: the group id and hash, the prefix
+hash, the snapshot's artifact id and database hash, `extraction_counted_once: true`,
+`reads_per_ingestion` (K x c) and the member's session counts. In the amortised tables, N as
+run is then the group's reads per extraction, and a usage ledger is split over the group
+snapshots, not the trials. The sweep writes every server's log to
+`results/raw/<S>-<name>.llm-usage.jsonl`; pass it to `compare-v2 --sweep` as
+`--usage-ledger <name>=PATH`.
+
+Cost guard. The estimate counts H's sessions once per group, each member's own sessions once
+per server, one $0.01 preflight sentinel per group and the agent reads at every budget. Each
+group is one block of the guard: before it, a group that could pass the cap is not started.
+The system's share of the cap sets one `max_extraction_tokens` cap over all its servers. Each
+budget's agent gets twice its estimate. Each group is charged its servers' usage logs; a group
+whose servers wrote no log is charged its estimate. The estimate prints the shared total next to
+the unshared one.
+
+Servers. The sweep starts every server itself (p3's `SubprocessServer`, health by
+`wait_for_health`). It sets `MINDGRAPH_DB_PATH`, `MINDGRAPH_PORT` (a free loopback port) and
+`MINDGRAPH_LLM_USAGE_LOG`. Everything else comes from the sweep's own environment and
+`--server-env`: the server's LLM and embedding provider settings and keys, and
+`MINDGRAPH_WIKI_AUTOCOMPILE=off` and `MINDGRAPH_BIBLIO_ENRICHMENT=off`. Work directories are
+under `<artifacts root>/.sweep-work/<S>/`. A member's database copy is removed after it runs;
+server logs stay. The artifacts root is `$COGMEMBENCH_ARTIFACTS_DIR` or
+`~/.local/share/cogmembench`, or `--artifacts-dir`.
+
+Refused, with nothing run: a system other than `mindgraph-natural`; `--observation-turns
+respond` (the history would hold budget-dependent replies); `--usage-log` (the sweep sets each
+server's log); no `--server-command`; a world outside a history group; an artifacts root in a
+temporary or scratchpad directory.
+
+Default tier with `strong-model` (72 worlds): $101.61 for the whole sweep. MindGraph is $92.55
+of it: $91.46 to extract 6 histories and 288 member sessions (9,741 sessions in all) and $1.09
+for its reads at four budgets. Unshared it was $4,267.92. The required cap is $105.59.
+Decision lineage only (36 worlds): $47.23 for the sweep, MindGraph $44.89 against $2,142.07,
+required cap $50.98. Each history is about 1,530 to 1,620 one-event sessions. The rate per
+session was measured on the bank worlds' longer sessions, so treat the extraction figure as a
+rough guide until the first snapshot's usage log is in.
 
 ### Cost per correct answer
 

@@ -18,10 +18,14 @@ deleted with the worktree.
 <root>/graphs/<world_id>/<artifact_id>/manifest.json    written last
 <root>/graphs/<world_id>/<artifact_id>.partial/         an unfinished save; never listed or read
 <root>/replay-work/<uuid>/                              replay working copies; removed on exit
+<root>/graphs/<group_id>/<sweep>--<system>--prefix/     a budget sweep's shared history
+<root>/.sweep-work/<sweep>/                             its servers' logs and member copies
 ```
 
 Code never deletes an artifact. There is no remove command; delete with `rm -r`. Code removes
-only its own failed partial copy and replay working copies.
+only its own failed partial copy, replay working copies and a shared-ingestion sweep's member
+copies. A shared-history snapshot's world is the group: its manifest records the prefix hash
+and every member's public hash (RUNNING.md, "Budget sweep: shared ingestion").
 
 ## The manifest
 
