@@ -59,6 +59,18 @@ def simulate(rng, *, worlds, extractions, trials, s_w, s_e, s_a, arm="t", effect
 # ── variance components ──────────────────────────────────────────────────────
 
 
+def test_components_exact_agent_term_with_unequal_trials():
+    """Agent 0.02 from x0 = [1, 0.8]; extraction means 0.9 and 0.2 (x1 has one trial).
+
+    S_e = 2 x 0.35^2 = 0.245 on 1 df. The agent term is (1 - 1/2) x (1/2 + 1/1) = 0.75 times
+    the agent variance, so extraction = 0.245 - 0.75 x 0.02 = 0.23.
+    """
+    components = variance_components(obs("A", "x0", [1, 0.8]) + obs("A", "x1", [0.2]))
+    assert components.agent == pytest.approx(0.02)
+    assert components.extraction == pytest.approx(0.23)
+    assert components.extraction_label == "extraction"
+
+
 def test_components_exact_small_case():
     # World A: extractions 1,1 and 0,0; world B: 1,1 twice. Agent 0, extraction 0.25.
     data = obs("A", "x0", [1, 1]) + obs("A", "x1", [0, 0]) + obs("B", "x0", [1, 1])
@@ -343,7 +355,7 @@ def row(world, condition, value, **extra):
         "family": "f",
         "condition": condition,
         "valid": True,
-        "evaluation": {"metrics": {"answer_accuracy": value}},
+        "evaluation": {"scoring_version": SCORING_VERSION, "metrics": {"answer_accuracy": value}},
     }
     data.update(extra)
     return data
@@ -374,6 +386,20 @@ def test_observations_from_rows_stored_metrics_and_replicates():
     assert labelled[0].extraction == "run2"
     with pytest.raises(ValueError, match="scoring version"):
         observations_from_rows(rows, arm="mg", scoring_version="natural-v0")
+
+
+def test_observations_refuse_other_scoring_versions_and_merged_extractions():
+    old = row("A", "automatic-passive", 0.9)
+    old["evaluation"]["scoring_version"] = "pre-natural-v0"
+    with pytest.raises(ValueError, match="scored with 'pre-natural-v0'"):
+        observations_from_rows([old], arm="mg")
+    # Two runs of one world without extraction_index would become one cell.
+    twice = [row("A", "automatic-passive", 0.5), row("A", "automatic-passive", 0.7)]
+    with pytest.raises(ValueError, match="merged into one extraction"):
+        observations_from_rows(twice, arm="mg")
+    keyed = observations_from_rows(twice[:1], arm="mg", extraction="run1")
+    keyed += observations_from_rows(twice[1:], arm="mg", extraction="run2")
+    assert {o.extraction for o in keyed} == {"run1", "run2"}
 
 
 def test_observations_from_rows_rescore_checks_world_hash():
@@ -437,9 +463,10 @@ def test_build_paired_analysis_end_to_end():
     baseline = simulate(
         rng, worlds=12, extractions=1, trials=1, s_w=0, s_e=0, s_a=0.002, effects=base, arm="b"
     )
-    analysis = build_paired_analysis(treatment, baseline, iterations=500)
+    analysis = build_paired_analysis(treatment, baseline, iterations=500, baseline_extracts=False)
     assert analysis["treatment"] == "t" and analysis["baseline"] == "b"
     assert analysis["contrast"] == "one-extracted"
+    assert not any("taken as 0" in w for w in analysis["warnings"])
     assert len(analysis["per_world"]) == 12
     assert analysis["mean_difference"] == pytest.approx(0.1, abs=0.06)
     low, high = analysis["bootstrap"]["ci"]
@@ -461,8 +488,54 @@ def test_build_paired_analysis_end_to_end():
     assert both["contrast"] == "both-extracted"
     with pytest.raises(ValueError, match="different arms"):
         build_paired_analysis(treatment, treatment, iterations=10)
+    with pytest.raises(ValueError, match="needs a baseline that does not extract"):
+        build_paired_analysis(
+            treatment, baseline, iterations=10, contrast="one-extracted", baseline_extracts=True
+        )
     with pytest.raises(ValueError, match="contrast"):
         build_paired_analysis(treatment, baseline, iterations=10, contrast="nope")
+
+
+def test_auto_contrast_does_not_assume_a_once_extracted_baseline_is_a_control():
+    """An extracting baseline run once per world shows no extraction variance. Auto must not
+    read that as "does not extract": its extraction noise would land in tau2 unflagged."""
+    rng = random.Random(5)
+    base = [rng.gauss(0, 0.2) for _ in range(30)]
+    treatment = simulate(
+        rng, worlds=30, extractions=3, trials=1, s_w=0, s_e=0.1, s_a=0, effects=base
+    )
+    baseline = simulate(
+        rng, worlds=30, extractions=1, trials=1, s_w=0, s_e=0.3, s_a=0, effects=base, arm="b"
+    )
+    auto = build_paired_analysis(treatment, baseline, iterations=50)
+    assert auto["contrast"] == "both-extracted"
+    assert auto["components"]["contrast"]["interaction_is_upper_bound"] is True
+    assert any("could not tell whether the baseline extracts" in w for w in auto["warnings"])
+    # Forcing one-extracted without saying the baseline is a control: flagged, not silent.
+    forced = build_paired_analysis(treatment, baseline, iterations=50, contrast="one-extracted")
+    assert forced["components"]["contrast"]["interaction_is_upper_bound"] is True
+    assert any("taken as 0" in w for w in forced["warnings"])
+
+
+def test_control_rerun_per_unit_is_read_as_agent_trials():
+    """A transcript control stamped x0..x2 by a campaign: its spread is agent noise only."""
+    rng = random.Random(9)
+    base = [rng.gauss(0, 0.2) for _ in range(20)]
+    treatment = simulate(
+        rng, worlds=20, extractions=3, trials=1, s_w=0, s_e=0.05, s_a=0, effects=base
+    )
+    control = simulate(
+        rng, worlds=20, extractions=3, trials=1, s_w=0, s_e=0, s_a=0.04, effects=base, arm="b"
+    )
+    analysis = build_paired_analysis(treatment, control, iterations=50, baseline_extracts=False)
+    assert analysis["contrast"] == "one-extracted"
+    baseline = analysis["components"]["baseline"]
+    assert baseline["extraction"] is None and baseline["mean_extractions"] == 1
+    assert baseline["mean_agent_trials"] == 3 and baseline["agent"] is not None
+    with pytest.raises(ValueError, match="needs a baseline that extracts"):
+        build_paired_analysis(
+            treatment, control, iterations=10, contrast="both-extracted", baseline_extracts=False
+        )
 
 
 def _rearm(observations):
@@ -498,7 +571,10 @@ def _power_rows():
                     "condition": cond,
                     "valid": True,
                     "difficulty_tier": "hard" if i < 4 else "easy",
-                    "evaluation": {"metrics": {"answer_accuracy": v}},
+                    "evaluation": {
+                        "scoring_version": SCORING_VERSION,
+                        "metrics": {"answer_accuracy": v},
+                    },
                 }
             )
     return rows
@@ -609,6 +685,37 @@ def test_design_section_from_rows_with_extraction_index():
     assert table["observed_worlds"] == 10
 
 
+def test_design_section_withholds_e_gt_1_when_extraction_is_unidentified():
+    """One extraction per world, one agent trial: the usual existing run."""
+    rng = random.Random(23)
+    rows = []
+    for i in range(20):
+        world = rng.gauss(0.5, 0.15)
+        rows.append(row(f"w{i}", "transcript", world))
+        rows.append(row(f"w{i}", "automatic-passive", world + 0.05 + rng.gauss(0, 0.2)))
+    common = {
+        "metric": "answer_accuracy",
+        "treatment": "automatic-passive",
+        "baseline": "transcript",
+        "minimum_effect": 0.1,
+        "design_extractions": (1, 3),
+        "contrast": "one-extracted",
+    }
+    design = build_power_analysis(rows, **common)["design"]
+    assert design["table"] is None and design["withheld_for"] == ["extraction", "agent"]
+    assert design["interaction_is_upper_bound"] is True
+    assert any("extraction variance is not identifiable" in w for w in design["warnings"])
+    assert any("upper bound" in w for w in design["warnings"])
+    # Given borrowed terms (for example the bank's 0.0150), the table distinguishes E.
+    given = build_power_analysis(rows, extraction_variance=0.015, agent_variance=0.002, **common)
+    table = given["design"]["table"]
+    worlds = {r["extractions"]: r["required_worlds"]["0.1"] for r in table["rows"]}
+    assert worlds[3] < worlds[1]
+    # Only E=1, A=1: nothing extra is needed and the table is shown, flagged.
+    plain = build_power_analysis(rows, **{**common, "design_extractions": (1,)})["design"]
+    assert plain["table"] is not None and plain["interaction_is_upper_bound"] is True
+
+
 def _repetition_runs():
     def run(run_id, passive):
         rows = []
@@ -621,7 +728,10 @@ def _repetition_runs():
                         "condition": condition,
                         "valid": True,
                         "metrics": {"input_tokens": 10},
-                        "evaluation": {"metrics": {"task_success": score + passive}},
+                        "evaluation": {
+                            "scoring_version": SCORING_VERSION,
+                            "metrics": {"task_success": score + passive},
+                        },
                     }
                 )
         return ({"model": "m", "run_id": run_id}, rows)

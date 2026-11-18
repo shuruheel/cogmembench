@@ -110,6 +110,12 @@ def observations_from_rows(
     ``scenario_public_hash`` must match the scenario's. Agent replicates
     (``evaluation_replicates`` or ``answer_replicates``) become agent trials 1..A-1. Invalid
     rows are skipped and appended to ``missing`` when it is given.
+
+    A stored evaluation is used only when its ``scoring_version`` is this one; otherwise the
+    row is rescored, or refused when no scenario is given. A row without ``extraction_index``
+    takes the key ``extraction`` (default ``x0``); two such rows for one world and condition
+    would merge two extractions into one cell, so they are refused: pass each run separately
+    with its own ``extraction`` key.
     """
     if scoring_version != SCORING_VERSION:
         raise ValueError(
@@ -117,6 +123,7 @@ def observations_from_rows(
             f"this analysis scores with {SCORING_VERSION!r}"
         )
     observations: list[Observation] = []
+    unkeyed: set[tuple[str, Any, str]] = set()
     for row in rows:
         if condition is not None and row.get("condition") != condition:
             continue
@@ -139,7 +146,25 @@ def observations_from_rows(
             key = str(extraction)
         else:
             key = "x0"
-        stored = _metric_value(row.get("evaluation") or {}, metric)
+        if "extraction_index" not in row:
+            cell = (world, row.get("condition"), key)
+            if cell in unkeyed:
+                raise ValueError(
+                    f"several rows for world {world} ({row.get('condition')}) carry no "
+                    f"extraction_index and share the key {key!r}; they would be merged into "
+                    "one extraction. Load each run separately with its own extraction key."
+                )
+            unkeyed.add(cell)
+        stored_evaluation = row.get("evaluation") or {}
+        stored = _metric_value(stored_evaluation, metric)
+        stored_version = stored_evaluation.get("scoring_version")
+        if stored is not None and stored_version != SCORING_VERSION:
+            if scenarios is None or world not in scenarios:
+                raise ValueError(
+                    f"row for {world} was scored with {stored_version!r}, not "
+                    f"{SCORING_VERSION!r}; give the scenarios to rescore it"
+                )
+            stored = None  # rescore below
         evaluations: list[Mapping[str, Any]]
         if stored is not None:
             evaluations = [row["evaluation"], *(row.get("evaluation_replicates") or [])]
@@ -605,17 +630,52 @@ def contrast_components(
 
 
 def _auto_contrast(
-    pair_on: str, baseline_components: Components, baseline_extraction_variance: float | None
-) -> str:
-    """same-graph when paired on extraction; one-extracted when the baseline shows no
-    extraction variance (and none is given for it); else both-extracted."""
+    pair_on: str,
+    baseline_components: Components,
+    baseline_extraction_variance: float | None,
+    baseline_extracts: bool | None,
+) -> tuple[str, str | None]:
+    """(contrast, warning). same-graph when paired on extraction; one-extracted only when
+    the baseline is known not to extract; otherwise both-extracted.
+
+    A baseline with one extraction per world shows no extraction variance whether or not it
+    extracts, so a missing variance is not evidence that it does not.
+    """
     if pair_on == "extraction":
-        return "same-graph"
-    if baseline_extraction_variance:
-        return "both-extracted"
-    if baseline_components.extraction is None or baseline_components.extraction == 0:
-        return "one-extracted"
-    return "both-extracted"
+        return "same-graph", None
+    if baseline_extracts is False:
+        return "one-extracted", None
+    if baseline_extracts or baseline_extraction_variance:
+        return "both-extracted", None
+    if baseline_components.extraction is not None:
+        return "both-extracted", None
+    return "both-extracted", (
+        "could not tell whether the baseline extracts (one extraction per world); chose "
+        "both-extracted. Say baseline_extracts, or give the contrast, for a control"
+    )
+
+
+def collapse_extractions(observations: list[Observation]) -> list[Observation]:
+    """One extraction key per (world, arm): the keys of a non-extracting arm are agent trials.
+
+    A control (stateless, transcript) rerun in every campaign unit carries that unit's
+    ``extraction_index``, but its spread across units is agent noise only.
+    """
+    first_key: dict[tuple[str, str], str] = {}
+    counts: dict[tuple[str, str], int] = {}
+    collapsed = []
+    for obs in observations:
+        cell = (obs.world, obs.arm)
+        key = first_key.setdefault(cell, obs.extraction)
+        trial = counts.get(cell, 0)
+        counts[cell] = trial + 1
+        collapsed.append(Observation(obs.family, obs.world, obs.arm, key, trial, obs.value))
+    return collapsed
+
+
+def _arm_label(observations: list[Observation], default: str) -> str:
+    labels = sorted({row.arm for row in observations})
+    return "+".join(labels) if labels else default
 
 
 def build_paired_analysis(
@@ -639,25 +699,42 @@ def build_paired_analysis(
     comparisons: int = 1,
     metric: str = DEFAULT_METRIC,
     missing: list[dict[str, Any]] | None = None,
+    baseline_extracts: bool | None = None,
 ) -> dict[str, Any]:
+    """Paired-by-world analysis of treatment minus baseline.
+
+    ``baseline_extracts`` says whether the baseline arm runs an extraction (``False`` for a
+    stateless or transcript control, or a store with no model in the write path). With
+    ``False`` and pairing on worlds, the baseline's extraction keys are read as agent trials.
+    """
     from .power import build_design_power
 
     arms = {row.arm for row in treatment_obs} | {row.arm for row in baseline_obs}
-    treatment_label = next(iter({row.arm for row in treatment_obs}), "treatment")
-    baseline_label = next(iter({row.arm for row in baseline_obs}), "baseline")
+    treatment_label = _arm_label(treatment_obs, "treatment")
+    baseline_label = _arm_label(baseline_obs, "baseline")
     if len(arms) < 2 and treatment_obs and baseline_obs:
         raise ValueError("treatment and baseline must be different arms")
+    if baseline_extracts is False and pair_on == "world":
+        baseline_obs = collapse_extractions(baseline_obs)
     paired = world_differences(treatment_obs, baseline_obs, pair_on=pair_on)
     t_comp = variance_components(treatment_obs, agent_variance=agent_variance)
     b_comp = variance_components(baseline_obs, agent_variance=agent_variance)
+    contrast_warning = None
     if contrast == "auto":
-        chosen = _auto_contrast(pair_on, b_comp, baseline_extraction_variance)
+        chosen, contrast_warning = _auto_contrast(
+            pair_on, b_comp, baseline_extraction_variance, baseline_extracts
+        )
     else:
         from .power import CONTRASTS
 
         if contrast not in CONTRASTS:
             raise ValueError(f"unknown contrast {contrast!r}")
         chosen = contrast
+    if chosen == "one-extracted" and baseline_extracts:
+        raise ValueError("contrast one-extracted needs a baseline that does not extract")
+    if chosen == "both-extracted" and baseline_extracts is False:
+        raise ValueError("contrast both-extracted needs a baseline that extracts")
+    assumed_zero = False
     if (
         chosen == "one-extracted"
         and baseline_extraction_variance is None
@@ -665,6 +742,7 @@ def build_paired_analysis(
     ):
         # One-extracted means the baseline does not extract: its extraction term is zero.
         baseline_extraction_variance = 0.0
+        assumed_zero = baseline_extracts is None
     contrast_result = contrast_components(
         treatment_obs,
         baseline_obs,
@@ -675,6 +753,15 @@ def build_paired_analysis(
         baseline_extraction_variance=baseline_extraction_variance,
     )
     warnings = list(paired.warnings)
+    if contrast_warning:
+        warnings.append(contrast_warning)
+    if assumed_zero and contrast_result.get("interaction") is not None:
+        # Unknown whether the baseline extracts: if it does, its extraction noise is in tau2.
+        contrast_result["interaction_is_upper_bound"] = True
+        warnings.append(
+            "the baseline's extraction variance was taken as 0 (contrast one-extracted); if "
+            "the baseline extracts, the interaction is an upper bound"
+        )
     mean_difference = statistics.fmean(paired.differences) if paired.differences else None
     ci = world_bootstrap_ci(
         paired.differences, paired.families, iterations=iterations, seed=seed, level=1 - alpha

@@ -138,6 +138,11 @@ def test_load_worlds_splits_byte_copies_and_filters(bank: Path, tmp_path: Path) 
         cp.load_worlds(bank, world_ids=["nope"], split_dir=tmp_path / "s3")
     with pytest.raises(ValueError, match="split_dir"):
         cp.load_worlds(bank)
+    # A duplicated world is refused even when the filter leaves it out.
+    doubled = tmp_path / "doubled.jsonl"
+    doubled.write_bytes(lines[0] + lines[0] + lines[1])
+    with pytest.raises(ValueError, match="more than once"):
+        cp.load_worlds(doubled, world_ids=[worlds[1].world_id], split_dir=tmp_path / "s4")
 
 
 def test_plan_orders_extractions_outer_and_families_round_robin(worlds) -> None:

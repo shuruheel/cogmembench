@@ -79,6 +79,8 @@ def build_power_analysis(
     design_extractions: tuple[int, ...] | None = None,
     design_agent_trials: tuple[int, ...] = (1,),
     contrast: str = "one-extracted",
+    extraction_variance: float | None = None,
+    agent_variance: float | None = None,
 ) -> dict[str, Any]:
     differences = paired_world_differences(
         rows,
@@ -164,6 +166,8 @@ def build_power_analysis(
             alpha=alpha,
             target_power=target_power,
             comparisons=comparisons,
+            extraction_variance=extraction_variance,
+            agent_variance=agent_variance,
         )
     return result
 
@@ -399,8 +403,18 @@ def _design_section(
     alpha: float,
     target_power: float,
     comparisons: int,
+    extraction_variance: float | None = None,
+    agent_variance: float | None = None,
 ) -> dict[str, Any]:
+    """Required worlds by extractions E and agent trials A, from world-clustered rows.
+
+    A variance term the rows cannot identify (one extraction per world, one agent trial per
+    extraction) is not set to zero: it is taken from ``extraction_variance`` or
+    ``agent_variance`` when given, and otherwise the table is withheld for any E > 1 or A > 1
+    that would need it, with a warning.
+    """
     from .world_paired import (
+        collapse_extractions,
         contrast_components,
         observations_from_rows,
         variance_components,
@@ -415,12 +429,21 @@ def _design_section(
         and not isinstance(row.get("evaluation", {}).get("metrics", {}).get(metric), bool)
         and isinstance(row.get("evaluation", {}).get("metrics", {}).get(metric), (int, float))
     ]
-    treatment_obs = observations_from_rows(
-        scored, arm=treatment, metric=metric, condition=treatment
-    )
-    baseline_obs = observations_from_rows(scored, arm=baseline, metric=metric, condition=baseline)
-    treatment_components = variance_components(treatment_obs)
-    baseline_components = variance_components(baseline_obs)
+    try:
+        treatment_obs = observations_from_rows(
+            scored, arm=treatment, metric=metric, condition=treatment
+        )
+        baseline_obs = observations_from_rows(
+            scored, arm=baseline, metric=metric, condition=baseline
+        )
+    except ValueError as error:
+        return {"table": None, "warnings": [f"design section not computed: {error}"]}
+    if contrast == "one-extracted":
+        # The baseline does not extract: extraction keys a campaign stamped on it are agent
+        # trials.
+        baseline_obs = collapse_extractions(baseline_obs)
+    treatment_components = variance_components(treatment_obs, agent_variance=agent_variance)
+    baseline_components = variance_components(baseline_obs, agent_variance=agent_variance)
     paired = world_differences(treatment_obs, baseline_obs)
     contrast_result = contrast_components(
         treatment_obs,
@@ -428,16 +451,63 @@ def _design_section(
         paired,
         treatment_components=treatment_components,
         baseline_components=baseline_components,
+        treatment_extraction_variance=extraction_variance,
+        baseline_extraction_variance=(0.0 if contrast == "one-extracted" else extraction_variance),
     )
+    warnings = list(paired.warnings)
+    extraction = treatment_components.extraction
+    if extraction is None or treatment_components.extraction_label != "extraction":
+        extraction = extraction_variance
+    agent = treatment_components.agent
+    needs_extraction = contrast != "same-graph" and max(design_extractions) > 1
+    needs_agent = max(design_agent_trials) > 1 or needs_extraction
+    withheld = []
+    if extraction is None and needs_extraction:
+        withheld.append("extraction")
+        warnings.append(
+            "extraction variance is not identifiable (one extraction per world) and none was "
+            "given; the table for E > 1 would be optimistic and is not shown"
+        )
+    if agent is None and needs_agent:
+        withheld.append("agent")
+        warnings.append(
+            "agent variance is not identifiable (one agent trial per extraction) and none was "
+            "given; the table for A > 1 or E > 1 would be optimistic and is not shown"
+        )
+    upper_bound = contrast_result.get("interaction_is_upper_bound")
+    if upper_bound:
+        warnings.append("the interaction is an upper bound (a noise term was left out)")
     section: dict[str, Any] = {
         "treatment_components": treatment_components.as_dict(),
         "baseline_components": baseline_components.as_dict(),
         "contrast_components": contrast_result,
-        "warnings": paired.warnings,
+        "interaction_is_upper_bound": upper_bound,
+        "warnings": warnings,
     }
-    if contrast_result.get("interaction") is None:
+    if contrast_result.get("interaction") is None or withheld:
         section["table"] = None
+        if withheld:
+            section["withheld_for"] = withheld
         return section
+    section["table"] = build_design_power(
+        {
+            "interaction": contrast_result["interaction"],
+            "extraction": extraction or 0.0,
+            "agent": agent or 0.0,
+            "control_agent": (
+                baseline_components.agent if baseline_components.agent is not None else agent
+            ),
+        },
+        effects=(minimum_effect,),
+        extractions=design_extractions,
+        agent_trials=design_agent_trials,
+        contrast=contrast,
+        alpha=alpha,
+        power=target_power,
+        comparisons=comparisons,
+        observed_worlds=len(paired.differences),
+    )
+    return section
     section["table"] = build_design_power(
         {
             "interaction": contrast_result["interaction"],

@@ -217,12 +217,16 @@ def build_bank_variance() -> dict[str, Any]:
             **common,
         ),
         "mindgraph_minus_bm25": build_paired_analysis(
-            arms["mindgraph-source-first"], arms["bm25-content"], **common
+            arms["mindgraph-source-first"],
+            arms["bm25-content"],
+            baseline_extracts=False,
+            **common,
         ),
         "supermemory_minus_bm25": build_paired_analysis(
             arms["supermemory"],
             arms["bm25-content"],
             treatment_extraction_variance=extraction,
+            baseline_extracts=False,
             **common,
         ),
         "rerun_minus_third": build_paired_analysis(

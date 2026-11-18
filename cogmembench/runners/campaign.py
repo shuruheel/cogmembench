@@ -126,13 +126,15 @@ def load_worlds(
     if not files:
         raise ValueError(f"no world files under {path}")
     worlds: dict[str, WorldRef] = {}
+    seen: set[str] = set()
     for file in files:
         lines = [line for line in file.read_bytes().splitlines(keepends=True) if line.strip()]
         for line in lines:
             scenario = Scenario.from_dict(json.loads(line))
             world_id = scenario.public.scenario_id
-            if world_id in worlds:
+            if world_id in seen:
                 raise ValueError(f"world {world_id!r} appears more than once")
+            seen.add(world_id)
             if world_ids is not None and world_id not in world_ids:
                 continue
             if len(lines) == 1:
