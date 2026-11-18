@@ -525,3 +525,35 @@ Runs write checkpointed JSONL to `results/raw`, evaluated rows to `results/evalu
 trajectories to `results/trajectories`. Manifests record scenario and schedule hashes, prompt and
 configuration hashes, repository state, conditions, capabilities, budgets, model identity, and
 observable usage.
+
+## Standard controls and the comparison table
+
+Every comparison needs four control arms on the same worlds: `stateless`, `bm25-content`
+(keyword search over the text of what was said), `dense-content` (dense search over the same
+text) and `transcript-full`. One command runs all four in natural mode:
+
+```bash
+python -m cogmembench.cli run-controls-v2 --scenarios scenarios/suite.jsonl \
+  --model deterministic-v1 --bundle-id 20261117-controls
+```
+
+It makes two runner runs, `<bundle>-bm25-content` (stateless, transcript-full, keyword search)
+and `<bundle>-dense-content`, and writes `results/raw/<bundle>.controls.json`.
+`--include-matched-transcript` adds the transcript cut to the read budget; it is not a standard
+control.
+
+`dense-content` embeds with `text-embedding-3-small` (1536 dimensions, $0.02 per million
+tokens). `COGMEMBENCH_DENSE_EMBEDDING_MODEL` overrides it; the model in use is written to the
+manifest notes, every row's usage metadata and the report label. A real-model run needs
+`COGMEMBENCH_EMBEDDING_API_KEY` or `OPENAI_API_KEY` and fails before any run without one. With
+`deterministic-v1` the arm uses the hash embedder. Rows, the bundle and the report mark it
+`scientific_evidence: false`, and the report labels it "[hash embedder, not evidence]".
+
+```bash
+python -m cogmembench.cli compare-v2 --bundle results/raw/20261117-controls.controls.json \
+  --system results/evaluated/<system-run>.jsonl --output-markdown comparison.md
+```
+
+`compare-v2` refuses a table where a control arm is missing on a world a system arm covers.
+`--allow-missing-controls` prints `not run` and a warning instead. A family mean is the mean
+over worlds of each world's mean, and the `All` column is the mean over all worlds.

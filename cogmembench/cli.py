@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 from types import SimpleNamespace
 
+from . import comparison_cli
 from .agents import (
     CONDITIONS,
     CORE_CONDITIONS,
@@ -71,6 +72,7 @@ from .substrate import (
     ZepCloudRecordStore,
 )
 from .substrate.conditions import COGNITIVE_V2_CONDITIONS
+from .substrate.dense_content import build_dense_content_adapter
 from .trajectory import export_trajectories
 from .validation import (
     audit_adapter_portability,
@@ -487,6 +489,12 @@ def cmd_validate_adapter_v2(args: argparse.Namespace) -> int:
         adapter = ContentSearchAdapter()
     elif args.adapter == "summary":
         adapter = SummarySubstrateAdapter()
+    elif args.adapter == "dense-content":
+        adapter = build_dense_content_adapter(
+            "deterministic-v1"
+            if getattr(args, "embedding_provider", "deterministic") == "deterministic"
+            else "real-embedding"
+        )
     elif args.adapter in {"vector", "hybrid"}:
         provider_name = getattr(args, "embedding_provider", "deterministic")
         if provider_name == "openai":
@@ -893,6 +901,7 @@ def build_parser() -> argparse.ArgumentParser:
             "reference",
             "flat",
             "bm25-content",
+            "dense-content",
             "summary",
             "vector",
             "hybrid",
@@ -932,6 +941,7 @@ def build_parser() -> argparse.ArgumentParser:
             "reference",
             "flat",
             "bm25-content",
+            "dense-content",
             "summary",
             "vector",
             "hybrid",
@@ -1074,6 +1084,7 @@ def build_parser() -> argparse.ArgumentParser:
     agreement_v2.add_argument("--gold-accuracy-threshold", type=float, default=0.9)
     agreement_v2.add_argument("--output")
     agreement_v2.set_defaults(func=cmd_agreement_v2)
+    comparison_cli.register(sub)
     return parser
 
 

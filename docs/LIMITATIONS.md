@@ -198,3 +198,12 @@
   started before `/clear` could finish afterward and recreate an orphan embedding row. The
   local core now invalidates in-flight auto-embedding generations on clear and has a blocked-
   provider regression test. Repeated delayed contamination probes passed after the fix.
+
+### Comparison, dense control and vendor adapters
+
+- `dense-content` under `deterministic-v1` uses feature hashing, not a learned embedding. Its
+  scores test the plumbing only and are labelled as not evidence in rows, bundles and reports.
+- `dense-content` ignores `valid_at`, like `bm25-content`. A valid time named in the question
+  reaches both controls only through the question's words.
+- The controls bundle does not run the matched transcript by default. Earlier evidence found it
+  is not a meaningful control.

@@ -1,0 +1,133 @@
+"""CLI commands for the standard controls bundle and the comparison report.
+
+``run-controls-v2`` runs the four control arms on one scenario file. ``compare-v2`` puts system
+runs next to a controls bundle and writes the comparison tables. Only ``register`` is called
+from ``cli.py``.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+
+from .reports.comparison import (
+    ComparisonError,
+    build_comparison_report,
+    load_bundle,
+    load_evaluated,
+    render_comparison_markdown,
+)
+from .runners.controls import ControlsSpec, run_standard_controls
+
+
+def cmd_run_controls_v2(args: argparse.Namespace) -> int:
+    spec = ControlsSpec(
+        scenarios=Path(args.scenarios),
+        model=args.model,
+        bundle_id=args.bundle_id,
+        seed=args.seed,
+        results_root=Path(args.results_root) if args.results_root else None,
+        retrieval_k=args.retrieval_k,
+        retrieval_tokens=args.retrieval_tokens,
+        operating_mode=args.operating_mode,
+        observation_turns=args.observation_turns,
+        scaffold=args.scaffold,
+        model_config=args.model_config,
+        provider_base_url=args.provider_base_url,
+        max_inference_cost_usd=args.max_inference_cost_usd,
+        include_matched_transcript=args.include_matched_transcript,
+    )
+    try:
+        document = run_standard_controls(spec)
+    except RuntimeError as exc:
+        raise SystemExit(str(exc)) from exc
+    print(json.dumps(document, indent=2, sort_keys=True))
+    if not document["dense_embedding"]["scientific_evidence"]:
+        print("dense-content used the hash embedder: CI only, not evidence")
+    return 1 if document["invalid_trials"] else 0
+
+
+def cmd_compare_v2(args: argparse.Namespace) -> int:
+    inputs = []
+    for bundle in args.bundle or []:
+        inputs.extend(load_bundle(Path(bundle)))
+    inputs.extend(load_evaluated([Path(path) for path in args.controls or []], "controls"))
+    inputs.extend(load_evaluated([Path(path) for path in args.system or []], "system"))
+    if not inputs:
+        raise SystemExit("compare-v2 needs --bundle, --controls or --system")
+    try:
+        report = build_comparison_report(
+            inputs,
+            metric=args.metric,
+            require_controls=not args.allow_missing_controls,
+            include_system_run_controls=args.include_system_run_controls,
+        )
+    except ComparisonError as exc:
+        raise SystemExit(f"compare-v2: {exc}") from exc
+    markdown = render_comparison_markdown(report)
+    if args.output_json:
+        path = Path(args.output_json)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
+    if args.output_markdown:
+        path = Path(args.output_markdown)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(markdown)
+    print(markdown, end="")
+    return 0
+
+
+def register(sub: argparse._SubParsersAction) -> None:
+    controls = sub.add_parser(
+        "run-controls-v2",
+        help="run stateless, bm25-content, dense-content and transcript-full on the same worlds",
+    )
+    controls.add_argument("--scenarios", required=True)
+    controls.add_argument("--model", default="deterministic-v1")
+    controls.add_argument("--bundle-id")
+    controls.add_argument("--seed", type=int, default=42)
+    controls.add_argument("--results-root")
+    controls.add_argument("--retrieval-k", type=int, default=8)
+    controls.add_argument("--retrieval-tokens", type=int, default=1200)
+    controls.add_argument(
+        "--operating-mode", choices=["matched-budget", "natural"], default="natural"
+    )
+    controls.add_argument(
+        "--observation-turns", choices=["respond", "silent"], default="silent"
+    )
+    controls.add_argument("--scaffold", default="canonical-v1")
+    controls.add_argument("--model-config", default="models.yaml")
+    controls.add_argument("--provider-base-url")
+    controls.add_argument(
+        "--max-inference-cost-usd",
+        type=float,
+        help="cap applied to each of the two runner runs",
+    )
+    controls.add_argument(
+        "--include-matched-transcript",
+        action="store_true",
+        help="also run the transcript cut to the read budget (not a standard control)",
+    )
+    controls.set_defaults(func=cmd_run_controls_v2)
+
+    compare = sub.add_parser(
+        "compare-v2", help="compare system runs with the standard controls on the same worlds"
+    )
+    compare.add_argument("--bundle", action="append", help="a .controls.json bundle manifest")
+    compare.add_argument("--controls", action="append", help="evaluated rows of control runs")
+    compare.add_argument("--system", action="append", help="evaluated rows of system runs")
+    compare.add_argument("--metric", default="answer_accuracy")
+    compare.add_argument(
+        "--allow-missing-controls",
+        action="store_true",
+        help="print 'not run' for a missing control instead of refusing",
+    )
+    compare.add_argument(
+        "--include-system-run-controls",
+        action="store_true",
+        help="also take control arms from the system runs",
+    )
+    compare.add_argument("--output-json")
+    compare.add_argument("--output-markdown")
+    compare.set_defaults(func=cmd_compare_v2)

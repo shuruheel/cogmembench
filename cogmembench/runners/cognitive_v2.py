@@ -54,6 +54,7 @@ from ..substrate import (
     ablation_manifest,
 )
 from ..substrate.conditions import COGNITIVE_V2_CONDITIONS, CaptureMode
+from ..substrate.dense_content import build_dense_content_adapter
 from ..telemetry import EventLog
 from ..validation import audit_adapter_portability
 from .run import _repo_state
@@ -260,6 +261,7 @@ class CognitiveV2Runner:
             "reference",
             "flat",
             "bm25-content",
+            "dense-content",
             "summary",
             "vector",
             "hybrid",
@@ -374,6 +376,8 @@ class CognitiveV2Runner:
             return FlatSubstrateAdapter()
         if self.adapter_name == "bm25-content":
             return ContentSearchAdapter()
+        if self.adapter_name == "dense-content":
+            return build_dense_content_adapter(self.model)
         if self.adapter_name == "summary":
             return SummarySubstrateAdapter(summary_tokens=self.retrieval_tokens)
         if self.adapter_name == "vector":
