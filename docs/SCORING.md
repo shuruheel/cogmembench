@@ -371,3 +371,22 @@ already in each evaluation.
   over eighteen 1,200-token ones.
 - Judged scores are not recorded per checkpoint. With `--metric answer_accuracy_judged`, only
   one-checkpoint rows are broken down; the others are counted as "not broken down".
+
+### Budget sweep (`compare-v2 --sweep`)
+
+The sweep report builds one comparison per budget: that budget's bundle, the budget-free bundle
+and each named system's run at that budget. Nothing is rescored.
+
+- `stateless` and `transcript-full` skip the read-budget check (`budget_free_arms`) and repeat
+  in every column. `transcript-full` is labelled "ceiling, over budget".
+- Accuracy by budget: each arm's checkpoint mean at each budget, then mean tokens read per
+  checkpoint (retrieved context plus replayed transcript). Family tables use
+  `by_family_budget`; stratum tables use `by_stratum` world means.
+- Per arm, the smallest budget whose mean reaches 0.9 x the `transcript-full` mean, or "not
+  reached".
+- System minus the best budget-bound control (`bm25-content`, `dense-content`, `transcript`) at
+  each budget. Members of a history group share one history, so world differences are averaged
+  per group first. The 95% interval resamples groups within family; the sign-flip p flips group
+  signs. A stratum with fewer than 3 groups gets a warning.
+- Whether keyword search scores at most 0.40 at each budget is information only. The headroom
+  gate stays at k 8 and 1,200 tokens.

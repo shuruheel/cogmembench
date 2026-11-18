@@ -780,3 +780,59 @@ another file). An adapter without a known price shows `unknown`, never 0; Superm
 lower bound, printed `>= $x`. Agent cost per world is the trial's
 `metrics.estimated_inference_cost_usd`: token counts priced at the list prices in
 `configs/models.yaml`, not billed spend. An arm whose adapter lacks the capability shows `absent`.
+
+## Budget sweep
+
+`run-budget-sweep` runs the controls at several read budgets on the same worlds, usually the
+efficiency tier (see "Efficiency tier"):
+
+```bash
+cogmembench run-budget-sweep --scenarios W.jsonl --model deterministic-v1 --sweep-id S \
+  --budgets 300,600,1200,2400 [--k-policy fill|fixed] \
+  [--system NAME=ADAPTER[:SETTINGS_JSON] --allow-reingestion] \
+  [--max-sweep-usd CAP --acknowledge-estimate EST]
+cogmembench compare-v2 --sweep results/raw/S.sweep.json [--plot curve.svg] \
+  [--output-markdown sweep.md --output-json sweep.json]
+```
+
+Plan:
+
+- Per budget B, bundle `S-b<B>` (`run-controls-v2` with `--retrieval-tokens B`):
+  `bm25-content`, `dense-content` and `transcript`, the transcript cut to B.
+- Once, bundle `S-free`: `stateless` and `transcript-full`. They ignore B.
+- Each `--system` at each budget, as run `S-b<B>-<NAME>`. Settings go to the adapter's settings
+  variable, so `mg-c0=mindgraph-natural:{"chunk_limit":0}` and
+  `mg-c5=mindgraph-natural:{"chunk_limit":5}` are two arms.
+- k under `fill` (default) is 8 x B / 300: 8, 16, 32, 64. `fixed` keeps 8. `--retrieval-k`
+  sets k at 300 tokens.
+
+Truncation rule, also printed in the report header:
+
+- `transcript` keeps whole messages, newest first, counted with `count_tokens`. A message that
+  would pass min(checkpoint budget, B) is skipped and older ones are still tried
+  (`CognitiveAgentTrialExecutor._bounded_prior`). `check-efficiency` checks the same window.
+- `transcript-full` reads the whole history, 20x to 160x the budget. It is a ceiling over
+  budget and never the best control. A paid sweep is refused when the model's
+  `context_window_tokens` in `configs/models.yaml` is set and below the history plus the prompt.
+
+The guard is p3's campaign guard. The estimate has one cell per (arm, budget) and counts
+tokens: a call sends about 500 prompt tokens plus min(B, H) of read context (H for
+`transcript-full`, none for `stateless`) and gets 150 answer tokens back, at the model's list
+prices. `--prompt-overhead-tokens` and `--answer-tokens` change the two assumptions.
+`dense-content` adds the embedding of every event at each budget. A named system adds one
+ingestion of the history per world and per budget: MindGraph at its rate per session, and
+Supermemory at $0.005 per 1,000 tokens (a lower bound). A paid sweep exits 2 unless
+`--acknowledge-estimate` covers the estimate and `--max-sweep-usd` covers the required cap
+(the estimate plus 0.25 x the largest cell). The cap is split between runner runs by their
+estimates, and a run that could pass the cap is not started. Named systems are refused without
+`--allow-reingestion`, and an adapter with no price is refused. With `deterministic-v1` and
+free adapters the sweep is free and needs no flags.
+
+On the default tier (72 worlds, 144 checkpoints, 48,000-token histories) with `strong-model`,
+the estimate is $9.06 for the controls: $1.09 per budget-bound arm over four budgets, $1.37 for
+dense with embeddings, $0.15 stateless and $5.36 for `transcript-full`. MindGraph would add
+$4,263 (1,065 per budget) and Supermemory at least $70.55, because each re-ingests the history
+at every budget in today's runner. Run named systems only after shared group ingestion lands.
+
+`compare-v2 --sweep` prints accuracy by budget (see SCORING.md, "Views by read budget"); without
+`--sweep`, compare-v2 is unchanged.
