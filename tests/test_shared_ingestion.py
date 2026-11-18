@@ -494,3 +494,47 @@ def test_extraction_is_charged_per_group_from_the_server_logs(runs) -> None:
     manifest = json.loads((runs["results"] / "raw" / "s-b50-mg.manifest.json").read_text())
     assert manifest["portability_audit"]["passed"] is True
     assert manifest["shared_ingestion"]["system"] == "mg"
+
+
+def test_amortised_cost_counts_one_ingestion_per_group_as_run(runs) -> None:
+    from cogmembench.reports.amortised_cost import parse_usage_ledgers, render_amortised_markdown
+
+    plans = {p.family: p for p in plan_groups(list(_worlds()))}
+    record = runs["shared"]["systems"]["mg"]["shared_ingestion"]
+    ledgers = parse_usage_ledgers([f"mg={record['usage_ledger']}"])
+    report = build_budget_sweep_report(
+        runs["results"] / "raw" / "s.sweep.json", usage_ledgers=ledgers
+    )
+    section = report["amortised"]
+    ledger = section["ledgers"]["mg"]
+    # The ledger is split over the group snapshots, not over the 8 trials.
+    assert ledger["ingestions"] == ledger["shared_ingestions"] == len(plans)
+    for budget in ("50", "100"):
+        for family, arms in section["by_budget"][budget].items():
+            cell = arms["mg"]
+            assert cell["n_as_run"] == plans[family].reads_per_ingestion  # K x c, not c
+            assert cell["e_usd"] == pytest.approx(ledger["usd"] / len(plans))
+    text = "\n".join(render_amortised_markdown(section))
+    assert "ingestion(s); one per history group" in text
+    # The unshared rows keep N as run = their own checkpoints.
+    plain = {"mg": [json.loads(line) for line in (
+        runs["results"] / "raw" / "u-b50-mg.jsonl").read_text().splitlines()]}  # fmt: skip
+    from cogmembench.reports.amortised_cost import arm_cell
+
+    assert arm_cell(plain["mg"], prices=load_prices())["n_as_run"] == pytest.approx(2.0)
+
+
+def test_a_shared_row_memory_cost_adds_the_snapshot_extraction() -> None:
+    from cogmembench.reports.capture_cost import trial_memory_cost
+
+    prices = {"adapters": {"x": {"kind": "per_model_tokens", "models": {
+        "m": {"prompt_per_million": 1.0, "completion_per_million": 2.0}}}}}  # fmt: skip
+    own = {"m": {"prompt_tokens": 1000, "completion_tokens": 0}}
+    row = {"backend": "x", "usage": {"metadata": {"extraction_by_model": own}}}
+    assert trial_memory_cost(row, prices).usd == pytest.approx(0.001)
+    row[ROW_KEY] = {"snapshot_extraction_by_model": {
+        "m": {"prompt_tokens": 1_000_000, "completion_tokens": 500_000}}}  # fmt: skip
+    assert trial_memory_cost(row, prices).usd == pytest.approx(2.001)
+    # A member that sent nothing of its own still costs the snapshot.
+    row["usage"]["metadata"]["extraction_by_model"] = {}
+    assert trial_memory_cost(row, prices).usd == pytest.approx(2.0)

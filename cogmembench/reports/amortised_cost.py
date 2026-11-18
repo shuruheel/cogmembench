@@ -18,7 +18,10 @@ Per arm a, at read budget B, per family:
 
 Observed N is shown as run (checkpoints per trial: each trial ingests once) and if shared
 (``efficiency_history.checkpoints_per_history``, K members x c checkpoints; the world's own
-checkpoint count without that metadata).
+checkpoint count without that metadata). A row from the budget sweep's shared ingestion
+(``shared_ingestion`` on the row) was run shared: as run, its N is the reads one extraction
+of the group's history served at that budget, and a ledger's dollars are split over the
+group snapshots, not the trials.
 """
 
 from __future__ import annotations
@@ -36,6 +39,8 @@ from .comparison import checkpoint_scores
 from .judged_columns import JUDGED_METRIC, judged_cell
 
 FREE_ARMS = ("stateless", "transcript-full")
+# The row key ``runners.shared_ingestion`` writes on rows of a shared-ingestion sweep.
+SHARED_ROW_KEY = "shared_ingestion"
 FULL_ARM = "transcript-full"
 NO_CORRECT = "no correct answers"
 # E statuses from capture_cost.arm_cost that carry a number; the rest mean E is not known.
@@ -94,6 +99,20 @@ def _checkpoint_count(row: Mapping[str, Any]) -> int:
         if isinstance(value, dict) and value:
             return len(value)
     return 1
+
+
+def _shared_mark(row: Mapping[str, Any]) -> Mapping[str, Any] | None:
+    mark = row.get(SHARED_ROW_KEY)
+    return mark if isinstance(mark, Mapping) else None
+
+
+def _reads_as_run(row: Mapping[str, Any]) -> int:
+    """Reads one ingestion served as run: the group's under shared ingestion, else the trial's."""
+    mark = _shared_mark(row)
+    value = mark.get("reads_per_ingestion") if mark is not None else None
+    if isinstance(value, int) and not isinstance(value, bool) and value > 0:
+        return value
+    return _checkpoint_count(row)
 
 
 def _row_budget(row: Mapping[str, Any]) -> str:
@@ -197,7 +216,7 @@ def arm_cell(
             e_usd = cost["memory_usd_per_world"]
         else:
             e_usd = None
-    as_run = fmean(_checkpoint_count(row) for row in valid) if valid else None
+    as_run = fmean(_reads_as_run(row) for row in valid) if valid else None
     shared = shared or {}
     if_shared = (
         fmean(shared.get(_world(row), _checkpoint_count(row)) for row in valid) if valid else None
@@ -332,11 +351,27 @@ def build_amortised(
     """
     family_of = family_of or (lambda row: str(row.get("family")))
     trials: dict[str, int] = defaultdict(int)
+    snapshots: dict[str, set[tuple[str, str]]] = defaultdict(set)
+    seen: set[str] = set()
     for arms in (*rows_by_budget.values(), free_rows):
         for arm, rows in arms.items():
-            trials[arm] += len(rows)
+            seen.add(arm)
+            for row in rows:
+                mark = _shared_mark(row)
+                if mark is not None and mark.get("snapshot_db_sha256"):
+                    # One extraction of the group's history served all of these trials.
+                    snapshots[arm].add(
+                        (str(mark.get("group_id")), str(mark["snapshot_db_sha256"]))
+                    )
+                else:
+                    trials[arm] += 1
     ledgers = {
-        arm: {**ledger, "ingestions": trials.get(arm, 0)} for arm, ledger in (ledgers or {}).items()
+        arm: {
+            **ledger,
+            "ingestions": trials.get(arm, 0) + len(snapshots.get(arm, ())),
+            **({"shared_ingestions": len(snapshots[arm])} if snapshots.get(arm) else {}),
+        }
+        for arm, ledger in (ledgers or {}).items()
     }
 
     def cell(arm: str, rows: list[dict[str, Any]]) -> dict[str, Any]:
@@ -360,7 +395,7 @@ def build_amortised(
             for family, rows in _by_family(arm_rows, family_of).items():
                 families[family][arm] = _complete(cell(arm, rows), reference.get(family))
         by_budget[key] = dict(families)
-    unused = sorted(set(ledgers) - set(trials))
+    unused = sorted(set(ledgers) - seen)
     return {
         "metric": metric,
         "full_arm": full_arm,
@@ -488,17 +523,24 @@ def render_amortised_markdown(
         (
             "E is one ingestion of the history; r is agent dollars per scored checkpoint. "
             "cpc(N) = (E + N r) / (N acc). As run, each trial ingests once and answers its own "
-            "checkpoints; if shared, one ingestion serves every member of the history group. "
+            "checkpoints, unless the sweep shared ingestion: then one ingestion served the "
+            "group's reads at each budget. If shared, one ingestion serves every member of the "
+            "history group. "
             f"N* is the reads per ingestion past which the arm costs less per correct answer "
             f"than the full transcript (E = 0). Metric {section['metric']}."
         ),
     ]
     for arm, ledger in sorted((section.get("ledgers") or {}).items()):
+        unit = (
+            "ingestion(s); one per history group, shared by its trials"
+            if ledger.get("shared_ingestions")
+            else "trial(s)"
+        )
         lines += [
             "",
             (
                 f"E for {arm}: server ledger {ledger.get('path', '')}, "
-                f"${float(ledger['usd']):.4f} over {ledger['ingestions']} trial(s)."
+                f"${float(ledger['usd']):.4f} over {ledger['ingestions']} {unit}."
             ),
         ]
 

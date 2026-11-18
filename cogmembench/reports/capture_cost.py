@@ -80,6 +80,17 @@ def _world(row: dict[str, Any]) -> str:
     return str(row.get("scenario_public_hash") or row.get("scenario_id"))
 
 
+def _add_usage(*parts: dict[str, Any]) -> dict[str, Any]:
+    total: dict[str, dict[str, float]] = {}
+    for part in parts:
+        for model, usage in part.items():
+            into = total.setdefault(str(model), {})
+            for key, value in (usage or {}).items():
+                if isinstance(value, (int, float)) and not isinstance(value, bool):
+                    into[key] = into.get(key, 0) + value
+    return total
+
+
 def trial_memory_cost(row: dict[str, Any], prices: dict[str, Any]) -> CostCell:
     """What this trial's memory cost, by the adapter's rule; unknown is never 0."""
     backend = str(row.get("backend") or "none")
@@ -117,6 +128,12 @@ def trial_memory_cost(row: dict[str, Any], prices: dict[str, Any]) -> CostCell:
         return CostCell(usd, "known", source)
     # per_model_tokens
     by_model = metadata.get("extraction_by_model")
+    shared = row.get("shared_ingestion")
+    if isinstance(shared, dict) and isinstance(shared.get("snapshot_extraction_by_model"), dict):
+        # Shared ingestion: the group snapshot's extraction, counted once per history, plus
+        # this trial's own sessions.
+        by_model = _add_usage(by_model if isinstance(by_model, dict) else {},
+                              shared["snapshot_extraction_by_model"])  # fmt: skip
     models = rule.get("models") or {}
     if not isinstance(by_model, dict) or not by_model:
         return CostCell(None, "unknown", f"{backend}: extraction usage not recorded")
