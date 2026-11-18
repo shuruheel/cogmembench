@@ -66,6 +66,23 @@ sweep's rows at two settings, as information only:
 
 The control is keyword search in every stratum.
 
+## Headroom gate at its own settings (added 2026-11-18)
+
+Keyword and dense search re-run at the gate's settings (k 8, 1,200 tokens) on the same 72
+worlds; stateless and the full transcript come from the sweep's budget-free run. Agent spend
+$0.17 (owner go-ahead for the remaining sweeps). `cogmembench headroom` result, natural-v2:
+
+| Stratum | Keyword | Dense | Control upper | Full transcript (lower) | Verdict |
+|---|---:|---:|---:|---:|---|
+| Decision lineage, hard | 0.14 | 0.02 | 0.17 | 1.00 (1.00) | passes |
+| Decision lineage, medium | 0.17 | 0.06 | 0.19 | 0.97 (0.94) | passes |
+| Decision lineage, easy | 0.20 | 0.08 | 0.20 | 0.87 (0.82) | fails: ceiling lower bound 0.82 < 0.85 |
+| Bitemporal, easy | 0.50 | 0.44 | 0.56 | 0.99 (0.98) | fails: control upper bound 0.56 > 0.40 |
+| Bitemporal, medium | 0.51 | 0.42 | 0.58 | 0.97 (0.94) | fails: control upper bound 0.58 > 0.40 |
+| Bitemporal, hard | 0.53 | 0.49 | 0.62 | 1.00 (1.00) | fails: control upper bound 0.62 > 0.40 |
+
+Raw rows and the gate report: `~/.local/share/cogmembench/runs/eff-gate-20261118/`.
+
 ## What this shows
 
 - **The tier works as an efficiency test.** The full transcript (48K tokens) scores 0.98. Every
