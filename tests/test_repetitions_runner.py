@@ -115,6 +115,14 @@ def test_agent_trials_ride_on_the_primary_row(tmp_path, suite) -> None:
         assert "replicate_model_calls" not in base["metrics"]
 
 
+def test_replicates_are_scored_under_the_runs_scoring_version(tmp_path, suite) -> None:
+    runner, manifest = _run(tmp_path, suite, "v2", agent_trials=2, scoring_version="natural-v2")
+    assert manifest["scoring_version"] == "natural-v2"
+    for row in _rows(runner.evaluated_path):
+        assert row["evaluation"]["scoring_version"] == "natural-v2"
+        assert [rep["scoring_version"] for rep in row["evaluation_replicates"]] == ["natural-v2"]
+
+
 def test_replicates_share_the_primary_context_and_are_scored_separately(
     tmp_path, suite, monkeypatch
 ) -> None:
