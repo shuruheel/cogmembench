@@ -27,6 +27,7 @@ from ..evaluators import (
     evaluate_outcome_v2,
     evaluate_recursive_v2,
 )
+from ..evaluators.outcome_v2 import SCORING_VERSION, SCORING_VERSIONS
 from ..memory import OpenAIEmbeddingProvider
 from ..providers import DeterministicProvider, OpenAICompatibleProvider
 from ..reports import build_steering_report, render_steering_markdown
@@ -56,6 +57,13 @@ from ..substrate import (
 from ..substrate.conditions import COGNITIVE_V2_CONDITIONS, CaptureMode
 from ..telemetry import EventLog
 from ..validation import audit_adapter_portability
+from ..validation.reader_qualification import (
+    DEFAULT_POLICY,
+    QUALIFICATION_DIR,
+    QUALIFICATION_POLICIES,
+    check_qualification,
+    reader_config,
+)
 from .run import _repo_state
 
 
@@ -251,6 +259,9 @@ class CognitiveV2Runner:
         max_inference_cost_usd: float | None = None,
         model_config: str = "models.yaml",
         capture_repository_state: bool | None = None,
+        scoring_version: str = SCORING_VERSION,
+        reader_qualification: str = DEFAULT_POLICY,
+        reader_qualification_record: Path | None = None,
     ) -> None:
         self.conditions = conditions or list(COGNITIVE_V2_CONDITIONS)
         unknown = set(self.conditions) - set(COGNITIVE_V2_CONDITIONS)
@@ -301,6 +312,15 @@ class CognitiveV2Runner:
         if observation_turns not in OBSERVATION_TURNS:
             raise ValueError(f"unknown observation turn mode: {observation_turns}")
         self.observation_turns = observation_turns
+        if scoring_version not in SCORING_VERSIONS:
+            raise ValueError(f"unknown scoring version: {scoring_version}")
+        if reader_qualification not in QUALIFICATION_POLICIES:
+            raise ValueError(f"unknown reader qualification policy: {reader_qualification}")
+        self.scoring_version = scoring_version
+        self.reader_qualification = reader_qualification
+        self.reader_qualification_record = (
+            Path(reader_qualification_record) if reader_qualification_record else None
+        )
         self.ablation = AblationFeature(ablation) if ablation else None
         if max_inference_cost_usd is not None and max_inference_cost_usd <= 0:
             raise ValueError("max inference cost must be positive")
@@ -510,6 +530,18 @@ class CognitiveV2Runner:
         self.raw_path.unlink(missing_ok=True)
         self.evaluated_path.unlink(missing_ok=True)
         self.trace_path.unlink(missing_ok=True)
+        # Before the provider exists: under "require" an unqualified reader spends nothing.
+        qualification = check_qualification(
+            policy=self.reader_qualification,
+            operating_mode=self.operating_mode,
+            model=self.model,
+            config=reader_config(
+                self.model, self.model_config, self.scaffold_version, self.observation_turns
+            ),
+            scoring_version=self.scoring_version,
+            directory=self.results_root / QUALIFICATION_DIR,
+            record=self.reader_qualification_record,
+        )
         provider, provider_name = self._provider()
         if provider_name != "deterministic":
             # One tiny request before anything is ingested. A dead key otherwise surfaces at
@@ -575,6 +607,7 @@ class CognitiveV2Runner:
             },
             "adapter": self.adapter_name,
             "operating_mode": self.operating_mode,
+            "scoring_version": self.scoring_version,
             "scaffold": {
                 "version": self.scaffold_version,
                 "sha256": hashlib.sha256(
@@ -646,6 +679,9 @@ class CognitiveV2Runner:
                 )
             },
         }
+        if self.operating_mode == "natural":
+            manifest["reader_qualified"] = qualification.pop("qualified")
+            manifest["reader_qualification"] = qualification
         self.manifest_path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
         evaluated_rows = []
         adapter_manifest = self._adapter().capability_manifest()
@@ -693,7 +729,9 @@ class CognitiveV2Runner:
                             else set()
                         ),
                     ).run(scenario)
-                    evaluation = evaluate_outcome_v2(trial, scenario)
+                    evaluation = evaluate_outcome_v2(
+                        trial, scenario, scoring_version=self.scoring_version
+                    )
                 trial.update(
                     {
                         "trial_id": trial_id,

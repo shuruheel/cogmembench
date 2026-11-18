@@ -184,9 +184,7 @@ def _l1(seed: int, variant: int) -> Scenario:
             text += f' The team refers to tenant {tenant} as "{aliases[index]}".'
         facts.append(text)
     rng.shuffle(facts)
-    return _world(
-        "L1", seed, variant, facts, _question(f'"{aliases[0]}"'), values[0], (values[1],)
-    )
+    return _world("L1", seed, variant, facts, _question(f'"{aliases[0]}"'), values[0], (values[1],))
 
 
 def _date(day: int) -> str:
@@ -292,7 +290,9 @@ def reader_config_sha256(config: Mapping[str, Any]) -> str:
     return hashlib.sha256(raw.encode()).hexdigest()
 
 
-def _executor(provider: Any, config: Mapping[str, Any], trace: EventLog) -> CognitiveAgentTrialExecutor:
+def _executor(
+    provider: Any, config: Mapping[str, Any], trace: EventLog
+) -> CognitiveAgentTrialExecutor:
     return CognitiveAgentTrialExecutor(
         provider,
         COGNITIVE_V2_CONDITIONS[CONDITION],
@@ -329,7 +329,9 @@ class _PricingProbe:
         ).encode()
         tokens = count_messages(messages)
         self.requests.append({"input_tokens": tokens, "bytes": len(serialized)})
-        return ProviderResponse(content="{}", input_tokens=tokens, output_tokens=1, model=self.model_id)
+        return ProviderResponse(
+            content="{}", input_tokens=tokens, output_tokens=1, model=self.model_id
+        )
 
 
 def profile_prices(model: str, model_config: Mapping[str, Any]) -> dict[str, float]:
@@ -342,7 +344,9 @@ def profile_prices(model: str, model_config: Mapping[str, Any]) -> dict[str, flo
         if key not in model_config
     ]
     if missing:
-        raise ValueError(f"model profile {model!r} has no {', '.join(missing)}; cannot estimate cost")
+        raise ValueError(
+            f"model profile {model!r} has no {', '.join(missing)}; cannot estimate cost"
+        )
     return {
         "input": float(model_config["input_cost_per_million"]),
         "output": float(model_config["output_cost_per_million"]),
@@ -672,7 +676,9 @@ def add_qualify_reader_parser(sub: argparse._SubParsersAction) -> None:
         default=ROOT / "results" / QUALIFICATION_DIR,
         help="where records (and traces/) are written",
     )
-    parser.add_argument("--output", type=Path, help="record path (default: <directory>/reader-<sha12>-<UTC>.json)")
+    parser.add_argument(
+        "--output", type=Path, help="record path (default: <directory>/reader-<sha12>-<UTC>.json)"
+    )
     parser.set_defaults(func=cmd_qualify_reader)
 
 

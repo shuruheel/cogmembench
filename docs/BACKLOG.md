@@ -10,6 +10,7 @@ named artifact and gate evidence exist.
 
 | Item | State | Required evidence | Boundary |
 | --- | --- | --- | --- |
+| Reader qualification (2026-11-17) | Implemented, not run with a model | A model passes `qualify-reader` (four rungs, preregistered thresholds) under a cap, and natural runs then use `--reader-qualification require` | The full-context reader scored 0.000 on 45 subject-resolution answers (2026-11-15); until a record passes, natural scores cannot separate reader failure from memory failure |
 | Retrieval-token budget invariant | Implemented and validated | Shared exact-render counter; post-render invalidation; adapter/active-tool regressions; fresh reference/mapped/native correction smoke | 9/9 trials and 24/24 retrieval checkpoints valid with zero overruns; earlier affected rows remain invalid |
 | Representative-model calibration | Pilot complete; clean canary pending | Provider-native snapshot pins; fresh easy/medium/hard worlds; repeated samples; aggregate campaign budget guard; calibration, failure, and cost reports | The 2026-08-27 pilot has three easy worlds and one repetition; router aliases are provider-pinned but not snapshot-pinned; its recursive cells remain invalid historical evidence |
 | Native MindGraph retrieval cell | Implemented, iteration evidence | `/search/agent`; isolated `mindgraph-native-v2` manifest; 1,100-distractor regression; passing portability audit; repeated 60-world mapped/native run | Retrieval is native; journal, clocks, and overall evidence mode remain mapped |
