@@ -348,6 +348,62 @@ Fillers share only function words with the questions, so they rarely enter keywo
 0.14 was not investigated; BM25 length normalisation over many short events is a likely cause.
 No world with turns has been measured, and turns are not shown to lower the control.
 
+## Efficiency tier
+
+Pressured worlds carry 1.5 to 6 times a 1,200-token budget, so `transcript-full` still fits and
+every extraction serves 1 to 3 reads. The efficiency tier makes the history much longer than
+the budget and shares it across worlds. `generate-efficiency` builds history groups: K worlds
+of one family open with the same history H, byte for byte, and then ask their own checkpoints.
+One ingestion of H serves K x c checkpoints (c = 1 for decision lineage, 3 for bitemporal), so
+36 per bitemporal group of 12. Each world keeps its own subject, ledger and gold; the evaluator
+is unchanged.
+
+- Layout: `[M1][F1][M2][F2]...[MK][FK][tail]`. Mj is member j's observed events, moved later on
+  the clock (`transforms.shift_clock`), ids kept, sessions prefixed `mNN-`. Fj and the tail are
+  donor events from `background_donors` (seed + 1,000,003), sharing no name with any member,
+  ids `{group_id}:background:NNNN`. The tail holds at least `ratio_budget` tokens.
+- H holds at least `ratio x ratio_budget` tokens: 20 x 2,400 = 48,000 by default, about 1,530
+  events. That is 160 times a 300-token budget. A world is about 650 KB of JSON, so efficiency
+  worlds are generated, never committed.
+- Checkpoints move to after H and keep their distance from the member's last event. A probe
+  that asks about the present moves with them; a time-travel probe keeps its time.
+- Members: 3 x K generated worlds per group. A candidate that shares an entity with the group,
+  or whose entity words meet the group's nicknames, is skipped. Nicknames and handles avoid every
+  word the group already uses (`avoid=` on `add_subject_alias` and `add_disjoint_references`;
+  empty by default, so default generation is unchanged). Alias groups fit up to 24 members (one
+  nickname first word each). Disjoint groups fit 8 decision-lineage members (three nicknames
+  each) and 11 bitemporal members; ask for more and generation stops with a clear error.
+- A transcript window keeps scanning back for messages that fit its leftover tokens, so a short
+  member event far back can slip in. The composer adds tail filler one event at a time (at most
+  200) until no window at budget/8, /4, /2 and /1 holds a member's event.
+- The recipe label gains `eff<ratio>k<K>`, e.g. `v2+background+alias+eff20k12`. In the overlap
+  validator, other members' events count as background.
+
+`check-efficiency` checks every world: H holds `ratio x ratio_budget` tokens and matches its
+hash; no window at a swept budget holds the member's events; the whole transcript states every
+scored field; gold ceiling, leakage and generator validity pass; members share no name;
+disjoint references pass the overlap validator. Gold fields that a window states are reported,
+not failed: filler from the same templates states the same values about other subjects
+("minimize user impact" is every decision world's constraint).
+
+Proxy on the default set (3 groups x 12 per family, alias references, seed 20261112, k = 8 at
+300 tokens and growing with the budget: 16, 32, 64). Search given transcript, pooled over the
+three groups; transcript containment 1.00 in every cell:
+
+| Family | 300 | 600 | 1,200 | 2,400 |
+|---|---:|---:|---:|---:|
+| decision lineage | 0.24 | 0.37 | 0.34 | 0.42 |
+| bitemporal | 0.70 | 0.73 | 0.78 | 0.78 |
+
+Every check passed on all 72 worlds (history 48,169 to 48,297 tokens; at least 6,028 tokens
+between a member's last event and its questions). Decision lineage stays under the 0.40 screen
+line up to 1,200 tokens. Bitemporal is above it at every budget, as the prototype predicted: the
+recency window alone states every field of 27 of 108 bitemporal checkpoints at 2,400 tokens,
+from other subjects with the same values. The check took 94 seconds on a laptop. Refused:
+identifier references (keyword search scores 1.00 at every budget), `recursive_investigation`
+(interleaved checkpoints and a fixed 100-token reuse budget), lexical traps and session turns.
+Not measured with a model.
+
 ## Recommended next measured run
 
 1. The nine bank worlds under `--subject-references disjoint`, three arms (stateless,

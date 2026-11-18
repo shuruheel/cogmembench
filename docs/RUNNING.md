@@ -95,6 +95,25 @@ refuses trapped worlds. `--session-turns N` (default 1 = off) renders each
 user or assistant event as N turns of one session with the fact in the middle. Times are
 relabelled as `t * N + (fact turn - 1)`, not kept. See `docs/HEADROOM.md`.
 
+### Efficiency tier
+
+`generate-efficiency` builds history groups: K worlds of one family that share one history,
+byte for byte, so one ingestion serves K x c checkpoints (c = 1 for decision lineage, 3 for
+bitemporal). Each world keeps its own subject, ledger and gold. The defaults give 3 groups of
+12 per family and a 48,000-token history (ratio 20 x ratio budget 2,400). A world is about
+650 KB of JSON; the 72 default worlds are 49 MB. Generate them; do not commit them.
+
+```bash
+cogmembench generate-efficiency --family decision_lineage,bitemporal_belief_revision \
+  --groups 3 --group-size 12 --ratio 20 --ratio-budget 2400 \
+  --subject-references alias --seed 20261112 --output W.jsonl
+cogmembench check-efficiency --scenarios W.jsonl --budgets 300,600,1200,2400 --output PREFIX
+```
+
+`check-efficiency` is offline and exits 1 unless the ratio, window, oracle and group checks
+pass. Refused: `--subject-references identifier`, `recursive_investigation`,
+`--lexical-traps` and `--session-turns` above 1. See `docs/HEADROOM.md`.
+
 Available profiles are `smoke` (1 variant per family), `development` (5), `lite` (20),
 `calibration` (40), and `publication` (150). A calibration suite therefore contains 120 worlds:
 
