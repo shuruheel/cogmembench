@@ -63,7 +63,9 @@ from ..validation.reader_qualification import (
     QUALIFICATION_DIR,
     QUALIFICATION_POLICIES,
     check_qualification,
+    endpoint_of,
     reader_config,
+    suite_answer_schema,
 )
 from .run import _repo_state
 
@@ -341,19 +343,34 @@ class CognitiveV2Runner:
             self.results_root / "aggregated" / f"{self.run_id}-steering.md"
         )
 
+    def _base_url(self) -> str | None:
+        base = self.provider_base_url or os.getenv("PROVIDER_BASE_URL")
+        if os.getenv("OPENROUTER_API_KEY") and not base:
+            base = "https://openrouter.ai/api/v1"
+        return base
+
+    def reader_config(self) -> dict[str, Any]:
+        """The reader config the qualification gate hashes, endpoint included."""
+        endpoint = None if self.model == "deterministic-v1" else endpoint_of(self._base_url())
+        return reader_config(
+            self.model,
+            self.model_config,
+            self.scaffold_version,
+            self.observation_turns,
+            endpoint=endpoint,
+        )
+
     def _provider(self) -> tuple[Any, str]:
         if self.model == "deterministic-v1":
             return DeterministicProvider(), "deterministic"
         config = self.model_config
         model_id = str(config.get("model", self.model))
-        base = self.provider_base_url or os.getenv("PROVIDER_BASE_URL")
+        base = self._base_url()
         key = (
             os.getenv("OPENROUTER_API_KEY")
             or os.getenv("PROVIDER_API_KEY")
             or os.getenv("OPENAI_API_KEY")
         )
-        if os.getenv("OPENROUTER_API_KEY") and not base:
-            base = "https://openrouter.ai/api/v1"
         if not base or not key:
             raise RuntimeError("real model requires a provider base URL and API key")
         openrouter = "openrouter.ai" in base
@@ -529,6 +546,18 @@ class CognitiveV2Runner:
         scenarios = load_jsonl(scenario_path)
         if not scenarios or any(row.public.schema_version != 2 for row in scenarios):
             raise ValueError("cognitive-v2 runner requires a non-empty schema-v2 suite")
+        # Before the provider exists and before any earlier output is removed: under
+        # "require" an unqualified reader spends nothing and deletes nothing.
+        qualification = check_qualification(
+            policy=self.reader_qualification,
+            operating_mode=self.operating_mode,
+            model=self.model,
+            config=self.reader_config(),
+            scoring_version=self.scoring_version,
+            directory=self.results_root / QUALIFICATION_DIR,
+            record=self.reader_qualification_record,
+            answer_schema=suite_answer_schema(scenarios),
+        )
         for path in (
             self.raw_path,
             self.evaluated_path,
@@ -541,18 +570,6 @@ class CognitiveV2Runner:
         self.raw_path.unlink(missing_ok=True)
         self.evaluated_path.unlink(missing_ok=True)
         self.trace_path.unlink(missing_ok=True)
-        # Before the provider exists: under "require" an unqualified reader spends nothing.
-        qualification = check_qualification(
-            policy=self.reader_qualification,
-            operating_mode=self.operating_mode,
-            model=self.model,
-            config=reader_config(
-                self.model, self.model_config, self.scaffold_version, self.observation_turns
-            ),
-            scoring_version=self.scoring_version,
-            directory=self.results_root / QUALIFICATION_DIR,
-            record=self.reader_qualification_record,
-        )
         provider, provider_name = self._provider()
         if provider_name != "deterministic":
             # One tiny request before anything is ingested. A dead key otherwise surfaces at

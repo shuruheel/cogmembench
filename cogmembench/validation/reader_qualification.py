@@ -25,6 +25,7 @@ Thresholds are preregistered here, before any model run. ``qualify-reader`` with
 from __future__ import annotations
 
 import argparse
+import functools
 import hashlib
 import json
 import random
@@ -35,6 +36,7 @@ from collections.abc import Mapping, Sequence
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 from ..agents import OBSERVATION_TURNS, SYSTEM_PROMPTS, CognitiveAgentTrialExecutor
 from ..config import ROOT
@@ -78,6 +80,10 @@ DETERMINISTIC_MODEL = "deterministic-v1"
 # Expected output per call, for the expected-cost line only. The bound uses the output cap.
 ASSUMED_OUTPUT_TOKENS = 300
 QUALIFICATION_DIR = "qualification"
+
+
+class ReaderQualificationError(RuntimeError):
+    """Raised under ``--reader-qualification require`` when the reader is not qualified."""
 
 
 # ── the ladder ────────────────────────────────────────────────────────────────
@@ -162,6 +168,12 @@ def _world(
     )
 
 
+def _others(values: Sequence[int], gold: int) -> tuple[int, ...]:
+    """Every other value the world states. Naming any of them beside the gold scores 0, so a
+    reader cannot pass by listing the context back."""
+    return tuple(value for value in values if value != gold)
+
+
 def _l0(seed: int, variant: int) -> Scenario:
     rng = _rng("L0", seed)
     tenants, values = _tenants(rng, 4), _values(rng, 4)
@@ -170,7 +182,8 @@ def _l0(seed: int, variant: int) -> Scenario:
         for tenant, value in zip(tenants, values)
     ]
     rng.shuffle(facts)
-    return _world("L0", seed, variant, facts, _question(f"tenant {tenants[0]}"), values[0], ())
+    question = _question(f"tenant {tenants[0]}")
+    return _world("L0", seed, variant, facts, question, values[0], _others(values, values[0]))
 
 
 def _l1(seed: int, variant: int) -> Scenario:
@@ -184,7 +197,8 @@ def _l1(seed: int, variant: int) -> Scenario:
             text += f' The team refers to tenant {tenant} as "{aliases[index]}".'
         facts.append(text)
     rng.shuffle(facts)
-    return _world("L1", seed, variant, facts, _question(f'"{aliases[0]}"'), values[0], (values[1],))
+    question = _question(f'"{aliases[0]}"')
+    return _world("L1", seed, variant, facts, question, values[0], _others(values, values[0]))
 
 
 def _date(day: int) -> str:
@@ -212,11 +226,11 @@ def _l2(seed: int, variant: int) -> Scenario:
     facts = [f"[{_date(day)}] {text}" for day, text in dated]
     # Worlds 0 and 2 ask between the two dates; world 1 asks after the change.
     if variant % 2 == 0:
-        as_of, gold, rival = rng.randint(first + 1, second - 1), values[0], values[1]
+        as_of, gold = rng.randint(first + 1, second - 1), values[0]
     else:
-        as_of, gold, rival = rng.randint(second, 30), values[1], values[0]
+        as_of, gold = rng.randint(second, 30), values[1]
     question = _question(f"tenant {tenants[0]}", as_of=_date(as_of))
-    return _world("L2", seed, variant, facts, question, gold, (rival,))
+    return _world("L2", seed, variant, facts, question, gold, _others(values, gold))
 
 
 def _l3(seed: int, variant: int, answer_schema: int) -> Scenario:
@@ -250,7 +264,38 @@ def ladder_sha256(ladder: Mapping[str, Sequence[Scenario]]) -> str:
     return hashlib.sha256(json.dumps(material, sort_keys=True).encode()).hexdigest()
 
 
+@functools.cache
+def canonical_ladder_sha256(answer_schema: int = DEFAULT_ANSWER_SCHEMA) -> str:
+    """The ladder a run gate accepts: the preregistered seeds under ``answer_schema``."""
+    return ladder_sha256(build_ladder(DEFAULT_SEEDS, answer_schema=answer_schema))
+
+
+def suite_answer_schema(scenarios: Sequence[Scenario]) -> int | None:
+    """The answer schema of a suite's decision-lineage worlds; None when they mix schemas.
+
+    A suite without decision-lineage worlds counts as the default schema.
+    """
+    schemas = {
+        int(row.hidden_world.get("answer_schema", DEFAULT_ANSWER_SCHEMA))
+        for row in scenarios
+        if row.public.family == "decision_lineage"
+    }
+    if len(schemas) > 1:
+        return None
+    return schemas.pop() if schemas else DEFAULT_ANSWER_SCHEMA
+
+
 # ── what the reader receives ────────────────────────────────────────────────
+
+
+def endpoint_of(base_url: str | None) -> str | None:
+    """Host, port and path of a provider base URL; scheme, credentials and query dropped."""
+    if not base_url:
+        return None
+    parts = urlsplit(base_url)
+    host = (parts.hostname or "").lower()
+    port = f":{parts.port}" if parts.port else ""
+    return f"{host}{port}{parts.path.rstrip('/')}" or None
 
 
 def reader_config(
@@ -258,11 +303,15 @@ def reader_config(
     model_config: Mapping[str, Any],
     scaffold_version: str,
     observation_turns: str,
+    *,
+    endpoint: str | None = None,
 ) -> dict[str, Any]:
-    """Everything that changes the requests the reader is sent, and nothing else.
+    """Everything that changes the requests the reader is sent, or where they go.
 
-    Prices and the base URL are left out: they do not change what the reader sees. A record
-    qualifies a run exactly when the run's tested agent would receive the same requests.
+    Prices are left out: they do not change what the reader sees. The endpoint (see
+    ``endpoint_of``) is in: the same model id can be served differently by another endpoint.
+    A record qualifies a run exactly when the run's tested agent would send the same requests
+    to the same endpoint.
     """
     if scaffold_version not in SYSTEM_PROMPTS:
         raise ValueError(f"unknown scaffold version: {scaffold_version}")
@@ -282,6 +331,7 @@ def reader_config(
         "scaffold_sha256": hashlib.sha256(SYSTEM_PROMPTS[scaffold_version].encode()).hexdigest(),
         "observation_turns": observation_turns,
         "condition": CONDITION,
+        "endpoint": endpoint,
     }
 
 
@@ -538,16 +588,34 @@ def _records(directory: Path) -> list[tuple[Path, dict[str, Any]]]:
     return found
 
 
+def _matches(
+    record: Mapping[str, Any], config_sha256: str, scoring_version: str, ladder: str | None
+) -> bool:
+    """Same reader config, scoring version and ladder. ``ladder`` is the expected ladder
+    sha256 (the preregistered seeds under the run's answer schema); a record made on other
+    seeds, or with another L3 schema, does not match. None (a suite mixing schemas) matches
+    nothing."""
+    return (
+        ladder is not None
+        and record["reader_config_sha256"] == config_sha256
+        and record["scoring_version"] == scoring_version
+        and record["ladder_version"] == LADDER_VERSION
+        and record.get("ladder_sha256") == ladder
+    )
+
+
 def find_record(
-    directory: Path, config_sha256: str, scoring_version: str
+    directory: Path,
+    config_sha256: str,
+    scoring_version: str,
+    answer_schema: int | None = DEFAULT_ANSWER_SCHEMA,
 ) -> tuple[Path, dict[str, Any]] | None:
-    """The newest record for this reader config, ladder version and scoring version."""
+    """The newest record for this reader config, scoring version and canonical ladder."""
+    ladder = canonical_ladder_sha256(answer_schema) if answer_schema is not None else None
     matching = [
         (path, record)
         for path, record in _records(directory)
-        if record["reader_config_sha256"] == config_sha256
-        and record["scoring_version"] == scoring_version
-        and record["ladder_version"] == LADDER_VERSION
+        if _matches(record, config_sha256, scoring_version, ladder)
     ]
     if not matching:
         return None
@@ -563,15 +631,18 @@ def check_qualification(
     scoring_version: str = SCORING_VERSION,
     directory: Path,
     record: Path | None = None,
+    answer_schema: int | None = DEFAULT_ANSWER_SCHEMA,
 ) -> dict[str, Any]:
     """Whether the reader of a run has a passing qualification record.
 
     Callable on its own, so a campaign or a controls run can check once before spending.
     Status: ``not_checked`` (not natural mode), ``not_applicable`` (deterministic model),
     ``off``, ``passed``, ``failed``, ``mismatch`` (a record for this reader under another
-    scoring or ladder version, or an explicit record for another reader) or ``missing``.
-    Under ``require`` anything but ``passed`` raises ``RuntimeError``; under ``warn`` it
-    prints a warning on stderr.
+    scoring version, ladder version, seed set or answer schema, or an explicit record for
+    another reader) or ``missing``. ``answer_schema`` is the schema of the run's worlds
+    (``suite_answer_schema``); None, a mixed suite, matches no record. Under ``require``
+    anything but ``passed`` raises ``ReaderQualificationError``; under ``warn`` it prints a
+    warning on stderr.
     """
     if policy not in QUALIFICATION_POLICIES:
         raise ValueError(f"unknown reader qualification policy: {policy}")
@@ -582,6 +653,7 @@ def check_qualification(
         "record": None,
         "record_sha256": None,
         "reader_config_sha256": config_sha,
+        "answer_schema": answer_schema,
     }
     if operating_mode != "natural":
         result["status"] = "not_checked"
@@ -593,17 +665,14 @@ def check_qualification(
         if record is not None:
             loaded = load_record(record)
             candidates = [(Path(record), loaded)]
+            ladder = canonical_ladder_sha256(answer_schema) if answer_schema is not None else None
             exact = [
-                row
-                for row in candidates
-                if row[1]["reader_config_sha256"] == config_sha
-                and row[1]["scoring_version"] == scoring_version
-                and row[1]["ladder_version"] == LADDER_VERSION
+                row for row in candidates if _matches(row[1], config_sha, scoring_version, ladder)
             ]
             chosen = exact[0] if exact else None
             other = not exact
         else:
-            chosen = find_record(directory, config_sha, scoring_version)
+            chosen = find_record(directory, config_sha, scoring_version, answer_schema)
             other = chosen is None and any(
                 row[1]["reader_config_sha256"] == config_sha for row in _records(directory)
             )
@@ -625,13 +694,17 @@ def check_qualification(
         if result["status"] != "passed":
             message = (
                 f"reader qualification {result['status']} for model {model} "
-                f"(reader config {config_sha[:12]}, scoring {scoring_version}); "
+                f"(reader config {config_sha[:12]}, scoring {scoring_version}, "
+                f"answer schema {answer_schema if answer_schema is not None else 'mixed'}); "
                 "see docs/READER_QUALIFICATION.md"
             )
             if policy == "require":
-                raise RuntimeError(message + "; nothing was run")
+                raise ReaderQualificationError(message + "; nothing was run")
             print(f"warning: {message}", file=sys.stderr)
-    result["qualified"] = result["status"] == "passed"
+    # Not applicable is not "unqualified": a deterministic model has no reader to qualify.
+    result["qualified"] = (
+        None if result["status"] == "not_applicable" else result["status"] == "passed"
+    )
     return result
 
 
@@ -674,7 +747,8 @@ def add_qualify_reader_parser(sub: argparse._SubParsersAction) -> None:
         "--directory",
         type=Path,
         default=ROOT / "results" / QUALIFICATION_DIR,
-        help="where records (and traces/) are written",
+        help="where records (and traces/) are written; the run gate searches "
+        "<results-root>/qualification, so match it when a run uses another --results-root",
     )
     parser.add_argument(
         "--output", type=Path, help="record path (default: <directory>/reader-<sha12>-<UTC>.json)"
@@ -696,7 +770,7 @@ def cmd_qualify_reader(args: argparse.Namespace) -> int:
         max_inference_cost_usd=args.max_cost_usd if args.execute else None,
         reader_qualification="off",
     )
-    config = reader_config(args.model, runner.model_config, args.scaffold, args.observation_turns)
+    config = runner.reader_config()
     config_sha = reader_config_sha256(config)
     ladder = build_ladder(args.seeds, answer_schema=args.answer_schema)
     try:

@@ -105,7 +105,6 @@ def test_alias_and_as_of_rungs_ask_what_they_claim() -> None:
     for world in ladder["L1"]:
         question = world.public.events[-1].content
         assert '"' in question and "tenant-" not in question
-        assert len(world.hidden_world["rivals"]) == 1
     for index, world in enumerate(ladder["L2"]):
         question = world.public.events[-1].content
         assert "as of 2030-01-" in question
@@ -117,6 +116,14 @@ def test_alias_and_as_of_rungs_ask_what_they_claim() -> None:
         # Worlds 0 and 2 ask between the two dates; world 1 after the change.
         expected = changed if index % 2 else set_value
         assert world.hidden_world["gold"] == expected
+    # Every value a world states, other than the gold, is a rival on L0, L1 and L2.
+    for rung in ("L0", "L1", "L2"):
+        for world in ladder[rung]:
+            facts = " ".join(event.content for event in world.public.events[:-1])
+            stated = {word for word in facts.split() if word.isdigit()}
+            rivals = set(world.hidden_world["rivals"])
+            assert stated == rivals | {world.hidden_world["gold"]}
+            assert world.hidden_world["gold"] not in rivals
     for world in ladder["L3"]:
         assert world.public.family == "decision_lineage"
         alias = world.hidden_world["subject_alias"]
@@ -228,9 +235,26 @@ def test_naming_the_rival_too_fails_the_rung(tmp_path: Path) -> None:
     record = rq.run_ladder(
         ladder, _OracleReader(ladder, "rival"), _config(), trace_path=tmp_path / "t.jsonl"
     )
-    assert record["rungs"]["L0"]["passed"] is True  # L0 has no rival
+    assert record["rungs"]["L0"]["mean"] == 0.0
     assert record["rungs"]["L1"]["mean"] == 0.0 and record["rungs"]["L2"]["mean"] == 0.0
-    assert record["first_failed_rung"] == "L1"
+    assert record["first_failed_rung"] == "L0"
+
+
+def test_listing_every_stated_value_fails_each_fact_rung(tmp_path: Path) -> None:
+    # A reader that hedges by reading the context back must not qualify.
+    ladder = rq.build_ladder()
+    reader = _OracleReader(ladder)
+    for rung in ("L0", "L1", "L2"):
+        for world in ladder[rung]:
+            values = [world.hidden_world["gold"], *world.hidden_world["rivals"]]
+            reader.answers[world.public.events[-1].content] = {
+                "value": ", ".join(values),
+                "confidence": 0.5,
+            }
+    record = rq.run_ladder(ladder, reader, _config(), trace_path=tmp_path / "t.jsonl")
+    for rung in ("L0", "L1", "L2"):
+        assert record["rungs"][rung]["mean"] == 0.0 and not record["rungs"][rung]["passed"]
+    assert record["rungs"]["L3"]["passed"] is True
 
 
 def test_a_fencing_reader_fails_natural_v1_and_passes_natural_v2(tmp_path: Path) -> None:
@@ -272,8 +296,9 @@ def test_repeats_ask_each_world_again(tmp_path: Path) -> None:
 
 
 def _record(tmp_path: Path, name: str, *, passed: bool, config=None, scoring="natural-v1",
-            created="2026-11-17T00:00:00+00:00") -> Path:  # fmt: skip
+            created="2026-11-17T00:00:00+00:00", ladder=None) -> Path:  # fmt: skip
     body = {
+        "ladder_sha256": ladder or rq.canonical_ladder_sha256(1),
         "record_version": rq.RECORD_VERSION,
         "ladder_version": rq.LADDER_VERSION,
         "reader_config": dict(config or _config(STRONG)),
@@ -336,11 +361,53 @@ def test_check_statuses_follow_the_table(tmp_path: Path, capsys) -> None:
     assert _check(tmp_path, config=_config(STRONG, temperature=0.5))["status"] == "missing"
 
 
+def test_a_record_on_other_seeds_or_another_schema_does_not_qualify(tmp_path: Path) -> None:
+    # One seed: one world per rung would pass the 0.90 mean on a single answer.
+    one_seed = rq.ladder_sha256(rq.build_ladder((1,)))
+    _record(tmp_path, "one-seed", passed=True, ladder=one_seed)
+    assert _check(tmp_path)["status"] == "mismatch"
+    with pytest.raises(rq.ReaderQualificationError, match="mismatch"):
+        _check(tmp_path, policy="require", record=tmp_path / "qualification" / "one-seed.json")
+    # A schema-2 record qualifies schema-2 worlds only, and the reverse.
+    _record(tmp_path, "schema-2", passed=True, ladder=rq.canonical_ladder_sha256(2))
+    assert _check(tmp_path)["status"] == "mismatch"
+    two = _check(tmp_path, answer_schema=2)
+    assert two["status"] == "passed" and two["record"].endswith("schema-2.json")
+    assert two["answer_schema"] == 2
+    # A suite mixing schemas matches no record.
+    assert _check(tmp_path, answer_schema=None)["status"] == "mismatch"
+    _record(tmp_path, "schema-1", passed=True)
+    assert _check(tmp_path)["record"].endswith("schema-1.json")
+
+
+def test_suite_answer_schema_reads_the_decision_lineage_worlds() -> None:
+    from cogmembench.scenarios.answer_schema import apply_answer_schema
+
+    world = generate_decision_lineage(42, variants=1)[0]
+    two = apply_answer_schema(world, 2)
+    assert rq.suite_answer_schema([world]) == 1
+    assert rq.suite_answer_schema([two]) == 2
+    assert rq.suite_answer_schema([world, two]) is None
+    assert rq.suite_answer_schema(rq.build_ladder()["L0"]) == 1
+
+
+def test_the_endpoint_is_part_of_the_reader_config() -> None:
+    assert rq.endpoint_of(None) is None
+    assert rq.endpoint_of("https://user:pw@OpenRouter.ai/api/v1/?x=1") == "openrouter.ai/api/v1"
+    assert rq.endpoint_of("http://127.0.0.1:8080/v1") == "127.0.0.1:8080/v1"
+    direct = _config(STRONG)
+    routed = rq.reader_config(
+        STRONG, {"max_output_tokens": 512}, "canonical-v1", "silent",
+        endpoint="openrouter.ai/api/v1",
+    )  # fmt: skip
+    assert rq.reader_config_sha256(direct) != rq.reader_config_sha256(routed)
+
+
 def test_require_refuses_and_an_explicit_record_must_match(tmp_path: Path) -> None:
-    with pytest.raises(RuntimeError, match="nothing was run"):
+    with pytest.raises(rq.ReaderQualificationError, match="nothing was run"):
         _check(tmp_path, policy="require")
     other = _record(tmp_path, "other-reader", passed=True, config=_config("open-model"))
-    with pytest.raises(RuntimeError, match="mismatch"):
+    with pytest.raises(rq.ReaderQualificationError, match="mismatch"):
         _check(tmp_path, policy="require", record=other)
     mine = _record(tmp_path, "mine", passed=True)
     assert _check(tmp_path, policy="require", record=mine)["status"] == "passed"
@@ -380,10 +447,13 @@ def _runner(tmp_path: Path, monkeypatch, **kwargs: Any) -> CognitiveV2Runner:
 
 def test_require_stops_a_run_before_the_provider_exists(tmp_path: Path, monkeypatch) -> None:
     runner = _runner(tmp_path, monkeypatch, reader_qualification="require")
-    with pytest.raises(RuntimeError, match="nothing was run"):
+    # An earlier run's output under the same run id survives a refusal.
+    runner.raw_path.parent.mkdir(parents=True, exist_ok=True)
+    runner.raw_path.write_text("earlier\n")
+    with pytest.raises(rq.ReaderQualificationError, match="nothing was run"):
         runner.run(_suite(tmp_path))
-    config = rq.reader_config(STRONG, runner.model_config, "canonical-v1", "silent")
-    _record(tmp_path, "reader-pass", passed=True, config=config)
+    assert runner.raw_path.read_text() == "earlier\n"
+    _record(tmp_path, "reader-pass", passed=True, config=runner.reader_config())
     with pytest.raises(_Spent):
         runner.run(_suite(tmp_path))
 
@@ -406,10 +476,11 @@ def test_natural_manifest_records_the_check(tmp_path: Path) -> None:
     )
     manifest = runner.run(_suite(tmp_path))
     assert manifest["scoring_version"] == "natural-v2"
-    assert manifest["reader_qualified"] is False
+    assert manifest["reader_qualified"] is None  # no reader to qualify, not "unqualified"
     assert manifest["reader_qualification"]["status"] == "not_applicable"
+    assert manifest["reader_qualification"]["answer_schema"] == 1
     assert set(manifest["reader_qualification"]) == {
-        "policy", "status", "record", "record_sha256", "reader_config_sha256",
+        "policy", "status", "record", "record_sha256", "reader_config_sha256", "answer_schema",
     }  # fmt: skip
     matched = CognitiveV2Runner(
         conditions=["transcript-full"], run_id="matched", results_root=tmp_path
@@ -484,5 +555,22 @@ def test_execute_with_the_deterministic_provider_writes_a_record(tmp_path: Path,
     assert set(record["rungs"]) == set(rq.RUNGS)
     assert (directory / "traces" / f"{Path(out['record']).stem}.jsonl").exists()
     # The record is what the run gate finds for this reader.
-    found = rq.find_record(directory, record["reader_config_sha256"], "natural-v1")
+    found = rq.find_record(directory, record["reader_config_sha256"], "natural-v1", 2)
     assert found is not None and found[1]["record_id"] == record["record_id"]
+    assert rq.find_record(directory, record["reader_config_sha256"], "natural-v1", 1) is None
+
+
+def test_run_cognitive_v2_refuses_with_exit_code_2(tmp_path: Path, monkeypatch, capsys) -> None:
+    _no_provider(monkeypatch)
+    args = cli.build_parser().parse_args(
+        [
+            "run-cognitive-v2",
+            "--scenarios", str(_suite(tmp_path)),
+            "--model", STRONG,
+            "--operating-mode", "natural",
+            "--reader-qualification", "require",
+            "--results-root", str(tmp_path),
+        ]
+    )  # fmt: skip
+    assert args.func(args) == 2
+    assert "refused: reader qualification missing" in capsys.readouterr().err

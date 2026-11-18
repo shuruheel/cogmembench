@@ -119,8 +119,10 @@ def top_level_objects(text: str) -> Iterator[str]:
     """Each balanced ``{...}`` group of ``text`` that starts outside any other group.
 
     Quotes are tracked only inside a group, so an apostrophe or a quotation in surrounding
-    prose does not matter. Braces inside JSON strings do not count. The scan stops at a group
-    that never closes: its nested objects are never offered on their own.
+    prose does not matter. Braces inside JSON strings do not count. A group that never closes
+    ends the scan when it starts like a JSON object (``{`` then ``"`` or ``}``): a truncated
+    or broken object's nested objects are never offered on their own. Any other unclosed
+    ``{`` (a stray brace in prose, such as "use { carefully") is skipped and the scan goes on.
     """
     index, length = 0, len(text)
     while index < length:
@@ -148,7 +150,10 @@ def top_level_objects(text: str) -> Iterator[str]:
                     end = position
                     break
         if end is None:
-            return
+            if text[index + 1 :].lstrip()[:1] in ('"', "}"):
+                return
+            index += 1
+            continue
         yield text[index : end + 1]
         index = end + 1
 
@@ -161,9 +166,9 @@ def parse_json_object_tolerant(answer: Any) -> tuple[dict[str, Any], ParseStatus
 
     1. The whole answer parses: an object is returned as ``strict``. Any other JSON value (a
        list, a string) gives ``({}, "strict")``; it is not unwrapped.
-    2. Otherwise the first top-level ``{...}`` group that parses to an object is returned as
-       ``recovered``. Markdown fences and prose around it fall away because they are outside
-       the group.
+    2. Otherwise the first top-level ``{...}`` group that parses to a non-empty object is
+       returned as ``recovered`` (an empty ``{}`` only when no group has keys). Markdown
+       fences and prose around it fall away because they are outside the group.
     3. Otherwise ``({}, "invalid")``. A malformed object (a bare word as a value, a nested
        object written as a string with unescaped quotes) is not repaired.
     """
@@ -175,14 +180,17 @@ def parse_json_object_tolerant(answer: Any) -> tuple[dict[str, Any], ParseStatus
         return (value if isinstance(value, dict) else {}), "strict"
     if not isinstance(answer, str):
         return {}, "invalid"
+    empty_found = False
     for group in top_level_objects(answer):
         try:
             value = json.loads(group)
         except json.JSONDecodeError:
             continue
         if isinstance(value, dict):
-            return value, "recovered"
-    return {}, "invalid"
+            if value:
+                return value, "recovered"
+            empty_found = True
+    return {}, ("recovered" if empty_found else "invalid")
 
 
 def structured_field_accuracy(

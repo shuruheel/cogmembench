@@ -54,6 +54,17 @@ def test_first_valid_top_level_object_wins() -> None:
 
 def test_nested_objects_of_a_broken_object_are_not_promoted() -> None:
     assert parse_json_object_tolerant('{"a": {"b": 1}') == ({}, "invalid")
+    assert parse_json_object_tolerant('{ "a": {"b": 1}') == ({}, "invalid")
+
+
+def test_an_empty_object_in_prose_does_not_hide_the_answer() -> None:
+    assert parse_json_object_tolerant('ignore {} then {"a":1}') == ({"a": 1}, "recovered")
+    assert parse_json_object_tolerant("only {} here") == ({}, "recovered")
+
+
+def test_a_stray_brace_in_prose_does_not_hide_the_answer() -> None:
+    answer = 'Use { carefully. ```json\n{"a":1}\n```'
+    assert parse_json_object_tolerant(answer) == ({"a": 1}, "recovered")
 
 
 def test_valid_non_object_json_is_not_unwrapped() -> None:

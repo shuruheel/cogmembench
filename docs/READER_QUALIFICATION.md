@@ -26,13 +26,14 @@ used by the bank (20261112), the held-out subject seeds (67101-67103) or 2026111
 | L3 alias, as-of and lineage | A generated decision-lineage world with a subject alias | the world's audit question, under the alias |
 
 L0 to L2 ask for JSON with keys `value` and `confidence`. Worlds 0 and 2 of L2 ask for a date
-between the two settings; world 1 asks for a date after the change. L1 and L2 each have one
-rival value: the other aliased tenant's limit (L1) or the target's other setting (L2).
+between the two settings; world 1 asks for a date after the change. Every other number the
+world states is a rival: the other three tenants' limits on L0 and L1, and on L2 the other
+tenants' limits plus the target's other setting.
 
 Scoring is deterministic. No judge is called.
 
 - L0 to L2: the existing stated-field rule. The answer must state the gold number. An answer
-  that also states the rival scores 0.
+  that also states any rival scores 0, so listing every value in the context fails the rung.
 - L3: the natural scorer's `answer_accuracy` for decision lineage.
 
 `--answer-schema 2` changes only the L3 question (see `scenarios/answer_schema.py`).
@@ -81,7 +82,9 @@ not a reader; use it only to check the plumbing.
 
 Other options: `--scaffold`, `--observation-turns`, `--scoring-version`, `--seeds`,
 `--repeats` (ask each world more than once, for a reader that is not deterministic),
-`--write-ladder PATH` (save the 12 worlds as JSONL) and `--output PATH`.
+`--write-ladder PATH` (save the 12 worlds as JSONL), `--output PATH` and `--directory DIR`
+(default `results/qualification`). A record made with other `--seeds` is a diagnosis only: the
+run gate accepts records on the default seeds.
 
 ## The record
 
@@ -92,8 +95,8 @@ never overwrites one. Fields:
   `ladder_sha256`, `created_at`;
 - `reader_config` and `reader_config_sha256`: profile, model id, provider routing,
   temperature, output cap, reasoning effort, scaffold and its sha256, observation turns and
-  the condition (`transcript-full`). Prices and the base URL are left out because they do not
-  change what the reader is sent;
+  the condition (`transcript-full`) and the endpoint (host, port and path of the provider base
+  URL). Prices are left out because they do not change what the reader is sent;
 - `scoring_version`, `answer_schema`, `seeds`, `repeats`, `thresholds`, `world_floor`;
 - `estimate`, `provider`, `spend` (the cost guard's report) and `repository_state`;
 - `rungs`: per rung, the mean, the threshold, pass or fail, and per world the answer, score,
@@ -111,23 +114,32 @@ fences fails natural-v1 and is visible as `recovered`.
 cogmembench run-cognitive-v2 ... --operating-mode natural --reader-qualification require
 ```
 
-The record must match the run's reader config hash, the ladder version and the scoring version.
+The record must match the run's reader config hash (endpoint included), the ladder version,
+the scoring version and the ladder itself: `ladder_sha256` must equal the ladder built from
+the default seeds under the answer schema of the run's decision-lineage worlds. A record on
+other seeds, or with the other L3 schema, does not qualify the run. A suite that mixes answer
+schemas matches no record.
 `--reader-qualification-record PATH` names one; otherwise the newest matching record in
-`<results-root>/qualification` is used.
+`<results-root>/qualification` is used. `qualify-reader` writes to `results/qualification` by
+default. With another `--results-root`, pass `--directory <results-root>/qualification` to
+`qualify-reader`, or name the record with `--reader-qualification-record`.
 
 | Case | status | `warn` (default) | `require` |
 | --- | --- | --- | --- |
 | Not natural mode | `not_checked` | nothing | nothing |
-| Model `deterministic-v1` | `not_applicable` | nothing | nothing |
+| Model `deterministic-v1` | `not_applicable` (`reader_qualified: null`) | nothing | nothing |
 | Policy `off` | `off` | nothing | n/a |
 | Matching record, passed | `passed` | nothing | runs |
-| Matching record, failed (newest wins) | `failed` | warning on stderr | refused, nothing run |
-| Record only for another scoring or ladder version, or an explicit record for another reader | `mismatch` | warning on stderr | refused, nothing run |
-| No record | `missing` | warning on stderr | refused, nothing run |
+| Matching record, failed (newest wins) | `failed` | warning on stderr | refused (exit 2) |
+| Record only for another scoring version, ladder, seed set or answer schema, or an explicit record for another reader | `mismatch` | warning on stderr | refused (exit 2) |
+| No record | `missing` | warning on stderr | refused (exit 2) |
+
+A refusal happens before the provider is built and before the run deletes any earlier output
+under the same run id.
 
 Every manifest gains `scoring_version`. Natural-mode manifests also gain
 `reader_qualification` (`policy`, `status`, `record`, `record_sha256`,
-`reader_config_sha256`) and `reader_qualified`. Trial rows and scores do not change.
+`reader_config_sha256`, `answer_schema`) and `reader_qualified`. Trial rows and scores do not change.
 
 `check_qualification` can be called on its own, so a campaign can check once before it spends.
 

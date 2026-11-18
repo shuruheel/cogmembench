@@ -84,6 +84,7 @@ from .validation import (
     validate_generator_validity,
 )
 from .validation.reader_qualification import (
+    ReaderQualificationError,
     add_qualify_reader_parser,
     add_run_arguments,
     run_kwargs,
@@ -589,7 +590,11 @@ def cmd_run_cognitive_v2(args: argparse.Namespace) -> int:
         model_config=getattr(args, "model_config", "models.yaml"),
         **run_kwargs(args),
     )
-    manifest = runner.run(Path(args.scenarios))
+    try:
+        manifest = runner.run(Path(args.scenarios))
+    except ReaderQualificationError as exc:
+        print(f"refused: {exc}", file=sys.stderr)
+        return 2
     print(json.dumps(manifest, indent=2, sort_keys=True))
     return 1 if manifest["invalid_trials"] else 0
 

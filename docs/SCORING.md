@@ -114,8 +114,9 @@ comparison between systems.
 natural-v2 is natural-v1 plus one step, taken before the family evaluator reads an answer:
 
 - If the whole answer parses as JSON, it is read as before.
-- Otherwise the first balanced top-level `{...}` group that parses to an object is used.
-  Markdown fences and prose around it are dropped.
+- Otherwise the first balanced top-level `{...}` group that parses to a non-empty object is
+  used (an empty `{}` only when no group has keys). Markdown fences and prose around it are
+  dropped. A stray `{` in prose that never closes is skipped.
 - Otherwise the answer is invalid and scores zero, as before. A list or a string is not
   unwrapped. A broken object is not repaired, and its nested objects are not used alone.
 
@@ -126,6 +127,14 @@ evaluation result also carries `answer_parse` per checkpoint: `strict`, `recover
 Every committed natural-mode run, rescored offline from its raw trials under both versions
 (`python -m cogmembench.evaluators.version_diff --markdown`). Judged numbers come only from
 `results/judged/verdicts-20261112.jsonl`; no model was called.
+
+Provenance. The command needs `cogmembench.evaluators.trial_io` from the p0-contracts package,
+which is not on this branch yet; until it lands the command stops with an error and
+`tests/test_version_diff.py::test_every_committed_natural_answer_parses_the_same` is skipped.
+The six Bank, Re-run and Third run rows are checked here: they match the committed
+`scoring-natural-v1` and `natural-v2` golden files (54 trials, 0 differ). The other 13 rows and
+the parse counts below were computed with a stand-in trial loader kept outside the repository.
+Treat them as provisional until the command and that test run after p0-contracts lands.
 
 | Run | Arm | Trials | v1 det. | v2 det. | v1 judged | v2 judged | Changed |
 |---|---|---:|---:|---:|---:|---:|---:|
