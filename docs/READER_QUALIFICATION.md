@@ -131,6 +131,81 @@ Every manifest gains `scoring_version`. Natural-mode manifests also gain
 
 `check_qualification` can be called on its own, so a campaign can check once before it spends.
 
+## Answer schema 2
+
+The decision-lineage audit question in every committed world (answer schema 1) ends with
+"Return JSON with ..., later_evidence_excluded, and confidence from 0 to 1." The 2026-11-15
+reader records show answers that put source facts into that field. The hypothesis is that the
+field makes a reader leave out evidence it should use.
+
+Answer schema 2 drops the field and states a read cutoff instead:
+
+> Audit the decision for incident-20261212-00 as of its outcome report. Read cutoff: use only
+> what was reported up to and including the outcome report for incident-20261212-00; leave out
+> anything reported after it. Return JSON with evidence, constraint, decision, action, outcome,
+> and confidence from 0 to 1.
+
+The cutoff names an event, not a time: transcripts show no dates, and background history
+renumbers times. No event is added or moved and no gold answer changes. The hidden world
+records `answer_schema: 2` and `read_cutoff` (the outcome event and its report time). Other
+families are not changed.
+
+Schema 1 stays the default. `generate` without `--answer-schema`, or with `--answer-schema 1`,
+writes the same bytes as before. To re-ask committed worlds without regenerating them:
+
+```bash
+python -m cogmembench.scenarios.answer_schema --input A.jsonl --output B.jsonl --version 2
+```
+
+Scoring: `answer_accuracy` is the same under both schemas. On schema-2 worlds the exclusion is
+read from the leakage check instead of the flag, and the row's checks carry
+`exclusion_asked: false`.
+
+To test the hypothesis, run `qualify-reader` twice on the same profile, with
+`--answer-schema 1` and `--answer-schema 2`. Only the L3 question differs. A higher L3 score
+under schema 2, with L0 to L2 unchanged, supports the hypothesis. This has not been run.
+
+The deterministic provider answers schema-1 audit questions only. On schema-2 worlds it
+returns `{"acknowledged": true}`, so its scores there mean nothing.
+
+## The strong reader
+
+`configs/models-readers.yaml` has a second reader, `strong-reader`, for qualification and
+reader-sensitivity checks. It is not the default, and no test calls it. It is kept out of
+`configs/models.yaml` because the protocol locks pin that file by hash; select it with
+`--model-config models-readers.yaml`.
+
+| Key | Value | Why |
+|---|---|---|
+| `model` | `openai/gpt-5.5` | a reasoning model |
+| `reasoning_effort` | `medium` | sent as `reasoning: {"effort": "medium"}`; set, not left to the provider |
+| `provider_only` | `openai` | one provider, fallbacks off, required parameters on |
+| `provider_ignore` | `openai/flex`, `openai/fast` | the OpenRouter tags for OpenAI's cheaper and faster tiers; only the standard tier serves |
+| `max_output_tokens` | 8,192 | reasoning tokens count against the cap; 1,024 risks an empty answer |
+| prices | $5.00 in, $30.00 out per million tokens | the standard tier on OpenRouter, read 2026-11-17 |
+
+Temperature is not sent: the model does not accept it. Only profiles that set
+`reasoning_effort` or `provider_ignore` send those keys, so the requests of every other profile
+are unchanged. A profile with `reasoning_effort` is served by
+`providers/openai_reasoning.py`, a subclass of the OpenAI-compatible provider: the base file is
+pinned by the development-mvp-v2 protocol lock and is not edited. The run manifest's `provider_routing` adds `ignore` and `reasoning_effort` only
+when they are set. Both keys are part of the reader-config hash, so a record for
+`strong-model` does not qualify `strong-reader`.
+
+The dry run for `strong-reader` reports 12 calls, 2,670 input tokens, an expected cost of
+$0.12 and an upper bound of $6.53 (2026-11-17). The bound is high because each call is
+bounded by the full 8,192-token output cap. The command for a person with a key:
+
+```bash
+cogmembench qualify-reader --model strong-reader --model-config models-readers.yaml \
+  --execute --max-cost-usd 7
+```
+
+Caveat: `openai/gpt-5.5` is also the judge's model. The judge sees one answer field and a
+reference value, not the transcript, so self-preference is limited. A reader from another
+model family would be cleaner. If a run sees empty answers, raise the output cap before the
+effort.
+
 ## Status
 
 No model has run the ladder. No record exists. Natural runs warn by default and do not block.

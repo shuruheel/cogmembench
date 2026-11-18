@@ -1,0 +1,19 @@
+# Reader profiles kept out of configs/models.yaml, which protocol locks pin by hash.
+# Select with --model-config models-readers.yaml.
+#
+# A second reader for qualification and reader-sensitivity checks. Not used by default and never
+# called by tests. Reasoning is on and its effort is set explicitly. Only OpenAI's standard
+# tier serves it: the flex and fast tiers are ignored and fallbacks are off. Prices are that
+# tier on OpenRouter, read 2026-11-17. It shares a model with the judge; see
+# docs/READER_QUALIFICATION.md.
+strong-reader:
+  provider: openrouter
+  model: openai/gpt-5.5
+  provider_only: openai
+  provider_ignore: [openai/flex, openai/fast]
+  temperature: 0
+  omit_temperature: true
+  reasoning_effort: medium
+  max_output_tokens: 8192        # reasoning tokens count against the cap; 1,024 risks an empty answer
+  input_cost_per_million: 5.00
+  output_cost_per_million: 30.00

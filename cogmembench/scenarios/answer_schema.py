@@ -22,7 +22,7 @@ from collections.abc import Iterable
 from dataclasses import replace
 from pathlib import Path
 
-from .schema import PublicScenario, Scenario, load_jsonl, save_jsonl
+from .schema import Scenario, load_jsonl, save_jsonl
 
 ANSWER_SCHEMAS = (1, 2)
 DEFAULT_ANSWER_SCHEMA = 1
@@ -86,15 +86,7 @@ def apply_answer_schema(scenario: Scenario, version: int) -> Scenario:
     if rewritten != 1:
         raise ValueError(f"{sid}: expected one audit checkpoint, found {rewritten}")
     return Scenario(
-        PublicScenario(
-            public.scenario_id,
-            public.family,
-            public.seed,
-            public.variant,
-            tuple(events),
-            public.max_agent_steps,
-            schema_version=public.schema_version,
-        ),
+        replace(public, events=tuple(events)),
         scenario.evaluator,
         {
             **scenario.hidden_world,

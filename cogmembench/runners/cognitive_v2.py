@@ -30,6 +30,7 @@ from ..evaluators import (
 from ..evaluators.outcome_v2 import SCORING_VERSION, SCORING_VERSIONS
 from ..memory import OpenAIEmbeddingProvider
 from ..providers import DeterministicProvider, OpenAICompatibleProvider
+from ..providers.openai_reasoning import ReasoningOpenAICompatibleProvider
 from ..reports import build_steering_report, render_steering_markdown
 from ..scenarios.schema import Scenario, load_jsonl
 from ..substrate import (
@@ -369,13 +370,23 @@ class CognitiveV2Runner:
                 "allow_fallbacks": False,
                 "require_parameters": True,
             }
-        provider: Any = OpenAICompatibleProvider(
+            # Tags inside an allowed provider to skip (e.g. a cheaper flex tier). Only profiles
+            # that set it send the key, so every other request body is unchanged.
+            if config.get("provider_ignore"):
+                provider_preferences["ignore"] = list(config["provider_ignore"])
+        # Only a profile that sets ``reasoning_effort`` gets the subclass that sends it; every
+        # other profile is built exactly as before.
+        effort = config.get("reasoning_effort")
+        provider: Any = (
+            ReasoningOpenAICompatibleProvider if effort else OpenAICompatibleProvider
+        )(
             model_id,
             base,
             key,
             timeout=float(os.getenv("COGMEMBENCH_PROVIDER_TIMEOUT_SECONDS", "180")),
             provider_preferences=provider_preferences,
             omit_temperature=bool(config.get("omit_temperature", False)),
+            **({"reasoning_effort": str(effort)} if effort else {}),
         )
         if self.max_inference_cost_usd is not None:
             provider = _CostGuardedProvider(
@@ -604,6 +615,16 @@ class CognitiveV2Runner:
                 "require_parameters": True
                 if self.model_config.get("provider_only") and provider_name == "openrouter"
                 else None,
+                **(
+                    {"ignore": list(self.model_config["provider_ignore"])}
+                    if self.model_config.get("provider_ignore") and provider_name == "openrouter"
+                    else {}
+                ),
+                **(
+                    {"reasoning_effort": self.model_config["reasoning_effort"]}
+                    if self.model_config.get("reasoning_effort")
+                    else {}
+                ),
             },
             "adapter": self.adapter_name,
             "operating_mode": self.operating_mode,

@@ -62,6 +62,9 @@ an arm that knows nothing could otherwise repeat one of them.
 - `action` must name the remediation and the service.
 - The score is the share of fields right, and it is zero if the answer uses the later
   forensic finding. Naming that finding under `later_evidence_excluded` is not using it.
+- On answer-schema-2 worlds (`scenarios/answer_schema.py`, not the default) the flag is not
+  asked. The exclusion is read from the leakage check, and the checks carry
+  `exclusion_asked: false`. `answer_accuracy` is computed the same way.
 
 ## The judge
 

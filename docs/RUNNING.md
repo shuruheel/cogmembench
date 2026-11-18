@@ -525,3 +525,20 @@ Runs write checkpointed JSONL to `results/raw`, evaluated rows to `results/evalu
 trajectories to `results/trajectories`. Manifests record scenario and schedule hashes, prompt and
 configuration hashes, repository state, conditions, capabilities, budgets, model identity, and
 observable usage.
+
+## Ask decision lineage under answer schema 2
+
+`--answer-schema 2` on `generate` drops `later_evidence_excluded` from the decision-lineage
+audit question and states a read cutoff at the outcome report. The default, 1, writes the same
+bytes as before. Committed worlds can be rewritten without regenerating:
+
+```bash
+cogmembench generate --generator-version cognitive-v2 --family decision_lineage \
+  --history-pressure tiered --seed 20261112 --answer-schema 2 --output worlds-v2.jsonl
+python -m cogmembench.scenarios.answer_schema --input A.jsonl --output B.jsonl --version 2
+```
+
+A second reader profile, `strong-reader` (`openai/gpt-5.5`, reasoning effort `medium`, OpenAI
+standard tier only, no fallback), is in `configs/models-readers.yaml`; select it with
+`--model-config models-readers.yaml`. See
+`docs/READER_QUALIFICATION.md` for both.
