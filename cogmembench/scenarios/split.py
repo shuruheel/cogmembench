@@ -26,6 +26,7 @@ from typing import Any
 
 from ..evaluators.trial_io import world_set_sha256
 from .schema import Scenario
+from .transforms import recipe_label, stratum_of
 
 SPLIT_VERSION = "split-v1"
 COMMITMENT_SCHEMA = "cogmembench-held-out-commitment-v1"
@@ -103,6 +104,10 @@ def _world_entry(scenario: Scenario) -> dict[str, Any]:
     return {
         "family": scenario.public.family,
         "difficulty_tier": difficulty_tier(scenario),
+        # The headroom gate's stratum and recipe (p1's ``transforms``), so a held-out set can be
+        # checked against a gate report stratum by stratum.
+        "stratum": stratum_of(scenario),
+        "recipe": recipe_label(scenario),
         "public_hash": scenario.public_hash(),
         "world_sha256": world_sha256(scenario),
     }

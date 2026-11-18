@@ -26,6 +26,7 @@ from cogmembench.scenarios.split import (
     world_set_sha256,
     world_sha256,
 )
+from cogmembench.scenarios.transforms import recipe_label, stratum_of
 
 PROJECT = Path(__file__).resolve().parents[1]
 RECIPE = ["--generator-version", "cognitive-v2", "--scale", "development",
@@ -109,6 +110,11 @@ def test_commitment_holds_no_seed_id_or_text(worlds):
     assert [r["world_sha256"] for r in commitment["held_out_worlds"]] == sorted(
         world_sha256(w) for w in held
     )
+    # Strata come from p1's transforms, the same labels the headroom gate reports.
+    assert sorted(r["stratum"] for r in commitment["held_out_worlds"]) == sorted(
+        stratum_of(w) for w in held
+    )
+    assert {r["recipe"] for r in commitment["held_out_worlds"]} == {recipe_label(w) for w in held}
 
 
 def test_verify_commitment(worlds):

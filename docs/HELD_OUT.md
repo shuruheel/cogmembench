@@ -37,7 +37,8 @@ The artifacts root is `$COGMEMBENCH_ARTIFACTS_DIR`, else `~/.local/share/cogmemb
 `--artifacts-dir`. A root in a scratchpad or the temp directory is refused.
 
 The commitment holds, for each held-out world, its sha256 (of the exact JSONL line), public hash,
-family and difficulty tier. It also holds the recipe, the generator commit, the open seeds, the
+family, difficulty tier, and the headroom gate's stratum and recipe label (from
+`scenarios/transforms.py`). It also holds the recipe, the generator commit, the open seeds, the
 held-out seed count and `sha256({"nonce", "seeds"})`. It holds no held-out seed, no scenario id
 (ids embed the seed) and no event text.
 
