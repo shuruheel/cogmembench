@@ -728,6 +728,17 @@ and the `All` column is the mean over the worlds the arm scored. Invalid trials 
 the report header. When a system arm scored fewer worlds than the table covers, the report warns
 and adds a table with every arm's mean on that system's scored worlds.
 
+Give `--worlds` (the scenario file or directory the rows ran on) to match every row by id and
+public hash and to get three more sections. "By stratum" splits each arm by family, tier and
+recipe; a family that mixes recipes (classic and apply recursive worlds) is also split in the
+family table, never averaged. "Headroom gate" measures `headroom_gate` on the comparison's own
+control rows and warns on each failing stratum; `--headroom-report` checks a `cogmembench
+headroom` report on these worlds instead, and refuses a proxy. "System minus the best control"
+gives, per system arm, the difference from the control with the highest mean on the shared
+worlds, a 95% world bootstrap interval (worlds resampled within family) and a sign-flip p.
+Without `--worlds`, rows that carry no public hash are refused and the report warns that strata
+and headroom were not checked.
+
 The report also has a table by read budget (see SCORING.md, "Views by read budget") and a
 capture and cost table. To compare committed raw rows that were never evaluated, pass them with
 the worlds they ran on; they are scored here without a judge, under `--scoring-version`
