@@ -101,17 +101,11 @@ def _generate_lines(tmp_path: Path, *extra: str) -> dict[str, str]:
     }
 
 
-@pytest.mark.parametrize(
-    ("extra", "directory"),
-    [((), BANK), (("--subject-references", "identifier"), BANK),
-     (("--subject-references", "alias"), NICKNAME)],
-)  # fmt: skip
-def test_generation_reproduces_the_committed_bank_and_nickname_worlds(
-    tmp_path: Path, extra: tuple[str, ...], directory: Path
-) -> None:
-    lines = _generate_lines(tmp_path, *extra)
+def test_alias_references_reproduce_the_committed_nickname_worlds(tmp_path: Path) -> None:
+    """The defaults' byte identity is a ``DEFAULT_FLAG_ROWS`` row in test_default_generation."""
+    lines = _generate_lines(tmp_path, "--subject-references", "alias")
 
-    files = sorted(directory.glob("*.jsonl"))
+    files = sorted(NICKNAME.glob("*.jsonl"))
     assert len(files) == 9
     for path in files:
         text = path.read_text()
@@ -376,6 +370,14 @@ def test_cli_refuses_disjoint_without_tiered_history(tmp_path: Path) -> None:
     with pytest.raises(SystemExit, match="history-pressure tiered"):
         main(["generate", "--generator-version", "cognitive-v2", "--subject-references",
               "disjoint", "--output", str(tmp_path / "x.jsonl")])  # fmt: skip
+    assert not (tmp_path / "x.jsonl").exists()
+
+
+def test_cli_refuses_disjoint_references_on_apply_worlds(tmp_path: Path) -> None:
+    """p1b's --recursive-variant reaches options_from_args through the real parser."""
+    with pytest.raises(SystemExit, match="recursive-variant apply"):
+        main([*BANK_RECIPE, "--subject-references", "disjoint", "--recursive-variant", "apply",
+              "--output", str(tmp_path / "x.jsonl")])  # fmt: skip
     assert not (tmp_path / "x.jsonl").exists()
 
 

@@ -256,9 +256,8 @@
 - `validate-cognitive-v2` reports apply worlds under `recursive_investigation:apply` in
   `primary_ceiling_metrics`, gated on `answer_accuracy` from the transcript oracle, not on the
   classic trace metrics.
-- The transcript oracle refuses worlds with disjoint subject references. Refusing
-  `--subject-references disjoint` together with `--recursive-variant apply` at the CLI is not
-  done yet.
+- The transcript oracle refuses worlds with disjoint subject references, and `generate` refuses
+  `--subject-references disjoint` together with `--recursive-variant apply`.
 
 ### Judged scoring
 

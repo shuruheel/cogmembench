@@ -34,6 +34,7 @@ DEFAULT_FLAG_ROWS: list[list[str]] = [
     [],
     ["--answer-schema", "1"],  # p2-reader
     ["--recursive-variant", "classic"],  # p1b-recursive
+    ["--subject-references", "identifier", "--session-turns", "1"],  # p1-worlds
 ]
 
 

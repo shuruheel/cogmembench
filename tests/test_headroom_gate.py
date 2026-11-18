@@ -374,6 +374,29 @@ def test_judged_metric_is_read_never_computed() -> None:
         headroom_gate(nickname_dl_worlds(), mixed, metric="answer_accuracy_judged")
 
 
+def test_an_incomplete_judged_row_is_refused_through_the_shared_guard() -> None:
+    """p4's ``require_complete_judged`` decides; a judged subset is never reported as the run."""
+    incomplete = {
+        "complete": False,
+        "answer_accuracy_judged": None,
+        "lower_bound": 0.4,
+        "upper_bound": 0.6,
+        "fields_unjudged": 1,
+    }
+    rows = [
+        {
+            **row,
+            "evaluation": {
+                "metrics": {"answer_accuracy": 0.5},
+                "judged": incomplete if index == 0 else {**incomplete, "complete": True},
+            },
+        }
+        for index, row in enumerate(nickname_controls())
+    ]
+    with pytest.raises(ValueError, match="no complete judged score"):
+        headroom_gate(nickname_dl_worlds(), rows, metric="answer_accuracy_judged")
+
+
 def test_unknown_metric_and_scoring_version_raise() -> None:
     with pytest.raises(ValueError, match="unknown metric"):
         headroom_gate([], [], metric="task_success")

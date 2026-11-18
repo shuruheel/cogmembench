@@ -19,9 +19,10 @@ from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
 
-from ..evaluators import outcome_v2
-from ..evaluators.outcome_v2 import SCORING_VERSION, evaluate_outcome_v2
-from ..scenarios.schema import Scenario, load_jsonl
+from ..evaluators import trial_io
+from ..evaluators.outcome_v2 import SCORING_VERSION, SCORING_VERSIONS
+from ..reports.judged_columns import require_complete_judged
+from ..scenarios.schema import Scenario
 from ..scenarios.transforms import recipe_label, stratum_of, world_recipe
 from .headroom import (
     ARMS,
@@ -51,117 +52,24 @@ ARM_DESCRIPTIONS = {
 }
 
 
-def _trial_io() -> Any:
-    """``evaluators.trial_io`` once it exists; until then this module loads rows itself."""
-    try:
-        from ..evaluators import trial_io
-    except ImportError:
-        return None
-    return trial_io
-
-
-def _jsonl_files(paths: Iterable[Path | str]) -> list[Path]:
-    files: list[Path] = []
-    for raw in paths:
-        path = Path(raw)
-        if path.is_dir():
-            found = sorted(path.rglob("*.jsonl"))
-            if not found:
-                raise ValueError(f"no JSONL files in {path}")
-            files.extend(found)
-        elif path.exists():
-            files.append(path)
-        else:
-            raise ValueError(f"no such file: {path}")
-    return files
-
-
 def describe_inputs(paths: Iterable[Path | str]) -> list[dict[str, Any]]:
     """``{"path", "sha256", "rows"}`` for each JSONL file, so a report names its evidence."""
-    io = _trial_io()
-    if io is not None:
-        return io.describe_inputs(paths)
-    described = []
-    for file in _jsonl_files(paths):
-        data = file.read_bytes()
-        rows = sum(1 for line in data.decode("utf-8").splitlines() if line.strip())
-        described.append(
-            {"path": str(file), "sha256": hashlib.sha256(data).hexdigest(), "rows": rows}
-        )
-    return described
+    return trial_io.describe_inputs(paths)
 
 
 def load_scenarios(paths: Iterable[Path | str]) -> list[Scenario]:
     """Worlds from JSONL files or directories of them."""
-    io = _trial_io()
-    if io is not None:
-        return list(io.load_scenarios(paths))
-    scenarios: list[Scenario] = []
-    for file in _jsonl_files(paths):
-        scenarios.extend(load_jsonl(file))
-    return scenarios
+    return trial_io.load_scenarios(paths)
 
 
 def load_trials(paths: Iterable[Path | str]) -> list[dict[str, Any]]:
     """Raw or evaluated run rows. Manifests and ledger rows (no trial id) are skipped."""
-    io = _trial_io()
-    if io is not None:
-        return list(io.load_trials(paths))
-    trials: list[dict[str, Any]] = []
-    for file in _jsonl_files(paths):
-        for line in file.read_text(encoding="utf-8").splitlines():
-            if not line.strip():
-                continue
-            row = json.loads(line)
-            if isinstance(row, dict) and all(
-                key in row for key in ("trial_id", "scenario_id", "condition")
-            ):
-                trials.append(row)
-    return trials
-
-
-def _index(scenarios: Iterable[Scenario]) -> tuple[dict[str, Scenario], dict[str, list[str]]]:
-    by_hash: dict[str, Scenario] = {}
-    hashes_by_id: dict[str, list[str]] = defaultdict(list)
-    for scenario in scenarios:
-        digest = scenario.public_hash()
-        if digest in by_hash:
-            continue
-        by_hash[digest] = scenario
-        hashes_by_id[scenario.public.scenario_id].append(digest)
-    return by_hash, hashes_by_id
-
-
-def _match(
-    trial: dict[str, Any], by_hash: dict[str, Scenario], hashes_by_id: dict[str, list[str]]
-) -> Scenario | None:
-    """The world a row was run on, by (id, public hash). ``None`` when the id is unknown."""
-    scenario_id = trial["scenario_id"]
-    digest = trial.get("scenario_public_hash")
-    known = hashes_by_id.get(scenario_id, [])
-    if not known:
-        return None
-    if digest is None:
-        if len(known) == 1:
-            return by_hash[known[0]]
-        raise ValueError(
-            f"trial {trial.get('trial_id')!r} has no public hash and id {scenario_id!r} names "
-            f"{len(known)} worlds"
-        )
-    if digest not in known:
-        raise ValueError(
-            f"trial {trial.get('trial_id')!r} ran on world {scenario_id!r} with public hash "
-            f"{digest[:12]}, which no given world has; a report must be about these exact worlds"
-        )
-    return by_hash[digest]
+    return trial_io.load_trials(paths)
 
 
 def _score(trial: dict[str, Any], scenario: Scenario, metric: str, scoring_version: str) -> float:
     if metric == "answer_accuracy":
-        if scoring_version == SCORING_VERSION:
-            result = evaluate_outcome_v2(trial, scenario)
-        else:
-            result = evaluate_outcome_v2(trial, scenario, scoring_version=scoring_version)
+        result = trial_io.rescore(trial, scenario, scoring_version=scoring_version)
         return float(result["metrics"]["answer_accuracy"])
     evaluation = trial.get("evaluation") or {}
     value = (evaluation.get("metrics") or {}).get(metric)
@@ -246,11 +154,13 @@ def headroom_gate(
     """The measured gate, per stratum and per family/recipe group. Calls no model."""
     if metric not in METRICS:
         raise ValueError(f"unknown metric {metric!r}; expected one of {METRICS}")
-    versions = getattr(outcome_v2, "SCORING_VERSIONS", (SCORING_VERSION,))
-    if scoring_version not in versions:
-        raise ValueError(f"unknown scoring version {scoring_version!r}; expected one of {versions}")
+    if scoring_version not in SCORING_VERSIONS:
+        raise ValueError(
+            f"unknown scoring version {scoring_version!r}; expected one of {SCORING_VERSIONS}"
+        )
     worlds = list(scenarios)
-    by_hash, hashes_by_id = _index(worlds)
+    by_hash = trial_io.index_by_public_hash(worlds)
+    known_ids = {scenario.public.scenario_id for scenario in worlds}
 
     trials, duplicates = _dedupe(list(trials))
     excluded: dict[str, Any] = {
@@ -266,15 +176,19 @@ def headroom_gate(
     dense: dict[str, list[float]] = defaultdict(list)
     valid_arms: dict[str, set[str]] = defaultdict(set)
     settings: dict[str, dict[str, set[str]]] = defaultdict(lambda: defaultdict(set))
+    candidates: list[dict[str, Any]] = []
     for trial in trials:
-        arm = arm_of(trial)
-        if arm is None:
+        if arm_of(trial) is None:
             excluded["other_arms"] += 1
-            continue
-        scenario = _match(trial, by_hash, hashes_by_id)
-        if scenario is None:
+        elif trial["scenario_id"] not in known_ids:
             excluded["unknown_scenarios"] += 1
-            continue
+        else:
+            candidates.append(trial)
+    # A known id with another public hash raises HashMismatch: a report is about these worlds.
+    scorable: list[tuple[dict[str, Any], Scenario, str]] = []
+    for trial, scenario in trial_io.match_trials(candidates, worlds):
+        arm = arm_of(trial)
+        assert arm is not None
         if not trial.get("valid"):
             excluded["invalid"][arm] += 1
             continue
@@ -286,6 +200,10 @@ def headroom_gate(
         if reason is not None:
             excluded["not_comparable"][reason] += 1
             continue
+        scorable.append((trial, scenario, arm))
+    if metric != "answer_accuracy":
+        require_complete_judged([trial for trial, _, _ in scorable], metric)
+    for trial, scenario, arm in scorable:
         stratum = stratum_of(scenario)
         score = _score(trial, scenario, metric, scoring_version)
         if arm not in ARMS:

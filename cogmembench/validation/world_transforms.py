@@ -28,7 +28,7 @@ from ..scenarios.transforms import (
     text_tokens,
     trap_attribute_terms,
 )
-from ..substrate.flat import bm25_scores
+from .search_ranks import control_ranks
 
 STOPWORDS = frozenset(
     (
@@ -215,11 +215,11 @@ def _donor_texts(scenario: Scenario) -> dict[str, str]:
 
 
 def keyword_ranks(scenario: Scenario, checkpoint_id: str) -> tuple[list[str], int | None]:
-    """Event ids by BM25 score for a checkpoint's question, and the known-at time used.
+    """Event ids in the ``bm25-content`` control's order for a checkpoint's question, and the
+    known-at time used (the checkpoint's report time when the question names none).
 
-    The scorer and as-of rule of the bm25-content control: Okapi BM25 over each observed
-    event's text, over the events reported by the question's known-at time (the checkpoint's
-    report time when the question names none), ties broken by id, zero scores left out.
+    The ranking is p1b's ``search_ranks.control_ranks``, the real control path run in memory,
+    taken deep enough to hold every event.
     """
     question = next(
         (
@@ -233,17 +233,8 @@ def keyword_ranks(scenario: Scenario, checkpoint_id: str) -> tuple[list[str], in
         raise ValueError(f"{scenario.public.scenario_id} has no checkpoint {checkpoint_id!r}")
     found = _KNOWN_AT.search(question.content)
     known_at = int(found.group(1)) if found else int(question.report_time or 0)
-    observed = [
-        event
-        for event in scenario.public.events
-        if not event.evaluate and int(event.report_time or 0) <= known_at
-    ]
-    scores = bm25_scores(question.content, [event.content for event in observed])
-    ranked = sorted(
-        ((score, str(event.event_id)) for score, event in zip(scores, observed) if score > 0),
-        key=lambda pair: (-pair[0], pair[1]),
-    )
-    return [event_id for _, event_id in ranked], known_at
+    ranks = control_ranks(scenario, checkpoint_id, depth=len(scenario.public.events))
+    return [str(row["event_id"]) for row in ranks], known_at
 
 
 def lexical_trap_report(scenario: Scenario, *, retrieval_k: int = 8) -> dict[str, Any]:

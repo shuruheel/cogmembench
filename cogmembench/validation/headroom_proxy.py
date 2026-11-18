@@ -31,6 +31,7 @@ from ..evaluators.equivalence import (
 from ..evaluators.outcome_v2 import SCORING_VERSION
 from ..providers.base import ProviderResponse
 from ..scenarios.schema import Scenario
+from ..scenarios.transforms import recipe_label, stratum_of
 from ..substrate import ContentSearchAdapter
 from ..substrate.conditions import COGNITIVE_V2_CONDITIONS
 from .headroom import MAX_CONTROL
@@ -217,12 +218,8 @@ def _tier(scenario: Scenario) -> str | None:
 
 
 def _recipe_and_stratum(scenario: Scenario) -> tuple[str | None, str | None]:
-    """The world's recipe and gate stratum, once ``scenarios.transforms`` provides them."""
-    try:
-        from ..scenarios import transforms
-    except ImportError:
-        return None, None
-    return transforms.recipe_label(scenario), transforms.stratum_of(scenario)
+    """The world's recipe and gate stratum."""
+    return recipe_label(scenario), stratum_of(scenario)
 
 
 def _settings(retrieval_k: int, retrieval_tokens: int, prior_answers: str) -> dict[str, Any]:
