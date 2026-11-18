@@ -14,11 +14,16 @@ and is a ceiling over budget, never the best control.
 
 Guard (p3's campaign guard): a ``CampaignEstimate`` whose units are (arm, budget) cells is
 printed first. A paid sweep exits 2 unless ``--acknowledge-estimate`` covers the estimate and
-``--max-sweep-usd`` covers ``required_cap``. The cap is split between runner runs in proportion
-to their estimates, and ``must_stop_before`` is checked before each one. The estimate counts
-tokens: a read arm sends about ``o + min(B, H)`` input tokens per call, ``transcript-full``
-``o + H``. Named systems ingest the history once per world and per budget in today's runner, so
-they are refused unless ``allow_reingestion``.
+``--max-sweep-usd`` covers ``required_cap`` over the runner runs (blocks), the unit the
+between-run check uses. The cap is split between runner runs in proportion to their estimates,
+and ``must_stop_before`` is checked before each one. The estimate counts tokens: a read arm
+sends about ``o + min(B, H)`` input tokens per call, ``transcript-full`` ``o + H``. Named
+systems ingest the history once per world and per budget in today's runner, so they are
+refused unless ``allow_reingestion``; a priced one runs under an extraction token cap derived
+from its share (``campaign_cost.unit_limits``), and its agent cap is the agent part only.
+
+Worlds must be efficiency worlds (``efficiency_history``) unless ``allow_plain_worlds``, and
+no budget may pass their ``ratio_budget`` or leave the history under ``ratio x budget``.
 """
 
 from __future__ import annotations
@@ -41,11 +46,13 @@ from ..scenarios.history import observed_tokens
 from ..scenarios.schema import Scenario, load_jsonl
 from ..substrate.dense_content import DENSE_CONTENT_MODEL, DENSE_CONTENT_PRICE_PER_MILLION
 from ..telemetry.tokens import count_tokens
+from ..validation.efficiency import K_POLICIES, k_for_budget
 from ..validation.reader_qualification import DEFAULT_POLICY, DETERMINISTIC_MODEL
 from .campaign import (
     MINDGRAPH_SETTINGS_ENV,
     SUPERMEMORY_SETTINGS_ENV,
     USER_PREFIX_SETTINGS_ENVS,
+    WorldRef,
     _canonical,
     _patched_env,
 )
@@ -55,10 +62,14 @@ from .campaign_cost import (
     UnitEstimate,
     check_acknowledgement,
     estimate_agent_calls,
+    estimate_unit,
+    extraction_fidelity,
     load_rates,
     must_stop_before,
+    read_usage_ledger,
     render_estimate,
     required_cap,
+    unit_limits,
     worst_fidelity,
 )
 from .cognitive_v2 import COGNITIVE_V2_ADAPTERS, CognitiveV2Runner
@@ -67,8 +78,6 @@ from .controls import ControlsSpec, _dense_embedding, run_standard_controls
 SWEEP_KIND = "cogmembench-budget-sweep"
 SWEEP_SCHEMA_VERSION = 1
 DEFAULT_BUDGETS = (300, 600, 1200, 2400)
-K_POLICIES = ("fill", "fixed")
-BASE_BUDGET = 300  # k is retrieval_k at this budget under "fill"
 BUDGET_ARMS = ("bm25-content", "dense-content", "transcript")
 FREE_ARMS = ("stateless", "transcript-full")
 # Assumed until measured from committed rows: prompt tokens around the context, answer tokens.
@@ -80,12 +89,25 @@ TRUNCATION_RULE = (
         "would pass min(checkpoint budget, B) is skipped and older ones are still tried "
         "(CognitiveAgentTrialExecutor._bounded_prior, the window check-efficiency uses)."
     ),
-    (
-        "transcript-full: the whole history, 20x to 160x the budget; a ceiling over budget, "
-        "never the best control."
-    ),
+    "transcript-full: the whole history; a ceiling over budget, never the best control.",
     "stateless and transcript-full run once; every other arm runs at each budget.",
 )
+
+
+def truncation_rule(worlds: list[Scenario], budgets: tuple[int, ...]) -> list[str]:
+    """``TRUNCATION_RULE`` with the history-to-budget ratio these worlds and budgets give."""
+    histories = [observed_tokens(world) for world in worlds]
+    if not histories:
+        return list(TRUNCATION_RULE)
+    low = min(histories) / max(budgets)
+    high = max(histories) / min(budgets)
+    full = (
+        f"transcript-full: the whole history, {low:.0f}x to {high:.0f}x the budget; a ceiling "
+        "over budget, never the best control."
+    )
+    return [TRUNCATION_RULE[0], full, *TRUNCATION_RULE[2:]]
+
+
 _SETTINGS_ENVS = {
     "mindgraph-natural": MINDGRAPH_SETTINGS_ENV,
     "supermemory-natural": SUPERMEMORY_SETTINGS_ENV,
@@ -131,6 +153,9 @@ class SweepSpec:
     max_sweep_usd: float | None = None
     acknowledge_estimate: float | None = None
     allow_reingestion: bool = False
+    allow_plain_worlds: bool = False
+    context_window_tokens: int | None = None
+    usage_log: Path | None = None
     seed: int = 42
     results_root: Path | None = None
     operating_mode: str = "natural"
@@ -171,15 +196,6 @@ class SweepSpec:
 
 class SweepRefused(CampaignRefused):
     """The sweep may not start. Nothing was run. The CLI exits 2."""
-
-
-def k_for_budget(budget: int, policy: str = "fill", base_k: int = 8) -> int:
-    """Retrieval depth at ``budget``: ``base_k x budget / 300`` under ``fill``, else ``base_k``."""
-    if policy == "fixed":
-        return base_k
-    if policy != "fill":
-        raise ValueError(f"k policy must be one of {K_POLICIES}")
-    return max(1, math.ceil(base_k * budget / BASE_BUDGET))
 
 
 def bundle_id(sweep_id: str, budget: int | None) -> str:
@@ -258,41 +274,66 @@ def _model_prices(spec: SweepSpec, rates: Mapping[str, Any]) -> tuple[float, flo
 
 
 def _context_window(spec: SweepSpec) -> int | None:
+    """The model's context window: ``--context-window-tokens``, else ``models.yaml``."""
+    if spec.context_window_tokens:
+        return int(spec.context_window_tokens)
     config = load_config(spec.model_config).get(spec.model) or {}
     value = config.get("context_window_tokens")
     return int(value) if value else None
 
 
-def _sessions(world: Scenario) -> int:
-    return len({event.session_id for event in world.public.events if not event.evaluate})
+def _world_ref(world: Scenario, path: Path) -> WorldRef:
+    return WorldRef.from_scenario(world, path)
+
+
+def _capture_price(adapter: str, prices: Mapping[str, Any]) -> tuple[float, str] | None:
+    """USD per submitted token from a capture price per 1,000 tokens (Supermemory), if any."""
+    price = ((prices.get("adapters") or {}).get(adapter)) or {}
+    if price.get("kind") == "per_1k_submitted_tokens" and price.get("usd") is not None:
+        fidelity = "lower_bound" if price.get("lower_bound") else "measured"
+        return float(price["usd"]) / 1000, fidelity
+    return None
 
 
 def extraction_rate(
-    adapter: str, rates: Mapping[str, Any], prices: Mapping[str, Any]
-) -> tuple[Callable[[Scenario], float], str]:
-    """USD to ingest one world's history with ``adapter``, and the fidelity.
+    adapter: str, rates: Mapping[str, Any], prices: Mapping[str, Any], path: Path = Path(".")
+) -> tuple[Callable[[Scenario], float], float, str]:
+    """USD to ingest one world's history with ``adapter``, the sentinel per run, the fidelity.
 
     A free adapter costs 0. A capture price per 1,000 submitted tokens (Supermemory) is used
-    first, as a lower bound when the price file says so; then the campaign rate per session
-    and family (MindGraph). Anything else is ``unknown``.
+    first, as a lower bound when the price file says so. Otherwise the campaign's estimate
+    (``campaign_cost.estimate_unit``: sessions x the family rate, one preflight sentinel per
+    run); an adapter with no rate is ``unknown``.
     """
     if adapter in set(rates.get("free_adapters") or ()):
-        return (lambda _world: 0.0), "free"
-    price = ((prices.get("adapters") or {}).get(adapter)) or {}
-    if price.get("kind") == "per_1k_submitted_tokens" and price.get("usd") is not None:
-        usd = float(price["usd"])
-        fidelity = "lower_bound" if price.get("lower_bound") else "measured"
-        return (lambda world: observed_tokens(world) / 1000 * usd), fidelity
-    rate = (rates.get("extraction") or {}).get(adapter) or {}
-    per_session = rate.get("usd_per_session") or {}
-    if per_session and rate.get("fidelity") in ("measured", "lower_bound"):
+        return (lambda _world: 0.0), 0.0, "free"
+    capture = _capture_price(adapter, prices)
+    if capture is not None:
+        usd_per_token, fidelity = capture
+        return (lambda world: observed_tokens(world) * usd_per_token), 0.0, fidelity
+    unit_spec = _ExtractionSpec(adapter)
+    fidelity = extraction_fidelity(unit_spec, rates)
+    if fidelity not in ("measured", "lower_bound"):
+        return (lambda _world: 0.0), 0.0, "unknown"
+    sentinel = float(((rates.get("extraction") or {}).get(adapter) or {}).get("sentinel_usd", 0))
 
-        def usd(world: Scenario) -> float:
-            family = world.public.family
-            return _sessions(world) * float(per_session.get(family, per_session.get("default", 0)))
+    def usd(world: Scenario) -> float:
+        return estimate_unit(_world_ref(world, path), unit_spec, rates).extraction_usd
 
-        return usd, str(rate["fidelity"])
-    return (lambda _world: 0.0), "unknown"
+    return usd, sentinel, fidelity
+
+
+@dataclass(frozen=True)
+class _ExtractionSpec:
+    """What ``campaign_cost`` reads from a campaign spec, for one extraction of a world."""
+
+    adapter: str
+    conditions: tuple[str, ...] = ("automatic-passive",)
+    model: str = DETERMINISTIC_MODEL
+    agent_trials: int = 1
+    observation_turns: str = "silent"
+    max_extraction_tokens: int | None = None
+    max_inference_cost_usd: float | None = None
 
 
 def _calls(world: Scenario, condition: str, spec: SweepSpec) -> int:
@@ -329,7 +370,7 @@ def estimate_sweep(
     ``(o + context) x p_in + a x p_out``; context is ``min(B, H_w)`` for a read arm, ``H_w`` for
     ``transcript-full`` and 0 for ``stateless``. ``dense-content`` also embeds the text of
     every event (questions included) at each budget. A named system ingests each world once per
-    budget (``extraction_rate``).
+    budget (``extraction_rate``), plus one preflight sentinel per runner run.
     """
     p_in, p_out, agent_fidelity = _model_prices(spec, rates)
     o, a = spec.prompt_overhead_tokens, spec.answer_tokens
@@ -352,14 +393,16 @@ def estimate_sweep(
                 n * per_call
             )
         fidelities = [agent_fidelity]
-        extraction_usd = 0.0
+        extraction_usd = sentinel_usd = 0.0
         if cell.arm == "dense-content" and dense_embedding.get("scientific_evidence"):
             fidelities.append("measured" if embed_price is not None else "unknown")
             extraction_usd = embed_tokens * (embed_price or 0.0)
         if cell.system is not None:
-            usd, fidelity = extraction_rate(cell.adapter, rates, prices)
+            usd, sentinel_usd, fidelity = extraction_rate(
+                cell.adapter, rates, prices, Path(spec.scenarios)
+            )
             if cell.adapter == "dense-content" and not dense_embedding.get("scientific_evidence"):
-                usd, fidelity = (lambda _world: 0.0), "free"  # the hash embedder
+                usd, sentinel_usd, fidelity = (lambda _world: 0.0), 0.0, "free"  # hash embedder
             fidelities.append(fidelity)
             for world in worlds:
                 spent = usd(world)
@@ -374,12 +417,19 @@ def estimate_sweep(
         units[cell.cell_id] = UnitEstimate(
             extraction_usd=extraction_usd,
             agent_usd=agent_usd,
-            sentinel_usd=0.0,
+            sentinel_usd=sentinel_usd,
             fidelity=worst_fidelity(fidelities),
-            sessions=sum(_sessions(world) for world in worlds) if cell.system else 0,
+            sessions=(
+                sum(_world_ref(world, Path(spec.scenarios)).sessions for world in worlds)
+                if cell.system
+                else 0
+            ),
             extraction_runs=1 if cell.system else 0,
             agent_calls=int(calls),
         )
+        if sentinel_usd and worlds:
+            first = worlds[0].public.family
+            by_family[first] = by_family.get(first, 0.0) + sentinel_usd
         for family, usd_value in family_usd.items():
             by_family[family] = by_family.get(family, 0.0) + usd_value
         detail[cell.cell_id] = {
@@ -390,7 +440,8 @@ def estimate_sweep(
             "agent_calls": int(calls),
             "agent_usd": agent_usd,
             "extraction_usd": extraction_usd,
-            "total_usd": agent_usd + extraction_usd,
+            "sentinel_usd": sentinel_usd,
+            "total_usd": units[cell.cell_id].total_usd,
             "fidelity": units[cell.cell_id].fidelity,
         }
     estimate = CampaignEstimate(
@@ -404,8 +455,10 @@ def render_sweep_estimate(
     estimate: CampaignEstimate,
     detail: Mapping[str, Mapping[str, Any]],
     worlds: list[Scenario],
+    cells: list[Cell] | None = None,
 ) -> str:
     """``render_estimate`` plus one line per cell and the re-ingestion multiplier."""
+    cells = plan_sweep(spec) if cells is None else cells
     lines = [render_estimate(estimate, spec.max_sweep_usd).replace("units (", "cells (", 1)]
     lines.append(
         f"Assumed {spec.prompt_overhead_tokens} prompt and {spec.answer_tokens} answer tokens "
@@ -422,7 +475,10 @@ def render_sweep_estimate(
             f"({len(worlds)} worlds x {len(spec.budgets)} budgets = "
             f"{len(worlds) * len(spec.budgets)} ingestions per system) in today's runner."
         )
-    lines.append(f"Required cap: ${required_cap(estimate):.2f} (--max-sweep-usd).")
+    lines.append(
+        f"Required cap: ${required_cap(block_estimate(estimate, cells)):.2f} (--max-sweep-usd: "
+        "the estimate plus 0.25 x the largest runner run)."
+    )
     return "\n".join(lines)
 
 
@@ -451,9 +507,35 @@ def _block_unit(estimate: CampaignEstimate, cells: list[Cell]) -> UnitEstimate:
     return UnitEstimate(
         extraction_usd=sum(u.extraction_usd for u in units),
         agent_usd=sum(u.agent_usd for u in units),
-        sentinel_usd=0.0,
+        sentinel_usd=sum(u.sentinel_usd for u in units),
         fidelity=worst_fidelity(u.fidelity for u in units),
+        sessions=sum(u.sessions for u in units),
+        extraction_runs=sum(u.extraction_runs for u in units),
         agent_calls=sum(u.agent_calls for u in units),
+    )
+
+
+def _blocks(cells: list[Cell]) -> dict[str, list[Cell]]:
+    """Cells by runner run (block), in plan order."""
+    blocks: dict[str, list[Cell]] = {}
+    for cell in cells:
+        blocks.setdefault(cell.run, []).append(cell)
+    return blocks
+
+
+def block_estimate(estimate: CampaignEstimate, cells: list[Cell]) -> CampaignEstimate:
+    """The estimate with one unit per runner run: the unit ``must_stop_before`` checks.
+
+    ``required_cap`` over it covers the 0.25 x margin on the largest run. Over cells it would
+    cover only the largest cell, and the budget-free run (stateless plus transcript-full) is
+    larger than any of its cells, so a sweep at that cap stopped before it.
+    """
+    return CampaignEstimate(
+        units={block: _block_unit(estimate, rows) for block, rows in _blocks(cells).items()},
+        worlds=estimate.worlds,
+        extractions=estimate.extractions,
+        agent_trials=estimate.agent_trials,
+        by_family=estimate.by_family,
     )
 
 
@@ -471,23 +553,108 @@ def _measured_agent_spend(manifest_paths: list[str]) -> float | None:
     return total
 
 
-def check_sweep(spec: SweepSpec, worlds: list[Scenario], estimate: CampaignEstimate) -> None:
-    """Refusals before anything runs, on top of ``check_acknowledgement``."""
+def check_worlds(spec: SweepSpec, worlds: list[Scenario]) -> None:
+    """Refuse worlds a budget sweep cannot read: not efficiency worlds, or a budget too large.
+
+    Each budget must be at most every world's ``ratio_budget`` and leave its history at least
+    ``ratio x budget`` tokens; past that, the transcript window can reach the subject's own
+    events. ``allow_plain_worlds`` skips the check (worlds without ``efficiency_history``).
+    """
+    if spec.allow_plain_worlds:
+        return
+    plain = [w.public.scenario_id for w in worlds if "efficiency_history" not in w.hidden_world]
+    if plain:
+        raise SweepRefused(
+            f"Nothing was run. {len(plain)} worlds are not efficiency worlds (e.g. {plain[0]}); "
+            "generate them with generate-efficiency, or pass --allow-plain-worlds."
+        )
+    largest = max(spec.budgets)
+    ratio_budget = min(int(w.hidden_world["efficiency_history"]["ratio_budget"]) for w in worlds)
+    if largest > ratio_budget:
+        raise SweepRefused(
+            f"Nothing was run. Budget {largest} is above the worlds' ratio budget "
+            f"{ratio_budget}; no window check covers it."
+        )
+    for world in worlds:
+        ratio = int(world.hidden_world["efficiency_history"]["ratio"])
+        if observed_tokens(world) < ratio * largest:
+            raise SweepRefused(
+                f"Nothing was run. {world.public.scenario_id} holds {observed_tokens(world)} "
+                f"history tokens, under {ratio} x {largest}."
+            )
+
+
+def check_sweep(
+    spec: SweepSpec,
+    worlds: list[Scenario],
+    estimate: CampaignEstimate,
+    rates: Mapping[str, Any] | None = None,
+) -> None:
+    """Refusals before anything runs, on top of ``check_acknowledgement``.
+
+    A paid sweep needs the model's context window (``context_window_tokens`` in the model
+    config, or ``--context-window-tokens``), since transcript-full sends the whole history.
+    """
     if spec.systems and not spec.allow_reingestion:
         raise SweepRefused(
             "Nothing was run. Named systems ingest the history once per world and per budget "
             f"in today's runner ({len(worlds) * len(spec.budgets)} ingestions per system); pass "
             "--allow-reingestion to run them anyway."
         )
+    check_worlds(spec, worlds)
+    _, _, agent_fidelity = _model_prices(spec, load_rates() if rates is None else rates)
+    if agent_fidelity == "free":
+        return
     window = _context_window(spec)
-    if window is not None and estimate.fidelity != "free":
-        longest = max((observed_tokens(world) for world in worlds), default=0)
-        needed = longest + spec.prompt_overhead_tokens + spec.answer_tokens
-        if needed > window:
-            raise SweepRefused(
-                f"Nothing was run. transcript-full needs about {needed} tokens; "
-                f"{spec.model}'s context window is {window}."
-            )
+    longest = max((observed_tokens(world) for world in worlds), default=0)
+    needed = longest + spec.prompt_overhead_tokens + spec.answer_tokens
+    if window is None:
+        raise SweepRefused(
+            f"Nothing was run. {spec.model} has no known context window and transcript-full "
+            f"needs about {needed} tokens; set context_window_tokens in {spec.model_config} or "
+            "pass --context-window-tokens."
+        )
+    if needed > window:
+        raise SweepRefused(
+            f"Nothing was run. transcript-full needs about {needed} tokens; "
+            f"{spec.model}'s context window is {window}."
+        )
+
+
+def _system_limits(
+    system: SweepSystem,
+    unit: UnitEstimate,
+    share: float | None,
+    rates: Mapping[str, Any],
+    prices: Mapping[str, Any],
+) -> tuple[dict[str, Any], float | None]:
+    """Settings with the extraction cap, and the agent cost cap, for one system run.
+
+    ``campaign_cost.unit_limits`` with the run's share as what remains: extraction tokens up
+    to ``(share - agent - sentinel) / usd_per_token`` (MindGraph's ``max_extraction_tokens``),
+    and agent cost up to ``min(2 x agent, share - extraction - sentinel)``. A capture price
+    per token (Supermemory) caps ``max_ingest_tokens`` the same way.
+    """
+    settings = dict(system.settings)
+    spec = _ExtractionSpec(
+        system.adapter, max_extraction_tokens=settings.get("max_extraction_tokens")
+    )
+    limits = unit_limits(unit, share, rates, spec)
+    if system.adapter == "mindgraph-natural" and limits.max_extraction_tokens is not None:
+        settings["max_extraction_tokens"] = int(limits.max_extraction_tokens)
+    capture = _capture_price(system.adapter, prices)
+    if capture is not None and share is not None and unit.extraction_usd > 0:
+        affordable = max(
+            math.floor(round((share - unit.agent_usd - unit.sentinel_usd) / capture[0], 6)), 0
+        )
+        own = settings.get("max_ingest_tokens")
+        settings["max_ingest_tokens"] = affordable if own is None else min(int(own), affordable)
+    return settings, limits.max_inference_cost_usd
+
+
+def _ledger_usd(path: Path | None) -> float | None:
+    ledger = read_usage_ledger(path) if path is not None else None
+    return None if ledger is None else float(ledger["usd"])
 
 
 def run_budget_sweep(
@@ -519,19 +686,18 @@ def run_budget_sweep(
     estimate, detail = estimate_sweep(
         spec, worlds, cells, dense_embedding=dense_embedding, rates=rates, prices=prices
     )
-    rendered = render_sweep_estimate(spec, estimate, detail, worlds)
+    rendered = render_sweep_estimate(spec, estimate, detail, worlds, cells)
     print(rendered, file=out)
-    check_sweep(spec, worlds, estimate)
+    check_sweep(spec, worlds, estimate, rates)
+    by_block = block_estimate(estimate, cells)
     check_acknowledgement(
-        estimate,
+        by_block,
         spec.acknowledge_estimate,
         spec.max_sweep_usd,
         cap_flag="--max-sweep-usd",
     )
 
-    blocks: dict[str, list[Cell]] = {}
-    for cell in cells:
-        blocks.setdefault(cell.run, []).append(cell)
+    blocks = _blocks(cells)
     total = estimate.total_usd
     common = {
         "model": spec.model,
@@ -547,6 +713,7 @@ def run_budget_sweep(
         "reader_qualification_record": spec.reader_qualification_record,
     }
     spent = 0.0
+    extraction_spent: dict[str, float] = {}
     stopped_before: str | None = None
     bundles: dict[str, str] = {}
     system_runs: dict[str, dict[str, str]] = {system.name: {} for system in spec.systems}
@@ -570,6 +737,19 @@ def run_budget_sweep(
         first = block_cells[0]
         if first.system is not None:
             system = first.system
+            settings, agent_cap = _system_limits(system, unit, share, rates, prices)
+            if (agent_cap is not None and agent_cap <= 0) or any(
+                settings.get(key) == 0 for key in ("max_extraction_tokens", "max_ingest_tokens")
+            ):
+                stopped_before = block
+                print(f"Stopped before {block}: its share of the cap leaves nothing.", file=out)
+                break
+            if system.adapter == "mindgraph-natural":
+                # The adapter's extraction count is process-wide; each run starts at zero.
+                from ..substrate.mindgraph_natural import MindGraphNaturalAdapter
+
+                MindGraphNaturalAdapter.extraction_tokens_used = 0
+            ledger_before = _ledger_usd(spec.usage_log)
             runner = runner_factory(
                 adapter=system.adapter,
                 conditions=["automatic-passive"],
@@ -583,17 +763,29 @@ def run_budget_sweep(
                 operating_mode=spec.operating_mode,
                 scaffold_version=spec.scaffold,
                 observation_turns=spec.observation_turns,
-                max_inference_cost_usd=share,
+                max_inference_cost_usd=agent_cap,
                 model_config=spec.model_config,
                 scoring_version=spec.scoring_version,
                 reader_qualification=spec.reader_qualification,
                 reader_qualification_record=spec.reader_qualification_record,
             )
-            with _patched_env(system.env()):
+            capped = SweepSystem(system.name, system.adapter, settings)
+            with _patched_env(capped.env()):
                 manifest = runner.run(scenarios)
             invalid += int(manifest.get("invalid_trials", 0))
             system_runs[system.name][str(first.budget)] = block
             measured = _measured_agent_spend([str(runner.manifest_path)])
+            ledger_after = _ledger_usd(spec.usage_log)
+            # Extraction from the server's usage ledger when there is one; else the estimate.
+            extraction = (
+                ledger_after - (ledger_before or 0.0)
+                if ledger_after is not None
+                else unit.extraction_usd + unit.sentinel_usd
+            )
+            extraction_spent[block] = extraction
+            spent += unit.agent_usd if measured is None else measured
+            spent += extraction
+            continue
         else:
             budget = first.budget
             free = budget is None
@@ -649,16 +841,18 @@ def run_budget_sweep(
             for system in spec.systems
         },
         "bundles": bundles,
-        "truncation_rule": list(TRUNCATION_RULE),
+        "truncation_rule": truncation_rule(worlds, spec.budgets),
         "estimate": {
             **estimate.to_dict(),
-            "required_cap": required_cap(estimate),
+            "required_cap": required_cap(by_block),
             "cells": detail,
             "prompt_overhead_tokens": spec.prompt_overhead_tokens,
             "answer_tokens": spec.answer_tokens,
         },
         "max_sweep_usd": spec.max_sweep_usd,
         "spent_usd": spent,
+        "extraction_spent_usd": extraction_spent,
+        "usage_log": str(spec.usage_log) if spec.usage_log is not None else None,
         "stopped_before": stopped_before,
         "complete": stopped_before is None,
         "invalid_trials": invalid,

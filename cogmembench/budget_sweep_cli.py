@@ -47,6 +47,9 @@ def cmd_run_budget_sweep(args: argparse.Namespace) -> int:
             max_sweep_usd=args.max_sweep_usd,
             acknowledge_estimate=args.acknowledge_estimate,
             allow_reingestion=args.allow_reingestion,
+            allow_plain_worlds=args.allow_plain_worlds,
+            context_window_tokens=args.context_window_tokens,
+            usage_log=Path(args.usage_log) if args.usage_log else None,
             seed=args.seed,
             results_root=Path(args.results_root) if args.results_root else None,
             operating_mode=args.operating_mode,
@@ -144,6 +147,22 @@ def register(sub: argparse._SubParsersAction) -> None:
         "--allow-reingestion",
         action="store_true",
         help="run named systems although they ingest the history once per world and budget",
+    )
+    sweep.add_argument(
+        "--allow-plain-worlds",
+        action="store_true",
+        help="run worlds that are not efficiency worlds; no ratio or window check covers them",
+    )
+    sweep.add_argument(
+        "--context-window-tokens",
+        type=int,
+        help="the model's context window, when configs/models.yaml does not give one; a paid "
+        "sweep needs one",
+    )
+    sweep.add_argument(
+        "--usage-log",
+        help="the MindGraph server's MINDGRAPH_LLM_USAGE_LOG; extraction spend per run is read "
+        "from it (else the estimate is charged)",
     )
     sweep.add_argument("--seed", type=int, default=42)
     sweep.add_argument("--results-root")

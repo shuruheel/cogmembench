@@ -29,7 +29,7 @@ from cogmembench.runners.budget_sweep import (
     plan_sweep,
     run_budget_sweep,
 )
-from cogmembench.runners.campaign import MINDGRAPH_SETTINGS_ENV
+from cogmembench.runners.campaign import MINDGRAPH_SETTINGS_ENV, SUPERMEMORY_SETTINGS_ENV
 from cogmembench.runners.campaign_cost import CampaignRefused, cents_up, load_rates
 from cogmembench.runners.controls import BUNDLE_KIND, ControlsSpec, run_standard_controls
 from cogmembench.scenarios.efficiency import efficiency_groups
@@ -41,6 +41,8 @@ from cogmembench.telemetry.tokens import count_tokens
 
 P_IN, P_OUT = 0.75e-6, 4.5e-6  # strong-model in configs/models.yaml
 ENV = {"OPENAI_API_KEY": "test-key"}  # builds the dense adapter; nothing is requested
+# Plain worlds (not efficiency worlds) and a stated context window for the paid model.
+PLAIN = {"allow_plain_worlds": True, "context_window_tokens": 200_000}
 
 
 @cache
@@ -69,7 +71,7 @@ def _suite(tmp_path: Path, worlds) -> Path:
     return path
 
 
-def _recording_runner(calls: list[dict], spend: float | None = None):
+def _recording_runner(calls: list[dict], spend: float | None = None, ledger: Path | None = None):
     class FakeRunner:
         def __init__(self, *, adapter, conditions, run_id, results_root, **kwargs) -> None:
             self.record = {"adapter": adapter, "conditions": conditions, "run_id": run_id, **kwargs}
@@ -77,12 +79,17 @@ def _recording_runner(calls: list[dict], spend: float | None = None):
             self.manifest_path = Path(results_root) / "raw" / f"{run_id}.manifest.json"
 
         def run(self, _path):
+            from cogmembench.substrate.mindgraph_natural import MindGraphNaturalAdapter
+
             self.record["settings_env"] = os.environ.get(MINDGRAPH_SETTINGS_ENV)
+            self.record["supermemory_env"] = os.environ.get(SUPERMEMORY_SETTINGS_ENV)
+            self.record["extraction_tokens_used"] = MindGraphNaturalAdapter.extraction_tokens_used
+            if ledger is not None and self.record["adapter"].endswith("-natural"):
+                with ledger.open("a") as handle:
+                    handle.write(json.dumps({"provider_cost_usd": 0.5}) + "\n")
             if spend is not None:
                 self.manifest_path.parent.mkdir(parents=True, exist_ok=True)
-                self.manifest_path.write_text(
-                    json.dumps({"inference_cost": {"spent_usd": spend}})
-                )
+                self.manifest_path.write_text(json.dumps({"inference_cost": {"spent_usd": spend}}))
             return {"invalid_trials": 0}
 
     return FakeRunner
@@ -148,19 +155,24 @@ def test_system_parsing_and_bad_specs() -> None:
 
 
 def _hand_total(worlds, budgets, *, o=500, a=150, supermemory=False) -> tuple[float, float]:
-    """The design's formula, written out: (total, largest cell)."""
+    """The design's formula, written out: (total, largest runner run).
+
+    Runs: per budget bm25-content (bm25 + transcript), dense-content and each system; once,
+    the budget-free run (stateless + transcript-full).
+    """
     histories = [observed_tokens(world) for world in worlds]
     embed = sum(count_tokens(e.content) for w in worlds for e in w.public.events)
     embed_usd = embed * DENSE_CONTENT_PRICE_PER_MILLION / 1_000_000
-    cells = []
+    runs = []
     for budget in budgets:
         read = sum((o + min(budget, h)) * P_IN + a * P_OUT for h in histories)
-        cells += [read, read + embed_usd, read]  # bm25, dense (+ embeddings), transcript
+        runs += [3 * read + embed_usd]  # one block: bm25, dense (+ embeddings), transcript
         if supermemory:
-            cells.append(read + sum(h / 1000 * 0.005 for h in histories))
-    cells.append(sum(o * P_IN + a * P_OUT for _ in histories))  # stateless
-    cells.append(sum((o + h) * P_IN + a * P_OUT for h in histories))  # transcript-full
-    return sum(cells), max(cells)
+            runs.append(read + sum(h / 1000 * 0.005 for h in histories))
+    stateless = sum(o * P_IN + a * P_OUT for _ in histories)
+    full = sum((o + h) * P_IN + a * P_OUT for h in histories)
+    runs.append(stateless + full)  # the budget-free run
+    return sum(runs), max(runs)
 
 
 def test_the_estimate_matches_the_hand_formula_on_two_worlds(tmp_path: Path, capsys) -> None:
@@ -172,6 +184,7 @@ def test_the_estimate_matches_the_hand_formula_on_two_worlds(tmp_path: Path, cap
         model="strong-model",
         budgets=(100, 400),
         results_root=tmp_path,
+        **PLAIN,
     )
     with pytest.raises(CampaignRefused, match="--acknowledge-estimate"):
         run_budget_sweep(spec, runner_factory=_recording_runner([]), env=ENV)
@@ -204,6 +217,7 @@ def test_a_paid_sweep_needs_an_acknowledgement_and_a_cap(tmp_path: Path, capsys)
         model="strong-model",
         budgets=(100, 400),
         results_root=tmp_path,
+        **PLAIN,
     )
     total, largest = _hand_total(worlds, (100, 400))
     needed, cap = cents_up(total), cents_up(total + 0.25 * largest)
@@ -252,6 +266,7 @@ def test_the_sweep_stops_before_a_block_that_could_pass_the_cap(tmp_path: Path) 
         results_root=tmp_path,
         acknowledge_estimate=cents_up(total),
         max_sweep_usd=cents_up(total + 0.25 * largest),
+        **PLAIN,
     )
     calls: list[dict] = []
     document = run_budget_sweep(spec, runner_factory=_recording_runner(calls, spend=1.0), env=ENV)
@@ -261,9 +276,102 @@ def test_the_sweep_stops_before_a_block_that_could_pass_the_cap(tmp_path: Path) 
     assert json.loads((tmp_path / "raw" / "s.sweep.json").read_text())["stopped_before"] == "s-b400"
 
 
+def test_a_sweep_at_the_printed_cap_runs_every_block(tmp_path: Path, capsys) -> None:
+    # A large prompt overhead, so cents_up cannot hide a cap that misses the free block.
+    worlds = list(_two_worlds())
+    spec = SweepSpec(
+        scenarios=_suite(tmp_path, worlds),
+        sweep_id="s",
+        model="strong-model",
+        budgets=(100, 400),
+        results_root=tmp_path,
+        prompt_overhead_tokens=3000,
+        **PLAIN,
+    )
+    with pytest.raises(CampaignRefused, match="--acknowledge-estimate"):
+        run_budget_sweep(spec, runner_factory=_recording_runner([]), env=ENV)
+    printed = capsys.readouterr().out
+    total, largest = _hand_total(worlds, (100, 400), o=3000)
+    cap = cents_up(total + 0.25 * largest)
+    assert f"Required cap: ${cap:.2f}" in printed
+    calls: list[dict] = []
+    spec = SweepSpec(
+        **{**spec.__dict__, "acknowledge_estimate": cents_up(total), "max_sweep_usd": cap}
+    )
+    document = run_budget_sweep(spec, runner_factory=_recording_runner(calls), env=ENV)
+    assert document["complete"] and document["stopped_before"] is None
+    assert calls[-1]["run_id"] == "s-free-bm25-content"
+    assert document["estimate"]["required_cap"] == cap
+
+
+def test_the_sweep_refuses_budgets_the_worlds_were_not_built_for(tmp_path: Path) -> None:
+    worlds = list(_group_worlds())  # ratio 4, ratio budget 100
+    suite = _suite(tmp_path, worlds)
+    base = {"scenarios": suite, "sweep_id": "s", "results_root": tmp_path}
+    with pytest.raises(SweepRefused, match="above the worlds' ratio budget 100"):
+        run_budget_sweep(SweepSpec(**base, budgets=(50, 200)), runner_factory=_recording_runner([]))
+    with pytest.raises(SweepRefused, match="not efficiency worlds"):
+        run_budget_sweep(
+            SweepSpec(**{**base, "scenarios": _suite(tmp_path / "plain", _two_worlds())}),
+            runner_factory=_recording_runner([]),
+        )
+    short = worlds[0].hidden_world["efficiency_history"]
+    assert observed_tokens(worlds[0]) >= short["ratio"] * short["ratio_budget"]
+    rule = budget_sweep.truncation_rule(worlds, (25, 50))
+    low = min(observed_tokens(w) for w in worlds) / 50
+    high = max(observed_tokens(w) for w in worlds) / 25
+    assert f"{low:.0f}x to {high:.0f}x the budget" in rule[1]
+    assert "20x to 160x" not in " ".join(rule)
+
+
+def test_named_system_extraction_is_capped_and_measured(tmp_path: Path) -> None:
+    from cogmembench.substrate.mindgraph_natural import MindGraphNaturalAdapter
+
+    worlds = list(_two_worlds())
+    ledger = tmp_path / "llm-usage.jsonl"
+    spec = SweepSpec(
+        scenarios=_suite(tmp_path, worlds),
+        sweep_id="s",
+        model="strong-model",
+        budgets=(100,),
+        systems=(SweepSystem("mg", "mindgraph-natural"), SweepSystem("sm", "supermemory-natural")),
+        allow_reingestion=True,
+        results_root=tmp_path,
+        usage_log=ledger,
+        acknowledge_estimate=10.0,
+        max_sweep_usd=10.0,
+        **PLAIN,
+    )
+    MindGraphNaturalAdapter.extraction_tokens_used = 999
+    calls: list[dict] = []
+    document = run_budget_sweep(
+        spec, runner_factory=_recording_runner(calls, ledger=ledger), env=ENV
+    )
+    estimate = document["estimate"]["cells"]
+    mg = next(c for c in calls if c["run_id"] == "s-b100-mg")
+    sm = next(c for c in calls if c["run_id"] == "s-b100-sm")
+    # Each run starts its extraction count at zero, and gets a token cap.
+    assert mg["extraction_tokens_used"] == 0
+    assert json.loads(mg["settings_env"])["max_extraction_tokens"] > 0
+    assert json.loads(sm["supermemory_env"])["max_ingest_tokens"] > 0
+    # The agent cap is the agent part: twice its estimate, not the run's whole share.
+    assert mg["max_inference_cost_usd"] == pytest.approx(2 * estimate["mg@100"]["agent_usd"])
+    # Extraction spend comes from the usage ledger, per run.
+    assert document["extraction_spent_usd"] == {
+        "s-b100-mg": pytest.approx(0.5), "s-b100-sm": pytest.approx(0.5),
+    }  # fmt: skip
+    controls = sum(
+        row["total_usd"] for cell, row in estimate.items() if not cell.startswith(("mg", "sm"))
+    )
+    agents = estimate["mg@100"]["agent_usd"] + estimate["sm@100"]["agent_usd"]
+    assert document["spent_usd"] == pytest.approx(controls + agents + 1.0)
+
+
 def test_named_systems_need_allow_reingestion_and_a_price(tmp_path: Path) -> None:
     suite = _suite(tmp_path, _two_worlds())
-    base = {"scenarios": suite, "sweep_id": "s", "budgets": (100,), "results_root": tmp_path}
+    base = {
+        "scenarios": suite, "sweep_id": "s", "budgets": (100,), "results_root": tmp_path, **PLAIN,
+    }  # fmt: skip
     calls: list[dict] = []
     with pytest.raises(SweepRefused, match="--allow-reingestion"):
         run_budget_sweep(
@@ -272,9 +380,7 @@ def test_named_systems_need_allow_reingestion_and_a_price(tmp_path: Path) -> Non
         )
     with pytest.raises(CampaignRefused, match="no rate"):
         run_budget_sweep(
-            SweepSpec(
-                **base, systems=(SweepSystem("m0", "mem0-natural"),), allow_reingestion=True
-            ),
+            SweepSpec(**base, systems=(SweepSystem("m0", "mem0-natural"),), allow_reingestion=True),
             runner_factory=_recording_runner(calls),
         )
     assert calls == []
@@ -290,14 +396,14 @@ def test_a_named_system_runs_at_each_budget_with_its_settings(tmp_path: Path, ca
         systems=(system,),
         allow_reingestion=True,
         results_root=tmp_path,
+        **PLAIN,
     )
     with pytest.raises(CampaignRefused, match="--acknowledge-estimate"):
         run_budget_sweep(spec, runner_factory=_recording_runner([]))
     printed = capsys.readouterr().out
-    # Extraction only (deterministic-v1 is free): sessions x the decision-lineage rate, per budget.
-    per_budget = sum(
-        len({e.session_id for e in w.public.events if not e.evaluate}) * 0.0097 for w in worlds
-    )
+    # Extraction only (deterministic-v1 is free): the campaign's estimate, sessions x the
+    # decision-lineage rate per world, plus one $0.01 preflight sentinel per run.
+    per_budget = sum(len({e.session_id for e in w.public.events}) * 0.0097 for w in worlds) + 0.01
     assert f"mg-c0@100: ${per_budget:.4f} (measured)" in printed
     assert "2 worlds x 2 budgets = 4 ingestions per system" in printed
     calls: list[dict] = []
@@ -306,23 +412,47 @@ def test_a_named_system_runs_at_each_budget_with_its_settings(tmp_path: Path, ca
     system_calls = [c for c in calls if c["adapter"] == "mindgraph-natural"]
     assert [c["run_id"] for c in system_calls] == ["s-b100-mg-c0", "s-b400-mg-c0"]
     assert [c["retrieval_tokens"] for c in system_calls] == [100, 400]
-    assert {c["settings_env"] for c in system_calls} == {'{"chunk_limit":0}'}
+    # The run's settings carry an extraction cap from its share of the cap.
+    settings = [json.loads(c["settings_env"]) for c in system_calls]
+    assert all(row["chunk_limit"] == 0 for row in settings)
+    # campaign_cost.unit_limits: sessions x 52,000 tokens, and what the run's share affords.
+    share = 1.0 * per_budget / document["estimate"]["total_usd"]
+    sessions = sum(len({e.session_id for e in w.public.events}) for w in worlds)
+    expected = min(sessions * 52_000, int((share - 0.01) / 2.53e-7))
+    assert {row["max_extraction_tokens"] for row in settings} == {expected}
+    assert all(c["max_inference_cost_usd"] is None for c in system_calls)  # a free agent
     assert os.environ.get(MINDGRAPH_SETTINGS_ENV) is None
     assert document["systems"]["mg-c0"]["runs"] == {"100": "s-b100-mg-c0", "400": "s-b400-mg-c0"}
 
 
-def test_transcript_full_is_refused_past_a_known_context_window(
-    tmp_path: Path, monkeypatch
-) -> None:
-    monkeypatch.setattr(budget_sweep, "_context_window", lambda _spec: 200)
-    spec = SweepSpec(
-        scenarios=_suite(tmp_path, _two_worlds()),
-        sweep_id="s",
-        model="strong-model",
-        results_root=tmp_path,
-    )
+def test_transcript_full_needs_a_known_context_window(tmp_path: Path) -> None:
+    base = {
+        "scenarios": _suite(tmp_path, _two_worlds()),
+        "sweep_id": "s",
+        "model": "strong-model",
+        "budgets": (100,),
+        "results_root": tmp_path,
+        "allow_plain_worlds": True,
+    }
+    # configs/models.yaml gives strong-model no context window: a paid sweep is refused.
+    with pytest.raises(SweepRefused, match="no known context window"):
+        run_budget_sweep(SweepSpec(**base), runner_factory=_recording_runner([]), env=ENV)
     with pytest.raises(SweepRefused, match="context window is 200"):
-        run_budget_sweep(spec, runner_factory=_recording_runner([]), env=ENV)
+        run_budget_sweep(
+            SweepSpec(**base, context_window_tokens=200),
+            runner_factory=_recording_runner([]),
+            env=ENV,
+        )
+    # Past the window check, the acknowledgement is what stops it.
+    with pytest.raises(CampaignRefused, match="--acknowledge-estimate"):
+        run_budget_sweep(
+            SweepSpec(**base, context_window_tokens=200_000),
+            runner_factory=_recording_runner([]),
+            env=ENV,
+        )
+    # The free model needs no window.
+    free = {**base, "model": "deterministic-v1"}
+    run_budget_sweep(SweepSpec(**free), runner_factory=_recording_runner([]), env=ENV)
 
 
 def test_controls_spec_condition_options_keep_the_default_plan(tmp_path: Path) -> None:
@@ -404,16 +534,20 @@ def _synthetic_sweep(root: Path, worlds: list[Scenario]) -> dict:
             "dense-content": f"s-b{budget}-dense-content",
         })  # fmt: skip
         best = max(BM25[budget], DENSE[budget], TRANSCRIPT[budget])
-        _write(root, f"s-b{budget}-sys", [
-            _row(
-                w,
-                "automatic-passive",
-                "reference",
-                best + LIFT[groups.index(w.hidden_world["efficiency_history"]["group_id"])],
-                budget,
-            )
-            for w in worlds
-        ])
+        _write(
+            root,
+            f"s-b{budget}-sys",
+            [
+                _row(
+                    w,
+                    "automatic-passive",
+                    "reference",
+                    best + LIFT[groups.index(w.hidden_world["efficiency_history"]["group_id"])],
+                    budget,
+                )
+                for w in worlds
+            ],
+        )
     _write(root, "s-free-bm25-content", [
         row for w in worlds for row in (
             _row(w, "stateless", "none", 0.0, 2400),
@@ -430,7 +564,11 @@ def _synthetic_sweep(root: Path, worlds: list[Scenario]) -> dict:
         "k_by_budget": {"300": 8, "600": 16},
         "bundles": {"300": "s-b300", "600": "s-b600", "free": "s-free"},
         "systems": {
-            "sys": {"adapter": "reference", "settings": {}, "runs": {"300": "s-b300-sys", "600": "s-b600-sys"}}
+            "sys": {
+                "adapter": "reference",
+                "settings": {},
+                "runs": {"300": "s-b300-sys", "600": "s-b600-sys"},
+            }
         },
         "complete": True,
     }
