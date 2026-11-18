@@ -37,6 +37,7 @@ from .reports import (
 from .reports.plots import write_task_success_svg
 from .runners import BenchmarkRunner, CognitiveV2Runner
 from .runners.cognitive_v2 import COGNITIVE_V2_ADAPTERS
+from .scenarios.answer_schema import add_generate_argument, apply_answer_schema_all
 from .scenarios.generators import (
     generate_bitemporal_belief_revision,
     generate_decision_lineage,
@@ -82,6 +83,12 @@ from .validation import (
     validate_counterfactual_oracles,
     validate_evaluator_adversarial_corpus,
     validate_generator_validity,
+)
+from .validation.reader_qualification import (
+    ReaderQualificationError,
+    add_qualify_reader_parser,
+    add_run_arguments,
+    run_kwargs,
 )
 
 
@@ -242,6 +249,7 @@ def cmd_generate(args: argparse.Namespace) -> int:
             read_budget_tokens=int(cognitive_config["retrieval"]["default_context_tokens"]),
             publication=args.scale == "publication",
         )
+    scenarios = apply_answer_schema_all(scenarios, getattr(args, "answer_schema", 1))
     path = Path(args.output) if args.output else _scenario_path(args.scale, args.seed)
     save_jsonl(path, scenarios)
     print(
@@ -581,8 +589,13 @@ def cmd_run_cognitive_v2(args: argparse.Namespace) -> int:
         ablation=getattr(args, "ablation", None),
         max_inference_cost_usd=getattr(args, "max_inference_cost_usd", None),
         model_config=getattr(args, "model_config", "models.yaml"),
+        **run_kwargs(args),
     )
-    manifest = runner.run(Path(args.scenarios))
+    try:
+        manifest = runner.run(Path(args.scenarios))
+    except ReaderQualificationError as exc:
+        print(f"refused: {exc}", file=sys.stderr)
+        return 2
     print(json.dumps(manifest, indent=2, sort_keys=True))
     return 1 if manifest["invalid_trials"] else 0
 
@@ -821,6 +834,7 @@ def build_parser() -> argparse.ArgumentParser:
         "histories exceed the matched read budget (1.5x easy, 3x medium, 6x hard); "
         "none reproduces the committed fixtures",
     )
+    add_generate_argument(generate)
     generate.set_defaults(func=cmd_generate)
     run = sub.add_parser("run")
     run.add_argument("--scale", default="smoke")
@@ -981,6 +995,7 @@ def build_parser() -> argparse.ArgumentParser:
         choices=[feature.value for feature in AblationFeature],
         help="remove exactly one substrate or policy feature for a causal ablation run",
     )
+    add_run_arguments(run_cognitive)
     run_cognitive.set_defaults(func=cmd_run_cognitive_v2)
     report_cognitive = sub.add_parser("report-cognitive-v2")
     report_cognitive.add_argument("--run-id", required=True)
@@ -1061,6 +1076,7 @@ def build_parser() -> argparse.ArgumentParser:
     agreement_v2.add_argument("--gold-accuracy-threshold", type=float, default=0.9)
     agreement_v2.add_argument("--output")
     agreement_v2.set_defaults(func=cmd_agreement_v2)
+    add_qualify_reader_parser(sub)
     return parser
 
 

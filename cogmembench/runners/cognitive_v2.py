@@ -27,8 +27,10 @@ from ..evaluators import (
     evaluate_outcome_v2,
     evaluate_recursive_v2,
 )
+from ..evaluators.outcome_v2 import SCORING_VERSION, SCORING_VERSIONS
 from ..memory import OpenAIEmbeddingProvider
 from ..providers import DeterministicProvider, OpenAICompatibleProvider
+from ..providers.openai_reasoning import ReasoningOpenAICompatibleProvider
 from ..reports import build_steering_report, render_steering_markdown
 from ..scenarios.schema import Scenario, load_jsonl
 from ..substrate import (
@@ -56,6 +58,15 @@ from ..substrate import (
 from ..substrate.conditions import COGNITIVE_V2_CONDITIONS, CaptureMode
 from ..telemetry import EventLog
 from ..validation import audit_adapter_portability
+from ..validation.reader_qualification import (
+    DEFAULT_POLICY,
+    QUALIFICATION_DIR,
+    QUALIFICATION_POLICIES,
+    check_qualification,
+    endpoint_of,
+    reader_config,
+    suite_answer_schema,
+)
 from .run import _repo_state
 
 
@@ -267,6 +278,9 @@ class CognitiveV2Runner:
         max_inference_cost_usd: float | None = None,
         model_config: str = "models.yaml",
         capture_repository_state: bool | None = None,
+        scoring_version: str = SCORING_VERSION,
+        reader_qualification: str = DEFAULT_POLICY,
+        reader_qualification_record: Path | None = None,
     ) -> None:
         self.conditions = conditions or list(COGNITIVE_V2_CONDITIONS)
         unknown = set(self.conditions) - set(COGNITIVE_V2_CONDITIONS)
@@ -303,6 +317,15 @@ class CognitiveV2Runner:
         if observation_turns not in OBSERVATION_TURNS:
             raise ValueError(f"unknown observation turn mode: {observation_turns}")
         self.observation_turns = observation_turns
+        if scoring_version not in SCORING_VERSIONS:
+            raise ValueError(f"unknown scoring version: {scoring_version}")
+        if reader_qualification not in QUALIFICATION_POLICIES:
+            raise ValueError(f"unknown reader qualification policy: {reader_qualification}")
+        self.scoring_version = scoring_version
+        self.reader_qualification = reader_qualification
+        self.reader_qualification_record = (
+            Path(reader_qualification_record) if reader_qualification_record else None
+        )
         self.ablation = AblationFeature(ablation) if ablation else None
         if max_inference_cost_usd is not None and max_inference_cost_usd <= 0:
             raise ValueError("max inference cost must be positive")
@@ -322,19 +345,34 @@ class CognitiveV2Runner:
             self.results_root / "aggregated" / f"{self.run_id}-steering.md"
         )
 
+    def _base_url(self) -> str | None:
+        base = self.provider_base_url or os.getenv("PROVIDER_BASE_URL")
+        if os.getenv("OPENROUTER_API_KEY") and not base:
+            base = "https://openrouter.ai/api/v1"
+        return base
+
+    def reader_config(self) -> dict[str, Any]:
+        """The reader config the qualification gate hashes, endpoint included."""
+        endpoint = None if self.model == "deterministic-v1" else endpoint_of(self._base_url())
+        return reader_config(
+            self.model,
+            self.model_config,
+            self.scaffold_version,
+            self.observation_turns,
+            endpoint=endpoint,
+        )
+
     def _provider(self) -> tuple[Any, str]:
         if self.model == "deterministic-v1":
             return DeterministicProvider(), "deterministic"
         config = self.model_config
         model_id = str(config.get("model", self.model))
-        base = self.provider_base_url or os.getenv("PROVIDER_BASE_URL")
+        base = self._base_url()
         key = (
             os.getenv("OPENROUTER_API_KEY")
             or os.getenv("PROVIDER_API_KEY")
             or os.getenv("OPENAI_API_KEY")
         )
-        if os.getenv("OPENROUTER_API_KEY") and not base:
-            base = "https://openrouter.ai/api/v1"
         if not base or not key:
             raise RuntimeError("real model requires a provider base URL and API key")
         openrouter = "openrouter.ai" in base
@@ -351,13 +389,23 @@ class CognitiveV2Runner:
                 "allow_fallbacks": False,
                 "require_parameters": True,
             }
-        provider: Any = OpenAICompatibleProvider(
+            # Tags inside an allowed provider to skip (e.g. a cheaper flex tier). Only profiles
+            # that set it send the key, so every other request body is unchanged.
+            if config.get("provider_ignore"):
+                provider_preferences["ignore"] = list(config["provider_ignore"])
+        # Only a profile that sets ``reasoning_effort`` gets the subclass that sends it; every
+        # other profile is built exactly as before.
+        effort = config.get("reasoning_effort")
+        provider: Any = (
+            ReasoningOpenAICompatibleProvider if effort else OpenAICompatibleProvider
+        )(
             model_id,
             base,
             key,
             timeout=float(os.getenv("COGMEMBENCH_PROVIDER_TIMEOUT_SECONDS", "180")),
             provider_preferences=provider_preferences,
             omit_temperature=bool(config.get("omit_temperature", False)),
+            **({"reasoning_effort": str(effort)} if effort else {}),
         )
         if self.max_inference_cost_usd is not None:
             provider = _CostGuardedProvider(
@@ -500,6 +548,18 @@ class CognitiveV2Runner:
         scenarios = load_jsonl(scenario_path)
         if not scenarios or any(row.public.schema_version != 2 for row in scenarios):
             raise ValueError("cognitive-v2 runner requires a non-empty schema-v2 suite")
+        # Before the provider exists and before any earlier output is removed: under
+        # "require" an unqualified reader spends nothing and deletes nothing.
+        qualification = check_qualification(
+            policy=self.reader_qualification,
+            operating_mode=self.operating_mode,
+            model=self.model,
+            config=self.reader_config(),
+            scoring_version=self.scoring_version,
+            directory=self.results_root / QUALIFICATION_DIR,
+            record=self.reader_qualification_record,
+            answer_schema=suite_answer_schema(scenarios),
+        )
         for path in (
             self.raw_path,
             self.evaluated_path,
@@ -574,9 +634,20 @@ class CognitiveV2Runner:
                 "require_parameters": True
                 if self.model_config.get("provider_only") and provider_name == "openrouter"
                 else None,
+                **(
+                    {"ignore": list(self.model_config["provider_ignore"])}
+                    if self.model_config.get("provider_ignore") and provider_name == "openrouter"
+                    else {}
+                ),
+                **(
+                    {"reasoning_effort": self.model_config["reasoning_effort"]}
+                    if self.model_config.get("reasoning_effort")
+                    else {}
+                ),
             },
             "adapter": self.adapter_name,
             "operating_mode": self.operating_mode,
+            "scoring_version": self.scoring_version,
             "scaffold": {
                 "version": self.scaffold_version,
                 "sha256": hashlib.sha256(
@@ -648,6 +719,9 @@ class CognitiveV2Runner:
                 )
             },
         }
+        if self.operating_mode == "natural":
+            manifest["reader_qualified"] = qualification.pop("qualified")
+            manifest["reader_qualification"] = qualification
         self.manifest_path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
         evaluated_rows = []
         adapter_manifest = self._adapter().capability_manifest()
@@ -695,7 +769,9 @@ class CognitiveV2Runner:
                             else set()
                         ),
                     ).run(scenario)
-                    evaluation = evaluate_outcome_v2(trial, scenario)
+                    evaluation = evaluate_outcome_v2(
+                        trial, scenario, scoring_version=self.scoring_version
+                    )
                 trial.update(
                     {
                         "trial_id": trial_id,

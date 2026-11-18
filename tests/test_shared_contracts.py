@@ -16,7 +16,7 @@ from cogmembench.scenarios.generators import generate_recursive_investigation
 
 def test_the_default_scoring_version_is_frozen() -> None:
     assert SCORING_VERSION == "natural-v1"
-    assert SCORING_VERSIONS == ("natural-v1",)
+    assert SCORING_VERSIONS == ("natural-v1", "natural-v2")
 
 
 def test_an_explicit_known_version_scores_like_the_default() -> None:

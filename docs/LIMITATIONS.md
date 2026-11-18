@@ -198,3 +198,11 @@
   started before `/clear` could finish afterward and recreate an orphan embedding row. The
   local core now invalidates in-flight auto-embedding generations on clear and has a blocked-
   provider regression test. Repeated delayed contamination probes passed after the fix.
+- No reader has run the reader qualification ladder (`docs/READER_QUALIFICATION.md`) with a
+  model, so no natural run is qualified. Natural runs warn by default and do not block; use
+  `--reader-qualification require` to block. The deterministic provider fails every rung.
+- Answer schema 2 (decision lineage without `later_evidence_excluded`, with a stated read
+  cutoff) has not been run with a model. The deterministic provider does not answer its audit
+  question, so deterministic scores on schema-2 worlds mean nothing.
+- The `strong-reader` profile uses `openai/gpt-5.5`, the same model as the judge. It has not
+  been called.
