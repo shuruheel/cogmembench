@@ -95,15 +95,18 @@ Raw rows and the gate report: `~/.local/share/cogmembench/runs/eff-gate-20261118
 - **More budget barely helps search.** Keyword goes from 0.50 to 0.54 between 300 and 2,400
   tokens. The answer is not in the next 2,000 tokens of search results; it needs following the
   alias to other sessions.
-- **Keyword's decision-lineage floor is template text.** Keyword search scores exactly 1/6 on
-  all 12 medium worlds: one gold field is a constraint the templates share. The upper bound
-  equals the mean there.
+- **Keyword's decision-lineage score is one field.** Keyword search scores exactly 1/6 on all
+  12 medium worlds. Corrected 2026-11-18 (an earlier version said a shared constraint): the
+  field is `evidence`, the observation sentence, which keyword search finds because it shares
+  words with the question. The decision, action, constraint, outcome, assumption and risk
+  fields need the alias followed to the incident's sessions (see
+  `efficiency-mindgraph-pilot-20261118.md`). The upper bound equals the mean there.
 
 ## Caveats
 
-- Each stratum is one history group: its 12 worlds share one history. The world bootstrap
-  treats them as independent, so its bounds are narrower than a bootstrap over histories would
-  give. With 3 groups per family, a group-level bound is not informative yet.
+- Corrected 2026-11-18: each stratum's 12 worlds come from three history groups, four from
+  each (an earlier version said one group). Worlds of one group share a history, and the world
+  bootstrap treats them as independent, so its bounds are somewhat too narrow.
 - One extraction-free run per arm; no repetitions.
 - The reader is not qualified.
 - The gate's own setting (k 8 at 1,200 tokens) was not run. Measuring it costs about $0.6
