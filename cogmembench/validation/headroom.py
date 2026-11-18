@@ -46,6 +46,18 @@ ARM_CONDITIONS: dict[str, tuple[str, str | None]] = {
 }
 
 
+# Settings every gating row of a stratum must share, so the arms are comparable. The control
+# reads with the default budget and k; rows of another operating mode or observation-turn
+# setting are excluded. Rows that do not record their operating mode (runs before it was put on
+# each row) are kept and reported as "unrecorded".
+GATE_OPERATING_MODE = "natural"
+GATE_OBSERVATION_TURNS = "silent"
+CONTROL_K = 8
+CONTROL_READ_BUDGET = 1200
+# Checkpoints whose read budget is set by the world, not the run.
+WORLD_BUDGET_CHECKPOINTS = frozenset({"reuse", "reuse_repaired"})
+
+
 def thresholds() -> dict[str, Any]:
     """The gate's thresholds, as a report records them."""
     return {"min_ceiling": MIN_CEILING, "max_control": MAX_CONTROL, "min_worlds": MIN_WORLDS}
@@ -73,23 +85,34 @@ def headroom_report(
     """Per-family floor, control, ceiling and headroom, and whether each family passes.
 
     ``trials`` are rows ``{"family", "arm", "answer_accuracy"}`` with ``arm`` one of ``ARMS``.
-    A family with no control or no ceiling trial cannot pass: it has not been measured.
+    A row may carry ``world`` (e.g. the world's public hash). Each arm's score is then the mean
+    over worlds of the mean within each world, so a world run more often does not weigh more.
+    A row without ``world`` counts as a world of its own. A family with no control or no
+    ceiling trial cannot pass: it has not been measured.
     """
-    scores: dict[str, dict[str, list[float]]] = defaultdict(lambda: defaultdict(list))
-    for row in trials:
+    scores: dict[str, dict[str, dict[Any, list[float]]]] = defaultdict(
+        lambda: defaultdict(lambda: defaultdict(list))
+    )
+    counts: dict[str, dict[str, int]] = defaultdict(lambda: defaultdict(int))
+    for index, row in enumerate(trials):
         if row["arm"] not in ARMS:
             raise ValueError(f"unknown arm {row['arm']!r}; expected one of {ARMS}")
-        scores[row["family"]][row["arm"]].append(float(row["answer_accuracy"]))
+        world = row.get("world", ("row", index))
+        scores[row["family"]][row["arm"]][world].append(float(row["answer_accuracy"]))
+        counts[row["family"]][row["arm"]] += 1
 
-    def mean(values: list[float]) -> float | None:
-        return round(sum(values) / len(values), 4) if values else None
+    def mean(worlds: dict[Any, list[float]]) -> float | None:
+        if not worlds:
+            return None
+        per_world = [sum(values) / len(values) for values in worlds.values()]
+        return round(sum(per_world) / len(per_world), 4)
 
     families: dict[str, Any] = {}
     for family, arms in sorted(scores.items()):
-        floor, control, ceiling = (mean(arms.get(arm, [])) for arm in ARMS)
+        floor, control, ceiling = (mean(arms.get(arm, {})) for arm in ARMS)
         measured = control is not None and ceiling is not None
         families[family] = {
-            "trials": {arm: len(arms.get(arm, [])) for arm in ARMS},
+            "trials": {arm: counts[family].get(arm, 0) for arm in ARMS},
             "floor": floor,
             "control": control,
             "ceiling": ceiling,

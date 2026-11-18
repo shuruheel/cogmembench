@@ -318,7 +318,7 @@ def test_the_proxy_on_turn_worlds() -> None:
         "recursive_investigation": (1.0, 0.7179),
     }
     assert numbers(*COMPOSED) == {
-        "bitemporal_belief_revision": (1.0, 0.7222),
+        "bitemporal_belief_revision": (1.0, 0.6111),
         "decision_lineage": (1.0, 0.4667),
         "recursive_investigation": (1.0, 0.6923),
     }

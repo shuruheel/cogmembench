@@ -12,26 +12,12 @@ import json
 from pathlib import Path
 from typing import Any
 
-from .scenarios.schema import Scenario, load_jsonl
 from .validation import headroom_gate
 from .validation.headroom_proxy import (
     PRIOR_ANSWERS,
     headroom_proxy_report,
     render_headroom_proxy_markdown,
 )
-
-
-def load_scenarios(paths: list[str]) -> list[Scenario]:
-    """Worlds from JSONL files and from every ``*.jsonl`` in the given directories."""
-    scenarios: list[Scenario] = []
-    for raw in paths:
-        path = Path(raw)
-        files = sorted(path.glob("*.jsonl")) if path.is_dir() else [path]
-        if not files:
-            raise SystemExit(f"no worlds in {path}")
-        for file in files:
-            scenarios.extend(load_jsonl(file))
-    return scenarios
 
 
 def write_report(prefix: str, report: dict[str, Any], markdown: str) -> tuple[Path, Path]:
@@ -45,8 +31,12 @@ def write_report(prefix: str, report: dict[str, Any], markdown: str) -> tuple[Pa
 
 
 def cmd_headroom_proxy(args: argparse.Namespace) -> int:
+    try:
+        scenarios = headroom_gate.load_scenarios(args.scenarios)
+    except ValueError as error:
+        raise SystemExit(str(error)) from error
     report = headroom_proxy_report(
-        load_scenarios(args.scenarios),
+        scenarios,
         retrieval_k=args.retrieval_k,
         retrieval_tokens=args.retrieval_tokens,
         prior_answers=args.prior_answers,

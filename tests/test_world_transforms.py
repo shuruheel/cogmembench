@@ -399,3 +399,35 @@ def test_possessives_and_the_self_check(monkeypatch: pytest.MonkeyPatch) -> None
     )
     with pytest.raises(ValueError, match="still share identifier tokens"):
         add_disjoint_references(world)
+
+
+def test_recipe_names_reference_styles_and_fact_turn() -> None:
+    from cogmembench.scenarios.transforms import add_session_turns, world_recipe
+
+    world = _bank()[0]
+    default = add_disjoint_references(world)
+    pronoun = add_disjoint_references(world, styles=("nickname", "pronoun"))
+    assert world_recipe(default)["reference_styles"] == list(REFERENCE_STYLES)
+    assert recipe_label(default).endswith("+disjoint")
+    assert recipe_label(pronoun).endswith("+disjoint[nickname,pronoun]")
+    assert stratum_of(default) != stratum_of(pronoun)
+    middle = add_session_turns(world, turns=5)
+    first = add_session_turns(world, turns=5, fact_turn=1)
+    assert recipe_label(middle).endswith("+turns5")
+    assert recipe_label(first).endswith("+turns5@1")
+    assert world_recipe(world)["fact_turn"] is None
+
+
+def test_role_handles_fit_the_subject() -> None:
+    from cogmembench.scenarios.transforms import NEUTRAL_ROLE_NOUNS, ROLE_NOUNS, role_nouns
+
+    assert role_nouns("incident-4-2") == ROLE_NOUNS
+    assert role_nouns("Atlas 1CBC9") == NEUTRAL_ROLE_NOUNS
+    incident_words = {"outage", "firefight", "escalation", "page", "postmortem", "triage"}
+    assert not incident_words & set(NEUTRAL_ROLE_NOUNS)
+    for world in _bank():
+        if world.public.family != FAMILIES["bitemporal"]:
+            continue
+        rewritten = add_disjoint_references(world, styles=("role",))
+        for reference in rewritten.hidden_world["subject_references"]["references"].values():
+            assert not incident_words & set(text_tokens(reference["text"]))

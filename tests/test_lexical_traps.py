@@ -187,7 +187,7 @@ def test_lexical_trap_background_shares_the_attribute() -> None:
         assert background
         answers = world.evaluator.expected_answers
         for value in (answers["current"]["value"], answers["historical"]["value"],
-                      answers["repair"]["invalidated"]):  # fmt: skip
+                      answers["repair"]["invalidated"], answers["repair"]["preserved"]):  # fmt: skip
             assert not any(value in text for text in background)
 
 
@@ -199,9 +199,11 @@ def test_lexical_trap_keeps_gold_answerable() -> None:
     report = headroom_proxy_report(worlds)
     assert {row["transcript_containment"] for row in report["families"].values()} == {1.0}
     # Pinned screen. The current value leaves the control's context in every world (the
-    # superseded value is there instead), but the repair fields rise with same-template
-    # background, so the family number does not fall (disjoint alone: 0.6667).
-    assert report["families"][BITEMPORAL]["control_given_transcript"] == 0.7778
+    # superseded value is there instead). Donors no longer state the target's constraint, but
+    # the target's own decision still ranks higher among same-template decisions, so the family
+    # number does not fall (disjoint alone: 0.6667; before varied donor constraints: 0.7778).
+    # This is why the transform is experimental and refused at release.
+    assert report["families"][BITEMPORAL]["control_given_transcript"] == 0.7222
     current = [row for row in report["checkpoints"]
                if row["family"] == BITEMPORAL and row["checkpoint_id"] == "current"]  # fmt: skip
     assert [row["fields"]["value"]["control"] for row in current] == [False] * 3
@@ -307,3 +309,52 @@ def test_cli_refuses_traps_without_tiered_history(tmp_path: Path) -> None:
         main(["generate", "--generator-version", "cognitive-v2", "--lexical-traps",
               "--output", str(tmp_path / "x.jsonl")])  # fmt: skip
     assert not (tmp_path / "x.jsonl").exists()
+
+
+# ── donor constraints and release ────────────────────────────────────────────
+
+
+def test_donor_constraints_never_repeat_the_template_constraint() -> None:
+    from cogmembench.scenarios.generators.bitemporal import BITEMPORAL_CASES
+    from cogmembench.scenarios.transforms import DONOR_CONSTRAINTS
+
+    assert set(DONOR_CONSTRAINTS) == {case["constraint"] for case in BITEMPORAL_CASES}
+    for constraint, choices in DONOR_CONSTRAINTS.items():
+        assert len(set(choices)) == len(choices)
+        assert not any(constraint in choice for choice in choices)
+
+
+def test_trap_donors_state_another_constraint() -> None:
+    from cogmembench.scenarios.transforms import vary_donor_constraint
+
+    world = _bank()[0]
+    donors = lexical_trap_donors(
+        world, seed=20261112, max_agent_steps=12, count=6, publication=False
+    )
+    preserved = world.evaluator.expected_answers["repair"]["preserved"]
+    for donor in donors:
+        assert not any(preserved in event.content for event in donor.public.events)
+    with pytest.raises(ValueError, match="never states"):
+        vary_donor_constraint(donors[0])
+
+
+def test_release_refuses_trapped_strata() -> None:
+    from cogmembench.evaluators.outcome_v2 import SCORING_VERSION
+    from cogmembench.validation.headroom import thresholds
+    from cogmembench.validation.headroom_gate import GATE_KIND, release_headroom_check
+
+    worlds = [row for row in _generated("--subject-references", "disjoint", "--lexical-traps")
+              if row.public.family == BITEMPORAL]  # fmt: skip
+    strata = {
+        stratum_of(world): {"passed": True, "scenario_public_hashes": [world.public_hash()]}
+        for world in worlds
+    }
+    report = {
+        "kind": GATE_KIND,
+        "thresholds": thresholds(),
+        "scoring_version": SCORING_VERSION,
+        "strata": strata,
+    }
+    check = release_headroom_check(worlds, report)
+    assert check["releasable"] is False
+    assert all("experimental" in row["refused"] for row in check["strata"].values())

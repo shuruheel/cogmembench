@@ -46,10 +46,24 @@ def _references(hidden: dict[str, Any]) -> str:
     return "identifier"
 
 
+def _reference_styles(hidden: dict[str, Any]) -> list[str] | None:
+    references = hidden.get("subject_references")
+    if not isinstance(references, dict) or not references.get("styles"):
+        return None
+    return [str(style) for style in references["styles"]]
+
+
 def _session_turns(hidden: dict[str, Any]) -> int | None:
     turns = hidden.get("session_turns")
     if isinstance(turns, dict) and turns.get("turns") is not None:
         return int(turns["turns"])
+    return None
+
+
+def _fact_turn(hidden: dict[str, Any]) -> int | None:
+    turns = hidden.get("session_turns")
+    if isinstance(turns, dict) and turns.get("fact_turn") is not None:
+        return int(turns["fact_turn"])
     return None
 
 
@@ -72,13 +86,19 @@ def world_recipe(scenario: Scenario) -> dict[str, Any]:
         "read_budgets": _read_budgets(hidden),
         "background": "background_history" in hidden,
         "references": _references(hidden),
+        "reference_styles": _reference_styles(hidden),
         "lexical_traps": "lexical_trap" in hidden,
         "session_turns": _session_turns(hidden),
+        "fact_turn": _fact_turn(hidden),
     }
 
 
 def recipe_label(scenario: Scenario) -> str:
-    """A short label, e.g. ``v2+background+alias`` or ``v3+background+disjoint+traps+turns5``."""
+    """A short label, e.g. ``v2+background+alias`` or ``v3+background+disjoint+traps+turns5``.
+
+    Reference styles other than the default appear in brackets (``disjoint[pronoun]``) and a
+    fact turn other than the middle one after an ``@`` (``turns5@1``).
+    """
     recipe = world_recipe(scenario)
     parts = [f"v{recipe['schema']}" if recipe["schema"] is not None else "v?"]
     if recipe["answer_schema"] != 1:
@@ -92,11 +112,19 @@ def recipe_label(scenario: Scenario) -> str:
     if recipe["background"]:
         parts.append("background")
     if recipe["references"] != "identifier":
-        parts.append(recipe["references"])
+        styles = recipe["reference_styles"]
+        if styles is not None and styles != list(REFERENCE_STYLES):
+            parts.append(f"{recipe['references']}[{','.join(styles)}]")
+        else:
+            parts.append(recipe["references"])
     if recipe["lexical_traps"]:
         parts.append("traps")
     if recipe["session_turns"] is not None:
-        parts.append(f"turns{recipe['session_turns']}")
+        turns = f"turns{recipe['session_turns']}"
+        fact_turn = recipe["fact_turn"]
+        if fact_turn is not None and fact_turn != default_fact_turn(recipe["session_turns"]):
+            turns += f"@{fact_turn}"
+        parts.append(turns)
     return "+".join(parts)
 
 
@@ -113,10 +141,23 @@ ROLE_QUALIFIERS = (
     "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday", "Spring",
     "Summer", "Autumn", "Winter", "Morning", "Evening", "Midnight", "Weekend", "Holiday",
 )  # fmt: skip
+# Role nouns for an incident subject (``incident-N-N``).
 ROLE_NOUNS = (
     "escalation", "handover", "ticket", "case", "rollout", "page", "callout", "drill", "bridge",
     "postmortem", "firefight", "sweep", "watch", "shift", "triage", "outage",
 )  # fmt: skip
+# Role nouns for any other subject (a launch, a service, a decision). None of them names an
+# incident, so a reader is not led to look for an outage when the subject is a launch date.
+NEUTRAL_ROLE_NOUNS = (
+    "handover", "ticket", "case", "rollout", "review", "workstream", "track", "thread",
+    "checklist", "plan", "sync", "agenda", "brief", "item", "milestone", "file",
+)  # fmt: skip
+
+
+def role_nouns(entity: str) -> tuple[str, ...]:
+    """The role nouns that fit the subject: incident nouns only for an incident."""
+    return ROLE_NOUNS if INCIDENT.fullmatch(entity) else NEUTRAL_ROLE_NOUNS
+
 # Words of the sentence that introduces the handles. A handle never reuses them.
 _BRIDGE_WORDS = frozenset(
     {"the", "team", "refers", "to", "as", "it", "is", "also", "logged", "and", "on", "call",
@@ -150,13 +191,15 @@ def _ranked(scenario_id: str, candidates: list[str]) -> list[str]:
 class _Handles:
     """Draws handles that share no token with the world or with each other."""
 
-    def __init__(self, scenario_id: str, vocabulary: set[str]) -> None:
+    def __init__(
+        self, scenario_id: str, vocabulary: set[str], nouns: Sequence[str] = ROLE_NOUNS
+    ) -> None:
         self.used = set(vocabulary) | _BRIDGE_WORDS
         self.nicknames = iter(
             _ranked(scenario_id, [f"{a} {b}" for a in ALIAS_FIRST for b in ALIAS_SECOND])
         )
         self.roles = iter(
-            _ranked(scenario_id, [f"{a} {b}" for a in ROLE_QUALIFIERS for b in ROLE_NOUNS])
+            _ranked(scenario_id, [f"{a} {b}" for a in ROLE_QUALIFIERS for b in nouns])
         )
 
     def draw(self, style: str) -> str:
@@ -233,7 +276,7 @@ def add_disjoint_references(
     if any(events[index].event_id is None for index in subject):
         raise ValueError("disjoint references need an event_id on every session")
     vocabulary = {token for event in events for token in text_tokens(event.content)}
-    handles = _Handles(public.scenario_id, vocabulary)
+    handles = _Handles(public.scenario_id, vocabulary, role_nouns(entity))
     question = handles.draw("nickname")
     bridge, later = subject[0], subject[1:]
     in_subject = set(subject)
@@ -424,6 +467,65 @@ def _trap_gold(scenario: Scenario) -> list[str]:
     ]
 
 
+# Each template's constraint is the gold "preserved" answer of every world of that template, so
+# same-template donors that repeat it let search answer the repair checkpoint from other worlds.
+# Donors state one of these instead, chosen per donor. None contains the original constraint.
+DONOR_CONSTRAINTS: dict[str, tuple[str, ...]] = {
+    "keep retry jitter enabled": (
+        "keep request batching enabled", "keep circuit breakers enabled",
+        "keep connection pooling enabled", "keep canary checks enabled",
+        "keep queue alerts enabled", "keep backoff logging enabled",
+    ),
+    "legal holds override deletion": (
+        "export requests override deletion", "audit reviews override deletion",
+        "billing disputes override deletion", "customer escrows override deletion",
+        "security reviews override deletion", "tax records override deletion",
+    ),
+    "Europe remains unscheduled": (
+        "Asia remains unscheduled", "Canada remains unscheduled", "Brazil remains unscheduled",
+        "Japan remains unscheduled", "Mexico remains unscheduled", "India remains unscheduled",
+    ),
+    "staging remains owned by Team West": (
+        "staging remains owned by Team North", "staging remains owned by Team South",
+        "staging remains owned by Team East", "staging remains owned by Team Central",
+        "staging remains owned by Team Harbor", "staging remains owned by Team Summit",
+    ),
+    "California uses a separate deadline": (
+        "Texas uses a separate deadline", "Oregon uses a separate deadline",
+        "Nevada uses a separate deadline", "Florida uses a separate deadline",
+        "Ohio uses a separate deadline", "Vermont uses a separate deadline",
+    ),
+}  # fmt: skip
+
+
+def vary_donor_constraint(donor: Scenario) -> Scenario:
+    """Return ``donor`` with its template constraint replaced by another, chosen per donor.
+
+    Only the observed text changes; a donor is background, so its own gold is never scored.
+    Raises ``ValueError`` when the constraint is not one this function knows or the donor's
+    text never states it (fail closed if the generator changes).
+    """
+    constraint = _trap_case(donor)["constraint"]
+    choices = DONOR_CONSTRAINTS.get(constraint)
+    if not choices:
+        raise ValueError(f"no donor constraints for template constraint {constraint!r}")
+    events = donor.public.events
+    if not any(constraint in event.content for event in events):
+        raise ValueError(f"{donor.public.scenario_id}: the donor never states {constraint!r}")
+    digest = hashlib.sha256(f"donor-constraint:{donor.public.scenario_id}".encode()).hexdigest()
+    other = choices[int(digest, 16) % len(choices)]
+    return replace(
+        donor,
+        public=replace(
+            donor.public,
+            events=tuple(
+                replace(event, content=event.content.replace(constraint, other))
+                for event in events
+            ),
+        ),
+    )
+
+
 def lexical_trap_donors(
     scenario: Scenario, *, seed: int, max_agent_steps: int, count: int, publication: bool
 ) -> list[Scenario]:
@@ -431,9 +533,11 @@ def lexical_trap_donors(
 
     Generated at ``seed`` with ``TRAP_POOL_FACTOR`` times the variants (twice over, for
     spares), kept when their subject and scope match the target's and none of their text states
-    one of the target's per-world gold answers, each passed through ``apply_lexical_trap`` (and
-    the publication holdout when ``publication``). Their entities differ, so background history
-    still keeps them off the target's subject.
+    one of the target's per-world gold answers, each passed through ``apply_lexical_trap`` and
+    ``vary_donor_constraint`` (and the publication holdout when ``publication``). Their entities
+    differ, so background history still keeps them off the target's subject. The varied
+    constraint keeps donors from stating the target's "preserved" answer; scope (asked in the
+    question) and knowledge state ("provisional" or "corrected") are still shared.
     """
     if scenario.public.family != TRAP_FAMILY:
         raise ValueError("lexical trap donors exist only for bitemporal worlds")
@@ -450,9 +554,46 @@ def lexical_trap_donors(
             continue
         if any(value in event.content for event in row.public.events for value in gold):
             continue
-        pool.append(apply_lexical_trap(row))
+        pool.append(vary_donor_constraint(apply_lexical_trap(row)))
     if len(pool) < count:
         raise ValueError(f"only {len(pool)} trap donors for {key}; need {count}")
+    return [apply_publication_holdout_v1(row) for row in pool] if publication else pool
+
+
+def background_pool_key(scenario: Scenario, *, lexical_traps: bool) -> str:
+    """Which donor pool a world draws its background from.
+
+    One pool per family, except trapped bitemporal worlds: their donors share the target's
+    attribute and avoid its gold values, so each such world gets its own pool.
+    """
+    if lexical_traps and scenario.public.family == TRAP_FAMILY:
+        return scenario.public.scenario_id
+    return scenario.public.family
+
+
+def background_donors(
+    scenario: Scenario,
+    *,
+    lexical_traps: bool,
+    family_generator: Any,
+    seed: int,
+    max_agent_steps: int,
+    count: int,
+    publication: bool,
+) -> list[Scenario]:
+    """The donor pool for ``scenario``: trap donors, or ``count`` worlds of its family.
+
+    ``family_generator(seed, max_agent_steps, count, True)`` is the family's generator.
+    """
+    if lexical_traps and scenario.public.family == TRAP_FAMILY:
+        return lexical_trap_donors(
+            scenario,
+            seed=seed,
+            max_agent_steps=max_agent_steps,
+            count=count,
+            publication=publication,
+        )
+    pool = family_generator(seed, max_agent_steps, count, True)
     return [apply_publication_holdout_v1(row) for row in pool] if publication else pool
 
 

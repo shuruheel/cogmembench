@@ -22,7 +22,12 @@ from typing import Any
 
 from ..agents.cognitive_agent_v2 import CognitiveAgentTrialExecutor
 from ..environments import IncidentWorld
-from ..evaluators.equivalence import _content_tokens, _in_order, phrase_variants
+from ..evaluators.equivalence import (
+    content_tokens,
+    max_stated_tokens,
+    phrase_variants,
+    tokens_in_order,
+)
 from ..evaluators.outcome_v2 import SCORING_VERSION
 from ..providers.base import ProviderResponse
 from ..scenarios.schema import Scenario
@@ -113,12 +118,15 @@ def _competitors(scenario: Scenario) -> dict[str, tuple[str, ...]]:
 
 
 def _within_window(needle: list[str], haystack: list[str]) -> bool:
-    """``needle`` in order inside a window of 6n+10 tokens that starts at its first token."""
+    """``needle`` in order inside a window that starts at its first token.
+
+    The window is ``max_stated_tokens(n)`` long (6n+10), the scorer's own length bound.
+    """
     if not needle:
         return False
-    width = 6 * len(needle) + 10
+    width = max_stated_tokens(len(needle))
     return any(
-        _in_order(needle, haystack[index : index + width])
+        tokens_in_order(needle, haystack[index : index + width])
         for index, token in enumerate(haystack)
         if token == needle[0]
     )
@@ -147,10 +155,10 @@ def states_in_text(
     the scorer's alternative: a unit with one of ("resolved", "fixed") and one of
     ("recovered", "healthy").
     """
-    haystack = _content_tokens(str(text))
+    haystack = content_tokens(str(text))
     for phrase in (expected, *alternatives):
         if any(
-            _within_window(_content_tokens(variant), haystack)
+            _within_window(content_tokens(variant), haystack)
             for variant in phrase_variants(phrase)
         ):
             return True
@@ -300,8 +308,8 @@ def checkpoint_containment(
                 rival
                 for rival in competitors.get(_base_key(field), ())
                 if rival != value
-                and _content_tokens(rival) != _content_tokens(value)
-                and not _in_order(_content_tokens(rival), _content_tokens(value))
+                and content_tokens(rival) != content_tokens(value)
+                and not tokens_in_order(content_tokens(rival), content_tokens(value))
             )
             fields[field] = {
                 "key": _base_key(field),

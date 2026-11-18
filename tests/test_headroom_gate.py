@@ -137,7 +137,14 @@ def test_gate_on_the_nickname_decision_lineage_controls() -> None:
         assert not report["strata"][label]["passed"]
         assert gate_verdict(report["strata"][label]) == "not measured (0 of 3 worlds)"
     assert report["passed"] is False
-    assert report["excluded"] == {"invalid": {}, "other_arms": 0, "unknown_scenarios": 0}
+    assert report["excluded"] == {
+        "invalid": {},
+        "no_answers": {},
+        "not_comparable": {},
+        "duplicates": 0,
+        "other_arms": 0,
+        "unknown_scenarios": 0,
+    }
 
 
 def test_gate_counts_rows_of_other_arms() -> None:
@@ -193,6 +200,108 @@ def test_unknown_worlds_and_invalid_rows_are_excluded() -> None:
     assert report["excluded"]["unknown_scenarios"] == 1
     assert report["excluded"]["invalid"] == {"control": 1}
     assert report["strata"][NICKNAME_DL]["control"] == 0.2667
+
+
+def test_a_valid_row_without_answers_is_excluded_not_scored_zero() -> None:
+    trials = nickname_controls()
+    control = next(row for row in trials if headroom.arm_of(row) == "control")
+    trials.append({**control, "trial_id": "empty", "answers": {}})
+    trials.append({key: value for key, value in control.items() if key != "answers"})
+    report = headroom_gate(nickname_dl_worlds(), trials)
+    assert report["excluded"]["no_answers"] == {"control": 2}
+    assert report["strata"][NICKNAME_DL]["control"] == 0.2667
+
+
+def test_duplicate_rows_count_once() -> None:
+    trials = nickname_controls()
+    evaluated = [{**row, "evaluation": {"metrics": {}}} for row in trials]
+    report = headroom_gate(nickname_dl_worlds(), trials + trials + evaluated)
+    assert report["excluded"]["duplicates"] == 2 * len(trials)
+    row = report["strata"][NICKNAME_DL]
+    assert row["trials"] == headroom_gate(nickname_dl_worlds(), trials)["strata"][NICKNAME_DL][
+        "trials"
+    ]
+    assert row["control"] == 0.2667
+
+
+def test_means_are_per_world() -> None:
+    trials = nickname_controls()
+    control = next(row for row in trials if headroom.arm_of(row) == "control")
+    # The same world run four more times must not move the stratum more than one world does.
+    extra = [{**control, "rerun": index} for index in range(4)]
+    one_world = headroom_gate(nickname_dl_worlds(), trials + extra[:1])
+    many = headroom_gate(nickname_dl_worlds(), trials + extra)
+    assert one_world["strata"][NICKNAME_DL]["control"] == many["strata"][NICKNAME_DL]["control"]
+
+
+@pytest.mark.parametrize(
+    ("change", "reason"),
+    [
+        ({"operating_mode": "matched-budget"}, "operating_mode"),
+        ({"observation_turns": "respond"}, "observation_turns"),
+    ],
+)
+def test_rows_of_other_settings_are_excluded(change: dict, reason: str) -> None:
+    trials = nickname_controls()
+    report = headroom_gate(nickname_dl_worlds(), [{**row, **change} for row in trials])
+    gated = sum(1 for row in trials if headroom.arm_of(row) is not None and row.get("valid"))
+    assert report["excluded"]["not_comparable"] == {reason: gated}
+    assert report["strata"][NICKNAME_DL]["passed"] is False
+
+
+def test_a_control_on_another_budget_is_excluded() -> None:
+    trials = nickname_controls()
+    shrunk = []
+    for row in trials:
+        if headroom.arm_of(row) == "control":
+            row = json.loads(json.dumps(row))
+            for retrieval in row["retrievals"].values():
+                retrieval["budget_tokens"] = 400
+        shrunk.append(row)
+    report = headroom_gate(nickname_dl_worlds(), shrunk)
+    assert report["excluded"]["not_comparable"]["read_budget"] > 0
+    assert report["strata"][NICKNAME_DL]["control"] is None
+    assert report["strata"][NICKNAME_DL]["passed"] is False
+
+
+def test_a_stratum_cannot_mix_models() -> None:
+    trials = nickname_controls()
+    mixed = [
+        {**row, "model": "weak-model"} if headroom.arm_of(row) == "control" else row
+        for row in trials
+    ]
+    with pytest.raises(ValueError, match="mixes models"):
+        headroom_gate(nickname_dl_worlds(), mixed)
+
+
+def test_the_report_records_settings() -> None:
+    report = passing_report()
+    settings = report["strata"][NICKNAME_DL]["settings"]
+    assert len(settings["models"]) == 1
+    assert settings["observation_turns"] == ["silent"]
+    assert report["comparability"]["control_read_budget"] == 1200
+    assert "Settings of the gating rows" in render_headroom_gate_markdown(report)
+
+
+def test_comparability_defaults_match_the_config() -> None:
+    from cogmembench.config import load_config
+
+    retrieval = load_config("cognitive_v2.yaml")["retrieval"]
+    assert headroom.CONTROL_K == int(retrieval["max_items"])
+    assert headroom.CONTROL_READ_BUDGET == int(retrieval["default_context_tokens"])
+
+
+def test_release_check_says_when_other_worlds_were_measured() -> None:
+    report = passing_report()
+    stratum = report["strata"][NICKNAME_DL]
+    report = {
+        **report,
+        "strata": {NICKNAME_DL: {**stratum, "scenario_public_hashes": ["0" * 64]}},
+    }
+    check = release_headroom_check(nickname_dl_worlds(), report)
+    row = check["strata"][NICKNAME_DL]
+    assert row["release_worlds_measured"] == 0
+    assert row["evidence"] == "other worlds of the stratum"
 
 
 def test_a_row_without_a_hash_matches_a_unique_id() -> None:
@@ -302,6 +411,7 @@ def test_release_check_on_a_passing_stratum() -> None:
             "measured": True,
             "passed": True,
             "release_worlds_measured": 3,
+            "evidence": "these worlds",
         }
     }
     assert len(check["report_sha256"]) == 64

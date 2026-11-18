@@ -26,9 +26,15 @@ from ..scenarios.transforms import recipe_label, stratum_of, world_recipe
 from .headroom import (
     ARMS,
     CONTROL_ADAPTER,
+    CONTROL_K,
+    CONTROL_READ_BUDGET,
+    GATE_OBSERVATION_TURNS,
+    GATE_OPERATING_MODE,
+    GATING_ARMS,
     MAX_CONTROL,
     MIN_CEILING,
     MIN_WORLDS,
+    WORLD_BUDGET_CHECKPOINTS,
     arm_of,
     headroom_report,
     thresholds,
@@ -173,6 +179,58 @@ def _score(trial: dict[str, Any], scenario: Scenario, metric: str, scoring_versi
     return float(value)
 
 
+def _has_answers(trial: dict[str, Any]) -> bool:
+    answers = trial.get("answers")
+    return isinstance(answers, dict) and any(value not in ("", None) for value in answers.values())
+
+
+def _dedupe(trials: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], int]:
+    """Drop rows that repeat another row; an evaluated copy wins over its raw row.
+
+    Two rows are the same when they are equal apart from ``evaluation`` (the same file given
+    twice, or a raw file and its evaluated copy). The trial id cannot be the key: a rerun at the
+    same seed keeps the trial id and the repetition, and is a real trial. Returns the rows and
+    how many were dropped.
+    """
+    kept: dict[str, dict[str, Any]] = {}
+    for trial in trials:
+        body = {key: value for key, value in trial.items() if key != "evaluation"}
+        key = hashlib.sha256(
+            json.dumps(body, sort_keys=True, default=str).encode("utf-8")
+        ).hexdigest()
+        if key not in kept or ("evaluation" in trial and "evaluation" not in kept[key]):
+            kept[key] = trial
+    return list(kept.values()), len(trials) - len(kept)
+
+
+def _mismatch(trial: dict[str, Any], arm: str) -> str | None:
+    """Why a row is not comparable with the gate's arms, or ``None``."""
+    mode = trial.get("operating_mode")
+    if mode is not None and mode != GATE_OPERATING_MODE:
+        return "operating_mode"
+    if trial.get("observation_turns", GATE_OBSERVATION_TURNS) != GATE_OBSERVATION_TURNS:
+        return "observation_turns"
+    if arm != "control":
+        return None
+    retrievals = trial.get("retrievals")
+    if not isinstance(retrievals, dict):
+        return None
+    for checkpoint, retrieval in retrievals.items():
+        if not isinstance(retrieval, dict):
+            continue
+        limit = (retrieval.get("selection") or {}).get("candidate_limit")
+        if limit is not None and int(limit) != CONTROL_K:
+            return "retrieval_k"
+        budget = retrieval.get("budget_tokens")
+        if (
+            checkpoint not in WORLD_BUDGET_CHECKPOINTS
+            and budget is not None
+            and int(budget) != CONTROL_READ_BUDGET
+        ):
+            return "read_budget"
+    return None
+
+
 def _mean(values: list[float]) -> float | None:
     return round(sum(values) / len(values), 4) if values else None
 
@@ -194,8 +252,12 @@ def headroom_gate(
     worlds = list(scenarios)
     by_hash, hashes_by_id = _index(worlds)
 
+    trials, duplicates = _dedupe(list(trials))
     excluded: dict[str, Any] = {
         "invalid": defaultdict(int),
+        "no_answers": defaultdict(int),
+        "not_comparable": defaultdict(int),
+        "duplicates": duplicates,
         "other_arms": 0,
         "unknown_scenarios": 0,
     }
@@ -203,6 +265,7 @@ def headroom_gate(
     group_rows: list[dict[str, Any]] = []
     dense: dict[str, list[float]] = defaultdict(list)
     valid_arms: dict[str, set[str]] = defaultdict(set)
+    settings: dict[str, dict[str, set[str]]] = defaultdict(lambda: defaultdict(set))
     for trial in trials:
         arm = arm_of(trial)
         if arm is None:
@@ -215,15 +278,38 @@ def headroom_gate(
         if not trial.get("valid"):
             excluded["invalid"][arm] += 1
             continue
+        if metric == "answer_accuracy" and not _has_answers(trial):
+            # A valid row with nothing to score would count as a 0.0 trial.
+            excluded["no_answers"][arm] += 1
+            continue
+        reason = _mismatch(trial, arm)
+        if reason is not None:
+            excluded["not_comparable"][reason] += 1
+            continue
         stratum = stratum_of(scenario)
         score = _score(trial, scenario, metric, scoring_version)
         if arm not in ARMS:
             dense[stratum].append(score)
             continue
-        valid_arms[scenario.public_hash()].add(arm)
-        stratum_rows.append({"family": stratum, "arm": arm, "answer_accuracy": score})
+        if arm in GATING_ARMS:
+            seen = settings[stratum]
+            seen["models"].add(f"{trial.get('provider') or '?'}/{trial.get('model') or '?'}")
+            seen["operating_modes"].add(str(trial.get("operating_mode") or "unrecorded"))
+            seen["observation_turns"].add(
+                str(trial.get("observation_turns") or GATE_OBSERVATION_TURNS)
+            )
+            if len(seen["models"]) > 1:
+                raise ValueError(
+                    f"stratum {stratum} mixes models {sorted(seen['models'])}; the control and "
+                    "ceiling must run on one model"
+                )
+        world = scenario.public_hash()
+        valid_arms[world].add(arm)
+        stratum_rows.append(
+            {"family": stratum, "arm": arm, "answer_accuracy": score, "world": world}
+        )
         group = f"{scenario.public.family}/{recipe_label(scenario)}"
-        group_rows.append({"family": group, "arm": arm, "answer_accuracy": score})
+        group_rows.append({"family": group, "arm": arm, "answer_accuracy": score, "world": world})
 
     measured = headroom_report(stratum_rows)["families"]
     hashes_by_stratum: dict[str, list[str]] = defaultdict(list)
@@ -265,6 +351,9 @@ def headroom_gate(
             "ceiling_ok": row["ceiling_ok"],
             "control_ok": row["control_ok"],
             "dense_control": _mean(dense.get(stratum, [])),
+            "settings": {
+                key: sorted(values) for key, values in sorted(settings[stratum].items())
+            },
             "worlds": given,
             "measured_worlds": len(complete),
             "coverage_ok": coverage_ok,
@@ -280,7 +369,19 @@ def headroom_gate(
         "thresholds": thresholds(),
         "arms": dict(ARM_DESCRIPTIONS),
         "inputs": inputs or {},
-        "excluded": {**excluded, "invalid": dict(sorted(excluded["invalid"].items()))},
+        "comparability": {
+            "operating_mode": GATE_OPERATING_MODE,
+            "observation_turns": GATE_OBSERVATION_TURNS,
+            "control_k": CONTROL_K,
+            "control_read_budget": CONTROL_READ_BUDGET,
+        },
+        "excluded": {
+            **excluded,
+            **{
+                key: dict(sorted(excluded[key].items()))
+                for key in ("invalid", "no_answers", "not_comparable")
+            },
+        },
         "strata": strata,
         "groups": headroom_report(group_rows)["families"],
         "passed": bool(strata) and all(row["passed"] for row in strata.values()),
@@ -341,13 +442,37 @@ def render_headroom_gate_markdown(report: dict[str, Any]) -> str:
     if any(value is not None for value in dense.values()):
         lines += ["", "Dense search (shown, does not decide the gate):", ""]
         lines += [f"- {key}: {_cell(value)}" for key, value in dense.items() if value is not None]
+    lines += ["", "Settings of the gating rows (control and full transcript):", ""]
+    for key, row in report["strata"].items():
+        settings = row.get("settings") or {}
+        described = "; ".join(
+            f"{name} {', '.join(values)}" for name, values in settings.items()
+        )
+        lines.append(f"- {key}: {described or 'no rows'}")
+    comparability = report.get("comparability") or {}
+    if comparability:
+        lines += [
+            "",
+            (
+                f"Rows count only in operating mode {comparability['operating_mode']} (or "
+                f"unrecorded), observation turns {comparability['observation_turns']}, and for "
+                f"the control k {comparability['control_k']} and read budget "
+                f"{comparability['control_read_budget']} tokens."
+            ),
+        ]
     excluded = report["excluded"]
     invalid = sum(excluded["invalid"].values())
+    no_answers = sum((excluded.get("no_answers") or {}).values())
+    not_comparable = excluded.get("not_comparable") or {}
+    other_settings = ", ".join(f"{count} {key}" for key, count in not_comparable.items())
     lines += [
         "",
         (
-            f"Excluded rows: {invalid} invalid, {excluded['other_arms']} from other arms, "
-            f"{excluded['unknown_scenarios']} on other worlds."
+            f"Excluded rows: {invalid} invalid, {no_answers} valid without answers, "
+            f"{sum(not_comparable.values())} with other settings"
+            f"{f' ({other_settings})' if other_settings else ''}, "
+            f"{excluded.get('duplicates', 0)} duplicates, {excluded['other_arms']} from other "
+            f"arms, {excluded['unknown_scenarios']} on other worlds."
         ),
         "",
         f"Result: {'every stratum passes' if report['passed'] else 'not every stratum passes'}.",
@@ -363,7 +488,13 @@ def report_sha256(report: dict[str, Any]) -> str:
 def release_headroom_check(
     scenarios: Iterable[Scenario], report: dict[str, Any]
 ) -> dict[str, Any]:
-    """Whether every stratum of the release worlds passed in a measured gate report."""
+    """Whether every stratum of the release worlds passed in a measured gate report.
+
+    Evidence is per stratum: a passing stratum makes all its worlds releasable, including worlds
+    that were not measured. Each stratum records how many release worlds were measured and says
+    so in ``evidence``. Strata built with lexical traps are refused: the transform is
+    experimental (see docs/HEADROOM.md).
+    """
     kind = report.get("kind")
     if kind == PROXY_KIND:
         raise ValueError(
@@ -382,19 +513,37 @@ def release_headroom_check(
             f"default {SCORING_VERSION!r}"
         )
     release: dict[str, list[str]] = defaultdict(list)
+    experimental_strata: set[str] = set()
     for scenario in scenarios:
-        release[stratum_of(scenario)].append(scenario.public_hash())
+        stratum = stratum_of(scenario)
+        release[stratum].append(scenario.public_hash())
+        if world_recipe(scenario)["lexical_traps"]:
+            experimental_strata.add(stratum)
     measured = report.get("strata", {})
     strata: dict[str, Any] = {}
     for stratum, hashes in sorted(release.items()):
         row = measured.get(stratum)
         known = set(row.get("scenario_public_hashes", [])) if row else set()
+        overlap = sum(1 for digest in hashes if digest in known)
+        experimental = stratum in experimental_strata
         strata[stratum] = {
             "release_worlds": len(hashes),
             "measured": row is not None,
-            "passed": bool(row and row.get("passed")),
-            "release_worlds_measured": sum(1 for digest in hashes if digest in known),
+            "passed": bool(row and row.get("passed")) and not experimental,
+            "release_worlds_measured": overlap,
+            # The gate passes a stratum, not a world: release worlds need not be the measured ones.
+            "evidence": (
+                "these worlds"
+                if overlap == len(hashes)
+                else "some of these worlds"
+                if overlap
+                else "other worlds of the stratum"
+            ),
         }
+        if experimental:
+            strata[stratum]["refused"] = (
+                "lexical traps are experimental: same-template donors raise the control"
+            )
     return {
         "report_sha256": report_sha256(report),
         "scoring_version": report["scoring_version"],

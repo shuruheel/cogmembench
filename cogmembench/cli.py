@@ -151,29 +151,21 @@ def _with_background_history(
             continue
         tier = str(scenario.hidden_world.get("difficulty_tier", "easy"))
         target = int(DEFAULT_PRESSURE[tier] * read_budget_tokens)
-        trapped = lexical_traps and family == world_transforms.TRAP_FAMILY
-        # Trap donors share the target's attribute and avoid its gold values: one pool per world.
-        key = scenario.public.scenario_id if trapped else family
+        key = world_transforms.background_pool_key(scenario, lexical_traps=lexical_traps)
         if key not in donors:
             smallest = min(
                 observed_tokens(row) for row in scenarios if row.public.family == family
             )
             needed = int(max(DEFAULT_PRESSURE.values()) * read_budget_tokens / smallest) + 8
-            if trapped:
-                donors[key] = world_transforms.lexical_trap_donors(
-                    scenario,
-                    seed=seed + _BACKGROUND_DONOR_SEED_OFFSET,
-                    max_agent_steps=max_agent_steps,
-                    count=needed,
-                    publication=publication,
-                )
-            else:
-                pool = _BACKGROUND_GENERATORS[family](
-                    seed + _BACKGROUND_DONOR_SEED_OFFSET, max_agent_steps, needed, True
-                )
-                donors[key] = (
-                    [apply_publication_holdout_v1(row) for row in pool] if publication else pool
-                )
+            donors[key] = world_transforms.background_donors(
+                scenario,
+                lexical_traps=lexical_traps,
+                family_generator=_BACKGROUND_GENERATORS[family],
+                seed=seed + _BACKGROUND_DONOR_SEED_OFFSET,
+                max_agent_steps=max_agent_steps,
+                count=needed,
+                publication=publication,
+            )
         pool = donors[key]
         start = scenario.public.variant % len(pool)
         result.append(
