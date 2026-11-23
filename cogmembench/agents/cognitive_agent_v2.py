@@ -58,6 +58,10 @@ RECURSIVE_LIFECYCLE_POLICIES = (
 # event and moves on: the model is called only where it can act (a checkpoint, or any event in
 # an agent-directed capture treatment, where the turn is its only chance to write memory).
 OBSERVATION_TURNS = ("respond", "silent")
+# Families whose scored turns share one session. The tested agent then sees the session's own
+# earlier turns and its answers, as any agent in a conversation does. That is the live
+# conversation, not memory: every cell gets it and no read budget pays for it.
+SESSION_FAMILIES = frozenset({"working_session"})
 # Apply-variant reuse checkpoints and the classic checkpoints the selection policies key on.
 APPLY_REUSE_CHECKPOINTS = {"apply": "reuse", "apply_repaired": "reuse_repaired"}
 
@@ -92,7 +96,14 @@ class CognitiveAgentTrialExecutor:
         agent_trials: int = 1,
         read_budget_multiplier: float = 1.0,
         read_tools: set[str] | None = None,
+        passive_query_window: int = 0,
     ) -> None:
+        if (
+            isinstance(passive_query_window, bool)
+            or not isinstance(passive_query_window, int)
+            or passive_query_window < 0
+        ):
+            raise ValueError("passive_query_window must be a non-negative integer")
         if isinstance(read_budget_multiplier, bool) or read_budget_multiplier <= 0:
             raise ValueError("read_budget_multiplier must be positive")
         if isinstance(agent_trials, bool) or not isinstance(agent_trials, int) or agent_trials < 1:
@@ -147,6 +158,15 @@ class CognitiveAgentTrialExecutor:
         if read_tools is not None and not self._read_agent:
             raise ValueError("read_tools applies only to an automatic-capture active-pull cell")
         self.read_tools = frozenset(read_tools) if read_tools is not None else None
+        # A passive prefetch searches with the turn's text. With a window, the texts of that
+        # many earlier user turns of the same session are put in front of it: the plain way
+        # to make a search aware of the conversation, and the baseline a carried context has
+        # to beat.
+        self.passive_query_window = passive_query_window
+        self._session_turns: list[dict[str, Any]] = []
+        self._last_replay: tuple[str, int] = ("", 0)
+        # Sessions whose events are not captured into memory (see ``run``).
+        self._unobserved_sessions: frozenset[str] = frozenset()
         self._tool_retrievals: dict[str, dict[str, Any]] = {}
         self.metrics: dict[str, Any] = {
             "model_calls": 0,
@@ -252,7 +272,7 @@ class CognitiveAgentTrialExecutor:
         )
         candidate_limit = 32 if repair_evidence_aware else self.retrieval_k
         result = self.adapter.retrieve(
-            event.content,
+            self._passive_query(event),
             RetrievalBudget(
                 candidate_limit,
                 max_context_tokens=None if conclusion_aware else budget_tokens,
@@ -336,7 +356,7 @@ class CognitiveAgentTrialExecutor:
                 event.turn_id,
                 payload={
                     "checkpoint_id": event.checkpoint_id,
-                    "query": event.content,
+                    "query": self._passive_query(event),
                     "valid_at": valid_at,
                     "known_at": known_at,
                     "artifact_ids": ids,
@@ -350,6 +370,14 @@ class CognitiveAgentTrialExecutor:
         )
         return context, ids, tokens, scored_items, selection
 
+    def _passive_query(self, event: Event) -> str:
+        if not self.passive_query_window:
+            return event.content
+        earlier = [
+            str(turn["content"]) for turn in self._session_turns if turn["role"] == "user"
+        ][-self.passive_query_window :]
+        return "\n".join((*earlier, event.content))
+
     def _messages(
         self,
         scenario: Scenario,
@@ -358,12 +386,17 @@ class CognitiveAgentTrialExecutor:
         context: str,
     ) -> list[dict[str, Any]]:
         messages: list[dict[str, Any]] = [{"role": "system", "content": self.system_prompt}]
+        in_session = scenario.public.family in SESSION_FAMILIES
+        # ``prior`` ends with the current session's turns. In a session family those are the
+        # conversation, so the transcript budget bounds only what came before them.
+        history = prior[: len(prior) - len(self._session_turns)] if in_session else prior
+        self._last_replay = ("", 0)
         if self.condition.transcript_replay:
             replay = (
-                prior
+                history
                 if self.condition.full_transcript
                 else self._bounded_prior(
-                    prior,
+                    history,
                     min(
                         self._checkpoint_budget(scenario, event.checkpoint_id),
                         self.transcript_tokens,
@@ -371,17 +404,23 @@ class CognitiveAgentTrialExecutor:
                 )
             )
             if replay:
-                self.metrics["historical_context_tokens"] += sum(
-                    count_tokens(str(row.get("content", ""))) for row in replay
-                )
+                replay_text = "\n".join(str(row.get("content", "")) for row in replay)
+                replay_tokens = sum(count_tokens(str(row.get("content", ""))) for row in replay)
+                self.metrics["historical_context_tokens"] += replay_tokens
+                self._last_replay = (replay_text, replay_tokens)
                 messages.extend(replay)
-        if context:
-            messages.append(
-                {
-                    "role": "system",
-                    "content": "Retrieved cognitive context:\n" + context,
-                }
-            )
+        memory = (
+            [{"role": "system", "content": "Retrieved cognitive context:\n" + context}]
+            if context
+            else []
+        )
+        if in_session:
+            # The session's turns, then what memory gave for this turn, then the turn: every
+            # cell puts its evidence right before the question it is for.
+            messages.extend(self._session_turns)
+            messages.extend(memory)
+        else:
+            messages.extend(memory)
         messages.append({"role": event.role, "content": event.content})
         return messages
 
@@ -709,6 +748,8 @@ class CognitiveAgentTrialExecutor:
         return response
 
     def _automatic_observe(self, event: Event, logical_time: int) -> None:
+        if event.session_id in self._unobserved_sessions:
+            return
         if self.adapter is not None and self.condition.capture_mode is CaptureMode.AUTOMATIC:
             self.adapter.observe(event, logical_time)
 
@@ -835,12 +876,27 @@ class CognitiveAgentTrialExecutor:
         previous_session: str | None = None
         final_answer = ""
 
+        self._session_turns = []
+        in_session_family = scenario.public.family in SESSION_FAMILIES
+        # In a session family the scored session is the conversation under test. Its turns
+        # and the agent's answers reach the agent as conversation, in every cell. They are
+        # not captured into memory: a substrate that indexed them at once would spend the
+        # read budget on text the agent already has, and a replay, which captures nothing,
+        # would measure something else than a live run.
+        self._unobserved_sessions = (
+            frozenset(e.session_id for e in scenario.public.events if e.evaluate)
+            if in_session_family
+            else frozenset()
+        )
         for event in scenario.public.events:
             logical_time = event.report_time or 0
+            if previous_session != event.session_id:
+                self._session_turns = []
             if (
                 self.adapter is not None
                 and previous_session
                 and previous_session != event.session_id
+                and previous_session not in self._unobserved_sessions
             ):
                 self.adapter.close_session(previous_session, logical_time)
             if not event.evaluate:
@@ -853,11 +909,13 @@ class CognitiveAgentTrialExecutor:
                 # in the transcript and move on, without a filler assistant turn.
                 self.metrics["observation_turns_skipped"] += 1
                 prior.append({"role": event.role, "content": event.content})
+                self._session_turns.append({"role": event.role, "content": event.content})
                 if self.adapter is not None:
                     self.adapter.quiesce()
                 previous_session = event.session_id
                 continue
             messages = self._messages(scenario, event, prior, context)
+            calls_before = self.metrics["model_calls"]
             response = self._call(messages, scenario, event)
             if event.evaluate:
                 checkpoint = event.checkpoint_id or f"turn-{event.turn_id}"
@@ -882,6 +940,14 @@ class CognitiveAgentTrialExecutor:
                 }
                 if checkpoint in self._tool_retrievals:
                     retrievals[checkpoint] = self._tool_retrievals[checkpoint]
+                if in_session_family:
+                    # What a turn cost and what it was given, the same way in every cell.
+                    record = retrievals[checkpoint]
+                    record.setdefault("model_calls", self.metrics["model_calls"] - calls_before)
+                    if self.condition.transcript_replay:
+                        record["historical_context"], record["historical_context_tokens"] = (
+                            self._last_replay
+                        )
                 final_answer = response.content
             if event.evaluate:
                 self._automatic_observe(event, logical_time)
@@ -910,11 +976,21 @@ class CognitiveAgentTrialExecutor:
                     {"role": "assistant", "content": response.content},
                 )
             )
+            self._session_turns.extend(
+                (
+                    {"role": event.role, "content": event.content},
+                    {"role": "assistant", "content": response.content},
+                )
+            )
             if self.adapter is not None:
                 self.adapter.quiesce()
             previous_session = event.session_id
 
-        if self.adapter is not None and previous_session:
+        if (
+            self.adapter is not None
+            and previous_session
+            and previous_session not in self._unobserved_sessions
+        ):
             self.adapter.close_session(
                 previous_session, scenario.public.events[-1].report_time or 0
             )
@@ -954,6 +1030,11 @@ class CognitiveAgentTrialExecutor:
             "recursive_lifecycle_policy": self.recursive_lifecycle_policy,
             "recursive_selection_policy": self.recursive_selection_policy,
             "observation_turns": self.observation_turns,
+            **(
+                {"passive_query_window": self.passive_query_window}
+                if self.passive_query_window
+                else {}
+            ),
             **(
                 {
                     "read_agent": {

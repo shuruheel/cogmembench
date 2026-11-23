@@ -4,6 +4,7 @@ from .development_v2 import generate_development_v2
 from .mvp import FAMILIES, generate_suite
 from .recursive_apply import generate_recursive_apply
 from .recursive_investigation import generate_recursive_investigation
+from .working_session import generate_working_session
 
 __all__ = [
     "FAMILIES",
@@ -13,4 +14,5 @@ __all__ = [
     "generate_recursive_apply",
     "generate_recursive_investigation",
     "generate_suite",
+    "generate_working_session",
 ]

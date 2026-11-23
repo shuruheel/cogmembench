@@ -83,6 +83,56 @@ separate reading more from reading in steps: compare the passive cell and the ac
 same multiplier. A multiplier other than 1 makes a diagnostic arm, whose budget-bound endpoints
 (`trace_verified_reuse_accuracy`) are not comparable with a matched row.
 
+## Diagnostic family: `working_session` (2026-11-23)
+
+The three families ask each scored question in its own session. Nothing a system does across
+the turns of one session can show there. A `working_session` world is a history of
+single-event sessions about a set of services, then one session of ten turns, nine of them
+scored. It is generated only when named (`generate --family working_session`); "all" does
+not include it, and no frozen suite does.
+
+| Turn | Kind | What it needs |
+|---|---|---|
+| t01 | anchor | Names the subject; asks for two current values, each superseded once in the history |
+| t02, t03 | follow-up | "its", "then": the subject is named only in t01 |
+| t04 | hop | The subject's dependency and that dependency's owner |
+| t05 | follow-up | A current value of "that dependency" |
+| t06 | unanswerable | An outcome the record holds for every service except this one; expected `unknown`. An agent with no memory scores here by saying so: read it as a guard against answering from another service's record, beside the stateless cell |
+| (turn 7) | correction | Not scored: a recorded fact about the subject changes, in the session |
+| t08 | return after correction | Back to the first service: the corrected value and an old record |
+| t09 | two cues | The one service that shares both the dependency and its owner; two decoys share one each |
+| t10 | history | A superseded value, asked for on purpose |
+
+- **The session's own turns are the conversation.** For this family the tested agent sees the
+  session's earlier turns and its own answers in every cell, and no read budget pays for
+  them: a transcript cell's budget bounds only what came before the session. In every cell
+  the evidence for a turn (retrieved context, tool results) sits right before that turn.
+  Other families are unchanged.
+- **The session is not captured into memory.** Its turns and the agent's answers are not
+  observed by the substrate, in a live run or a replay. Memory is what the history sessions
+  said; the correction made in the session reaches the agent as conversation.
+- **A hedged answer is wrong.** Each field has rival values (the superseded value, the two
+  decoys, another service's outcome); an answer that states the right value beside a rival
+  scores zero for that field.
+- **Each turn has its own read budget** (`checkpoint_read_budgets`, 400 tokens by default):
+  a context delivered every turn has to be small.
+- **A conversation-aware search is the plain baseline.** `passive_query_window: N` puts the
+  texts of the last N user turns of the session in front of the passive cell's query. A
+  context carried across turns has to beat that, not a search on "What caused its last
+  incident?" alone.
+- **Scores.** `answer_accuracy` is the mean over the nine turns, and each kind is reported
+  (`followup_accuracy`, `two_cue_accuracy`, `unanswerable_accuracy`, …). Beside them:
+  `model_calls_per_turn`, `read_tokens_per_turn` (retrieved evidence, plus the history a
+  transcript cell replays), `stale_value_use_rate` (an answer states a
+  value that was true once or belongs to another subject), `evidence_in_context_rate` and
+  `anticipation_rate` (needed values already in a context the system prepared before it saw
+  the turn; present only when a trial records `anticipated_context`). The last two are
+  diagnostics: a value can be in the context and unused.
+- **Limits.** One template, in one domain, with invented names: a system can do well here
+  and badly on real sessions. Worlds are small (70 history events at 8 services); raise
+  `--working-session-services` to make the history compete harder. The family says nothing about capture
+  quality that the other families do not already say.
+
 ## Clocks and evidence
 
 `event_time` is valid time; `report_time` is transaction/logical time. A snapshot is selected by

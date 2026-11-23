@@ -85,8 +85,9 @@ class ReplayArm:
     """One replay arm: the adapter settings it reads with and how the tested agent reads.
 
     ``executor`` holds the agent-side keys (:data:`ARM_EXECUTOR_KEYS`): ``condition``
-    (``automatic-passive``, the default, or ``automatic-active``), ``read_budget_multiplier``
-    and ``read_tools``. Everything else in an arm is a ``NaturalSettings`` key.
+    (``automatic-passive``, the default, or ``automatic-active``), ``read_budget_multiplier``,
+    ``read_tools`` and ``passive_query_window``. Everything else in an arm is a
+    ``NaturalSettings`` key.
     """
 
     name: str
@@ -99,7 +100,9 @@ REPLAY_CONDITIONS = {
     "automatic-passive": COGNITIVE_V2_CONDITIONS["automatic-passive"],
     "automatic-active": DIAGNOSTIC_CONDITIONS["automatic-active"],
 }
-ARM_EXECUTOR_KEYS = frozenset({"condition", "read_budget_multiplier", "read_tools"})
+ARM_EXECUTOR_KEYS = frozenset(
+    {"condition", "read_budget_multiplier", "read_tools", "passive_query_window"}
+)
 
 
 def _check_arm_executor(executor: Mapping[str, Any], where: str) -> None:
@@ -114,6 +117,11 @@ def _check_arm_executor(executor: Mapping[str, Any], where: str) -> None:
     multiplier = executor.get("read_budget_multiplier", 1)
     if isinstance(multiplier, bool) or not isinstance(multiplier, (int, float)) or multiplier <= 0:
         raise ValueError(f"{where}: read_budget_multiplier must be a positive number")
+    window = executor.get("passive_query_window", 0)
+    if isinstance(window, bool) or not isinstance(window, int) or window < 0:
+        raise ValueError(f"{where}: passive_query_window must be a non-negative integer")
+    if window and condition != "automatic-passive":
+        raise ValueError(f"{where}: passive_query_window needs condition automatic-passive")
     tools = executor.get("read_tools")
     if tools is not None:
         if condition != "automatic-active":
@@ -239,6 +247,7 @@ def replay_trials(
                 observation_turns=executor["observation_turns"],
                 read_budget_multiplier=float(arm.executor.get("read_budget_multiplier", 1.0)),
                 read_tools=set(read_tools) if read_tools is not None else None,
+                passive_query_window=int(arm.executor.get("passive_query_window", 0)),
             ).run(scenario)
             evaluation = evaluate_outcome_v2(trial, scenario, scoring_version=scoring_version)
             results[arm.name]["trials"].append({

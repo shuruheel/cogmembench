@@ -58,6 +58,7 @@ from .scenarios.generators import (
     generate_development_v2,
     generate_recursive_investigation,
     generate_suite,
+    generate_working_session,
 )
 from .scenarios.generators.recursive_apply import (
     add_generate_arguments as add_recursive_variant_arguments,
@@ -263,6 +264,21 @@ def cmd_generate(args: argparse.Namespace) -> int:
             scenarios.extend(
                 generate_decision_lineage(
                     args.seed, int(config["max_agent_steps"]), variants, explicit_subjects
+                )
+            )
+        if family == "working_session":
+            if explicit_subjects:
+                raise SystemExit(
+                    "--history-pressure does not apply to working_session; "
+                    "use --working-session-services"
+                )
+            scenarios.extend(
+                generate_working_session(
+                    args.seed,
+                    int(config["max_agent_steps"]),
+                    variants,
+                    services=int(getattr(args, "working_session_services", None) or 8),
+                    turn_read_budget=int(getattr(args, "turn_read_budget", None) or 400),
                 )
             )
     else:
@@ -885,9 +901,22 @@ def build_parser() -> argparse.ArgumentParser:
             "bitemporal_belief_revision",
             "recursive_investigation",
             "decision_lineage",
+            # Diagnostic; generated only when named, never part of "all".
+            "working_session",
         ],
         default="all",
         help="cognitive-v2 family selection; ignored by compatibility generators",
+    )
+    generate.add_argument(
+        "--working-session-services",
+        type=int,
+        help="working_session only: services in the history (6 to 20, default 8); more "
+        "services make the history compete harder",
+    )
+    generate.add_argument(
+        "--turn-read-budget",
+        type=int,
+        help="working_session only: read budget of each scored turn in tokens (default 400)",
     )
     generate.add_argument(
         "--history-pressure",

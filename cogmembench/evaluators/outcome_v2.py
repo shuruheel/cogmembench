@@ -22,6 +22,7 @@ from .equivalence import (
     structured_field_accuracy,
 )
 from .recursive_apply import evaluate_recursive_apply
+from .working_session import evaluate_working_session
 
 # The rules behind ``answer_accuracy`` and ``answer_accuracy_judged`` in natural mode. Frozen:
 # a change that moves any score in tests/fixtures/scoring-natural-v1-golden.json needs a new
@@ -524,6 +525,7 @@ def evaluate_outcome_v2(
         "bitemporal_belief_revision": _evaluate_bitemporal,
         "recursive_investigation": _evaluate_recursive,
         "decision_lineage": _evaluate_decision,
+        "working_session": evaluate_working_session,
     }
     try:
         evaluator = evaluators[scenario.public.family]
