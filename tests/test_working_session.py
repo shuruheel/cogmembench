@@ -8,12 +8,17 @@ from typing import Any
 import pytest
 
 from cogmembench.agents import CognitiveAgentTrialExecutor
+from cogmembench.agents.cognitive_agent_v2 import conversation_query
 from cogmembench.cli import main
 from cogmembench.evaluators import evaluate_outcome_v2
 from cogmembench.providers import ProviderResponse
 from cogmembench.savedgraph.replay import parse_arm
 from cogmembench.scenarios.generators import generate_working_session
-from cogmembench.scenarios.generators.working_session import SESSION_ID, TURN_KINDS
+from cogmembench.scenarios.generators.working_session import (
+    SESSION_ID,
+    SWITCH_TURN_KINDS,
+    TURN_KINDS,
+)
 from cogmembench.scenarios.schema import Scenario, load_jsonl
 from cogmembench.substrate import (
     COGNITIVE_V2_CONDITIONS,
@@ -394,3 +399,192 @@ def test_replay_arms_accept_a_query_window_for_the_passive_cell_only() -> None:
         parse_arm('bad={"condition": "automatic-active", "passive_query_window": 3}')
     with pytest.raises(ValueError, match="non-negative integer"):
         parse_arm('bad={"passive_query_window": -1}')
+
+
+# ── The switch script and the conversation query ─────────────────────────────────────────
+
+
+def switch_world(variant: int = 0, **kwargs: Any) -> Scenario:
+    return generate_working_session(7, variants=variant + 1, script="switch", **kwargs)[variant]
+
+
+def test_the_switch_script_asks_other_turns_of_the_same_history() -> None:
+    for variant in range(3):
+        session, switch = world(variant), switch_world(variant)
+        assert history_text(switch) == history_text(session)
+        history = [e for e in session.public.events if e.session_id != SESSION_ID]
+        assert [e for e in switch.public.events if e.session_id != SESSION_ID] == history
+        assert switch.public.scenario_id == f"working-session-switch-7-{variant:02d}"
+        assert switch.hidden_world["script"] == "switch"
+        assert switch.hidden_world["turn_kinds"] == SWITCH_TURN_KINDS
+        a, b, c = switch.hidden_world["subjects"]
+        assert len({a, b, c}) == 3 and a == session.hidden_world["subject"]
+        # Nothing but the session links the first subject and the second.
+        assert b not in {session.hidden_world["dependency"], session.hidden_world["sibling"]}
+        turns = {e.checkpoint_id: e.content for e in switch.public.events if e.evaluate}
+        assert list(turns) == list(SWITCH_TURN_KINDS)
+        # A turn names a service exactly when it changes the subject (or opens the session).
+        names = {"t01": a, "t03": b, "t06": a, "t08": c}
+        services = {text.split()[1] for text in history_text(switch).splitlines()
+                    if text.startswith("Service ")}
+        for turn, text in turns.items():
+            named = {service for service in services if service in text}
+            assert named == ({names[turn]} if turn in names else set()), turn
+        # The values a turn needs are in the record, under the turn's own subject.
+        record = history_text(switch)
+        subject_of = {"t01": a, "t02": a, "t03": b, "t04": b, "t05": b, "t06": a, "t07": a,
+                      "t08": c, "t09": c}
+        for turn, values in switch.hidden_world["turn_evidence"].items():
+            for value in values:
+                assert any(value in line and subject_of[turn] in line
+                           for line in record.splitlines()), (turn, value)
+        # What an answer must not state is never the right answer.
+        for turn, fields in switch.hidden_world["turn_competitors"].items():
+            for field, rivals in fields.items():
+                assert switch.evaluator.expected_answers[turn][field] not in rivals
+
+
+def test_the_switch_script_scores_by_kind_and_refuses_what_it_cannot_do(tmp_path: Path) -> None:
+    scenario = switch_world()
+    trial = run(scenario, Oracle(scenario), tmp_path)
+    metrics = evaluate_outcome_v2(trial, scenario)["metrics"]
+    assert metrics["answer_accuracy"] == 1.0 and metrics["session_turns_scored"] == 9
+    for name in ("anchor_accuracy", "followup_accuracy", "switch_accuracy",
+                 "after_switch_accuracy", "return_accuracy", "after_return_accuracy",
+                 "subject_change_accuracy", "after_change_accuracy"):
+        assert metrics[name] == 1.0, name
+    assert metrics["hop_accuracy"] is None and metrics["stale_value_use_rate"] == 0.0
+    # Answering a follow-up about the subject the session has left is wrong, and counted.
+    stale = dict(scenario.evaluator.expected_answers)
+    left = scenario.hidden_world["turn_competitors"]["t04"]["cause"][0]
+    wrong = run(scenario, Oracle(scenario, {"t04": {"cause": left}}), tmp_path / "wrong")
+    scored = evaluate_outcome_v2(wrong, scenario)
+    assert scored["turns"]["t04"]["accuracy"] == 0.0
+    assert scored["turns"]["t04"]["stale_values_used"] == [left]
+    assert scored["metrics"]["after_switch_accuracy"] == pytest.approx(2 / 3)
+    assert scored["metrics"]["subject_change_accuracy"] == 1.0
+    assert stale["t04"]["cause"] != left
+    # The session script reports none of the switch kinds.
+    plain = evaluate_outcome_v2(run(world(), Oracle(world()), tmp_path / "plain"), world())
+    assert plain["metrics"]["switch_accuracy"] is None
+    assert plain["metrics"]["subject_change_accuracy"] is None
+    with pytest.raises(ValueError, match="at least 7 services"):
+        generate_working_session(7, variants=1, script="switch", services=6)
+    with pytest.raises(ValueError, match="switch script only"):
+        generate_working_session(7, variants=1, long_turns=True)
+    with pytest.raises(ValueError, match="script must be one of"):
+        generate_working_session(7, variants=1, script="other")
+
+
+def test_long_turns_pad_only_the_turns_that_name_a_subject() -> None:
+    short, long = switch_world(), switch_world(long_turns=True)
+    assert history_text(long) == history_text(short)
+    assert long.public.scenario_id == "working-session-switch-long-7-00"
+    assert long.evaluator.expected_answers == short.evaluator.expected_answers
+
+    def texts(scenario: Scenario) -> dict[str, str]:
+        return {e.checkpoint_id: e.content for e in scenario.public.events if e.evaluate}
+
+    for turn, text in texts(long).items():
+        before = texts(short)[turn]
+        if SWITCH_TURN_KINDS[turn] in {"anchor", "switch", "return"}:
+            assert text.startswith(before) and len(text) - len(before) > 300
+            assert 450 < len(text) < 620
+        else:
+            assert text == before and len(text) < 120
+
+
+def test_the_conversation_query_follows_the_doors_rule() -> None:
+    # The cases of mindgraph-tools packages/core/src/core.test.ts, so the two stay alike.
+    turns = ["who owns checkout?", "what is its pool size?", "what caused its last incident?"]
+    assert conversation_query(turns, 500) == "\n".join(turns)
+    assert conversation_query(turns[-1:], 500) == turns[-1]
+    long = ["a" * 400, "b" * 400, "the question"]
+    query = conversation_query(long, 500)
+    assert query == "a" * 86 + "\n" + "b" * 400 + "\nthe question" and len(query) == 500
+    assert conversation_query(["a" * 400, "b" * 600, "the question"], 500) == (
+        "b" * 487 + "\nthe question"
+    )
+    # A latest turn at the cap leaves no room and is not displaced.
+    assert conversation_query(["earlier", "q" * 900], 500) == "q" * 500
+    assert conversation_query(["earlier", "   "], 500) == ""
+    assert conversation_query(["one", "  ", "three"], 500) == "one\nthree"
+    assert conversation_query([], 500) == ""
+
+
+class Recording(ReferenceSubstrateAdapter):
+    """Records each read's query; says it can fuse a second search when told to."""
+
+    def __init__(self, fuses: bool) -> None:
+        super().__init__()
+        self.supports_also_search = fuses
+        self.reads: list[tuple[str, str | None]] = []
+
+    def retrieve(self, query, budget, logical_time, valid_at=None, known_at=None,
+                 also_search=None):
+        self.reads.append((query, also_search))
+        return super().retrieve(query, budget, logical_time, valid_at=valid_at, known_at=known_at)
+
+
+def read_queries(scenario: Scenario, tmp_path: Path, fuses: bool = True, **kwargs: Any):
+    adapter = Recording(fuses)
+    CognitiveAgentTrialExecutor(
+        Oracle(scenario), COGNITIVE_V2_CONDITIONS["automatic-passive"],
+        EventLog(tmp_path / "trace.jsonl"), adapter=adapter, observation_turns="silent", **kwargs,
+    ).run(scenario)
+    return adapter.reads
+
+
+def test_the_query_arms_send_what_a_door_would_send(tmp_path: Path) -> None:
+    scenario = switch_world(long_turns=True)
+    turns = [e.content for e in scenario.public.events if e.evaluate]
+    latest_only = read_queries(scenario, tmp_path / "l", passive_query_cap=500)
+    assert [query for query, _ in latest_only] == [text.strip()[:500] for text in turns]
+    assert all(also is None for _, also in latest_only)
+
+    window = read_queries(scenario, tmp_path / "w", passive_query_window=3, passive_query_cap=500)
+    for index, (query, also) in enumerate(window):
+        assert also is None and len(query) <= 500
+        # The latest turn is whole (up to the cap) and last.
+        assert query.endswith(turns[index].strip()[:500])
+        assert query == conversation_query(turns[max(0, index - 3): index + 1], 500)
+    # After a long turn that names a subject, a short follow-up still carries that name.
+    assert scenario.hidden_world["subjects"][1] in window[3][0]
+
+    merged = read_queries(scenario, tmp_path / "m", passive_query_window=3,
+                          passive_query_cap=500, passive_query_merge=True)
+    assert [query for query, _ in merged] == [query for query, _ in latest_only]
+    assert [also for _, also in merged] == [query for query, _ in window]
+
+    with pytest.raises(ValueError, match="fuse a second search"):
+        read_queries(scenario, tmp_path / "n", fuses=False, passive_query_window=3,
+                     passive_query_merge=True)
+    with pytest.raises(ValueError, match="needs a passive_query_window"):
+        read_queries(scenario, tmp_path / "o", passive_query_merge=True)
+    # Without a cap the window arm is what it was before these settings existed.
+    plain = read_queries(scenario, tmp_path / "p", passive_query_window=3)
+    assert plain[1][0] == "\n".join(turns[:2])
+
+
+def test_an_arm_names_the_query_settings() -> None:
+    arm = parse_arm('b4={"passive_query_window": 3, "passive_query_cap": 500, '
+                    '"passive_query_merge": true, "graph_expansion_limit": 9}')
+    assert arm.executor == {"passive_query_window": 3, "passive_query_cap": 500,
+                            "passive_query_merge": True}
+    assert arm.settings == {"graph_expansion_limit": 9}
+    for bad in ('x={"passive_query_merge": true}', 'x={"passive_query_cap": -1}',
+                'x={"passive_query_merge": "yes", "passive_query_window": 3}',
+                'x={"passive_query_cap": 500, "condition": "automatic-active"}'):
+        with pytest.raises(ValueError):
+            parse_arm(bad)
+
+
+def test_the_cli_generates_the_switch_script(tmp_path: Path) -> None:
+    out = tmp_path / "switch.jsonl"
+    assert main(["generate", "--generator-version", "cognitive-v2", "--family",
+                 "working_session", "--seed", "7", "--generator-seeds", "7", "--v2-variants", "2",
+                 "--working-session-script", "switch", "--working-session-long-turns",
+                 "--output", str(out)]) == 0
+    rows = load_jsonl(out)
+    assert [row.public.scenario_id for row in rows] == [
+        "working-session-switch-long-7-00", "working-session-switch-long-7-01"]

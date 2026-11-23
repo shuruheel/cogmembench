@@ -651,3 +651,19 @@ def test_a_server_without_the_working_set_fails_the_read_and_a_plain_read_sends_
     body = _context_bodies(plain.http)[-1]
     assert "effort" not in body and "token" not in body and body["graph_expansion_limit"] == 9
     assert "working_set" not in result.items[0].metadata
+
+
+def test_a_second_search_text_is_sent_with_the_read_and_not_remembered() -> None:
+    server = FakeMindGraph()
+    adapter = _adapter(server)
+    assert adapter.supports_also_search
+    adapter.reset("world")
+    adapter.observe(_event("s1", 1, "the checkout rollout paused"), 1)
+    adapter.close_session("s1", 1)
+    adapter.retrieve("what caused it", RetrievalBudget(8, 600), 2,
+                     also_search="checkout rollout\nwhat caused it")
+    adapter.retrieve("who owns it", RetrievalBudget(8, 600), 3)
+    first, second = _context_bodies(server)[-2:]
+    assert first["query"] == "what caused it"
+    assert first["also_search"] == "checkout rollout\nwhat caused it"
+    assert "also_search" not in second

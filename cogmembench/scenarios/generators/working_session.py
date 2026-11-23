@@ -100,6 +100,124 @@ TURN_KINDS = {
 }
 
 
+# The switch script: the session moves from one named service to another and back. It is
+# for the question a session family cannot otherwise ask: what a read built from several
+# turns does when the subject changes. Service B is never the first subject's dependency
+# or sibling, so nothing links the two but the session.
+SWITCH_TURN_KINDS = {
+    "t01": "anchor",
+    "t02": "followup",
+    "t03": "switch",
+    "t04": "after_switch",
+    "t05": "after_switch",
+    "t06": "return",
+    "t07": "after_return",
+    "t08": "switch",
+    "t09": "after_switch",
+}
+SCRIPTS = ("session", "switch")
+# Text a person pastes after a question. With ``long_turns`` it follows every turn that
+# names a subject, so a query built from several turns meets its length cap.
+_PASTE = (
+    " For reference, the on-call notes from that shift: 09:12 pager acknowledged by the "
+    "primary; 09:14 dashboards opened and the regional view checked; 09:21 status page "
+    "drafted and held; 09:27 second responder joined the bridge; 09:35 customer liaison "
+    "briefed; 09:48 timeline document started; 10:02 handover scheduled for the next shift; "
+    "10:15 bridge closed and notes filed."
+)
+
+
+def _switch_script(
+    rows: list[dict[str, Any]], long_turns: bool
+) -> tuple[list[tuple[str | None, str, dict[str, str]]], dict[str, Any]]:
+    """Turns and per-turn checks of the switch script. Subjects: rows 0, 5 and 6."""
+    first, second, third = rows[0], rows[5], rows[6]
+    a, b, c = first["name"], second["name"], third["name"]
+    paste = _PASTE if long_turns else ""
+    owner = {row["name"]: row["owners"][-1] for row in (first, second, third)}
+    pool = {row["name"]: str(row["pools"][-1]) for row in (first, second, third)}
+    turns: list[tuple[str | None, str, dict[str, str]]] = [
+        (
+            "t01",
+            (f"We are picking up work on service {a}. Who owns it now, and what is its "
+             f"current pool size? Return JSON with owner and pool_size.{paste}"),
+            {"owner": owner[a], "pool_size": pool[a]},
+        ),
+        ("t02", "What caused its last incident? Return JSON with cause.",
+         {"cause": first["cause"]}),
+        (
+            "t03",
+            (f"Now service {b}. Who owns it now, and what is its current pool size? "
+             f"Return JSON with owner and pool_size.{paste}"),
+            {"owner": owner[b], "pool_size": pool[b]},
+        ),
+        ("t04", "And what caused its last incident? Return JSON with cause.",
+         {"cause": second["cause"]}),
+        (
+            "t05",
+            ("What did we decide then, and under which constraint? Return JSON with "
+             "decision and constraint."),
+            {"decision": second["decision"], "constraint": second["constraint"]},
+        ),
+        (
+            "t06",
+            (f"Back to service {a}. What follow-up action is open for it? "
+             f"Return JSON with action.{paste}"),
+            {"action": first["action"]},
+        ),
+        (
+            "t07",
+            ("What did we decide for its incident, and under which constraint? Return JSON "
+             "with decision and constraint."),
+            {"decision": first["decision"], "constraint": first["constraint"]},
+        ),
+        (
+            "t08",
+            (f"One more, service {c}. What caused its last incident? "
+             f"Return JSON with cause.{paste}"),
+            {"cause": third["cause"]},
+        ),
+        ("t09", "Who owns it now? Return JSON with owner.", {"owner": owner[c]}),
+    ]
+    evidence = {
+        "t01": [owner[a], pool[a]],
+        "t02": [first["cause"]],
+        "t03": [owner[b], pool[b]],
+        "t04": [second["cause"]],
+        "t05": [second["decision"], second["constraint"]],
+        "t06": [first["action"]],
+        "t07": [first["decision"], first["constraint"]],
+        "t08": [third["cause"]],
+        "t09": [owner[c]],
+    }
+    # Per field, what an answer must not state: the value that was true before, and the
+    # same field of a subject the session has left.
+    competitors = {
+        "t01": {"owner": [first["owners"][0]], "pool_size": [str(first["pools"][0])]},
+        "t03": {
+            "owner": [second["owners"][0], owner[a]],
+            "pool_size": [str(second["pools"][0]), pool[a]],
+        },
+        "t04": {"cause": [first["cause"]]},
+        "t05": {"decision": [first["decision"]]},
+        "t06": {"action": [second["action"]]},
+        "t07": {"decision": [second["decision"]]},
+        "t08": {"cause": [first["cause"], second["cause"]]},
+        "t09": {"owner": [third["owners"][0], owner[a], owner[b]]},
+    }
+    obsolete = {
+        turn: sorted({value for values in fields.values() for value in values})
+        for turn, fields in competitors.items()
+    }
+    return turns, {
+        "kinds": dict(SWITCH_TURN_KINDS),
+        "evidence": evidence,
+        "obsolete": obsolete,
+        "competitors": competitors,
+        "subjects": [a, b, c],
+    }
+
+
 def _tag(rng: random.Random) -> str:
     return f"{rng.choice('abcdefghkmnpqrstuvwxyz')}{rng.randrange(1000, 9999)}"
 
@@ -221,20 +339,39 @@ def generate_working_session(
     variants: int = 5,
     services: int = 8,
     turn_read_budget: int = 400,
+    script: str = "session",
+    long_turns: bool = False,
 ) -> list[Scenario]:
-    """``variants`` working-session worlds. ``services`` sets how much history competes."""
+    """``variants`` working-session worlds. ``services`` sets how much history competes.
+
+    ``script`` chooses the session's turns over the same history: ``session`` (ten turns on
+    one subject and its neighbours) or ``switch`` (the session moves between three named
+    services). A world's history depends on the seed, the variant and ``services`` only, so
+    both scripts can be asked of one ingested graph. ``long_turns`` (switch only) appends
+    pasted text to every turn that names a subject.
+    """
     if variants <= 0:
         raise ValueError("variants must be positive")
     if not 6 <= services <= len(_SERVICE_STEMS):
         raise ValueError(f"services must be between 6 and {len(_SERVICE_STEMS)}")
     if turn_read_budget <= 0:
         raise ValueError("turn_read_budget must be positive")
+    if script not in SCRIPTS:
+        raise ValueError(f"script must be one of {SCRIPTS}, got {script!r}")
+    if script == "switch" and services < 7:
+        raise ValueError("the switch script needs at least 7 services")
+    if long_turns and script != "switch":
+        raise ValueError("long_turns applies to the switch script only")
     scenarios = []
     for variant in range(variants):
         rng = random.Random(f"working-session:{seed}:{variant}")
         rows = _world(rng, services)
         subject, dependency, sibling = rows[0], rows[1], rows[2]
-        scenario_id = f"working-session-{seed}-{variant:02d}"
+        scenario_id = (
+            f"working-session-{seed}-{variant:02d}"
+            if script == "session"
+            else f"working-session-switch{'-long' if long_turns else ''}-{seed}-{variant:02d}"
+        )
         new_owner = next(
             name
             for name in (f"{first} {last}" for first in _FIRST for last in _LAST)
@@ -311,6 +448,9 @@ def generate_working_session(
                 {"previous_pool_size": str(subject["pools"][0])},
             ),
         ]
+        switch = None
+        if script == "switch":
+            turns, switch = _switch_script(rows, long_turns)
         expected_answers: dict[str, dict[str, str]] = {}
         for turn_id, (checkpoint, text, expected) in enumerate(turns):
             if checkpoint is None:
@@ -354,6 +494,13 @@ def generate_working_session(
             "t09": {"sibling_service": [rows[3]["name"], rows[4]["name"], name, dep]},
             "t10": {"previous_pool_size": [str(subject["pools"][-1])]},
         }
+        turn_kinds = dict(TURN_KINDS)
+        if switch is not None:
+            turn_kinds = switch["kinds"]
+            turn_evidence = switch["evidence"]
+            turn_obsolete = switch["obsolete"]
+            turn_competitors = switch["competitors"]
+        last_turn = list(expected_answers)[-1]
         durable = tuple(
             ExpectedMemory(memory_id=f"{scenario_id}:{key}", primitive="observation", text=text)
             for key, text in history
@@ -370,7 +517,7 @@ def generate_working_session(
                     schema_version=2,
                 ),
                 evaluator=EvaluatorSpec(
-                    expected_answer=expected_answers["t10"],
+                    expected_answer=expected_answers[last_turn],
                     durable=durable,
                     expected_answers=expected_answers,
                     # Per-turn lists live in ``hidden_world``: a value that is stale for
@@ -384,7 +531,10 @@ def generate_working_session(
                     "subject": name,
                     "dependency": dep,
                     "sibling": sibling["name"],
-                    "turn_kinds": dict(TURN_KINDS),
+                    "script": script,
+                    "long_turns": long_turns,
+                    **({"subjects": switch["subjects"]} if switch is not None else {}),
+                    "turn_kinds": turn_kinds,
                     "turn_evidence": turn_evidence,
                     "turn_obsolete": turn_obsolete,
                     "turn_competitors": turn_competitors,

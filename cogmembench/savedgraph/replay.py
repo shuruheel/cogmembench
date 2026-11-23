@@ -92,7 +92,8 @@ class ReplayArm:
 
     ``executor`` holds the agent-side keys (:data:`ARM_EXECUTOR_KEYS`): ``condition``
     (``automatic-passive``, the default, or ``automatic-active``), ``read_budget_multiplier``,
-    ``read_tools`` and ``passive_query_window``. Everything else in an arm is a
+    ``read_tools``, ``passive_query_window``, ``passive_query_cap`` and
+    ``passive_query_merge``. Everything else in an arm is a
     ``NaturalSettings`` key.
     """
 
@@ -107,7 +108,8 @@ REPLAY_CONDITIONS = {
     "automatic-active": DIAGNOSTIC_CONDITIONS["automatic-active"],
 }
 ARM_EXECUTOR_KEYS = frozenset(
-    {"condition", "read_budget_multiplier", "read_tools", "passive_query_window"}
+    {"condition", "read_budget_multiplier", "read_tools", "passive_query_window",
+     "passive_query_cap", "passive_query_merge"}
 )
 
 
@@ -128,6 +130,16 @@ def _check_arm_executor(executor: Mapping[str, Any], where: str) -> None:
         raise ValueError(f"{where}: passive_query_window must be a non-negative integer")
     if window and condition != "automatic-passive":
         raise ValueError(f"{where}: passive_query_window needs condition automatic-passive")
+    cap = executor.get("passive_query_cap", 0)
+    if isinstance(cap, bool) or not isinstance(cap, int) or cap < 0:
+        raise ValueError(f"{where}: passive_query_cap must be a non-negative integer")
+    merge = executor.get("passive_query_merge", False)
+    if merge is not True and merge is not False:
+        raise ValueError(f"{where}: passive_query_merge must be true or false")
+    if merge and not window:
+        raise ValueError(f"{where}: passive_query_merge needs a passive_query_window")
+    if (cap or merge) and condition != "automatic-passive":
+        raise ValueError(f"{where}: passive query settings need condition automatic-passive")
     tools = executor.get("read_tools")
     if tools is not None:
         if condition != "automatic-active":
@@ -254,6 +266,8 @@ def replay_trials(
                 read_budget_multiplier=float(arm.executor.get("read_budget_multiplier", 1.0)),
                 read_tools=set(read_tools) if read_tools is not None else None,
                 passive_query_window=int(arm.executor.get("passive_query_window", 0)),
+                passive_query_cap=int(arm.executor.get("passive_query_cap", 0)),
+                passive_query_merge=bool(arm.executor.get("passive_query_merge", False)),
             ).run(scenario)
             evaluation = evaluate_outcome_v2(trial, scenario, scoring_version=scoring_version)
             results[arm.name]["trials"].append({

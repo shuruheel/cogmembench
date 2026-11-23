@@ -279,6 +279,8 @@ def cmd_generate(args: argparse.Namespace) -> int:
                     variants,
                     services=int(getattr(args, "working_session_services", None) or 8),
                     turn_read_budget=int(getattr(args, "turn_read_budget", None) or 400),
+                    script=str(getattr(args, "working_session_script", None) or "session"),
+                    long_turns=bool(getattr(args, "working_session_long_turns", False)),
                 )
             )
     else:
@@ -912,6 +914,19 @@ def build_parser() -> argparse.ArgumentParser:
         type=int,
         help="working_session only: services in the history (6 to 20, default 8); more "
         "services make the history compete harder",
+    )
+    generate.add_argument(
+        "--working-session-script",
+        choices=["session", "switch"],
+        help="working_session only: the session's turns over the same history. session "
+        "(default): ten turns on one subject and its neighbours. switch: the session moves "
+        "between three named services",
+    )
+    generate.add_argument(
+        "--working-session-long-turns",
+        action="store_true",
+        help="working_session switch script only: append pasted text to every turn that "
+        "names a subject",
     )
     generate.add_argument(
         "--turn-read-budget",

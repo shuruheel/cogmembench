@@ -129,6 +129,22 @@ not include it, and no frozen suite does.
   the turn: the context the session's previous scored turn was given, recorded as
   `anticipated_context` in every cell with a memory). The last two are
   diagnostics: a value can be in the context and unused.
+- **A second script, `switch`** (`generate --working-session-script switch`). The same
+  history, asked different turns: the session opens on one service, moves to a second by
+  name, returns to the first by name and moves to a third, with follow-ups that name no
+  subject after each move. It is for what a read built from several turns does when the
+  subject changes. `subject_change_accuracy` covers the turns that name a new subject and
+  `after_change_accuracy` the follow-ups after them; an answer that states the value of a
+  subject the session has left counts in `stale_value_use_rate`. A world's history depends
+  on the seed, the variant and the number of services only, so both scripts can be asked
+  of one ingested graph. `--working-session-long-turns` appends pasted text to every turn
+  that names a subject.
+- **Query arms.** `passive_query_window: N` searches with the turn and the N user turns
+  before it. `passive_query_cap: C` builds that text the way the MindGraph doors do
+  (`conversation_query`: the latest turn whole, earlier ones sharing what is left of C
+  characters, nearest first). `passive_query_merge: true` sends the turn alone as the query
+  and the windowed text as a second search for the substrate to fuse; only a substrate that
+  says it can (`supports_also_search`) accepts it.
 - **Limits.** One template, in one domain, with invented names: a system can do well here
   and badly on real sessions. Worlds are small (70 history events at 8 services); raise
   `--working-session-services` to make the history compete harder. The family says nothing about capture

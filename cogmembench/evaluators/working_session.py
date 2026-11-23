@@ -36,7 +36,16 @@ _KIND_METRICS = {
     "return_after_correction": "return_after_correction_accuracy",
     "two_cues": "two_cue_accuracy",
     "history": "history_accuracy",
+    # The switch script.
+    "switch": "switch_accuracy",
+    "after_switch": "after_switch_accuracy",
+    "return": "return_accuracy",
+    "after_return": "after_return_accuracy",
 }
+# Turns that name a subject other than the one the session was on, and the turns that
+# follow one without naming it.
+_SUBJECT_CHANGE_KINDS = ("switch", "return")
+_AFTER_CHANGE_KINDS = ("after_switch", "after_return")
 
 
 def _mean(values: list[float]) -> float | None:
@@ -130,6 +139,12 @@ def evaluate_working_session(
     kind_metrics = {
         metric: _mean(by_kind.get(kind, [])) for kind, metric in _KIND_METRICS.items()
     }
+    kind_metrics["subject_change_accuracy"] = _mean(
+        [score for kind in _SUBJECT_CHANGE_KINDS for score in by_kind.get(kind, [])]
+    )
+    kind_metrics["after_change_accuracy"] = _mean(
+        [score for kind in _AFTER_CHANGE_KINDS for score in by_kind.get(kind, [])]
+    )
     answer_accuracy = _mean(list(stated.values())) or 0.0
     metrics: dict[str, Any] = {
         "answer_accuracy": answer_accuracy,

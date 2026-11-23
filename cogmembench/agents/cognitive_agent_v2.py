@@ -73,6 +73,32 @@ RECURSIVE_SELECTION_POLICIES = (
 )
 
 
+def conversation_query(turns: list[str], cap: int) -> str:
+    """A search query from a conversation's user turns, oldest first, within ``cap`` characters.
+
+    The rule of ``recentUserText`` in ``mindgraph-agent-core`` (the doors), so a benchmark
+    arm sends what a door would send: the latest turn takes what it needs of the cap and is
+    never cut to make room; the earlier turns share what is left, nearest first; a turn with
+    no text is skipped. An empty latest turn gives an empty query.
+    """
+    texts = [str(turn).strip() for turn in turns]
+    latest = texts[-1][:cap] if texts else ""
+    if not latest:
+        return ""
+    kept = [latest]
+    room = cap - len(latest)
+    for earlier in reversed(texts[:-1]):
+        # One character of the room goes to the line break.
+        if not earlier or room < 2:
+            continue
+        piece = earlier[: room - 1].strip()
+        if not piece:
+            continue
+        kept.insert(0, piece)
+        room -= len(piece) + 1
+    return "\n".join(kept)
+
+
 class CognitiveAgentTrialExecutor:
     """Run a model-facing schema-v2 trial under one explicit treatment contract."""
 
@@ -97,6 +123,8 @@ class CognitiveAgentTrialExecutor:
         read_budget_multiplier: float = 1.0,
         read_tools: set[str] | None = None,
         passive_query_window: int = 0,
+        passive_query_cap: int = 0,
+        passive_query_merge: bool = False,
     ) -> None:
         if (
             isinstance(passive_query_window, bool)
@@ -104,6 +132,14 @@ class CognitiveAgentTrialExecutor:
             or passive_query_window < 0
         ):
             raise ValueError("passive_query_window must be a non-negative integer")
+        if (
+            isinstance(passive_query_cap, bool)
+            or not isinstance(passive_query_cap, int)
+            or passive_query_cap < 0
+        ):
+            raise ValueError("passive_query_cap must be a non-negative integer")
+        if passive_query_merge and not passive_query_window:
+            raise ValueError("passive_query_merge needs a passive_query_window")
         if isinstance(read_budget_multiplier, bool) or read_budget_multiplier <= 0:
             raise ValueError("read_budget_multiplier must be positive")
         if isinstance(agent_trials, bool) or not isinstance(agent_trials, int) or agent_trials < 1:
@@ -163,6 +199,8 @@ class CognitiveAgentTrialExecutor:
         # to make a search aware of the conversation, and the baseline a carried context has
         # to beat.
         self.passive_query_window = passive_query_window
+        self.passive_query_cap = passive_query_cap
+        self.passive_query_merge = bool(passive_query_merge)
         self._session_turns: list[dict[str, Any]] = []
         self._last_replay: tuple[str, int] = ("", 0)
         # Sessions whose events are not captured into memory (see ``run``).
@@ -271,8 +309,19 @@ class CognitiveAgentTrialExecutor:
             and event.checkpoint_id == "repair"
         )
         candidate_limit = 32 if repair_evidence_aware else self.retrieval_k
+        also: dict[str, Any] = {}
+        query = self._passive_query(event)
+        if self.passive_query_merge:
+            # Two searches, fused by the substrate: the turn alone, and the turn with the
+            # ones before it. The read is rendered for the turn alone.
+            if not getattr(self.adapter, "supports_also_search", False):
+                raise ValueError(
+                    "passive_query_merge needs a substrate that can fuse a second search"
+                )
+            also = {"also_search": query}
+            query = self._latest_query(event)
         result = self.adapter.retrieve(
-            self._passive_query(event),
+            query,
             RetrievalBudget(
                 candidate_limit,
                 max_context_tokens=None if conclusion_aware else budget_tokens,
@@ -280,6 +329,7 @@ class CognitiveAgentTrialExecutor:
             event.report_time or 0,
             valid_at=valid_at,
             known_at=known_at,
+            **also,
         )
         representation = self.adapter.capability_manifest().retrieval_representation
         candidates = list(result.items)
@@ -370,13 +420,21 @@ class CognitiveAgentTrialExecutor:
         )
         return context, ids, tokens, scored_items, selection
 
+    def _latest_query(self, event: Event) -> str:
+        """The turn alone, cut as a door cuts it when a cap is set."""
+        if not self.passive_query_cap:
+            return event.content
+        return conversation_query([event.content], self.passive_query_cap)
+
     def _passive_query(self, event: Event) -> str:
         if not self.passive_query_window:
-            return event.content
+            return self._latest_query(event)
         earlier = [
             str(turn["content"]) for turn in self._session_turns if turn["role"] == "user"
         ][-self.passive_query_window :]
-        return "\n".join((*earlier, event.content))
+        if not self.passive_query_cap:
+            return "\n".join((*earlier, event.content))
+        return conversation_query([*earlier, event.content], self.passive_query_cap)
 
     def _messages(
         self,
@@ -1043,6 +1101,8 @@ class CognitiveAgentTrialExecutor:
                 if self.passive_query_window
                 else {}
             ),
+            **({"passive_query_cap": self.passive_query_cap} if self.passive_query_cap else {}),
+            **({"passive_query_merge": True} if self.passive_query_merge else {}),
             **(
                 {
                     "read_agent": {

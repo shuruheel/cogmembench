@@ -204,6 +204,8 @@ class MindGraphNaturalAdapter:
 
     adapter_name = "mindgraph-natural"
     adapter_version = "ingest-session+retrieve-context-v1"
+    # ``retrieve`` takes ``also_search``: a second text the server searches with and fuses.
+    supports_also_search = True
 
     def __init__(
         self,
@@ -249,6 +251,7 @@ class MindGraphNaturalAdapter:
         # The working-set token of the last finished read, and the block of the read in
         # progress. A read may ask the server several times (a smaller budget, fewer nodes);
         # every one of those is the same turn, so the token moves only when the read ends.
+        self._also_search: str | None = None
         self._working_set_token: str | None = None
         self._working_set_block: dict[str, Any] | None = None
         self._read_seconds = 0.0
@@ -444,10 +447,14 @@ class MindGraphNaturalAdapter:
         logical_time: int,
         valid_at: int | None = None,
         known_at: int | None = None,
+        also_search: str | None = None,
     ) -> RetrievalResult:
         namespace = self._require_namespace()
         self._advance(logical_time)
         self._drain()
+        # A second text to search with, fused by the server (an experimental server
+        # option); the read is still rendered for ``query``.
+        self._also_search = also_search or None
         token_budget = budget.max_context_tokens or self.settings.evidence_max_tokens
         self._working_set_block = None
         self._read_seconds = 0.0
@@ -517,6 +524,8 @@ class MindGraphNaturalAdapter:
             body["chunk_limit"] = settings.chunk_limit
         if valid_at is not None:
             body["valid_at"] = self._date(valid_at)
+        if self._also_search:
+            body["also_search"] = self._also_search
         if settings.working_set:
             # The session ranks the read's candidates; everything else, the graph
             # expansion included, stays as the arm's settings say.
