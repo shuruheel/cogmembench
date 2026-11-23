@@ -642,6 +642,10 @@ class MindGraphNaturalAdapter:
         """Serve ``memory_search`` through ``POST /navigate`` when ``navigate`` is enabled."""
         return bool(self.settings.navigate)
 
+    def begin_read_checkpoint(self) -> None:
+        """Clear per-checkpoint listing continuation while keeping the session working-set token."""
+        self._navigate_more_token = None
+
     def read_tools(self) -> list[dict[str, Any]]:
         """Native read moves backed by ``POST /navigate`` (empty unless ``navigate=True``)."""
         if not self.settings.navigate:
@@ -750,7 +754,7 @@ class MindGraphNaturalAdapter:
             wall_ms = round((self._monotonic() - started) * 1000.0, 1)
             msg = str(exc)
             # 4xx / 501 errors are returned as tool observations; transport/5xx errors abort.
-            if any(code in msg for code in ("HTTP 400", "HTTP 404", "HTTP 422", "HTTP 501", "400 ", "501 ")):
+            if any(code in msg for code in ("HTTP 400", "HTTP 404", "HTTP 422", "HTTP 501")):
                 return None, msg, wall_ms
             raise
         wall_ms = round((self._monotonic() - started) * 1000.0, 1)

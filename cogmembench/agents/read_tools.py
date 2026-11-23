@@ -158,6 +158,9 @@ class ReadSession:
             raise ValueError("a read agent needs at least one read tool")
         self.tools = specs
         self.tool_names = tuple(spec["function"]["name"] for spec in specs)
+        begin = getattr(adapter, "begin_read_checkpoint", None)
+        if callable(begin):
+            begin()
 
     @property
     def remaining(self) -> int:
@@ -275,8 +278,11 @@ class ReadSession:
             # The adapter did not keep its own limit. The budget is the harness's to keep.
             text = truncate_tokens(text, limit)
             truncated = True
+            cut_meta = dict(rows[0]["metadata"]) if rows and isinstance(rows[0].get("metadata"), dict) else {}
+            if "read_path" in move and "read_path" not in cut_meta:
+                cut_meta["read_path"] = move["read_path"]
             rows = [{"artifact_id": f"{name}:{len(self.moves)}:cut", "content": text,
-                     "score": 1.0, "metadata": {"cut_by_harness": True}}]
+                     "score": 1.0, "metadata": {**cut_meta, "cut_by_harness": True}}]
         tokens = count_tokens(text)
         self.used += tokens
         if text:

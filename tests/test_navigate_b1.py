@@ -371,3 +371,70 @@ def test_replay_validates_navigate_arms_and_redacts_tokens_in_recorded_reads(
     rt.request("POST", "/navigate", {"action": "context", "text": "hi", "token": "ws1.secret"})
     assert rt.reads[0]["body"]["token"] == "<redacted>"
     assert "ws1.secret" not in json.dumps(rt.reads)
+
+
+def test_more_token_resets_across_checkpoints_while_working_set_token_persists() -> None:
+    server = FakeNavigateServer()
+    adapter = _adapter(server, navigate=True, working_set=True)
+
+    # Checkpoint 1: search sets _navigate_more_token and context sets _working_set_token.
+    cp1 = ReadSession(adapter, budget_tokens=800, retrieval_k=8, logical_time=1)
+    cp1.call(MEMORY_SEARCH, {"query": "checkout timeout"})
+    cp1.call("context", {"text": "turn 1"})
+    assert adapter._navigate_more_token == "nv1.page2"
+    assert adapter._working_set_token == "ws1.1"
+
+    # Checkpoint 2: new ReadSession clears _navigate_more_token, preserves _working_set_token.
+    cp2 = ReadSession(adapter, budget_tokens=800, retrieval_k=8, logical_time=2)
+    assert adapter._navigate_more_token is None
+    assert adapter._working_set_token == "ws1.1"
+    more_res = cp2.call("more", {})
+    assert "no move to continue" in more_res.lower()
+    cp2.call("context", {"text": "turn 2"})
+    ctx_bodies = [
+        b for _, p, b in server.calls if p == "/navigate" and b["action"] == "context"
+    ]
+    assert ctx_bodies[-1]["token"] == "ws1.1"
+
+
+def test_harness_truncation_preserves_metadata_and_500_with_400_body_still_raises() -> None:
+    class OverrunAnd500Server(FakeNavigateServer):
+        def request(self, method: str, path: str, body: Any = None, *, allow_not_found: bool = False):
+            if path == "/navigate" and body.get("action") == "walk":
+                raise RuntimeError("POST /navigate returned HTTP 500: upstream said 400 bad upstream")
+            if path == "/navigate" and body.get("action") == "open":
+                return {
+                    "move": "open",
+                    "state": "found",
+                    "shown": 1,
+                    "more_available": 0,
+                    "text": "word " * 200,
+                }
+            return super().request(method, path, body, allow_not_found=allow_not_found)
+
+    adapter = _adapter(OverrunAnd500Server(), navigate=True)
+    # Bypass adapter truncation to test ReadSession's own harness truncation guard.
+    session = ReadSession(adapter, budget_tokens=60, retrieval_k=8, logical_time=1)
+    orig = adapter.call_read_tool
+
+    def overrunning_call(name, arguments, *, max_tokens, logical_time, valid_at, known_at):
+        from cogmembench.agents.read_tools import ReadToolResult
+
+        if name == "open":
+            return ReadToolResult("word " * (max_tokens + 40), metadata={"read_path": "navigate:open"})
+        return orig(
+            name, arguments, max_tokens=max_tokens, logical_time=logical_time,
+            valid_at=valid_at, known_at=known_at,
+        )
+
+    adapter.call_read_tool = overrunning_call  # type: ignore[method-assign]
+    session.call("open", {"handles": ["n:item1"], "max_tokens": 30})
+    assert session.moves[0]["overran_limit"] is True
+    assert session.items[0]["metadata"] == {
+        "read_path": "navigate:open",
+        "cut_by_harness": True,
+    }
+
+    # HTTP 500 whose body mentions "400 " must NOT be swallowed as a tool observation.
+    with pytest.raises(RuntimeError, match="HTTP 500"):
+        session.call("walk", {"handles": ["n:item1"]})
