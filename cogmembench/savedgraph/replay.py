@@ -65,12 +65,28 @@ class RecordingTransport:
         result = self.inner.request(method, path, body, allow_not_found=allow_not_found)
         wall_ms = (time.perf_counter() - started) * 1000
         if path == "/retrieve/context":
-            read = {"body": copy.deepcopy(body), "wall_ms": wall_ms,
+            read = {"path": path, "body": copy.deepcopy(body), "wall_ms": wall_ms,
                     "context_text": (result or {}).get("context_text")}
             block = (result or {}).get("working_set")
             if isinstance(block, dict):
                 # Counts only: what entered, stayed and left, and what the walk did.
                 read["working_set"] = working_set_summary(block)
+            self.reads.append(read)
+        elif path == "/navigate":
+            redacted = copy.deepcopy(body) if isinstance(body, dict) else body
+            if isinstance(redacted, dict) and "token" in redacted:
+                redacted["token"] = "<redacted>"
+            read = {"path": path, "body": redacted, "wall_ms": wall_ms}
+            if isinstance(result, dict):
+                if "move" in result:
+                    read["move"] = result["move"]
+                if "state" in result:
+                    read["state"] = result["state"]
+                if "shown" in result:
+                    read["shown"] = result["shown"]
+                block = result.get("working_set")
+                if isinstance(block, dict):
+                    read["working_set"] = working_set_summary(block)
             self.reads.append(read)
         return result
 
@@ -108,7 +124,8 @@ REPLAY_CONDITIONS = {
     "automatic-active": DIAGNOSTIC_CONDITIONS["automatic-active"],
 }
 ARM_EXECUTOR_KEYS = frozenset(
-    {"condition", "read_budget_multiplier", "read_tools", "passive_query_window",
+    {"condition", "read_budget_multiplier", "read_tools", "prefetch_working_set",
+     "prefetch_budget_fraction", "passive_query_window",
      "passive_query_cap", "passive_query_merge"}
 )
 
@@ -146,6 +163,17 @@ def _check_arm_executor(executor: Mapping[str, Any], where: str) -> None:
             raise ValueError(f"{where}: read_tools needs condition automatic-active")
         if not isinstance(tools, list) or not tools or not all(isinstance(t, str) for t in tools):
             raise ValueError(f"{where}: read_tools must be a non-empty list of tool names")
+    prefetch = executor.get("prefetch_working_set", False)
+    if prefetch is not True and prefetch is not False:
+        raise ValueError(f"{where}: prefetch_working_set must be true or false")
+    if prefetch and condition != "automatic-active":
+        raise ValueError(f"{where}: prefetch_working_set needs condition automatic-active")
+    if "prefetch_budget_fraction" in executor:
+        if condition != "automatic-active":
+            raise ValueError(f"{where}: prefetch_budget_fraction needs condition automatic-active")
+        frac = executor["prefetch_budget_fraction"]
+        if isinstance(frac, bool) or not isinstance(frac, (int, float)) or not 0 < float(frac) <= 1:
+            raise ValueError(f"{where}: prefetch_budget_fraction must be in (0, 1]")
 
 
 ARM_PRESETS: dict[str, tuple[ReplayArm, ...]] = {
@@ -227,13 +255,17 @@ def replay_trials(
         raise ValueError(f"arm names must be distinct and non-empty: {names}")
     # A tool name the adapter does not offer must fail here, not after earlier arms have
     # already paid for their trials.
-    probe = SavedGraphAdapter(base_url, dedicated=True, settings=build_settings(base_settings),
-                              transport=transport_factory(base_url))
-    offered = {MEMORY_SEARCH}
-    if isinstance(probe, NativeReadTools):
-        offered |= {spec["function"]["name"] for spec in probe.read_tools()}
     for arm in arms:
         _check_arm_executor(arm.executor, f"arm {arm.name!r}")
+        probe = SavedGraphAdapter(
+            base_url,
+            dedicated=True,
+            settings=build_settings(base_settings, arm.settings),
+            transport=transport_factory(base_url),
+        )
+        offered = {MEMORY_SEARCH}
+        if isinstance(probe, NativeReadTools):
+            offered |= {spec["function"]["name"] for spec in probe.read_tools()}
         unknown = sorted(set(arm.executor.get("read_tools") or ()) - offered)
         if unknown:
             raise ValueError(f"arm {arm.name!r}: read tools not offered by this adapter: {unknown}")
@@ -265,6 +297,8 @@ def replay_trials(
                 observation_turns=executor["observation_turns"],
                 read_budget_multiplier=float(arm.executor.get("read_budget_multiplier", 1.0)),
                 read_tools=set(read_tools) if read_tools is not None else None,
+                prefetch_working_set=bool(arm.executor.get("prefetch_working_set", False)),
+                prefetch_budget_fraction=float(arm.executor.get("prefetch_budget_fraction", 0.5)),
                 passive_query_window=int(arm.executor.get("passive_query_window", 0)),
                 passive_query_cap=int(arm.executor.get("passive_query_cap", 0)),
                 passive_query_merge=bool(arm.executor.get("passive_query_merge", False)),
@@ -313,6 +347,8 @@ def latency_pass(
     distinct: dict[str, dict[str, Any]] = {}
     for arm, data in arms_result.items():
         for read in data["reads"]:
+            if read.get("path", "/retrieve/context") != "/retrieve/context":
+                continue
             key = json.dumps(read["body"], sort_keys=True)
             entry = distinct.setdefault(key, {"arm": arm, "body": read["body"],
                                               "scored_texts": set(), "scored_wall_ms": []})

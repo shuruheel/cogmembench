@@ -122,6 +122,8 @@ class CognitiveAgentTrialExecutor:
         agent_trials: int = 1,
         read_budget_multiplier: float = 1.0,
         read_tools: set[str] | None = None,
+        prefetch_working_set: bool = False,
+        prefetch_budget_fraction: float = 0.5,
         passive_query_window: int = 0,
         passive_query_cap: int = 0,
         passive_query_merge: bool = False,
@@ -193,7 +195,19 @@ class CognitiveAgentTrialExecutor:
         )
         if read_tools is not None and not self._read_agent:
             raise ValueError("read_tools applies only to an automatic-capture active-pull cell")
+        if prefetch_working_set and not self._read_agent:
+            raise ValueError(
+                "prefetch_working_set applies only to an automatic-capture active-pull cell"
+            )
+        if (
+            isinstance(prefetch_budget_fraction, bool)
+            or not isinstance(prefetch_budget_fraction, (int, float))
+            or not 0.0 < float(prefetch_budget_fraction) <= 1.0
+        ):
+            raise ValueError("prefetch_budget_fraction must be in (0, 1]")
         self.read_tools = frozenset(read_tools) if read_tools is not None else None
+        self.prefetch_working_set = bool(prefetch_working_set)
+        self.prefetch_budget_fraction = float(prefetch_budget_fraction)
         # A passive prefetch searches with the turn's text. With a window, the texts of that
         # many earlier user turns of the same session are put in front of it: the plain way
         # to make a search aware of the conversation, and the baseline a carried context has
@@ -628,6 +642,26 @@ class CognitiveAgentTrialExecutor:
             allowed=self.read_tools,
         )
         max_calls = max(1, int(scenario.public.max_agent_steps))
+        exchange: list[tuple[str, dict[str, Any], str]] = []
+        if self.prefetch_working_set:
+            from .read_tools import MIN_READ_TOKENS
+
+            prefetch_limit = max(
+                MIN_READ_TOKENS,
+                min(budget_tokens, int(budget_tokens * self.prefetch_budget_fraction)),
+            )
+            prefetched = session.prefetch(
+                "context",
+                {"text": event.content},
+                max_tokens=prefetch_limit,
+            )
+            messages.insert(
+                len(messages) - 1,
+                {
+                    "role": "system",
+                    "content": f"Prefetched working set:\n{prefetched}",
+                },
+            )
         messages.insert(
             len(messages) - 1,
             {
@@ -638,7 +672,6 @@ class CognitiveAgentTrialExecutor:
         model_calls = 0
         forced_answer = False
         question = list(messages)
-        exchange: list[tuple[str, dict[str, Any], str]] = []
         while True:
             closing = model_calls >= max_calls - 1 or session.exhausted
             if closing:
@@ -1109,6 +1142,14 @@ class CognitiveAgentTrialExecutor:
                         "read_budget_multiplier": self.read_budget_multiplier,
                         "read_tools": (
                             sorted(self.read_tools) if self.read_tools is not None else None
+                        ),
+                        **(
+                            {
+                                "prefetch_working_set": True,
+                                "prefetch_budget_fraction": self.prefetch_budget_fraction,
+                            }
+                            if self.prefetch_working_set
+                            else {}
                         ),
                     }
                 }

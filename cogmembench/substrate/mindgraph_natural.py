@@ -34,9 +34,12 @@ from collections.abc import Callable
 from contextlib import nullcontext
 from dataclasses import dataclass, field, fields
 from datetime import date, datetime, timedelta, timezone
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from ..scenarios.schema import Event
+
+if TYPE_CHECKING:
+    from ..agents.read_tools import ReadToolResult
 from ..telemetry.tokens import count_tokens, truncate_tokens
 from .adapter import (
     CapabilityManifest,
@@ -116,6 +119,11 @@ class NaturalSettings:
     # candidates of later reads. The first read of a world is the ordinary read. The
     # server must run with ``MINDGRAPH_WORKING_SET=on``; it refuses the read otherwise.
     working_set: bool = False
+    # Expose POST /navigate native read moves (open, around, follow, walk, lookup, check,
+    # more, context) on ``automatic-active`` and serve ``memory_search`` through the
+    # ``search`` move's plain handle-based rendering (recursive-navigation spec §5 fairness
+    # condition). Passive reads (/retrieve/context) are unaffected.
+    navigate: bool = False
 
     def __post_init__(self) -> None:
         for name in ("node_limit", "evidence_max_tokens", "session_window"):
@@ -254,6 +262,7 @@ class MindGraphNaturalAdapter:
         self._also_search: str | None = None
         self._working_set_token: str | None = None
         self._working_set_block: dict[str, Any] | None = None
+        self._navigate_more_token: str | None = None
         self._read_seconds = 0.0
         self._by_model: dict[str, dict[str, float]] = {}
         self._timer = CaptureTimer(self._monotonic)
@@ -626,6 +635,216 @@ class MindGraphNaturalAdapter:
                 return [truncate_tokens(items[0], token_budget)], True
             limit -= 1
 
+    # ── native navigation read tools (NativeReadTools) ───────────────────────
+
+    @property
+    def handles_memory_search(self) -> bool:
+        """Serve ``memory_search`` through ``POST /navigate`` when ``navigate`` is enabled."""
+        return bool(self.settings.navigate)
+
+    def read_tools(self) -> list[dict[str, Any]]:
+        """Native read moves backed by ``POST /navigate`` (empty unless ``navigate=True``)."""
+        if not self.settings.navigate:
+            return []
+        return [dict(spec) for spec in _NAVIGATE_READ_TOOLS]
+
+    def call_read_tool(
+        self,
+        name: str,
+        arguments: dict[str, Any],
+        *,
+        max_tokens: int,
+        logical_time: int,
+        valid_at: int | None,
+        known_at: int | None,
+    ) -> ReadToolResult:
+        from ..agents.read_tools import MEMORY_SEARCH, ReadToolResult
+
+        self._require_namespace()
+        self._advance(logical_time)
+        self._drain()
+        if not self.settings.navigate:
+            raise SubstrateError(f"native navigation tool {name!r} requires navigate=True")
+
+        if name == MEMORY_SEARCH:
+            query = str(arguments.get("query") or "").strip()
+            if not query:
+                return ReadToolResult(
+                    "memory_search needs a non-empty query.",
+                    metadata={"read_path": "navigate:search", "error": "bad_arguments"},
+                )
+            body: dict[str, Any] = {
+                "action": "search",
+                "query": query,
+                "budget_tokens": _navigate_budget(max_tokens),
+            }
+            if isinstance(arguments.get("source"), str):
+                body["source"] = arguments["source"]
+            if isinstance(arguments.get("node_types"), list):
+                body["node_types"] = arguments["node_types"]
+            return self._call_navigate_listing("search", body, max_tokens=max_tokens)
+
+        if name == "context":
+            return self._call_navigate_context(arguments, max_tokens=max_tokens, valid_at=valid_at)
+
+        if name == "more":
+            token = arguments.get("token")
+            if not isinstance(token, str) or not token.strip():
+                token = self._navigate_more_token
+            if not token:
+                return ReadToolResult(
+                    "There is no move to continue. Repeat a move, then call more.",
+                    metadata={"read_path": "navigate:more", "error": "nothing_to_continue"},
+                )
+            return self._call_navigate_listing(
+                "more",
+                {"action": "more", "token": token},
+                max_tokens=max_tokens,
+            )
+
+        if name == "lookup":
+            lookup_name = str(arguments.get("name") or "").strip()
+            if not lookup_name:
+                return ReadToolResult(
+                    "lookup needs a non-empty name.",
+                    metadata={"read_path": "navigate:lookup", "error": "bad_arguments"},
+                )
+            body = {
+                "action": "lookup",
+                "name": lookup_name,
+                "budget_tokens": _navigate_budget(max_tokens),
+            }
+            if isinstance(arguments.get("limit"), int) and not isinstance(
+                arguments.get("limit"), bool
+            ):
+                body["limit"] = arguments["limit"]
+            return self._call_navigate_listing("lookup", body, max_tokens=max_tokens)
+
+        if name in {"open", "around", "follow", "walk", "check"}:
+            handles = arguments.get("handles")
+            if isinstance(handles, str) and handles.strip():
+                handles = [handles.strip()]
+            if not isinstance(handles, list) or not handles or not all(
+                isinstance(h, str) and h.strip() for h in handles
+            ):
+                return ReadToolResult(
+                    f"{name} needs a non-empty list of handles.",
+                    metadata={"read_path": f"navigate:{name}", "error": "bad_arguments"},
+                )
+            body = {"action": name, "handles": [h.strip() for h in handles]}
+            if name != "check":
+                body["budget_tokens"] = _navigate_budget(max_tokens)
+            for key in ("range", "window", "relations", "direction", "depth", "rounds", "limit"):
+                if key in arguments and arguments[key] is not None:
+                    body[key] = arguments[key]
+            return self._call_navigate_listing(name, body, max_tokens=max_tokens)
+
+        raise SubstrateError(f"unknown MindGraph native read tool: {name!r}")
+
+    def _post_navigate(self, move: str, body: dict[str, Any]) -> tuple[dict[str, Any] | None, str | None, float]:
+        self._reads += 1
+        started = self._monotonic()
+        try:
+            result = self.http.request("POST", "/navigate", body)
+        except RuntimeError as exc:
+            wall_ms = round((self._monotonic() - started) * 1000.0, 1)
+            msg = str(exc)
+            # 4xx / 501 errors are returned as tool observations; transport/5xx errors abort.
+            if any(code in msg for code in ("HTTP 400", "HTTP 404", "HTTP 422", "HTTP 501", "400 ", "501 ")):
+                return None, msg, wall_ms
+            raise
+        wall_ms = round((self._monotonic() - started) * 1000.0, 1)
+        if not isinstance(result, dict):
+            raise SubstrateError(f"POST /navigate ({move}) returned {result!r}")
+        return result, None, wall_ms
+
+    def _call_navigate_listing(
+        self, move: str, body: dict[str, Any], *, max_tokens: int
+    ) -> ReadToolResult:
+        from ..agents.read_tools import ReadToolResult
+
+        result, err, wall_ms = self._post_navigate(move, body)
+        if err is not None:
+            return ReadToolResult(
+                f"{move} failed: {err}",
+                metadata={"read_path": f"navigate:{move}", "move": move, "error": "server_error", "read_ms": wall_ms},
+            )
+        assert result is not None
+        token = result.get("token")
+        if move != "check":
+            self._navigate_more_token = token if isinstance(token, str) and token else None
+        text = str(result.get("text") or "")
+        truncated = bool(result.get("more_available"))
+        if count_tokens(text) > max_tokens:
+            text = truncate_tokens(text, max_tokens)
+            truncated = True
+        meta: dict[str, Any] = {
+            "read_path": f"navigate:{move}",
+            "move": result.get("move", move),
+            "state": result.get("state"),
+            "shown": result.get("shown"),
+            "more_available": result.get("more_available"),
+            "stopped": result.get("stopped"),
+            "read_ms": wall_ms,
+        }
+        return ReadToolResult(text=text, truncated=truncated, metadata=meta)
+
+    def _call_navigate_context(
+        self,
+        arguments: dict[str, Any],
+        *,
+        max_tokens: int,
+        valid_at: int | None,
+    ) -> ReadToolResult:
+        from ..agents.read_tools import ReadToolResult
+
+        body: dict[str, Any] = {
+            "action": "context",
+            # Request enough room for the server to populate graph.nodes and working_set
+            # without tripping /retrieve/context's legend floor, then render plain items
+            # cleanly within ``max_tokens``.
+            "budget_tokens": max(512, _navigate_budget(max_tokens)),
+        }
+        if isinstance(arguments.get("text"), str) and arguments["text"].strip():
+            body["text"] = arguments["text"].strip()
+        for key in ("focus", "pin", "drop", "relations"):
+            val = arguments.get(key)
+            if isinstance(val, list) and val:
+                body[key] = [str(v).strip() for v in val if str(v).strip()]
+        if isinstance(arguments.get("rounds"), int) and not isinstance(
+            arguments.get("rounds"), bool
+        ):
+            body["rounds"] = arguments["rounds"]
+        if valid_at is not None:
+            body["valid_at"] = self._date(valid_at)
+        if arguments.get("new_session") is True:
+            self._working_set_token = None
+        elif self._working_set_token is not None:
+            body["token"] = self._working_set_token
+
+        result, err, wall_ms = self._post_navigate("context", body)
+        if err is not None:
+            return ReadToolResult(
+                f"context failed: {err}",
+                metadata={"read_path": "navigate:context", "move": "context", "error": "server_error", "read_ms": wall_ms},
+            )
+        assert result is not None
+        block = result.get("working_set")
+        if not isinstance(block, dict) or not isinstance(block.get("token"), str):
+            raise SubstrateError("POST /navigate context returned no working_set token")
+        self._working_set_token = block["token"]
+        text, truncated = _render_working_set_plain(result, block, max_tokens=max_tokens)
+        return ReadToolResult(
+            text=text,
+            truncated=truncated,
+            metadata={
+                "read_path": "navigate:context",
+                "move": "context",
+                "working_set": working_set_summary(block),
+                "read_ms": wall_ms,
+            },
+        )
+
     # ── declared-absent capabilities ─────────────────────────────────────────
 
     def commit(self, artifact: CognitiveArtifact, logical_time: int) -> CognitiveArtifact:
@@ -776,3 +995,309 @@ def _parse_instant(value: Any) -> datetime | None:
     except ValueError:
         return None
     return parsed if parsed.tzinfo is not None else parsed.replace(tzinfo=timezone.utc)
+
+
+_ENTITY_TYPES = frozenset({"Entity", "Person", "Organization", "Nation", "Place"})
+
+
+def _navigate_budget(max_tokens: int) -> int:
+    # Server clamps /navigate listing budgets to [170, 8000].
+    return max(170, min(int(max_tokens), 8000))
+
+
+def _handle_for_node(node: dict[str, Any] | None, uid: str) -> str:
+    node_type = str((node or {}).get("node_type") or "")
+    if node_type == "Chunk":
+        letter = "c"
+    elif node_type == "Document":
+        letter = "d"
+    elif node_type in _ENTITY_TYPES:
+        letter = "e"
+    else:
+        letter = "n"
+    return f"{letter}:{uid}"
+
+
+def _node_snippet(node: dict[str, Any] | None) -> str:
+    if not isinstance(node, dict):
+        return ""
+    props = node.get("props")
+    if isinstance(props, dict):
+        for key in ("content", "text", "statement", "description", "body"):
+            val = props.get(key)
+            if isinstance(val, str) and val.strip():
+                return " ".join(val.split())[:220]
+    summary = node.get("summary")
+    if isinstance(summary, str) and summary.strip():
+        return " ".join(summary.split())[:220]
+    return ""
+
+
+def _render_working_set_plain(
+    response: dict[str, Any],
+    block: dict[str, Any],
+    *,
+    max_tokens: int,
+) -> tuple[str, bool]:
+    """Render a ``context`` working-set response with plain ``[handle]`` lines within ``max_tokens``."""
+    turn = block.get("turn", 1)
+    entered = block.get("entered") or []
+    kept = block.get("kept") or []
+    left = block.get("left") or []
+    changed = block.get("changed") or []
+    strength = block.get("strength") if isinstance(block.get("strength"), dict) else {}
+
+    graph = response.get("graph") if isinstance(response.get("graph"), dict) else {}
+    raw_nodes = graph.get("nodes") if isinstance(graph.get("nodes"), list) else []
+    nodes_by_uid: dict[str, dict[str, Any]] = {
+        str(n["uid"]): n for n in raw_nodes if isinstance(n, dict) and n.get("uid")
+    }
+
+    lines: list[str] = [
+        f"working set  ·  turn {turn}  ·  {len(entered)} entered, {len(kept)} kept, {len(left)} left"
+    ]
+    if strength.get("nothing_strong"):
+        lines.append("Nothing in memory is strongly related to this.")
+
+    if entered or kept:
+        for item in entered:
+            if not isinstance(item, dict) or not item.get("uid"):
+                continue
+            uid = str(item["uid"])
+            node = nodes_by_uid.get(uid)
+            handle = _handle_for_node(node, uid)
+            label = str(item.get("label") or (node or {}).get("label") or uid)
+            snippet = _node_snippet(node)
+            lines.append(f"[{handle}] {label}")
+            if snippet and snippet != label:
+                lines.append(f'  "{snippet}"')
+        for item in kept:
+            if not isinstance(item, dict) or not item.get("uid"):
+                continue
+            uid = str(item["uid"])
+            node = nodes_by_uid.get(uid)
+            handle = _handle_for_node(node, uid)
+            label = str(item.get("label") or (node or {}).get("label") or uid)
+            snippet = _node_snippet(node)
+            if snippet and snippet != label:
+                lines.append(f"[{handle}] {label} (kept) — {snippet}")
+            else:
+                lines.append(f"[{handle}] {label} (kept)")
+    if changed:
+        for item in changed:
+            if not isinstance(item, dict) or not item.get("uid"):
+                continue
+            uid = str(item["uid"])
+            handle = _handle_for_node(nodes_by_uid.get(uid), uid)
+            label = str(item.get("label") or uid)
+            standing = str(item.get("standing") or "changed")
+            lines.append(f"changed: [{handle}] {label}  ({standing})")
+    if left:
+        left_parts = []
+        for item in left[:6]:
+            if not isinstance(item, dict) or not item.get("uid"):
+                continue
+            uid = str(item["uid"])
+            handle = _handle_for_node(nodes_by_uid.get(uid), uid)
+            label = str(item.get("label") or uid)
+            reason = str(item.get("reason") or "faded")
+            left_parts.append(f"[{handle}] {label} ({reason})")
+        if left_parts:
+            lines.append("left: " + "; ".join(left_parts))
+
+    # Fall back to plain graph lines from context_text when the server returned no node UIDs.
+    if not nodes_by_uid and isinstance(response.get("context_text"), str) and response["context_text"].strip():
+        plain = _graph_items(response["context_text"], with_quotes=False)
+        if plain:
+            lines.extend(plain)
+        else:
+            lines.append(response["context_text"].strip())
+
+    text = "\n".join(lines)
+    if count_tokens(text) > max_tokens:
+        return truncate_tokens(text, max_tokens), True
+    return text, False
+
+
+_HANDLES_PARAM: dict[str, Any] = {
+    "type": "array",
+    "items": {"type": "string"},
+    "maxItems": 32,
+}
+_MAX_TOKENS_PARAM: dict[str, Any] = {
+    "type": "integer",
+    "minimum": 1,
+    "description": "Size of this read. Defaults to a third of the checkpoint read budget.",
+}
+
+_NAVIGATE_READ_TOOLS: tuple[dict[str, Any], ...] = (
+    {
+        "type": "function",
+        "function": {
+            "name": "open",
+            "description": (
+                "Read the full content of one or more items by handle (copy handles exactly, "
+                "e.g. n:uid or c:uid). Optionally pass range [start, end] for a character slice."
+            ),
+            "parameters": {
+                "type": "object",
+                "additionalProperties": False,
+                "properties": {
+                    "handles": _HANDLES_PARAM,
+                    "range": {
+                        "type": "array",
+                        "items": {"type": "integer", "minimum": 0},
+                        "minItems": 2,
+                        "maxItems": 2,
+                    },
+                    "max_tokens": _MAX_TOKENS_PARAM,
+                },
+                "required": ["handles"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "around",
+            "description": (
+                "Read passages before and after a source chunk (c: handle) and items extracted "
+                "from it, or read the source passage an item (n: handle) came from."
+            ),
+            "parameters": {
+                "type": "object",
+                "additionalProperties": False,
+                "properties": {
+                    "handles": _HANDLES_PARAM,
+                    "window": {"type": "integer", "minimum": 1, "maximum": 3},
+                    "max_tokens": _MAX_TOKENS_PARAM,
+                },
+                "required": ["handles"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "follow",
+            "description": (
+                "List items linked to the given handles, optionally filtered by relation types, "
+                "direction (out, in, both), and hop depth (1 to 3)."
+            ),
+            "parameters": {
+                "type": "object",
+                "additionalProperties": False,
+                "properties": {
+                    "handles": _HANDLES_PARAM,
+                    "relations": {"type": "array", "items": {"type": "string"}},
+                    "direction": {"type": "string", "enum": ["out", "in", "both"]},
+                    "depth": {"type": "integer", "minimum": 1, "maximum": 3},
+                    "limit": {"type": "integer", "minimum": 1, "maximum": 50},
+                    "max_tokens": _MAX_TOKENS_PARAM,
+                },
+                "required": ["handles"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "walk",
+            "description": (
+                "Run a multi-seed spreading walk from handles you chose and return the most "
+                "strongly connected items with how they were reached."
+            ),
+            "parameters": {
+                "type": "object",
+                "additionalProperties": False,
+                "properties": {
+                    "handles": _HANDLES_PARAM,
+                    "relations": {"type": "array", "items": {"type": "string"}},
+                    "rounds": {"type": "integer", "minimum": 1, "maximum": 4},
+                    "limit": {"type": "integer", "minimum": 1, "maximum": 50},
+                    "max_tokens": _MAX_TOKENS_PARAM,
+                },
+                "required": ["handles"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "lookup",
+            "description": "Resolve an identifier or entity name to its item handle.",
+            "parameters": {
+                "type": "object",
+                "additionalProperties": False,
+                "properties": {
+                    "name": {"type": "string"},
+                    "limit": {"type": "integer", "minimum": 1, "maximum": 50},
+                    "max_tokens": _MAX_TOKENS_PARAM,
+                },
+                "required": ["name"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "check",
+            "description": (
+                "Check whether one or more conclusions still stand: full support chains, "
+                "supersession head (current, superseded, cycle, undetermined), and cap reports."
+            ),
+            "parameters": {
+                "type": "object",
+                "additionalProperties": False,
+                "properties": {
+                    "handles": {
+                        "type": "array",
+                        "items": {"type": "string"},
+                        "maxItems": 8,
+                    },
+                    "max_tokens": _MAX_TOKENS_PARAM,
+                },
+                "required": ["handles"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "more",
+            "description": "Continue the previous listing move past its page or budget limit.",
+            "parameters": {
+                "type": "object",
+                "additionalProperties": False,
+                "properties": {
+                    "token": {"type": "string"},
+                    "max_tokens": _MAX_TOKENS_PARAM,
+                },
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "context",
+            "description": (
+                "Read or steer the session working set. Omit text to re-read the current turn "
+                "with updated focus, pin, or drop handles. The session token is held automatically."
+            ),
+            "parameters": {
+                "type": "object",
+                "additionalProperties": False,
+                "properties": {
+                    "text": {"type": "string"},
+                    "focus": _HANDLES_PARAM,
+                    "pin": _HANDLES_PARAM,
+                    "drop": _HANDLES_PARAM,
+                    "rounds": {"type": "integer", "minimum": 1, "maximum": 4},
+                    "relations": {"type": "array", "items": {"type": "string"}},
+                    "new_session": {"type": "boolean"},
+                    "max_tokens": _MAX_TOKENS_PARAM,
+                },
+            },
+        },
+    },
+)

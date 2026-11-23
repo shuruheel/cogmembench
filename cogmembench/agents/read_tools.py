@@ -200,31 +200,60 @@ class ReadSession:
             query = arguments.get("query")
             if not isinstance(query, str) or not query.strip():
                 return finish("memory_search needs a non-empty query.", error="bad_arguments")
-            result = self.adapter.retrieve(
-                query,
-                RetrievalBudget(self.retrieval_k, max_context_tokens=limit),
-                self.logical_time,
-                valid_at=self.valid_at,
-                known_at=self.known_at,
-            )
-            representation = self.adapter.capability_manifest().retrieval_representation
-            rows = [
-                {
-                    "artifact_id": item.artifact.artifact_id,
-                    "content": render_retrieved_artifact(item.artifact, representation),
-                    "score": item.score,
-                    "metadata": item.metadata,
-                }
-                for item in result.items
-            ]
-            text = "\n".join(str(row["content"]) for row in rows)
-            truncated = bool(result.truncated)
-            # An adapter may render differently by read size (MindGraph: a framed block, or
-            # item lines below the server's minimum). Keep which one served this move.
-            paths = sorted({str(row["metadata"]["read_path"]) for row in rows
-                            if isinstance(row["metadata"], dict) and "read_path" in row["metadata"]})
-            if paths:
-                move["read_path"] = paths[0] if len(paths) == 1 else paths
+            if getattr(self.adapter, "handles_memory_search", False) and isinstance(
+                self.adapter, NativeReadTools
+            ):
+                native = self.adapter.call_read_tool(
+                    MEMORY_SEARCH,
+                    dict(arguments),
+                    max_tokens=limit,
+                    logical_time=self.logical_time,
+                    valid_at=self.valid_at,
+                    known_at=self.known_at,
+                )
+                text = native.text
+                truncated = bool(native.truncated)
+                meta = dict(native.metadata)
+                if "read_path" in meta:
+                    move["read_path"] = meta["read_path"]
+                rows = (
+                    [
+                        {
+                            "artifact_id": f"{name}:{len(self.moves)}",
+                            "content": text,
+                            "score": 1.0,
+                            "metadata": meta,
+                        }
+                    ]
+                    if text
+                    else []
+                )
+            else:
+                result = self.adapter.retrieve(
+                    query,
+                    RetrievalBudget(self.retrieval_k, max_context_tokens=limit),
+                    self.logical_time,
+                    valid_at=self.valid_at,
+                    known_at=self.known_at,
+                )
+                representation = self.adapter.capability_manifest().retrieval_representation
+                rows = [
+                    {
+                        "artifact_id": item.artifact.artifact_id,
+                        "content": render_retrieved_artifact(item.artifact, representation),
+                        "score": item.score,
+                        "metadata": item.metadata,
+                    }
+                    for item in result.items
+                ]
+                text = "\n".join(str(row["content"]) for row in rows)
+                truncated = bool(result.truncated)
+                # An adapter may render differently by read size (MindGraph: a framed block, or
+                # item lines below the server's minimum). Keep which one served this move.
+                paths = sorted({str(row["metadata"]["read_path"]) for row in rows
+                                if isinstance(row["metadata"], dict) and "read_path" in row["metadata"]})
+                if paths:
+                    move["read_path"] = paths[0] if len(paths) == 1 else paths
         else:
             native = self.adapter.call_read_tool(  # type: ignore[attr-defined]
                 name,
@@ -236,8 +265,11 @@ class ReadSession:
             )
             text = native.text
             truncated = bool(native.truncated)
+            meta = dict(native.metadata)
+            if "read_path" in meta:
+                move["read_path"] = meta["read_path"]
             rows = [{"artifact_id": f"{name}:{len(self.moves)}", "content": text,
-                     "score": 1.0, "metadata": dict(native.metadata)}] if text else []
+                     "score": 1.0, "metadata": meta}] if text else []
         overran = count_tokens(text) > limit
         if overran:
             # The adapter did not keep its own limit. The budget is the harness's to keep.
@@ -258,6 +290,81 @@ class ReadSession:
             overran_limit=overran,
             items=len(rows) if text else 0,
         )
+
+    def prefetch(
+        self,
+        name: str,
+        arguments: dict[str, Any],
+        *,
+        max_tokens: int | None = None,
+    ) -> str:
+        """Run one native read before the model's first call, charged to the same budget."""
+        if not isinstance(self.adapter, NativeReadTools):
+            raise ValueError("prefetch requires an adapter implementing NativeReadTools")
+        started = time.perf_counter()
+        limit = min(
+            max_tokens if max_tokens is not None and max_tokens > 0 else self._limit(arguments),
+            self.remaining,
+        )
+        move: dict[str, Any] = {
+            "tool": name,
+            "arguments": dict(arguments),
+            "prefetched": True,
+            "limit": limit,
+            "tokens": 0,
+        }
+        self.moves.append(move)
+        native = self.adapter.call_read_tool(
+            name,
+            dict(arguments),
+            max_tokens=limit,
+            logical_time=self.logical_time,
+            valid_at=self.valid_at,
+            known_at=self.known_at,
+        )
+        text = native.text
+        truncated = bool(native.truncated)
+        meta = dict(native.metadata)
+        if "read_path" in meta:
+            move["read_path"] = meta["read_path"]
+        rows = (
+            [
+                {
+                    "artifact_id": f"{name}:prefetch:{len(self.moves)}",
+                    "content": text,
+                    "score": 1.0,
+                    "metadata": meta,
+                }
+            ]
+            if text
+            else []
+        )
+        overran = count_tokens(text) > limit
+        if overran:
+            text = truncate_tokens(text, limit)
+            truncated = True
+            rows = [
+                {
+                    "artifact_id": f"{name}:prefetch:{len(self.moves)}:cut",
+                    "content": text,
+                    "score": 1.0,
+                    "metadata": {**meta, "cut_by_harness": True},
+                }
+            ]
+        tokens = count_tokens(text)
+        self.used += tokens
+        if text:
+            self.texts.append(text)
+            self.items.extend(rows)
+        move.update(
+            tokens=tokens,
+            truncated=truncated,
+            overran_limit=overran,
+            items=len(rows) if text else 0,
+            wall_ms=(time.perf_counter() - started) * 1000,
+        )
+        body = text if text else "Nothing found."
+        return f"{body}\n\n{self._status()}"
 
     def record(self, *, model_calls: int, forced_answer: bool) -> dict[str, Any]:
         """The checkpoint's retrieval record, in the shape the passive cell writes."""
