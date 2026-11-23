@@ -421,8 +421,10 @@ class MindGraphNaturalAdapter:
         self._drain()
         token_budget = budget.max_context_tokens or self.settings.evidence_max_tokens
         if token_budget >= SERVER_MIN_TEXT_TOKENS:
+            read_path = "block"
             texts, truncated = self._read_block(query, token_budget, logical_time, valid_at, known_at)
         else:
+            read_path = "items"
             texts, truncated = self._read_items(
                 query, token_budget, budget.max_items, logical_time, valid_at, known_at
             )
@@ -440,7 +442,7 @@ class MindGraphNaturalAdapter:
                     visibility=Visibility.PUBLIC,
                 ),
                 score=1.0 / (index + 1),
-                metadata={"rendered_by": "mindgraph /retrieve/context"},
+                metadata={"rendered_by": "mindgraph /retrieve/context", "read_path": read_path},
             )
             for index, text in enumerate(texts)
         )

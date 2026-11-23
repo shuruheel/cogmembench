@@ -270,3 +270,42 @@ def test_replay_scores_under_the_saved_runs_scoring_version(tmp_path: Path, scen
     with pytest.raises(ValueError, match="unknown scoring version"):
         _replay(tmp_path, scenario, ReadOnlyGraph(scenario), artifact=artifact,
                 base_url="http://127.0.0.1:1", scoring_version="natural-v0")
+
+
+def test_replay_scores_a_read_agent_arm_beside_the_passive_one(tmp_path: Path, scenario) -> None:
+    graph = ReadOnlyGraph(scenario)
+    artifact = _artifact(tmp_path, scenario)
+    arms = [parse_arm('passive={}'),
+            parse_arm('agent={"condition": "automatic-active"}'),
+            parse_arm('agent3x={"condition": "automatic-active", "read_budget_multiplier": 3}')]
+
+    document = _replay(tmp_path, scenario, graph, artifact=artifact,
+                       base_url="http://127.0.0.1:1", arms=arms, latency_repeats=0)
+
+    # A read agent only reads: the saved graph sees the same single route.
+    assert {call[1] for call in graph.calls} == {"/retrieve/context"}
+    passive = document["arms"]["passive"]["trials"][0]
+    agent = document["arms"]["agent"]["trials"][0]
+    wide = document["arms"]["agent3x"]["trials"][0]
+    assert passive["condition"] == "automatic-passive" and passive["arm_executor"] == {}
+    assert agent["condition"] == "automatic-active"
+    assert "moves" not in passive["checkpoints"]["current"]
+    for name, checkpoint in agent["checkpoints"].items():
+        assert checkpoint["tools"] == ["memory_search"]
+        assert checkpoint["model_calls"] == 2 and len(checkpoint["moves"]) == 1
+        assert checkpoint["context_tokens"] <= checkpoint["budget_tokens"]
+        assert checkpoint["budget_tokens"] == passive["checkpoints"][name]["budget_tokens"]
+        assert wide["checkpoints"][name]["budget_tokens"] == 3 * checkpoint["budget_tokens"]
+    assert agent["agent_metrics"]["tool_calls_by_type"] == {"memory_search": 3}
+
+
+def test_replay_refuses_an_unknown_read_tool_before_any_trial(tmp_path: Path, scenario) -> None:
+    graph = ReadOnlyGraph(scenario)
+    artifact = _artifact(tmp_path, scenario)
+    arms = [parse_arm('passive={}'),
+            parse_arm('agent={"condition": "automatic-active", "read_tools": ["look_around"]}')]
+
+    with pytest.raises(ValueError, match="not offered by this adapter"):
+        _replay(tmp_path, scenario, graph, artifact=artifact, base_url="http://127.0.0.1:1",
+                arms=arms, latency_repeats=0)
+    assert graph.calls == []

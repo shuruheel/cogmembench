@@ -25,18 +25,24 @@ import time
 import urllib.parse
 import uuid
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass, fields
+from dataclasses import dataclass, field, fields
 from pathlib import Path
 from typing import Any
 
 from ..agents import CognitiveAgentTrialExecutor
+from ..agents.read_tools import MEMORY_SEARCH, NativeReadTools
 from ..evaluators import evaluate_outcome_v2
 from ..evaluators.outcome_v2 import (
     SCORING_VERSION,
     SCORING_VERSIONS,
     UNVERSIONED_SCORING_VERSION,
 )
-from ..substrate import COGNITIVE_V2_CONDITIONS, MindGraphNaturalAdapter, NaturalSettings
+from ..substrate import (
+    COGNITIVE_V2_CONDITIONS,
+    DIAGNOSTIC_CONDITIONS,
+    MindGraphNaturalAdapter,
+    NaturalSettings,
+)
 from ..substrate.vendors import HTTPJSONTransport
 from ..telemetry import EventLog
 from ..telemetry.tokens import count_tokens
@@ -76,8 +82,44 @@ class SavedGraphAdapter(MindGraphNaturalAdapter):
 
 @dataclass(frozen=True)
 class ReplayArm:
+    """One replay arm: the adapter settings it reads with and how the tested agent reads.
+
+    ``executor`` holds the agent-side keys (:data:`ARM_EXECUTOR_KEYS`): ``condition``
+    (``automatic-passive``, the default, or ``automatic-active``), ``read_budget_multiplier``
+    and ``read_tools``. Everything else in an arm is a ``NaturalSettings`` key.
+    """
+
     name: str
     settings: Mapping[str, Any]
+    executor: Mapping[str, Any] = field(default_factory=dict)
+
+
+# A replay reads only. These are the cells that capture automatically and write nothing.
+REPLAY_CONDITIONS = {
+    "automatic-passive": COGNITIVE_V2_CONDITIONS["automatic-passive"],
+    "automatic-active": DIAGNOSTIC_CONDITIONS["automatic-active"],
+}
+ARM_EXECUTOR_KEYS = frozenset({"condition", "read_budget_multiplier", "read_tools"})
+
+
+def _check_arm_executor(executor: Mapping[str, Any], where: str) -> None:
+    unknown = sorted(set(executor) - ARM_EXECUTOR_KEYS)
+    if unknown:
+        raise ValueError(f"unknown agent keys in {where}: {unknown}")
+    condition = executor.get("condition", "automatic-passive")
+    if condition not in REPLAY_CONDITIONS:
+        raise ValueError(
+            f"{where}: condition must be one of {sorted(REPLAY_CONDITIONS)}, got {condition!r}"
+        )
+    multiplier = executor.get("read_budget_multiplier", 1)
+    if isinstance(multiplier, bool) or not isinstance(multiplier, (int, float)) or multiplier <= 0:
+        raise ValueError(f"{where}: read_budget_multiplier must be a positive number")
+    tools = executor.get("read_tools")
+    if tools is not None:
+        if condition != "automatic-active":
+            raise ValueError(f"{where}: read_tools needs condition automatic-active")
+        if not isinstance(tools, list) or not tools or not all(isinstance(t, str) for t in tools):
+            raise ValueError(f"{where}: read_tools must be a non-empty list of tool names")
 
 
 ARM_PRESETS: dict[str, tuple[ReplayArm, ...]] = {
@@ -106,15 +148,21 @@ def _check_settings(settings: Mapping[str, Any], where: str) -> None:
 
 
 def parse_arm(text: str) -> ReplayArm:
-    """``NAME=JSON-object``, for example ``ten={"chunk_limit": 10}``."""
+    """``NAME=JSON-object``, for example ``ten={"chunk_limit": 10}``.
+
+    Agent keys ride in the same object: ``agent={"condition": "automatic-active"}``.
+    """
     name, sep, raw = text.partition("=")
     if not sep or not name.strip():
         raise ValueError(f"an arm is NAME=JSON-object, got {text!r}")
-    settings = json.loads(raw)
-    if not isinstance(settings, dict):
+    data = json.loads(raw)
+    if not isinstance(data, dict):
         raise TypeError(f"arm {name!r}: settings must be a JSON object")
+    executor = {key: data[key] for key in data if key in ARM_EXECUTOR_KEYS}
+    settings = {key: data[key] for key in data if key not in ARM_EXECUTOR_KEYS}
     _check_settings(settings, f"arm {name!r}")
-    return ReplayArm(name.strip(), settings)
+    _check_arm_executor(executor, f"arm {name!r}")
+    return ReplayArm(name.strip(), settings, executor)
 
 
 def build_settings(*layers: Mapping[str, Any] | None) -> NaturalSettings:
@@ -151,6 +199,18 @@ def replay_trials(
     names = [arm.name for arm in arms]
     if len(set(names)) != len(names) or not names:
         raise ValueError(f"arm names must be distinct and non-empty: {names}")
+    # A tool name the adapter does not offer must fail here, not after earlier arms have
+    # already paid for their trials.
+    probe = SavedGraphAdapter(base_url, dedicated=True, settings=build_settings(base_settings),
+                              transport=transport_factory(base_url))
+    offered = {MEMORY_SEARCH}
+    if isinstance(probe, NativeReadTools):
+        offered |= {spec["function"]["name"] for spec in probe.read_tools()}
+    for arm in arms:
+        _check_arm_executor(arm.executor, f"arm {arm.name!r}")
+        unknown = sorted(set(arm.executor.get("read_tools") or ()) - offered)
+        if unknown:
+            raise ValueError(f"arm {arm.name!r}: read tools not offered by this adapter: {unknown}")
     results: dict[str, dict[str, Any]] = {arm.name: {"trials": [], "reads": []} for arm in arms}
     order = list(arms)
     for trial_index in range(trials):
@@ -160,9 +220,12 @@ def replay_trials(
             settings = build_settings(base_settings, arm.settings)
             adapter = SavedGraphAdapter(base_url, dedicated=True, settings=settings,
                                         transport=transport)
+            _check_arm_executor(arm.executor, f"arm {arm.name!r}")
+            condition = REPLAY_CONDITIONS[arm.executor.get("condition", "automatic-passive")]
+            read_tools = arm.executor.get("read_tools")
             trial = CognitiveAgentTrialExecutor(
                 provider,
-                COGNITIVE_V2_CONDITIONS["automatic-passive"],
+                condition,
                 trace,
                 adapter=adapter,
                 retrieval_k=int(executor["retrieval_k"]),
@@ -174,6 +237,8 @@ def replay_trials(
                 recursive_lifecycle_policy=executor["recursive_lifecycle_policy"],
                 recursive_selection_policy=executor["recursive_selection_policy"],
                 observation_turns=executor["observation_turns"],
+                read_budget_multiplier=float(arm.executor.get("read_budget_multiplier", 1.0)),
+                read_tools=set(read_tools) if read_tools is not None else None,
             ).run(scenario)
             evaluation = evaluate_outcome_v2(trial, scenario, scoring_version=scoring_version)
             results[arm.name]["trials"].append({
@@ -188,10 +253,19 @@ def replay_trials(
                         "context_tokens": retrieval["context_tokens"],
                         "transcript_windows": transcript_windows(retrieval["context"]),
                         "context": retrieval["context"],
+                        # Present on an automatic-active arm only.
+                        **{
+                            key: retrieval[key]
+                            for key in ("tools", "moves", "model_calls", "forced_answer",
+                                        "budget_exhausted")
+                            if key in retrieval
+                        },
                     }
                     for checkpoint, retrieval in (trial.get("retrievals") or {}).items()
                 },
                 "agent_metrics": trial.get("metrics"),
+                "condition": condition.condition_id,
+                "arm_executor": dict(arm.executor),
                 "settings": settings.to_manifest(),
             })
             results[arm.name]["reads"].extend(transport.reads)
@@ -330,6 +404,7 @@ def replay_saved_graph(
     _check_settings(base_settings, "replay settings")
     for arm in arms:
         _check_settings(arm.settings, f"arm {arm.name!r}")
+        _check_arm_executor(arm.executor, f"arm {arm.name!r}")
 
     verified_before: bool | None = None
     unchanged_after: bool | None = None

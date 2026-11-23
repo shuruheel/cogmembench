@@ -34,6 +34,7 @@ from .baselines import (
 )
 from .conditions import (
     COGNITIVE_V2_CONDITIONS,
+    DIAGNOSTIC_CONDITIONS,
     CaptureMode,
     CognitiveCondition,
     RetrievalPolicy,
@@ -67,6 +68,7 @@ from .zep_natural import ZepNaturalAdapter, ZepNaturalSettings
 __all__ = [
     "ABLATION_SPECS",
     "COGNITIVE_V2_CONDITIONS",
+    "DIAGNOSTIC_CONDITIONS",
     "AblatedSubstrateAdapter",
     "AblationFeature",
     "AblationSpec",

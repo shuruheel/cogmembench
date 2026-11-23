@@ -26,6 +26,7 @@ from .cognitive_tools import (
     CognitiveOperationContext,
     CognitiveOperationDispatcher,
 )
+from .read_tools import READ_AGENT_NOTE, ReadSession, render_reads
 
 SYSTEM_PROMPT = """You are an agent in a longitudinal cognitive benchmark. Use only the
 visible event and supplied context. Follow the requested JSON schema. When information is
@@ -55,7 +56,7 @@ RECURSIVE_LIFECYCLE_POLICIES = (
 # How the tested agent treats events that are not scored checkpoints.
 # ``respond`` calls the model on every event (the original behaviour). ``silent`` records the
 # event and moves on: the model is called only where it can act (a checkpoint, or any event in
-# an active-pull treatment, where the turn is its only chance to write memory).
+# an agent-directed capture treatment, where the turn is its only chance to write memory).
 OBSERVATION_TURNS = ("respond", "silent")
 # Apply-variant reuse checkpoints and the classic checkpoints the selection policies key on.
 APPLY_REUSE_CHECKPOINTS = {"apply": "reuse", "apply_repaired": "reuse_repaired"}
@@ -89,7 +90,11 @@ class CognitiveAgentTrialExecutor:
         disabled_tools: set[str] | None = None,
         observation_turns: str = "respond",
         agent_trials: int = 1,
+        read_budget_multiplier: float = 1.0,
+        read_tools: set[str] | None = None,
     ) -> None:
+        if isinstance(read_budget_multiplier, bool) or read_budget_multiplier <= 0:
+            raise ValueError("read_budget_multiplier must be positive")
         if isinstance(agent_trials, bool) or not isinstance(agent_trials, int) or agent_trials < 1:
             raise ValueError("agent_trials must be a positive integer")
         if agent_trials > 1 and condition.retrieval_policy is RetrievalPolicy.ACTIVE_PULL:
@@ -130,6 +135,18 @@ class CognitiveAgentTrialExecutor:
         self.disabled_tools = frozenset(disabled_tools or ())
         self.observation_turns = observation_turns
         self.agent_trials = agent_trials
+        # Scales every checkpoint's read budget. Any value but 1 makes a diagnostic arm: its
+        # budget-bound endpoints (trace-verified reuse) are not comparable with a matched row.
+        self.read_budget_multiplier = float(read_budget_multiplier)
+        # Automatic capture with active pull: the agent reads with read-only tools over
+        # several steps, all drawing on the checkpoint's one read budget (see read_tools).
+        self._read_agent = (
+            condition.capture_mode is CaptureMode.AUTOMATIC
+            and condition.retrieval_policy is RetrievalPolicy.ACTIVE_PULL
+        )
+        if read_tools is not None and not self._read_agent:
+            raise ValueError("read_tools applies only to an automatic-capture active-pull cell")
+        self.read_tools = frozenset(read_tools) if read_tools is not None else None
         self._tool_retrievals: dict[str, dict[str, Any]] = {}
         self.metrics: dict[str, Any] = {
             "model_calls": 0,
@@ -148,6 +165,10 @@ class CognitiveAgentTrialExecutor:
             "observation_turns_skipped": 0,
             "selection_duplicate_candidates_removed": 0,
         }
+        if self._read_agent:
+            self.metrics.update(
+                {"read_agent_forced_answers": 0, "read_agent_budget_exhausted": 0}
+            )
         if agent_trials > 1:
             # Replicate answers are counted apart, so the primary trial's efficiency metrics
             # (model calls, tokens, cost, latency) stay comparable with agent_trials=1.
@@ -171,6 +192,12 @@ class CognitiveAgentTrialExecutor:
         )
 
     def _checkpoint_budget(self, scenario: Scenario, checkpoint_id: str | None) -> int:
+        base = self._base_checkpoint_budget(scenario, checkpoint_id)
+        if self.read_budget_multiplier == 1.0:
+            return base
+        return max(1, int(base * self.read_budget_multiplier))
+
+    def _base_checkpoint_budget(self, scenario: Scenario, checkpoint_id: str | None) -> int:
         # A world may declare a checkpoint's read budget (recursive apply variant).
         declared = scenario.hidden_world.get("checkpoint_read_budgets") or {}
         if checkpoint_id in declared:
@@ -364,6 +391,11 @@ class CognitiveAgentTrialExecutor:
         scenario: Scenario,
         event: Event,
     ) -> Any:
+        if self._read_agent:
+            if event.evaluate:
+                return self._call_read_agent(messages, scenario, event)
+            # Nothing to read for and nothing to write: an observation turn has no tools.
+            return self._provider_call(messages, None, scenario, event)
         tools = (
             [
                 tool
@@ -472,6 +504,145 @@ class CognitiveAgentTrialExecutor:
                 )
             response = self._provider_call(messages, tools, scenario, event)
             steps += 1
+        return response
+
+    def _call_read_agent(
+        self,
+        messages: list[dict[str, Any]],
+        scenario: Scenario,
+        event: Event,
+    ) -> Any:
+        """Answer one checkpoint by reading memory with tools under one read budget.
+
+        ``max_agent_steps`` bounds the model calls. The last allowed call, and any call after
+        the budget is spent, is made without tools, so the model has to answer.
+        """
+        if self.adapter is None:
+            raise RuntimeError("a read agent needs a substrate")
+        valid_at, known_at = self._temporal_axes(event.content)
+        budget_tokens = self._checkpoint_budget(scenario, event.checkpoint_id)
+        session = ReadSession(
+            self.adapter,
+            budget_tokens=budget_tokens,
+            retrieval_k=self.retrieval_k,
+            logical_time=event.report_time or 0,
+            valid_at=valid_at,
+            known_at=known_at,
+            allowed=self.read_tools,
+        )
+        max_calls = max(1, int(scenario.public.max_agent_steps))
+        messages.insert(
+            len(messages) - 1,
+            {
+                "role": "system",
+                "content": READ_AGENT_NOTE.format(budget=budget_tokens, steps=max_calls - 1),
+            },
+        )
+        model_calls = 0
+        forced_answer = False
+        question = list(messages)
+        exchange: list[tuple[str, dict[str, Any], str]] = []
+        while True:
+            closing = model_calls >= max_calls - 1 or session.exhausted
+            if closing:
+                # No tools on the closing call. The reads are restated as text, because a
+                # request with tool messages and no tool list is refused by some providers.
+                request = (
+                    [*question[:-1], {"role": "system", "content": render_reads(exchange)},
+                     question[-1]]
+                    if exchange
+                    else question
+                )
+                response = self._provider_call(request, None, scenario, event)
+                model_calls += 1
+                # A closing call that follows a read was forced by the step or budget limit.
+                forced_answer = bool(session.moves)
+                break
+            response = self._provider_call(messages, session.tools, scenario, event)
+            model_calls += 1
+            if not response.tool_calls:
+                break
+            messages.append(
+                {
+                    "role": "assistant",
+                    "content": response.content or "",
+                    "tool_calls": [
+                        {
+                            "id": call.id,
+                            "type": "function",
+                            "function": {
+                                "name": call.name,
+                                "arguments": json.dumps(call.arguments),
+                            },
+                        }
+                        for call in response.tool_calls
+                    ],
+                }
+            )
+            for call in response.tool_calls:
+                observation = session.call(call.name, call.arguments)
+                exchange.append((call.name, dict(call.arguments), observation))
+                move = session.moves[-1]
+                self.metrics["memory_tool_calls"] += 1
+                counts = self.metrics["tool_calls_by_type"]
+                counts[call.name] = counts.get(call.name, 0) + 1
+                self.trace.emit(
+                    TraceEvent(
+                        "cognitive_tool_error" if move.get("error") else "cognitive_tool_call",
+                        scenario.public.scenario_id,
+                        self.condition.condition_id,
+                        event.session_id,
+                        event.turn_id,
+                        duration_ms=float(move.get("wall_ms", 0.0)),
+                        payload={
+                            "checkpoint_id": event.checkpoint_id,
+                            "tool": call.name,
+                            "arguments": call.arguments,
+                            "observation": observation,
+                            "tokens": move.get("tokens", 0),
+                            "budget_left": session.remaining,
+                        },
+                    )
+                )
+                messages.append(
+                    {
+                        "role": "tool",
+                        "tool_call_id": call.id,
+                        "name": call.name,
+                        "content": observation,
+                    }
+                )
+        record = session.record(model_calls=model_calls, forced_answer=forced_answer)
+        # The passive cell's selection policies reorder one prefetched context. They have no
+        # meaning for reads the agent chooses, and the record says so.
+        record["selection"] = {"policy": self.recursive_selection_policy, "applied": False}
+        self.metrics["retrieved_context_tokens"] += record["context_tokens"]
+        self.metrics["read_agent_forced_answers"] += int(forced_answer)
+        self.metrics["read_agent_budget_exhausted"] += int(session.exhausted)
+        checkpoint = event.checkpoint_id or f"turn-{event.turn_id}"
+        self._tool_retrievals[checkpoint] = record
+        self.trace.emit(
+            TraceEvent(
+                "cognitive_retrieval",
+                scenario.public.scenario_id,
+                self.condition.condition_id,
+                event.session_id,
+                event.turn_id,
+                payload={
+                    "checkpoint_id": event.checkpoint_id,
+                    "query": event.content,
+                    "valid_at": valid_at,
+                    "known_at": known_at,
+                    "artifact_ids": record["artifact_ids"],
+                    "items": record["items"],
+                    "context_tokens": record["context_tokens"],
+                    "budget_tokens": budget_tokens,
+                    "moves": record["moves"],
+                    "model_calls": model_calls,
+                    "forced_answer": forced_answer,
+                },
+            )
+        )
         return response
 
     def _provider_call(
@@ -647,7 +818,9 @@ class CognitiveAgentTrialExecutor:
         return (
             event.evaluate
             or self.observation_turns == "respond"
-            or self.condition.retrieval_policy is RetrievalPolicy.ACTIVE_PULL
+            # An agent that captures its own memory must see every event to write it. A read
+            # agent on automatic capture has nothing to do on an observation turn.
+            or self.condition.capture_mode is CaptureMode.AGENT_DIRECTED
         )
 
     def run(self, scenario: Scenario) -> dict[str, Any]:
@@ -781,6 +954,18 @@ class CognitiveAgentTrialExecutor:
             "recursive_lifecycle_policy": self.recursive_lifecycle_policy,
             "recursive_selection_policy": self.recursive_selection_policy,
             "observation_turns": self.observation_turns,
+            **(
+                {
+                    "read_agent": {
+                        "read_budget_multiplier": self.read_budget_multiplier,
+                        "read_tools": (
+                            sorted(self.read_tools) if self.read_tools is not None else None
+                        ),
+                    }
+                }
+                if self._read_agent
+                else {}
+            ),
             "capabilities": asdict(capabilities) if capabilities is not None else None,
             "usage": asdict(usage) if usage is not None else None,
             "snapshot": (

@@ -90,3 +90,21 @@ COGNITIVE_V2_CONDITIONS = {
         ),
     )
 }
+
+# Diagnostic cells. They are never part of a default or publication condition list, so adding
+# one cannot change a frozen protocol's matrix; a run names them explicitly.
+#
+# ``automatic-active``: the substrate captures on its own, as in ``automatic-passive``, and the
+# tested agent reads with tools over several steps instead of receiving one prefetched context.
+# The agent has read tools only, and every read of a checkpoint draws on one token budget.
+DIAGNOSTIC_CONDITIONS = {
+    condition.condition_id: condition
+    for condition in (
+        CognitiveCondition(
+            "automatic-active",
+            CaptureMode.AUTOMATIC,
+            RetrievalPolicy.ACTIVE_PULL,
+            persistent=True,
+        ),
+    )
+}

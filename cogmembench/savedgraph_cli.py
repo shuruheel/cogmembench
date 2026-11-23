@@ -358,7 +358,13 @@ def register_saved_graph_commands(sub: Any) -> None:
     replay.add_argument("--base-url")
     arms = replay.add_mutually_exclusive_group()
     arms.add_argument("--arms-preset", choices=("as-run", "rd1"), default="as-run")
-    arms.add_argument("--arm", action="append", metavar="NAME=JSON")
+    arms.add_argument(
+        "--arm",
+        action="append",
+        metavar="NAME=JSON",
+        help="one arm: NaturalSettings keys, plus the agent keys condition "
+        "(automatic-passive or automatic-active), read_budget_multiplier and read_tools",
+    )
     replay.add_argument("--settings", help="JSON object of NaturalSettings overrides")
     replay.add_argument(
         "--scoring-version",

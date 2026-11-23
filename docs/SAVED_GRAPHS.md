@@ -110,6 +110,13 @@ cogmembench replay-graph --artifact <artifact_id> --scenarios suite.jsonl \
 - Arms: `--arms-preset as-run` (default) or `rd1` (chunk limit omitted, 0 and 5), or one or
   more `--arm NAME='{"chunk_limit": 10}'`. `--settings` overrides the saved settings for all
   arms.
+- An arm may also say how the tested agent reads, in the same object:
+  `--arm agent='{"condition": "automatic-active"}'` replays with the read-agent cell
+  (COGNITIVE_V2_PROTOCOL.md, "Diagnostic cell"); `"read_budget_multiplier": 3` scales the
+  read budget of a passive or active arm; `"read_tools": ["memory_search"]` limits the tools.
+  Each trial records its `condition` and, for a read-agent arm, each checkpoint's moves and
+  model calls. A real model is needed for a read-agent arm to mean anything; the
+  deterministic one makes one search with the question and answers.
 
 Cost: the default model is `deterministic-v1`, which makes no agent call. A real model needs
 `--max-agent-usd`. The replay server starts with every `*_KEY`, `*_TOKEN`, `*_SECRET` and
