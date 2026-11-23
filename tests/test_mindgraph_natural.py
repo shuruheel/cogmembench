@@ -142,8 +142,8 @@ class FakeMindGraph:
                 "kept": [] if turn == 1 else [{"uid": "a"}],
                 "left": [] if turn == 1 else [{"uid": "b", "reason": "faded"}],
                 "changed": [],
-                "strength": {"nothing_strong": False, "strongest_periphery": 0.25},
-                "walk": {"seeds_admitted": 2, "periphery_chosen": 1,
+                "strength": {"nothing_strong": False, "strongest_session": 0.25},
+                "walk": {"seeds_admitted": 2, "promoted": 1, "chosen_added": 0,
                          "relays_per_round": [2, 3, 3], "max_fanout": 4},
             }
         return response
@@ -591,13 +591,13 @@ def test_a_working_set_read_carries_the_servers_token_from_one_read_to_the_next(
     bodies = _context_bodies(server)
     assert [body.get("effort") for body in bodies] == ["minimal", "minimal"]
     assert "token" not in bodies[0] and bodies[1]["token"] == "t1"
-    # The walk stands in for the expansion, so no expansion is asked for.
-    assert all("graph_expansion_limit" not in body for body in bodies)
+    # The read's other settings, the expansion included, are sent as in a plain read.
+    assert all(body["graph_expansion_limit"] == 9 for body in bodies)
     summary = first.items[0].metadata["working_set"]
     assert summary == {
         "turn": 1, "entered": 2, "kept": 0, "left": 0, "changed": 0,
-        "nothing_strong": False, "strongest_periphery": 0.25, "seeds_admitted": 2,
-        "periphery_chosen": 1, "relays_per_round": [2, 3, 3], "max_fanout": 4,
+        "nothing_strong": False, "strongest_session": 0.25, "seeds_admitted": 2,
+        "promoted": 1, "chosen_added": 0, "relays_per_round": [2, 3, 3], "max_fanout": 4,
     }
     assert second.items[0].metadata["working_set"]["turn"] == 2
     assert second.items[0].metadata["working_set"]["left"] == 1

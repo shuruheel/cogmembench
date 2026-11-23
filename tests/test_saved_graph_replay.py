@@ -199,7 +199,7 @@ def test_the_recording_transport_keeps_a_working_set_reads_counts_and_not_its_to
                 "token": "ws1.secret", "turn": 2, "entered": [{"uid": "a"}], "kept": [],
                 "left": [{"uid": "b"}, {"uid": "c"}], "changed": [],
                 "strength": {"nothing_strong": True},
-                "walk": {"seeds_admitted": 3, "periphery_chosen": 1},
+                "walk": {"seeds_admitted": 3, "promoted": 1},
             }}
 
     transport = RecordingTransport(Inner())
@@ -207,7 +207,7 @@ def test_the_recording_transport_keeps_a_working_set_reads_counts_and_not_its_to
     (read,) = transport.reads
     assert read["working_set"]["turn"] == 2
     assert (read["working_set"]["entered"], read["working_set"]["left"]) == (1, 2)
-    assert read["working_set"]["periphery_chosen"] == 1
+    assert read["working_set"]["promoted"] == 1
     assert "ws1.secret" not in str(read["working_set"])
 
 

@@ -119,8 +119,9 @@ cogmembench replay-graph --artifact <artifact_id> --scenarios suite.jsonl \
   deterministic one makes one search with the question and answers.
 - A working-set arm: `--arm set='{"working_set": true}' --server-env MINDGRAPH_WORKING_SET=on`.
   Each read is sent with `effort: "minimal"` and the token the previous read of the world
-  returned, so a world's earlier reads shape its later ones (the server refuses the read
-  when the flag is off). Every item of such a read records the server's counts for it
+  returned: the session's earlier hits rank the candidates of its later reads, and the
+  first read of a world is the ordinary read (the server refuses the read when the flag
+  is off). Every item of such a read records the server's counts for it
   (`metadata.working_set`: turn, entered, kept, left, the walk's report), and every
   MindGraph read records the time its server requests took (`metadata.read_ms`).
 

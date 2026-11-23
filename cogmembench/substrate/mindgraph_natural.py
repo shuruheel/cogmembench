@@ -112,7 +112,8 @@ class NaturalSettings:
     # Extra /retrieve/context fields, forwarded verbatim (for example {"rerank": true}).
     recall_extra: dict[str, Any] = field(default_factory=dict)
     # Read through the session working set (``effort: "minimal"``): the server's token is
-    # carried from one read of a world to the next, so earlier reads shape later ones. The
+    # carried from one read of a world to the next, and the session's earlier hits rank the
+    # candidates of later reads. The first read of a world is the ordinary read. The
     # server must run with ``MINDGRAPH_WORKING_SET=on``; it refuses the read otherwise.
     working_set: bool = False
 
@@ -184,9 +185,11 @@ def working_set_summary(block: dict[str, Any]) -> dict[str, Any]:
         "turn": block.get("turn"),
         **{name: len(block.get(name) or []) for name in ("entered", "kept", "left", "changed")},
         "nothing_strong": strength.get("nothing_strong"),
-        "strongest_periphery": strength.get("strongest_periphery"),
+        "strongest_session": strength.get("strongest_session"),
         "seeds_admitted": walk.get("seeds_admitted"),
-        "periphery_chosen": walk.get("periphery_chosen"),
+        # Candidates the session's ranking brought into the read, and chosen items added.
+        "promoted": walk.get("promoted"),
+        "chosen_added": walk.get("chosen_added"),
         "relays_per_round": walk.get("relays_per_round"),
         "max_fanout": walk.get("max_fanout"),
     }
@@ -515,8 +518,8 @@ class MindGraphNaturalAdapter:
         if valid_at is not None:
             body["valid_at"] = self._date(valid_at)
         if settings.working_set:
-            # The walk from the session's cues stands in for the graph expansion.
-            body.pop("graph_expansion_limit", None)
+            # The session ranks the read's candidates; everything else, the graph
+            # expansion included, stays as the arm's settings say.
             body["effort"] = "minimal"
             if self._working_set_token is not None:
                 body["token"] = self._working_set_token
