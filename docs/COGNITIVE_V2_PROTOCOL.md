@@ -125,8 +125,9 @@ not include it, and no frozen suite does.
   `model_calls_per_turn`, `read_tokens_per_turn` (retrieved evidence, plus the history a
   transcript cell replays), `stale_value_use_rate` (an answer states a
   value that was true once or belongs to another subject), `evidence_in_context_rate` and
-  `anticipation_rate` (needed values already in a context the system prepared before it saw
-  the turn; present only when a trial records `anticipated_context`). The last two are
+  `anticipation_rate` (needed values already in the context the system held before it saw
+  the turn: the context the session's previous scored turn was given, recorded as
+  `anticipated_context` in every cell with a memory). The last two are
   diagnostics: a value can be in the context and unused.
 - **Limits.** One template, in one domain, with invented names: a system can do well here
   and badly on real sessions. Worlds are small (70 history events at 8 services); raise

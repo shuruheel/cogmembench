@@ -117,6 +117,12 @@ cogmembench replay-graph --artifact <artifact_id> --scenarios suite.jsonl \
   Each trial records its `condition` and, for a read-agent arm, each checkpoint's moves and
   model calls. A real model is needed for a read-agent arm to mean anything; the
   deterministic one makes one search with the question and answers.
+- A working-set arm: `--arm set='{"working_set": true}' --server-env MINDGRAPH_WORKING_SET=on`.
+  Each read is sent with `effort: "minimal"` and the token the previous read of the world
+  returned, so a world's earlier reads shape its later ones (the server refuses the read
+  when the flag is off). Every item of such a read records the server's counts for it
+  (`metadata.working_set`: turn, entered, kept, left, the walk's report), and every
+  MindGraph read records the time its server requests took (`metadata.read_ms`).
 
 Cost: the default model is `deterministic-v1`, which makes no agent call. A real model needs
 `--max-agent-usd`. The replay server starts with every `*_KEY`, `*_TOKEN`, `*_SECRET` and

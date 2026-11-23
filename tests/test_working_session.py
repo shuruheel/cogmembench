@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import itertools
 import json
 from pathlib import Path
 from typing import Any
@@ -125,7 +126,18 @@ def test_expected_answers_score_one_and_the_kinds_are_reported(tmp_path: Path) -
     # Recorded per turn by the executor, not assumed.
     assert all(record["model_calls"] == 1 for record in trial["retrievals"].values())
     assert metrics["model_calls_per_turn"] == 1.0
-    assert metrics["anticipation_rate"] is None
+    # A cell with a memory records what each turn's predecessor was given; the first turn of
+    # the session has no predecessor.
+    turns = list(trial["retrievals"])
+    assert "anticipated_context" not in trial["retrievals"][turns[0]]
+    for before, turn in itertools.pairwise(turns):
+        assert trial["retrievals"][turn]["anticipated_context"] == (
+            trial["retrievals"][before]["context"]
+        )
+    assert 0.0 <= metrics["anticipation_rate"] <= 1.0
+    stateless = run(scenario, Oracle(scenario), tmp_path / "stateless", condition="stateless")
+    assert not any("anticipated_context" in r for r in stateless["retrievals"].values())
+    assert evaluate_outcome_v2(stateless, scenario)["metrics"]["anticipation_rate"] is None
     # A trial that records no per-turn count reports none.
     for record in trial["retrievals"].values():
         del record["model_calls"]

@@ -888,10 +888,14 @@ class CognitiveAgentTrialExecutor:
             if in_session_family
             else frozenset()
         )
+        # The context the previous scored turn of this session was given: what the system
+        # held before it saw the next turn's text.
+        held_context: str | None = None
         for event in scenario.public.events:
             logical_time = event.report_time or 0
             if previous_session != event.session_id:
                 self._session_turns = []
+                held_context = None
             if (
                 self.adapter is not None
                 and previous_session
@@ -944,6 +948,10 @@ class CognitiveAgentTrialExecutor:
                     # What a turn cost and what it was given, the same way in every cell.
                     record = retrievals[checkpoint]
                     record.setdefault("model_calls", self.metrics["model_calls"] - calls_before)
+                    if self.adapter is not None:
+                        if held_context is not None:
+                            record.setdefault("anticipated_context", held_context)
+                        held_context = str(record.get("context") or "")
                     if self.condition.transcript_replay:
                         record["historical_context"], record["historical_context_tokens"] = (
                             self._last_replay

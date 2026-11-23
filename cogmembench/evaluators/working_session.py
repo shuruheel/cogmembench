@@ -13,9 +13,10 @@ Beside accuracy the result carries what a session costs and how its context beha
   belongs to another subject, among the turns that have such values;
 - ``evidence_in_context_rate``: the share of a turn's needed values present in the evidence
   the agent was given. A diagnostic, not a score: a value can be present and unused;
-- ``anticipation_rate``: the same share measured on the context a system had prepared before
-  it saw the turn's text, for the second turn onward. ``None`` unless the trial records one
-  (``retrievals[turn]["anticipated_context"]``).
+- ``anticipation_rate``: the same share measured on the context a system held before it saw
+  the turn's text, for the second turn onward (``retrievals[turn]["anticipated_context"]``).
+  The tested agent records, in every cell with a memory, the context the session's previous
+  scored turn was given; ``None`` when a trial records none.
 """
 
 from __future__ import annotations

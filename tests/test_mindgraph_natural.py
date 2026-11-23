@@ -52,6 +52,7 @@ class FakeMindGraph:
         self.jobs: dict[str, dict[str, Any]] = {}
         self.max_inflight = 0
         self.clears = 0
+        self.working_set = True
 
     def request(self, method: str, path: str, body: Any = None, *, allow_not_found: bool = False):
         self.calls.append((method, path, body))
@@ -124,12 +125,28 @@ class FakeMindGraph:
             lines += ["## Transcript"]
             lines += [f"[transcript · {occurred}]\n{turn}" for _, occurred, turn in nodes]
         lines += ["", READER_RULE]
-        return {
+        response = {
             "context_text": "\n".join(lines),
             "graph": {"nodes": [{"label": turn} for _, _, turn in nodes]},
             "chunks": [],
             "truncated": False,
         }
+        if body.get("effort") == "minimal":
+            if not self.working_set:
+                raise RuntimeError("400 working_set_disabled")
+            turn = int((body.get("token") or "t0")[1:]) + 1
+            response["working_set"] = {
+                "token": f"t{turn}",
+                "turn": turn,
+                "entered": [{"uid": "a"}, {"uid": "b"}] if turn == 1 else [],
+                "kept": [] if turn == 1 else [{"uid": "a"}],
+                "left": [] if turn == 1 else [{"uid": "b", "reason": "faded"}],
+                "changed": [],
+                "strength": {"nothing_strong": False, "strongest_periphery": 0.25},
+                "walk": {"seeds_admitted": 2, "periphery_chosen": 1,
+                         "relays_per_round": [2, 3, 3], "max_fanout": 4},
+            }
+        return response
 
 
 def _adapter(server: FakeMindGraph, **settings: Any) -> MindGraphNaturalAdapter:
@@ -555,3 +572,82 @@ def test_a_dead_model_key_stops_the_run_before_anything_is_ingested(tmp_path: Pa
         runner.run(scenario_path)
 
     assert server.calls == []
+
+
+def _context_bodies(server: FakeMindGraph) -> list[dict[str, Any]]:
+    return [body for _, path, body in server.calls if path == "/retrieve/context"]
+
+
+def test_a_working_set_read_carries_the_servers_token_from_one_read_to_the_next() -> None:
+    server = FakeMindGraph()
+    adapter = _adapter(server, working_set=True)
+    adapter.reset("world")
+    adapter.observe(_event("s1", 1, "the checkout rollout paused"), 1)
+    adapter.close_session("s1", 1)
+
+    first = adapter.retrieve("checkout rollout", RetrievalBudget(8, 600), 2)
+    second = adapter.retrieve("who owns it", RetrievalBudget(8, 600), 3)
+
+    bodies = _context_bodies(server)
+    assert [body.get("effort") for body in bodies] == ["minimal", "minimal"]
+    assert "token" not in bodies[0] and bodies[1]["token"] == "t1"
+    # The walk stands in for the expansion, so no expansion is asked for.
+    assert all("graph_expansion_limit" not in body for body in bodies)
+    summary = first.items[0].metadata["working_set"]
+    assert summary == {
+        "turn": 1, "entered": 2, "kept": 0, "left": 0, "changed": 0,
+        "nothing_strong": False, "strongest_periphery": 0.25, "seeds_admitted": 2,
+        "periphery_chosen": 1, "relays_per_round": [2, 3, 3], "max_fanout": 4,
+    }
+    assert second.items[0].metadata["working_set"]["turn"] == 2
+    assert second.items[0].metadata["working_set"]["left"] == 1
+    assert "token" not in str(first.items[0].metadata)
+    assert first.items[0].metadata["read_ms"] >= 0.0
+
+    # A new world starts a new session.
+    adapter.reset("another-world")
+    adapter.observe(_event("s1", 1, "the checkout rollout paused"), 1)
+    adapter.close_session("s1", 1)
+    adapter.retrieve("checkout rollout", RetrievalBudget(8, 600), 2)
+    assert "token" not in _context_bodies(server)[-1]
+
+
+def test_every_request_of_one_read_is_the_same_working_set_turn() -> None:
+    server = FakeMindGraph()
+    adapter = _adapter(server, working_set=True)
+    adapter.reset("world")
+    for index in range(30):
+        adapter.observe(_event(f"s{index}", index + 1, f"metric {index} " + "normal " * 20), index + 1)
+        adapter.close_session(f"s{index}", index + 1)
+    adapter.retrieve("metric", RetrievalBudget(8, 600), 40)
+    before = len(_context_bodies(server))
+
+    # Below the server's text minimum the adapter asks for fewer nodes until the lines fit.
+    result = adapter.retrieve("metric", RetrievalBudget(8, 120), 41)
+
+    asked = _context_bodies(server)[before:]
+    assert len(asked) > 1
+    assert {body["token"] for body in asked} == {"t1"}
+    assert result.items[0].metadata["working_set"]["turn"] == 2
+    adapter.retrieve("metric", RetrievalBudget(8, 600), 42)
+    assert _context_bodies(server)[-1]["token"] == "t2"
+
+
+def test_a_server_without_the_working_set_fails_the_read_and_a_plain_read_sends_no_field() -> None:
+    server = FakeMindGraph()
+    server.working_set = False
+    adapter = _adapter(server, working_set=True)
+    adapter.reset("world")
+    adapter.observe(_event("s1", 1, "the checkout rollout paused"), 1)
+    adapter.close_session("s1", 1)
+    with pytest.raises(RuntimeError, match="working_set_disabled"):
+        adapter.retrieve("checkout rollout", RetrievalBudget(8, 600), 2)
+
+    plain = _adapter(FakeMindGraph())
+    plain.reset("world")
+    plain.observe(_event("s1", 1, "the checkout rollout paused"), 1)
+    plain.close_session("s1", 1)
+    result = plain.retrieve("checkout rollout", RetrievalBudget(8, 600), 2)
+    body = _context_bodies(plain.http)[-1]
+    assert "effort" not in body and "token" not in body and body["graph_expansion_limit"] == 9
+    assert "working_set" not in result.items[0].metadata

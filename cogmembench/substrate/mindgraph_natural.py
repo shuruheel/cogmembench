@@ -111,6 +111,10 @@ class NaturalSettings:
     base_date: str = "2030-01-01"
     # Extra /retrieve/context fields, forwarded verbatim (for example {"rerank": true}).
     recall_extra: dict[str, Any] = field(default_factory=dict)
+    # Read through the session working set (``effort: "minimal"``): the server's token is
+    # carried from one read of a world to the next, so earlier reads shape later ones. The
+    # server must run with ``MINDGRAPH_WORKING_SET=on``; it refuses the read otherwise.
+    working_set: bool = False
 
     def __post_init__(self) -> None:
         for name in ("node_limit", "evidence_max_tokens", "session_window"):
@@ -172,6 +176,22 @@ class ExtractionBudgetExceeded(SubstrateError):
     """Extraction used more tokens than ``max_extraction_tokens`` allows."""
 
 
+def _working_set_summary(block: dict[str, Any]) -> dict[str, Any]:
+    """Counts and flags of a server ``working_set`` block; the token and item text stay out."""
+    strength = block.get("strength") if isinstance(block.get("strength"), dict) else {}
+    walk = block.get("walk") if isinstance(block.get("walk"), dict) else {}
+    return {
+        "turn": block.get("turn"),
+        **{name: len(block.get(name) or []) for name in ("entered", "kept", "left", "changed")},
+        "nothing_strong": strength.get("nothing_strong"),
+        "strongest_periphery": strength.get("strongest_periphery"),
+        "seeds_admitted": walk.get("seeds_admitted"),
+        "periphery_chosen": walk.get("periphery_chosen"),
+        "relays_per_round": walk.get("relays_per_round"),
+        "max_fanout": walk.get("max_fanout"),
+    }
+
+
 class MindGraphNaturalAdapter:
     """Automatic-capture substrate backed by MindGraph's own write and read paths."""
 
@@ -223,6 +243,12 @@ class MindGraphNaturalAdapter:
         self._jobs_with_errors = 0
         self._reads = 0
         self._retrieval_sequence = 0
+        # The working-set token of the last finished read, and the block of the read in
+        # progress. A read may ask the server several times (a smaller budget, fewer nodes);
+        # every one of those is the same turn, so the token moves only when the read ends.
+        self._working_set_token: str | None = None
+        self._working_set_block: dict[str, Any] | None = None
+        self._read_seconds = 0.0
         self._by_model: dict[str, dict[str, float]] = {}
         self._timer = CaptureTimer(self._monotonic)
 
@@ -420,6 +446,8 @@ class MindGraphNaturalAdapter:
         self._advance(logical_time)
         self._drain()
         token_budget = budget.max_context_tokens or self.settings.evidence_max_tokens
+        self._working_set_block = None
+        self._read_seconds = 0.0
         if token_budget >= SERVER_MIN_TEXT_TOKENS:
             read_path = "block"
             texts, truncated = self._read_block(query, token_budget, logical_time, valid_at, known_at)
@@ -429,6 +457,17 @@ class MindGraphNaturalAdapter:
                 query, token_budget, budget.max_items, logical_time, valid_at, known_at
             )
         self._retrieval_sequence += 1
+        metadata: dict[str, Any] = {
+            "rendered_by": "mindgraph /retrieve/context",
+            "read_path": read_path,
+            "read_ms": round(self._read_seconds * 1000.0, 1),
+        }
+        if self.settings.working_set:
+            block = self._working_set_block
+            if block is None or not isinstance(block.get("token"), str):
+                raise SubstrateError("a working-set read returned no working_set token")
+            self._working_set_token = block["token"]
+            metadata["working_set"] = _working_set_summary(block)
         items = tuple(
             RetrievedArtifact(
                 CognitiveArtifact(
@@ -442,7 +481,7 @@ class MindGraphNaturalAdapter:
                     visibility=Visibility.PUBLIC,
                 ),
                 score=1.0 / (index + 1),
-                metadata={"rendered_by": "mindgraph /retrieve/context", "read_path": read_path},
+                metadata=metadata,
             )
             for index, text in enumerate(texts)
         )
@@ -475,10 +514,21 @@ class MindGraphNaturalAdapter:
             body["chunk_limit"] = settings.chunk_limit
         if valid_at is not None:
             body["valid_at"] = self._date(valid_at)
+        if settings.working_set:
+            # The walk from the session's cues stands in for the graph expansion.
+            body.pop("graph_expansion_limit", None)
+            body["effort"] = "minimal"
+            if self._working_set_token is not None:
+                body["token"] = self._working_set_token
         self._reads += 1
+        started = self._monotonic()
         result = self.http.request("POST", "/retrieve/context", body)
+        self._read_seconds += self._monotonic() - started
         if not isinstance(result, dict) or not isinstance(result.get("context_text"), str):
             raise SubstrateError("POST /retrieve/context returned no context_text")
+        if settings.working_set:
+            block = result.get("working_set")
+            self._working_set_block = block if isinstance(block, dict) else None
         return result
 
     @staticmethod
