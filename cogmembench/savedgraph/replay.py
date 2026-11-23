@@ -43,6 +43,7 @@ from ..substrate import (
     MindGraphNaturalAdapter,
     NaturalSettings,
 )
+from ..substrate.mindgraph_natural import working_set_summary
 from ..substrate.vendors import HTTPJSONTransport
 from ..telemetry import EventLog
 from ..telemetry.tokens import count_tokens
@@ -64,8 +65,13 @@ class RecordingTransport:
         result = self.inner.request(method, path, body, allow_not_found=allow_not_found)
         wall_ms = (time.perf_counter() - started) * 1000
         if path == "/retrieve/context":
-            self.reads.append({"body": copy.deepcopy(body), "wall_ms": wall_ms,
-                               "context_text": (result or {}).get("context_text")})
+            read = {"body": copy.deepcopy(body), "wall_ms": wall_ms,
+                    "context_text": (result or {}).get("context_text")}
+            block = (result or {}).get("working_set")
+            if isinstance(block, dict):
+                # Counts only: what entered, stayed and left, and what the walk did.
+                read["working_set"] = working_set_summary(block)
+            self.reads.append(read)
         return result
 
 

@@ -192,6 +192,25 @@ def test_a_bare_database_replays_with_the_rd1_defaults(tmp_path: Path, scenario)
     assert document["base_settings"]["base_date"] == "2030-01-01"
 
 
+def test_the_recording_transport_keeps_a_working_set_reads_counts_and_not_its_token() -> None:
+    class Inner:
+        def request(self, method, path, body=None, *, allow_not_found=False):
+            return {"context_text": "text", "working_set": {
+                "token": "ws1.secret", "turn": 2, "entered": [{"uid": "a"}], "kept": [],
+                "left": [{"uid": "b"}, {"uid": "c"}], "changed": [],
+                "strength": {"nothing_strong": True},
+                "walk": {"seeds_admitted": 3, "periphery_chosen": 1},
+            }}
+
+    transport = RecordingTransport(Inner())
+    transport.request("POST", "/retrieve/context", {"query": "q", "effort": "minimal"})
+    (read,) = transport.reads
+    assert read["working_set"]["turn"] == 2
+    assert (read["working_set"]["entered"], read["working_set"]["left"]) == (1, 2)
+    assert read["working_set"]["periphery_chosen"] == 1
+    assert "ws1.secret" not in str(read["working_set"])
+
+
 def test_the_recording_transport_refuses_writes() -> None:
     transport = RecordingTransport(FakeMindGraph())
     for path in ("/clear", "/ingest/session", "/ingest/document"):

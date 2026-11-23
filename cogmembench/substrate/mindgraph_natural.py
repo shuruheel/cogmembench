@@ -176,7 +176,7 @@ class ExtractionBudgetExceeded(SubstrateError):
     """Extraction used more tokens than ``max_extraction_tokens`` allows."""
 
 
-def _working_set_summary(block: dict[str, Any]) -> dict[str, Any]:
+def working_set_summary(block: dict[str, Any]) -> dict[str, Any]:
     """Counts and flags of a server ``working_set`` block; the token and item text stay out."""
     strength = block.get("strength") if isinstance(block.get("strength"), dict) else {}
     walk = block.get("walk") if isinstance(block.get("walk"), dict) else {}
@@ -467,7 +467,7 @@ class MindGraphNaturalAdapter:
             if block is None or not isinstance(block.get("token"), str):
                 raise SubstrateError("a working-set read returned no working_set token")
             self._working_set_token = block["token"]
-            metadata["working_set"] = _working_set_summary(block)
+            metadata["working_set"] = working_set_summary(block)
         items = tuple(
             RetrievedArtifact(
                 CognitiveArtifact(
