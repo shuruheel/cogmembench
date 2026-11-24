@@ -438,3 +438,223 @@ def test_harness_truncation_preserves_metadata_and_500_with_400_body_still_raise
     # HTTP 500 whose body mentions "400 " must NOT be swallowed as a tool observation.
     with pytest.raises(RuntimeError, match="HTTP 500"):
         session.call("walk", {"handles": ["n:item1"]})
+
+
+def test_compact_uuid_handle_aliasing_and_expansion_across_navigate_moves() -> None:
+    uuid_a = "3f509261-9447-4677-9025-6a8af13151ee"
+    uuid_b = "717c6fc6-309b-4a57-a283-939a592dfda3"
+
+    class UuidNavigateServer(FakeNavigateServer):
+        def request(self, method: str, path: str, body: Any = None, *, allow_not_found: bool = False):
+            self.calls.append((method, path, body))
+            if path == "/clear":
+                return {"cleared": True, "nodes_removed": 0}
+            if path == "/navigate":
+                action = body["action"]
+                if action == "search":
+                    return {
+                        "move": "search",
+                        "state": "found",
+                        "shown": 2,
+                        "more_available": 0,
+                        "items": [
+                            {"handle": f"n:{uuid_a}", "uid": uuid_a},
+                            {"handle": f"c:{uuid_b}", "uid": uuid_b},
+                        ],
+                        "text": (
+                            f'search for "report"  ·  2 items shown, 0 more available\n\n'
+                            f"[n:{uuid_a}] [2030-02-10] Leila Farah owns report-5b75\n"
+                            f'[c:{uuid_b}] [2030-02-13] "Pool size updated to 328."'
+                        ),
+                    }
+                if action in {"follow", "open", "context"}:
+                    return {
+                        "move": action,
+                        "state": "found",
+                        "shown": 1,
+                        "more_available": 0,
+                        "items": [{"handle": f"n:{uuid_a}", "uid": uuid_a}],
+                        "text": f"{action} from [n:{uuid_a}]\n\n[n:{uuid_a}] expanded ok",
+                        "graph": {"nodes": []},
+                        "working_set": {
+                            "token": "ws1.1",
+                            "turn": 1,
+                            "entered": [],
+                            "kept": [],
+                            "left": [],
+                            "changed": [],
+                            "strength": {"nothing_strong": False},
+                        },
+                    }
+            return super().request(method, path, body, allow_not_found=allow_not_found)
+
+    server = UuidNavigateServer()
+    adapter = _adapter(server, navigate=True, working_set=True)
+    session = ReadSession(adapter, budget_tokens=400, retrieval_k=8, logical_time=1)
+
+    out = session.call(MEMORY_SEARCH, {"query": "report"})
+    assert "[n:1]" in out and "[c:1]" in out
+    assert uuid_a not in out and uuid_b not in out
+
+    # Model passes short alias back to follow and context; adapter expands to full server UUIDs.
+    session.call("follow", {"handles": ["n:1"]})
+    session.call("context", {"text": "pool size", "focus": ["n:1"], "pin": ["c:1"]})
+    nav_calls = [b for _, p, b in server.calls if p == "/navigate"]
+    assert nav_calls[1]["handles"] == [f"n:{uuid_a}"]
+    assert nav_calls[2]["focus"] == [f"n:{uuid_a}"]
+    assert nav_calls[2]["pin"] == [f"c:{uuid_b}"]
+
+
+def test_working_set_plain_preserves_dates_standing_dedups_and_demotes_superseded() -> None:
+    from cogmembench.substrate.mindgraph_natural import _render_working_set_plain
+
+    response = {
+        "graph": {
+            "nodes": [
+                {
+                    "uid": "stale-1",
+                    "node_type": "Claim",
+                    "label": "Old conclusion database-6d3f1d",
+                    "first_stated_at": "2030-01-05",
+                    "last_stated_at": "2030-01-05",
+                    "superseded": {
+                        "head_uid": "head-1",
+                        "head_label": "Revised conclusion cache-6d3f1d",
+                        "head_stated_at": "2030-02-01",
+                    },
+                    "props": {"content": "Old conclusion database-6d3f1d"},
+                },
+                {
+                    "uid": "head-1",
+                    "node_type": "Claim",
+                    "label": "Revised conclusion cache-6d3f1d",
+                    "first_stated_at": "2030-02-01",
+                    "last_stated_at": "2030-02-01",
+                    "current": True,
+                    "latest_on_subject": True,
+                    "props": {"content": "Revised conclusion cache-6d3f1d: flush catalog-994"},
+                },
+                {
+                    "uid": "dup-a",
+                    "node_type": "Claim",
+                    "label": "Service report-5b75 pool size is 76",
+                    "first_stated_at": "2030-01-09",
+                    "last_stated_at": "2030-01-09",
+                    "props": {"content": "Service report-5b75 runs with pool size 76"},
+                },
+                {
+                    "uid": "dup-b",
+                    "node_type": "Claim",
+                    "label": "Service report-5b75 pool size is 76",
+                    "first_stated_at": "2030-01-09",
+                    "last_stated_at": "2030-01-09",
+                    "props": {"content": "Service report-5b75 runs with pool size 76"},
+                },
+                {
+                    "uid": "inv-1",
+                    "node_type": "Claim",
+                    "label": "Derived deploy approval",
+                    "first_stated_at": "2030-01-10",
+                    "invalidated": {"derived": [{"verdict": "superseded"}]},
+                    "props": {"content": "Derived deploy approval"},
+                },
+            ]
+        },
+        "chunks": [
+            {
+                "uid": "chunk-1",
+                "stated_at": "2030-02-13",
+                "content": "User: Service report-5b75 now runs with pool size 328.",
+            }
+        ],
+    }
+    block = {
+        "turn": 2,
+        "entered": [
+            {"uid": "stale-1", "label": "Old conclusion database-6d3f1d"},
+            {"uid": "dup-a", "label": "Service report-5b75 pool size is 76"},
+            {"uid": "dup-b", "label": "Service report-5b75 pool size is 76"},
+            {"uid": "inv-1", "label": "Derived deploy approval"},
+        ],
+        "kept": [],
+        "left": [],
+        "changed": [],
+        "strength": {"nothing_strong": False},
+    }
+
+    # Tight budget (120 tokens): active supersession head + active evidence render first;
+    # superseded/invalidated items never displace the current head.
+    tight_text, _ = _render_working_set_plain(response, block, max_tokens=120)
+    assert "Revised conclusion cache-6d3f1d" in tight_text
+    assert "[2030-02-01]" in tight_text
+    assert "[current]" in tight_text
+    assert "[latest on this subject]" in tight_text
+    assert tight_text.count("pool size 76") <= 1
+
+    # Full budget (400 tokens): active items precede explicit demoted section; dated chunk included.
+    full_text, truncated = _render_working_set_plain(response, block, max_tokens=400)
+    assert not truncated
+    assert full_text.count("pool size 76") == 1
+    assert "pool size 328" in full_text
+    assert "earlier / superseded (not current):" in full_text
+    assert "[superseded 2030-02-01 → Revised conclusion cache-6d3f1d]" in full_text
+    assert "[invalidated: premise superseded]" in full_text
+    assert full_text.index("Revised conclusion cache-6d3f1d") < full_text.index(
+        "earlier / superseded (not current):"
+    )
+
+    # Surfaced head that also appears in `kept` is never duplicated, and a tight budget
+    # that fits only the demoted header never leaves a dangling section title.
+    block_dup_head = dict(block, kept=[{"uid": "head-1", "label": "Revised conclusion cache-6d3f1d"}])
+    dup_text, _ = _render_working_set_plain(response, block_dup_head, max_tokens=400)
+    assert dup_text.count("Revised conclusion cache-6d3f1d") == 2  # active line + superseded pointer only
+    for cap in (60, 80, 100, 120):
+        t_cap, _ = _render_working_set_plain(response, block, max_tokens=cap)
+        assert not t_cap.rstrip().endswith("earlier / superseded (not current):")
+
+
+def test_tight_budget_33_and_133_never_return_bare_header_and_ignore_content_brackets() -> None:
+    uuid_real = "3f509261-9447-4677-9025-6a8af13151ee"
+    uuid_bad = "99999999-9999-4999-9999-999999999999"
+
+    class TightAndBracketServer(FakeNavigateServer):
+        def request(self, method: str, path: str, body: Any = None, *, allow_not_found: bool = False):
+            self.calls.append((method, path, body))
+            if path == "/clear":
+                return {"cleared": True, "nodes_removed": 0}
+            if path == "/navigate":
+                return {
+                    "move": body["action"],
+                    "state": "found",
+                    "shown": 1,
+                    "more_available": 4,
+                    "bad_handles": [f"n:{uuid_bad}"],
+                    "items": [{"handle": f"n:{uuid_real}", "uid": uuid_real}],
+                    "text": (
+                        'search for "very long query string that eats twenty five tokens easily on its own" · 1 shown, 4 more\n\n'
+                        f"[n:{uuid_real}] [2030-02-01] Revised conclusion cache-6d3f1d flush catalog-994 [e:2030-02-01T12:00:00Z]\n\n"
+                        f"[n:{uuid_bad}]: That handle is not in this organization."
+                    ),
+                }
+            return super().request(method, path, body, allow_not_found=allow_not_found)
+
+    server = TightAndBracketServer()
+    adapter = _adapter(server, navigate=True)
+    # 100-token recursive reuse checkpoint -> default share 100 // 3 = 33 tokens.
+    s33 = ReadSession(adapter, budget_tokens=100, retrieval_k=8, logical_time=1)
+    out33 = s33.call(MEMORY_SEARCH, {"query": "incident conclusion"})
+    assert "cache-6d3f1d" in out33, f"tight 33-token search returned bare header: {out33!r}"
+    assert s33.moves[0]["tokens"] <= 33
+    assert s33.moves[0].get("overran_limit") is not True
+
+    # 400-token working_session checkpoint -> default share 400 // 3 = 133 tokens.
+    s133 = ReadSession(adapter, budget_tokens=400, retrieval_k=8, logical_time=2)
+    out133 = s133.call(MEMORY_SEARCH, {"query": "incident conclusion"})
+    assert "[n:1]" in out133
+    # Bracketed content substring and bad_handle must NOT be registered or aliased.
+    assert "[e:2030-02-01T12:00:00Z]" in out133
+    assert f"n:{uuid_bad}" not in adapter._handle_to_short
+    assert "e:2030-02-01T12:00:00Z" not in adapter._handle_to_short
+    # Compensated server budget_tokens sent for 133-token listing read.
+    search_call = next(b for _, p, b in server.calls if p == "/navigate")
+    assert search_call["budget_tokens"] >= 64

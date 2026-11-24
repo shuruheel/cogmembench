@@ -263,6 +263,12 @@ class MindGraphNaturalAdapter:
         self._working_set_token: str | None = None
         self._working_set_block: dict[str, Any] | None = None
         self._navigate_more_token: str | None = None
+        # Per-trial compact aliases for long server UUID handles (e.g. n:<uuid> -> n:1),
+        # applied identically across all /navigate moves (c, d, w) so tight budgets are not
+        # starved by 38-char UUIDs while preserving the server's zero-enumeration full handles.
+        self._handle_to_short: dict[str, str] = {}
+        self._short_to_handle: dict[str, str] = {}
+        self._handle_seq: dict[str, int] = {}
         self._read_seconds = 0.0
         self._by_model: dict[str, dict[str, float]] = {}
         self._timer = CaptureTimer(self._monotonic)
@@ -735,7 +741,7 @@ class MindGraphNaturalAdapter:
                     f"{name} needs a non-empty list of handles.",
                     metadata={"read_path": f"navigate:{name}", "error": "bad_arguments"},
                 )
-            body = {"action": name, "handles": [h.strip() for h in handles]}
+            body = {"action": name, "handles": [self._expand_handle(h) for h in handles]}
             if name != "check":
                 body["budget_tokens"] = _navigate_budget(max_tokens)
             for key in ("range", "window", "relations", "direction", "depth", "rounds", "limit"):
@@ -762,12 +768,89 @@ class MindGraphNaturalAdapter:
             raise SubstrateError(f"POST /navigate ({move}) returned {result!r}")
         return result, None, wall_ms
 
+    def _alias_handle(self, full_handle: str) -> str:
+        """Map a long server handle (`x:<uid>` with `len(uid) >= 16`) to a short per-trial alias."""
+        raw = full_handle.strip()
+        if ":" not in raw:
+            return raw
+        letter, uid = raw.split(":", 1)
+        if letter not in ("c", "d", "e", "n") or len(uid) < 16:
+            return raw
+        existing = self._handle_to_short.get(raw)
+        if existing is not None:
+            return existing
+        seq = self._handle_seq.get(letter, 0) + 1
+        self._handle_seq[letter] = seq
+        short = f"{letter}:{seq}"
+        self._handle_to_short[raw] = short
+        self._short_to_handle[short] = raw
+        return short
+
+    def _expand_handle(self, handle_or_alias: str) -> str:
+        raw = handle_or_alias.strip()
+        bare = raw[1:-1] if raw.startswith("[") and raw.endswith("]") else raw
+        return self._short_to_handle.get(bare, raw)
+
+    def _register_server_handles(self, result: dict[str, Any]) -> None:
+        """Register short aliases strictly from structured server handle fields (never bad_handles or content)."""
+        bad = {
+            str(h).strip().strip("[]")
+            for h in (result.get("bad_handles") or [])
+            if isinstance(h, str)
+        }
+
+        def reg(raw: Any) -> None:
+            if isinstance(raw, str):
+                h = raw.strip().strip("[]")
+                if h and h not in bad:
+                    self._alias_handle(h)
+
+        for h in result.get("from") or []:
+            reg(h)
+        for item in result.get("items") or []:
+            if not isinstance(item, dict):
+                continue
+            reg(item.get("handle"))
+            st = item.get("standing")
+            if isinstance(st, dict):
+                reg(st.get("by"))
+                reg(st.get("root_premise"))
+            sup = item.get("support")
+            if isinstance(sup, dict):
+                for chain in sup.get("chains") or []:
+                    if isinstance(chain, list):
+                        for h in chain:
+                            reg(h)
+            head = item.get("head")
+            if isinstance(head, dict):
+                for h in head.get("heads") or []:
+                    reg(h)
+        for nxt in result.get("next") or []:
+            if isinstance(nxt, dict):
+                for h in nxt.get("handles") or []:
+                    reg(h)
+
+    def _compact_handles_in_text(self, text: str) -> str:
+        """Substitute only server-registered handles; never alias echoed bad_handles or item content."""
+        if not self._handle_to_short:
+            return text
+        return _LONG_HANDLE_RE.sub(
+            lambda m: f"[{self._handle_to_short.get(m.group(1), m.group(1))}]",
+            text,
+        )
+
     def _call_navigate_listing(
         self, move: str, body: dict[str, Any], *, max_tokens: int
     ) -> ReadToolResult:
         from ..agents.read_tools import ReadToolResult
 
-        result, err, wall_ms = self._post_navigate(move, body)
+        # Compensate server-side full-UUID token counting (38-char UUID vs 3-char alias)
+        # so active listing arms (c, d) pack to the same compact-handle density as context (w).
+        req_body = dict(body)
+        if move not in ("more", "check") and "budget_tokens" in req_body:
+            req_body["budget_tokens"] = _navigate_budget(int(max_tokens * 1.6) + 40)
+
+        result, err, wall_ms = self._post_navigate(move, req_body)
         if err is not None:
             return ReadToolResult(
                 f"{move} failed: {err}",
@@ -777,10 +860,11 @@ class MindGraphNaturalAdapter:
         token = result.get("token")
         if move != "check":
             self._navigate_more_token = token if isinstance(token, str) and token else None
-        text = str(result.get("text") or "")
+        self._register_server_handles(result)
+        text = self._compact_handles_in_text(str(result.get("text") or ""))
         truncated = bool(result.get("more_available"))
         if count_tokens(text) > max_tokens:
-            text = truncate_tokens(text, max_tokens)
+            text = _truncate_lines_cleanly(text, max_tokens)
             truncated = True
         meta: dict[str, Any] = {
             "read_path": f"navigate:{move}",
@@ -804,17 +888,20 @@ class MindGraphNaturalAdapter:
 
         body: dict[str, Any] = {
             "action": "context",
-            # Request enough room for the server to populate graph.nodes and working_set
-            # without tripping /retrieve/context's legend floor, then render plain items
-            # cleanly within ``max_tokens``.
+            # Request enough room for the server to populate graph.nodes, chunks, and
+            # working_set without tripping /retrieve/context's legend floor, then render
+            # dated, standing-marked plain items cleanly within ``max_tokens``.
             "budget_tokens": max(512, _navigate_budget(max_tokens)),
         }
         if isinstance(arguments.get("text"), str) and arguments["text"].strip():
             body["text"] = arguments["text"].strip()
-        for key in ("focus", "pin", "drop", "relations"):
+        for key in ("focus", "pin", "drop"):
             val = arguments.get(key)
             if isinstance(val, list) and val:
-                body[key] = [str(v).strip() for v in val if str(v).strip()]
+                body[key] = [self._expand_handle(str(v)) for v in val if str(v).strip()]
+        rel = arguments.get("relations")
+        if isinstance(rel, list) and rel:
+            body["relations"] = [str(v).strip() for v in rel if str(v).strip()]
         if isinstance(arguments.get("rounds"), int) and not isinstance(
             arguments.get("rounds"), bool
         ):
@@ -837,7 +924,13 @@ class MindGraphNaturalAdapter:
         if not isinstance(block, dict) or not isinstance(block.get("token"), str):
             raise SubstrateError("POST /navigate context returned no working_set token")
         self._working_set_token = block["token"]
-        text, truncated = _render_working_set_plain(result, block, max_tokens=max_tokens)
+        text, truncated = _render_working_set_plain(
+            result,
+            block,
+            max_tokens=max_tokens,
+            alias_handle=self._alias_handle,
+            query_text=body.get("text"),
+        )
         return ReadToolResult(
             text=text,
             truncated=truncated,
@@ -1002,11 +1095,67 @@ def _parse_instant(value: Any) -> datetime | None:
 
 
 _ENTITY_TYPES = frozenset({"Entity", "Person", "Organization", "Nation", "Place"})
+_LONG_HANDLE_RE = re.compile(r"\[([cden]:[A-Za-z0-9._:-]{16,200})\]")
+_WS_STOPWORDS = frozenset(
+    {
+        "the", "a", "an", "is", "are", "was", "were", "of", "to", "in",
+        "on", "at", "for", "by", "as", "with", "that", "this", "it",
+        "from", "and", "or",
+    }
+)
+_WS_ID_RE = re.compile(r"(?i)\b(?:[a-z]+[-_]?[0-9][a-z0-9_-]*|[0-9]+[a-z][a-z0-9_-]*)\b")
 
 
 def _navigate_budget(max_tokens: int) -> int:
-    # Server clamps /navigate listing budgets to [170, 8000].
-    return max(170, min(int(max_tokens), 8000))
+    # Server clamps /navigate listing budgets to [64, 8000].
+    return max(64, min(int(max_tokens), 8000))
+
+
+def _truncate_lines_cleanly(text: str, max_tokens: int) -> str:
+    """Drop trailing lines to fit ``max_tokens`` while preserving at least one body line."""
+    lines = text.splitlines()
+    if len(lines) <= 1:
+        return truncate_tokens(text, max_tokens)
+    kept: list[str] = []
+    for line in lines:
+        candidate = "\n".join((*kept, line)) if kept else line
+        if count_tokens(candidate) <= max_tokens:
+            kept.append(line)
+        else:
+            break
+    # Never strip a listing response down to a bare header line when body lines exist.
+    body_lines = [ln for ln in lines[1:] if ln.strip()]
+    kept_body = [ln for ln in kept[1:] if ln.strip()]
+    if kept_body or not body_lines:
+        if kept:
+            return "\n".join(kept)
+    # Tight budget (e.g., 33-token recursive reuse): drop the header and fit the first item.
+    if body_lines:
+        return truncate_tokens(body_lines[0], max_tokens)
+    return truncate_tokens(text, max_tokens)
+
+
+def _ws_chunk_window(content: str, query: str | None, window_chars: int = 220) -> str:
+    flat = " ".join(content.split())
+    if len(flat) <= window_chars:
+        return flat
+    if not query:
+        return flat[:window_chars]
+    low = flat.lower()
+    terms = [t for t in re.split(r"[^a-z0-9]+", query.lower()) if len(t) >= 4]
+    hits = [low.find(t) for t in terms if low.find(t) >= 0]
+    if not hits:
+        return flat[:window_chars]
+    pos = min(hits)
+    start = max(0, pos - window_chars // 3)
+    end = min(len(flat), start + window_chars)
+    start = max(0, end - window_chars)
+    out = flat[start:end]
+    if start > 0:
+        out = "…" + out
+    if end < len(flat):
+        out = out + "…"
+    return out
 
 
 def _handle_for_node(node: dict[str, Any] | None, uid: str) -> str:
@@ -1037,13 +1186,146 @@ def _node_snippet(node: dict[str, Any] | None) -> str:
     return ""
 
 
+def _ws_content_words(text: str) -> set[str]:
+    return {
+        w
+        for w in re.split(r"[^a-z0-9_-]+", text.lower())
+        if len(w) >= 2 and w not in _WS_STOPWORDS
+    }
+
+
+def _fold_working_set_text(label: str, snippet: str) -> str | None:
+    """Fold redundant ``label`` + ``snippet`` into one line when one restates the other."""
+    l_clean = " ".join(label.split())
+    s_clean = " ".join(snippet.split())
+    if not s_clean:
+        return l_clean
+    if not l_clean:
+        return s_clean
+    l_low, s_low = l_clean.lower(), s_clean.lower()
+    if l_low == s_low or l_low in s_low:
+        return s_clean
+    if s_low in l_low:
+        return l_clean
+    l_words, s_words = _ws_content_words(l_clean), _ws_content_words(s_clean)
+    if len(l_words) <= len(s_words):
+        short_str, long_str, short_w, long_w, long_low = l_clean, s_clean, l_words, s_words, s_low
+    else:
+        short_str, long_str, short_w, long_w, long_low = s_clean, l_clean, s_words, l_words, l_low
+    if len(short_w) < 3:
+        return None
+    for ident in _WS_ID_RE.findall(short_str.lower()):
+        if ident not in long_low:
+            return None
+    covered = sum(1 for w in short_w if w in long_w)
+    if covered * 5 >= len(short_w) * 4:
+        return long_str
+    return None
+
+
+def _node_date_tag(node: dict[str, Any] | None) -> str:
+    if not isinstance(node, dict):
+        return ""
+    first = node.get("first_stated_at")
+    last = node.get("last_stated_at")
+    if isinstance(first, str) and first.strip():
+        f = first.strip()
+        l = last.strip() if isinstance(last, str) and last.strip() else f
+        return f"[{f}]" if f == l else f"[{f}..{l}]"
+    stated = node.get("stated_at")
+    if isinstance(stated, list) and stated and isinstance(stated[0], str) and stated[0].strip():
+        f = stated[0].strip()
+        l = stated[-1].strip() if isinstance(stated[-1], str) and stated[-1].strip() else f
+        return f"[{f}]" if f == l else f"[{f}..{l}]"
+    return ""
+
+
+def _node_is_inactive(node: dict[str, Any] | None) -> bool:
+    if not isinstance(node, dict):
+        return False
+    return node.get("superseded") is not None or node.get("invalidated") is not None
+
+
+def _node_markers(node: dict[str, Any] | None) -> list[str]:
+    if not isinstance(node, dict):
+        return []
+    markers: list[str] = []
+    if node.get("current") is True:
+        markers.append("[current]")
+    sup = node.get("superseded")
+    if isinstance(sup, dict):
+        date = str(sup.get("head_stated_at") or "later")
+        head = str(sup.get("head_label") or "a later statement")[:64]
+        markers.append(f"[superseded {date} → {head}]")
+    inv = node.get("invalidated")
+    if inv is not None:
+        tag = "[invalidated]"
+        if isinstance(inv, dict):
+            derived = inv.get("derived")
+            if isinstance(derived, list) and derived and isinstance(derived[0], dict):
+                verdict = str(derived[0].get("verdict") or "invalidated")
+                tag = f"[invalidated: premise {verdict}]"
+            elif isinstance(inv.get("reason"), str) and inv["reason"].strip():
+                tag = f"[invalidated: {inv['reason'].strip()[:64]}]"
+        markers.append(tag)
+    if node.get("conflict") is not None:
+        markers.append("[conflict: unresolved]")
+    if node.get("latest_on_subject") is True:
+        markers.append("[latest on this subject]")
+    later = node.get("later_statements")
+    if isinstance(later, list) and later and isinstance(later[0], dict):
+        ldate = str(later[0].get("stated_at") or "later")
+        markers.append(f"[later {ldate}]")
+    return markers
+
+
+def _format_ws_entry(
+    uid: str,
+    item: dict[str, Any],
+    node: dict[str, Any] | None,
+    *,
+    kept_only: bool,
+    alias_handle: Callable[[str], str],
+) -> tuple[str, tuple[str, str, bool]]:
+    handle = alias_handle(_handle_for_node(node, uid))
+    label = " ".join(str(item.get("label") or (node or {}).get("label") or uid).split())
+    date_tag = _node_date_tag(node)
+    markers = _node_markers(node)
+    inactive = _node_is_inactive(node)
+    prefix = f"[{handle}] {date_tag}" if date_tag else f"[{handle}]"
+    marker_str = (" " + " ".join(markers)) if markers else ""
+    if kept_only:
+        line = f"{prefix} {label}{marker_str} (kept)"
+        return line, (label.lower(), date_tag, inactive)
+    snippet = _node_snippet(node)
+    folded = _fold_working_set_text(label, snippet)
+    if folded is not None:
+        line = f"{prefix} {folded}{marker_str}"
+        return line, (folded.lower(), date_tag, inactive)
+    line = f'{prefix} {label}{marker_str}\n  "{snippet}"'
+    return line, (f"{label} {snippet}".lower(), date_tag, inactive)
+
+
 def _render_working_set_plain(
     response: dict[str, Any],
     block: dict[str, Any],
     *,
     max_tokens: int,
+    alias_handle: Callable[[str], str] = lambda h: h,
+    query_text: str | None = None,
 ) -> tuple[str, bool]:
-    """Render a ``context`` working-set response with plain ``[handle]`` lines within ``max_tokens``."""
+    """Render a ``context`` working-set response with dates, standing marks, dedup, and compact handles.
+
+    Preserves ``/retrieve/context``'s evidence contract:
+    - Dates and standing/restatement markers (`[current]`, `[latest on this subject]`,
+      `[superseded …]`, `[invalidated …]`, `[later …]`, `[conflict: unresolved]`) are kept.
+    - Active/current items render first; superseded/invalidated items are demoted to the end
+      under an explicit not-current header so tight budgets never surface stale conclusions
+      ahead of current evidence.
+    - Redundant label+snippet pairs fold to one line, exact duplicates collapse, `kept` items
+      render compactly by title+date+standing (spec D21), and line-level token packing avoids
+      chopping evidence mid-sentence.
+    """
     turn = block.get("turn", 1)
     entered = block.get("entered") or []
     kept = block.get("kept") or []
@@ -1063,64 +1345,146 @@ def _render_working_set_plain(
     if strength.get("nothing_strong"):
         lines.append("Nothing in memory is strongly related to this.")
 
-    if entered or kept:
-        for item in entered:
+    # Partition entered & kept into active vs superseded/invalidated, surfacing any
+    # visible supersession head referenced by a superseded item if not already listed.
+    active_entries: list[tuple[str, dict[str, Any], bool]] = []
+    inactive_entries: list[tuple[str, dict[str, Any], bool]] = []
+    listed_uids: set[str] = set()
+    for group, kept_only in ((entered, False), (kept, True)):
+        for item in group:
             if not isinstance(item, dict) or not item.get("uid"):
                 continue
             uid = str(item["uid"])
-            node = nodes_by_uid.get(uid)
-            handle = _handle_for_node(node, uid)
-            label = str(item.get("label") or (node or {}).get("label") or uid)
-            snippet = _node_snippet(node)
-            lines.append(f"[{handle}] {label}")
-            if snippet and snippet != label:
-                lines.append(f'  "{snippet}"')
-        for item in kept:
-            if not isinstance(item, dict) or not item.get("uid"):
+            if uid in listed_uids:
                 continue
-            uid = str(item["uid"])
+            listed_uids.add(uid)
             node = nodes_by_uid.get(uid)
-            handle = _handle_for_node(node, uid)
-            label = str(item.get("label") or (node or {}).get("label") or uid)
-            snippet = _node_snippet(node)
-            if snippet and snippet != label:
-                lines.append(f"[{handle}] {label} (kept) — {snippet}")
+            if _node_is_inactive(node):
+                sup = (node or {}).get("superseded")
+                if isinstance(sup, dict):
+                    head_uid = sup.get("head_uid")
+                    if (
+                        isinstance(head_uid, str)
+                        and head_uid in nodes_by_uid
+                        and head_uid not in listed_uids
+                        and not _node_is_inactive(nodes_by_uid[head_uid])
+                    ):
+                        listed_uids.add(head_uid)
+                        active_entries.append(
+                            (head_uid, {"uid": head_uid, "label": nodes_by_uid[head_uid].get("label")}, False)
+                        )
+                inactive_entries.append((uid, item, kept_only))
             else:
-                lines.append(f"[{handle}] {label} (kept)")
-    if changed:
-        for item in changed:
-            if not isinstance(item, dict) or not item.get("uid"):
+                active_entries.append((uid, item, kept_only))
+
+    seen_dedup: set[tuple[str, str, bool]] = set()
+    truncated = False
+
+    def try_append(entry_text: str) -> bool:
+        nonlocal truncated
+        candidate = "\n".join((*lines, entry_text))
+        if count_tokens(candidate) <= max_tokens:
+            lines.append(entry_text)
+            return True
+        truncated = True
+        return False
+
+    # 1. Standing changes since last turn (high signal for updated/invalidated conclusions).
+    for item in changed:
+        if not isinstance(item, dict) or not item.get("uid"):
+            continue
+        uid = str(item["uid"])
+        handle = alias_handle(_handle_for_node(nodes_by_uid.get(uid), uid))
+        label = str(item.get("label") or uid)
+        standing = str(item.get("standing") or "changed")
+        try_append(f"changed: [{handle}] {label} ({standing})")
+
+    # 2. Active entered & kept items (entered before kept), skipping exact duplicates.
+    rendered_any_item = False
+    for uid, item, kept_only in active_entries:
+        node = nodes_by_uid.get(uid)
+        entry_text, dedup_key = _format_ws_entry(
+            uid, item, node, kept_only=kept_only, alias_handle=alias_handle
+        )
+        if dedup_key in seen_dedup:
+            continue
+        seen_dedup.add(dedup_key)
+        if try_append(entry_text):
+            rendered_any_item = True
+
+    # 3. Dated transcript chunks returned by /retrieve/context when budget remains.
+    raw_chunks = response.get("chunks") if isinstance(response.get("chunks"), list) else []
+    for ch in raw_chunks:
+        if not isinstance(ch, dict):
+            continue
+        cuid = str(ch.get("uid") or ch.get("chunk_uid") or "")
+        content = _ws_chunk_window(str(ch.get("content") or ch.get("text") or ""), query_text, 220)
+        if not content:
+            continue
+        cdate = str(ch.get("stated_at") or "").strip()
+        date_tag = f"[{cdate}]" if cdate else ""
+        dedup_key = (content.lower(), date_tag, False)
+        if dedup_key in seen_dedup:
+            continue
+        seen_dedup.add(dedup_key)
+        handle = alias_handle(f"c:{cuid}") if cuid else "c:chunk"
+        prefix = f"[{handle}] {date_tag}" if date_tag else f"[{handle}]"
+        if try_append(f'{prefix} "{content}"'):
+            rendered_any_item = True
+
+    # 4. Demoted superseded / invalidated items only if room remains after active evidence.
+    if inactive_entries:
+        demoted_lines: list[str] = []
+        for uid, item, kept_only in inactive_entries:
+            node = nodes_by_uid.get(uid)
+            entry_text, dedup_key = _format_ws_entry(
+                uid, item, node, kept_only=kept_only, alias_handle=alias_handle
+            )
+            if dedup_key in seen_dedup:
                 continue
-            uid = str(item["uid"])
-            handle = _handle_for_node(nodes_by_uid.get(uid), uid)
-            label = str(item.get("label") or uid)
-            standing = str(item.get("standing") or "changed")
-            lines.append(f"changed: [{handle}] {label}  ({standing})")
+            seen_dedup.add(dedup_key)
+            demoted_lines.append(entry_text)
+        if demoted_lines and try_append(f"earlier / superseded (not current):\n{demoted_lines[0]}"):
+            rendered_any_item = True
+            for dline in demoted_lines[1:]:
+                if try_append(dline):
+                    rendered_any_item = True
+
+    # 5. Compact left summary if room remains.
     if left:
         left_parts = []
         for item in left[:6]:
             if not isinstance(item, dict) or not item.get("uid"):
                 continue
             uid = str(item["uid"])
-            handle = _handle_for_node(nodes_by_uid.get(uid), uid)
+            handle = alias_handle(_handle_for_node(nodes_by_uid.get(uid), uid))
             label = str(item.get("label") or uid)
             reason = str(item.get("reason") or "faded")
             left_parts.append(f"[{handle}] {label} ({reason})")
         if left_parts:
-            lines.append("left: " + "; ".join(left_parts))
+            try_append("left: " + "; ".join(left_parts))
 
     # Fall back to plain graph lines from context_text when the server returned no node UIDs.
     if not nodes_by_uid and isinstance(response.get("context_text"), str) and response["context_text"].strip():
         plain = _graph_items(response["context_text"], with_quotes=False)
-        if plain:
-            lines.extend(plain)
-        else:
-            lines.append(response["context_text"].strip())
+        for p in (plain or [response["context_text"].strip()]):
+            if try_append(p):
+                rendered_any_item = True
+
+    # If tight max_tokens could not fit even one full item line, include the top active
+    # item truncated cleanly to fit rather than returning only a bare header.
+    if not rendered_any_item and active_entries:
+        uid, item, kept_only = active_entries[0]
+        entry_text, _ = _format_ws_entry(
+            uid, item, nodes_by_uid.get(uid), kept_only=kept_only, alias_handle=alias_handle
+        )
+        text = truncate_tokens("\n".join((*lines, entry_text)), max_tokens)
+        return text, True
 
     text = "\n".join(lines)
     if count_tokens(text) > max_tokens:
         return truncate_tokens(text, max_tokens), True
-    return text, False
+    return text, truncated
 
 
 _HANDLES_PARAM: dict[str, Any] = {
@@ -1193,7 +1557,15 @@ _NAVIGATE_READ_TOOLS: tuple[dict[str, Any], ...] = (
                 "additionalProperties": False,
                 "properties": {
                     "handles": _HANDLES_PARAM,
-                    "relations": {"type": "array", "items": {"type": "string"}},
+                    "relations": {
+                        "type": "array",
+                        "items": {"type": "string"},
+                        "description": (
+                            "Optional graph edge types only (e.g. SUPPORTS, DERIVED_FROM, "
+                            "SUPERSEDES, CONTRADICTS, INVALIDATES, ABOUT, EXTRACTED_FROM, "
+                            "CAUSES, DEPENDS_ON, RELATES_TO). Omit to follow all links."
+                        ),
+                    },
                     "direction": {"type": "string", "enum": ["out", "in", "both"]},
                     "depth": {"type": "integer", "minimum": 1, "maximum": 3},
                     "limit": {"type": "integer", "minimum": 1, "maximum": 50},
@@ -1216,7 +1588,15 @@ _NAVIGATE_READ_TOOLS: tuple[dict[str, Any], ...] = (
                 "additionalProperties": False,
                 "properties": {
                     "handles": _HANDLES_PARAM,
-                    "relations": {"type": "array", "items": {"type": "string"}},
+                    "relations": {
+                        "type": "array",
+                        "items": {"type": "string"},
+                        "description": (
+                            "Optional graph edge types only (e.g. SUPPORTS, DERIVED_FROM, "
+                            "SUPERSEDES, CONTRADICTS, INVALIDATES, ABOUT, EXTRACTED_FROM, "
+                            "CAUSES, DEPENDS_ON, RELATES_TO). Omit to follow all links."
+                        ),
+                    },
                     "rounds": {"type": "integer", "minimum": 1, "maximum": 4},
                     "limit": {"type": "integer", "minimum": 1, "maximum": 50},
                     "max_tokens": _MAX_TOKENS_PARAM,
@@ -1297,7 +1677,15 @@ _NAVIGATE_READ_TOOLS: tuple[dict[str, Any], ...] = (
                     "pin": _HANDLES_PARAM,
                     "drop": _HANDLES_PARAM,
                     "rounds": {"type": "integer", "minimum": 1, "maximum": 4},
-                    "relations": {"type": "array", "items": {"type": "string"}},
+                    "relations": {
+                        "type": "array",
+                        "items": {"type": "string"},
+                        "description": (
+                            "Optional graph edge types only (e.g. SUPPORTS, DERIVED_FROM, "
+                            "SUPERSEDES, CONTRADICTS, INVALIDATES, ABOUT, EXTRACTED_FROM, "
+                            "CAUSES, DEPENDS_ON, RELATES_TO). Omit to follow all links."
+                        ),
+                    },
                     "new_session": {"type": "boolean"},
                     "max_tokens": _MAX_TOKENS_PARAM,
                 },
