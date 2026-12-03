@@ -926,6 +926,8 @@ def build_namespace_snapshot(context: SharedRunContext, plan: GroupPlan) -> Name
             "adapter portability preflight failed before shared namespace ingestion: "
             + json.dumps(audit, sort_keys=True, default=str)[:2000]
         )
+    # Do not charge the portability probe's sentinel tokens against the prefix ingest cap.
+    SupermemoryNaturalAdapter.ingest_tokens_submitted = 0
 
     logical_namespace = f"{context.sweep_id}--{context.system_name}--{plan.group_id}"
     adapter = make_adapter()
@@ -1098,17 +1100,24 @@ def replay_namespace_snapshot(
     scoring_version: str = "natural-v2",
     reader_qualification: str = "warn",
     max_inference_cost_usd: float | None = 0.25,
+    settings_override: Mapping[str, Any] | None = None,
     runner_factory: Callable[..., Any] | None = None,
     transport: Any | None = None,
     sleep: Callable[[float], None] = time.sleep,
     monotonic: Callable[[], float] = time.monotonic,
 ) -> dict[str, Any]:
-    """Run ``trials`` read-only trials per world against a saved shared namespace snapshot."""
+    """Run ``trials`` read-only trials per world against a saved shared namespace snapshot.
+
+    ``max_inference_cost_usd`` is enforced cumulatively across all ``trials``.
+    """
     from ..scenarios.schema import load_jsonl
+    from .campaign import SUPERMEMORY_SETTINGS_ENV, _canonical, _patched_env
     from .cognitive_v2 import CognitiveV2Runner
 
     if trials < 1:
         raise ValueError("trials must be at least 1")
+    if max_inference_cost_usd is not None and max_inference_cost_usd <= 0:
+        raise ValueError("max_inference_cost_usd must be positive")
     snapshot = load_namespace_snapshot(snapshot_path)
     worlds = load_jsonl(scenarios)
     plans = [p for p in plan_groups(worlds) if p.group_id == snapshot.group_id]
@@ -1128,7 +1137,8 @@ def replay_namespace_snapshot(
                 f"{member.scenario_id} requires before_reads == 0 and reads == 1 "
                 f"(got before_reads={member.before_reads}, reads={member.reads})"
             )
-    settings = _supermemory_settings(snapshot.settings)
+    merged_settings = {**snapshot.settings, **dict(settings_override or {})}
+    settings = _supermemory_settings(merged_settings)
     base_url = os.getenv(SUPERMEMORY_BASE_URL_ENV) or SUPERMEMORY_DEFAULT_BASE_URL
     api_key = None
     if transport is None:
@@ -1136,127 +1146,154 @@ def replay_namespace_snapshot(
         if not api_key:
             raise RuntimeError(f"supermemory-natural requires {SUPERMEMORY_API_KEY_ENV}")
     factory = runner_factory or CognitiveV2Runner
-    per_world: dict[str, list[float]] = {m.scenario_id: [] for m in plan.members}
-    per_trial_means: list[float] = []
+    per_world: dict[str, list[float | None]] = {m.scenario_id: [] for m in plan.members}
+    per_trial_means: list[float | None] = []
     run_ids: list[str] = []
     invalid_trials = 0
     total_agent_usd = 0.0
     max_context_tokens = 0
-    for trial_idx in range(trials):
-        run_id = f"{run_id_prefix}-t{trial_idx + 1}"
-        run_ids.append(run_id)
-        runner = factory(
-            adapter="supermemory-natural",
-            conditions=["automatic-passive"],
-            run_id=run_id,
-            model=model,
-            base_seed=base_seed + trial_idx,
-            results_root=results_root,
-            provider_base_url=provider_base_url,
-            retrieval_k=retrieval_k,
-            retrieval_tokens=budget,
-            operating_mode="natural",
-            observation_turns="silent",
-            max_inference_cost_usd=max_inference_cost_usd,
-            model_config=model_config,
-            scoring_version=scoring_version,
-            reader_qualification=reader_qualification,
-        )
-        state = runner.open_run(
-            scenarios, portability_audit=snapshot.portability_audit or dict(PENDING_AUDIT)
-        )
-        try:
-            for member in plan.members:
-                adapter = SharedSupermemoryAdapter(
-                    namespace_tag=snapshot.namespace_tag,
-                    ingested=plan.prefix_keys,
-                    latest_logical_time=snapshot.latest_logical_time,
-                    base_url=base_url,
-                    api_key=api_key,
-                    settings=settings,
-                    transport=transport,
-                    sleep=sleep,
-                    monotonic=monotonic,
-                )
-
-                def extra(adapter=adapter, trial_num=trial_idx + 1) -> dict[str, Any]:
-                    return {
-                        ROW_KEY: {
-                            "mode": "readonly-namespace-replay",
-                            "group_id": plan.group_id,
-                            "group_sha256": plan.group_sha256,
-                            "prefix_sha256": plan.prefix_sha256,
-                            "prefix_units": plan.prefix_units,
-                            "snapshot_artifact_id": snapshot.artifact_id,
-                            "snapshot_namespace_tag": snapshot.namespace_tag,
-                            "snapshot_reused": True,
-                            "snapshot_submitted_content_tokens": snapshot.submitted_content_tokens,
-                            "snapshot_documents_submitted": snapshot.documents_submitted,
-                            "extraction_counted_once": True,
-                            "replay_trial": trial_num,
-                            "reads_per_ingestion": plan.reads_per_ingestion,
-                            **adapter.counts(),
-                        }
-                    }
-
-                runner.run_trial(
-                    state,
-                    member.world,
-                    "automatic-passive",
-                    adapter_override=adapter,
-                    row_extra=extra,
-                )
-        finally:
-            manifest = runner.close_run(
-                state,
-                manifest_extra={
-                    "shared_ingestion": {
-                        "mode": "readonly-namespace-replay",
-                        "snapshot_path": str(snapshot.path),
-                        "snapshot_namespace_tag": snapshot.namespace_tag,
-                        "trial_index": trial_idx + 1,
-                        "trials": trials,
-                    }
-                },
+    with _patched_env({SUPERMEMORY_SETTINGS_ENV: _canonical(settings.to_manifest())}):
+        for trial_idx in range(trials):
+            remaining_cap: float | None = None
+            if max_inference_cost_usd is not None:
+                remaining_cap = max_inference_cost_usd - total_agent_usd
+                if remaining_cap <= 0:
+                    raise SharedIngestionError(
+                        f"cumulative replay inference cap ${max_inference_cost_usd:.4f} exhausted "
+                        f"before trial {trial_idx + 1} (spent ${total_agent_usd:.4f})"
+                    )
+            run_id = f"{run_id_prefix}-t{trial_idx + 1}"
+            run_ids.append(run_id)
+            runner = factory(
+                adapter="supermemory-natural",
+                conditions=["automatic-passive"],
+                run_id=run_id,
+                model=model,
+                base_seed=base_seed + trial_idx,
+                results_root=results_root,
+                provider_base_url=provider_base_url,
+                retrieval_k=retrieval_k,
+                retrieval_tokens=budget,
+                operating_mode="natural",
+                observation_turns="silent",
+                max_inference_cost_usd=remaining_cap,
+                model_config=model_config,
+                scoring_version=scoring_version,
+                reader_qualification=reader_qualification,
             )
-        invalid_trials += int(manifest.get("invalid_trials", 0))
-        spent = (manifest.get("inference_cost") or {}).get("spent_usd")
-        if spent is not None:
-            total_agent_usd += float(spent)
-        evaluated = results_root / "evaluated" / f"{run_id}.jsonl"
-        scores: list[float] = []
-        for line in evaluated.read_text().splitlines():
-            if not line.strip():
-                continue
-            row = json.loads(line)
-            sid = str(row["scenario_id"])
-            acc = float(((row.get("evaluation") or {}).get("metrics") or {}).get("answer_accuracy", 0.0))
-            per_world[sid].append(acc)
-            scores.append(acc)
-            for ret in (row.get("retrievals") or {}).values():
-                if isinstance(ret, dict) and isinstance(ret.get("context_tokens"), int):
-                    max_context_tokens = max(max_context_tokens, ret["context_tokens"])
-        per_trial_means.append(sum(scores) / len(scores) if scores else 0.0)
-    overall = sum(per_trial_means) / len(per_trial_means) if per_trial_means else 0.0
-    spread = (max(per_trial_means) - min(per_trial_means)) if per_trial_means else 0.0
+            state = runner.open_run(
+                scenarios, portability_audit=snapshot.portability_audit or dict(PENDING_AUDIT)
+            )
+            try:
+                for member in plan.members:
+                    adapter = SharedSupermemoryAdapter(
+                        namespace_tag=snapshot.namespace_tag,
+                        ingested=plan.prefix_keys,
+                        latest_logical_time=snapshot.latest_logical_time,
+                        base_url=base_url,
+                        api_key=api_key,
+                        settings=settings,
+                        transport=transport,
+                        sleep=sleep,
+                        monotonic=monotonic,
+                    )
+
+                    def extra(adapter=adapter, trial_num=trial_idx + 1) -> dict[str, Any]:
+                        return {
+                            ROW_KEY: {
+                                "mode": "readonly-namespace-replay",
+                                "group_id": plan.group_id,
+                                "group_sha256": plan.group_sha256,
+                                "prefix_sha256": plan.prefix_sha256,
+                                "prefix_units": plan.prefix_units,
+                                "snapshot_artifact_id": snapshot.artifact_id,
+                                "snapshot_namespace_tag": snapshot.namespace_tag,
+                                "snapshot_reused": True,
+                                "snapshot_submitted_content_tokens": snapshot.submitted_content_tokens,
+                                "snapshot_documents_submitted": snapshot.documents_submitted,
+                                "extraction_counted_once": True,
+                                "replay_trial": trial_num,
+                                "reads_per_ingestion": plan.reads_per_ingestion,
+                                **adapter.counts(),
+                            }
+                        }
+
+                    runner.run_trial(
+                        state,
+                        member.world,
+                        "automatic-passive",
+                        adapter_override=adapter,
+                        row_extra=extra,
+                    )
+            finally:
+                manifest = runner.close_run(
+                    state,
+                    manifest_extra={
+                        "shared_ingestion": {
+                            "mode": "readonly-namespace-replay",
+                            "snapshot_path": str(snapshot.path),
+                            "snapshot_namespace_tag": snapshot.namespace_tag,
+                            "trial_index": trial_idx + 1,
+                            "trials": trials,
+                            "settings_override": dict(settings_override or {}),
+                        }
+                    },
+                )
+            invalid_trials += int(manifest.get("invalid_trials", 0))
+            spent = (manifest.get("inference_cost") or {}).get("spent_usd")
+            if spent is not None:
+                total_agent_usd += float(spent)
+            evaluated = results_root / "evaluated" / f"{run_id}.jsonl"
+            valid_scores: list[float] = []
+            for line in evaluated.read_text().splitlines():
+                if not line.strip():
+                    continue
+                row = json.loads(line)
+                sid = str(row["scenario_id"])
+                for ret in (row.get("retrievals") or {}).values():
+                    if isinstance(ret, dict) and isinstance(ret.get("context_tokens"), int):
+                        max_context_tokens = max(max_context_tokens, ret["context_tokens"])
+                raw_acc = ((row.get("evaluation") or {}).get("metrics") or {}).get("answer_accuracy")
+                if not row.get("valid") or raw_acc is None:
+                    per_world[sid].append(None)
+                    continue
+                acc = float(raw_acc)
+                per_world[sid].append(acc)
+                valid_scores.append(acc)
+            per_trial_means.append(
+                round(sum(valid_scores) / len(valid_scores), 4) if valid_scores else None
+            )
+    valid_trial_means = [v for v in per_trial_means if v is not None]
+    overall = (
+        round(sum(valid_trial_means) / len(valid_trial_means), 4) if valid_trial_means else None
+    )
+    spread = (
+        round(max(valid_trial_means) - min(valid_trial_means), 4) if valid_trial_means else None
+    )
     return {
         "group_id": plan.group_id,
         "snapshot_path": str(snapshot.path),
         "namespace_tag": snapshot.namespace_tag,
         "budget": budget,
         "retrieval_k": retrieval_k,
+        "settings": settings.to_manifest(),
         "trials": trials,
         "run_ids": run_ids,
         "invalid_trials": invalid_trials,
         "total_agent_usd": round(total_agent_usd, 6),
         "max_context_tokens": max_context_tokens,
-        "overall_mean": round(overall, 4),
-        "per_trial_means": [round(v, 4) for v in per_trial_means],
-        "spread": round(spread, 4),
+        "overall_mean": overall,
+        "per_trial_means": per_trial_means,
+        "spread": spread,
         "per_world": {
             sid: {
-                "mean": round(sum(vals) / len(vals), 4) if vals else 0.0,
-                "trials": [round(v, 4) for v in vals],
+                "mean": (
+                    round(sum(valid) / len(valid), 4)
+                    if (valid := [v for v in vals if v is not None])
+                    else None
+                ),
+                "valid_trials": len([v for v in vals if v is not None]),
+                "trials": [round(v, 4) if v is not None else None for v in vals],
             }
             for sid, vals in per_world.items()
         },

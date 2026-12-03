@@ -585,8 +585,11 @@ class SupermemoryNaturalAdapter:
             status, dreaming = self._document_state(tag, document_id)
             # Supermemory's document has no processing time in its documented shape.
             self._timer.polled(document_id, ready=status == "done" and dreaming == "done")
-            if status == "failed":
-                raise SubstrateError(f"Supermemory failed to process document {document_id}")
+            if status == "failed" or dreaming == "failed":
+                raise SubstrateError(
+                    f"Supermemory failed to process document {document_id} "
+                    f"(status {status or 'unknown'}, dreamingStatus {dreaming or 'unknown'})"
+                )
             if status == "done" and dreaming == "done":
                 del self._inflight[document_id]
                 continue
@@ -957,20 +960,40 @@ def _compose(
         pending[0][0], pending[0][1]["memory"], pending[0][1]["id"], profile_cap
     ):
         pending.pop(0)
-    shown_ids = {entry["id"] for entry in static + dynamic if entry["id"]}
-    shown_texts = {entry["memory"] for entry in static + dynamic}
+    shown_ids = {
+        result_id
+        for name in ("static", "dynamic")
+        for _, result_id in sections[name]
+        if result_id
+    }
+    shown_texts = {
+        text
+        for name in ("static", "dynamic")
+        for text, _ in sections[name]
+    }
     scores: list[float] = []
     for index, (text, row) in enumerate(rows):
         result_id = str(row.get("id") or "")
-        if (result_id and result_id in shown_ids) or text.strip() in shown_texts:
+        cleaned = text.strip()
+        if (result_id and result_id in shown_ids) or cleaned in shown_texts:
             continue
-        if not admit("search", text.strip(), result_id, token_budget):
+        if not admit("search", cleaned, result_id, token_budget):
             truncated = True
             break
+        if result_id:
+            shown_ids.add(result_id)
+        shown_texts.add(cleaned)
         scores.append(_similarity(row, index))
-    while pending and admit(
-        pending[0][0], pending[0][1]["memory"], pending[0][1]["id"], token_budget
-    ):
+    while pending:
+        name, entry = pending[0]
+        if (entry["id"] and entry["id"] in shown_ids) or entry["memory"] in shown_texts:
+            pending.pop(0)
+            continue
+        if not admit(name, entry["memory"], entry["id"], token_budget):
+            break
+        if entry["id"]:
+            shown_ids.add(entry["id"])
+        shown_texts.add(entry["memory"])
         pending.pop(0)
     truncated = truncated or bool(pending)
     items = []

@@ -1198,3 +1198,21 @@ def test_a_stalled_add_is_sent_again_only_if_it_did_not_arrive(served: bool) -> 
     assert len(adds) == (1 if served else 2)
     assert len(server.namespaces[_tag(adapter)]) == 1
     assert "32k" in "\n".join(_texts(result))
+
+
+def test_compose_does_not_drop_search_hit_matching_unshown_profile_tail() -> None:
+    from cogmembench.substrate.supermemory_natural import _compose
+
+    filler = " ".join(f"word{i}" for i in range(55))
+    target = "Decision alpha approved budget forty-two thousand."
+    static = [
+        {"id": "p1", "memory": filler},
+        {"id": "p2", "memory": target},  # overflows profile_cap (50% of 120 = 60 tokens)
+    ]
+    rows = [(target, {"id": "p2", "similarity": 0.99})]
+    items, _ = _compose(static, [], rows, token_budget=120, profile_share=0.5)
+    rendered = "\n".join(text for text, *_ in items)
+    # p1 fills profile_cap; p2 was NOT shown in the profile pass, so search MUST show it,
+    # and backfill must not duplicate it.
+    assert rendered.count(target) == 1
+    assert any(kind == "search" and target in text for text, kind, *_ in items)

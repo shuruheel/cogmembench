@@ -427,7 +427,12 @@ def shared_extraction(
     capture = _capture_price(adapter, prices or {})
     if capture is not None:
         usd_per_token, fidelity = capture
-        prefix_tokens = sum(count_tokens(event.content) for event in plan.prefix)
+        prefix_tokens = sum(
+            count_tokens(
+                f"{'assistant' if event.role == 'assistant' else 'user'}: {event.content}"
+            )
+            for event in plan.prefix
+        )
         return prefix_tokens * usd_per_token, 0.0, fidelity, sessions
     unit_spec = _ExtractionSpec(adapter)
     fidelity = extraction_fidelity(unit_spec, rates)

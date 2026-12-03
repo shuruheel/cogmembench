@@ -888,3 +888,105 @@ def test_a_shared_row_memory_cost_adds_snapshot_submitted_tokens() -> None:
     cell = trial_memory_cost(row, prices)
     assert cell.status == "lower_bound"
     assert cell.usd == pytest.approx(0.24)
+
+
+def test_replay_namespace_enforces_cumulative_cap_env_and_invalid_rows(
+    tmp_path: Path, durable_tmp, monkeypatch
+) -> None:
+    from test_supermemory_natural import FakeSupermemory
+
+    from cogmembench.runners.shared_ingestion import (
+        SharedIngestionError,
+        replay_namespace_snapshot,
+    )
+
+    monkeypatch.setenv("SUPERMEMORY_API_KEY", "test-key")
+    # Put an unrelated ambient setting in env to prove replay overrides it with snapshot.settings.
+    monkeypatch.setenv("COGMEMBENCH_SUPERMEMORY_NATURAL", json.dumps({"search_limit": 99}))
+    dl_worlds = list(_worlds()[:2])
+    suite = _suite(tmp_path / "dl.jsonl", dl_worlds)
+    fake = FakeSupermemory(polls_until_done=0)
+    spec = SweepSpec(
+        scenarios=suite,
+        sweep_id="sm-cap",
+        budgets=BUDGETS,
+        systems=(SweepSystem("sm", "supermemory-natural", {"poll_seconds": 0.0, "search_limit": 12}),),
+        shared_ingestion=True,
+        artifacts_dir=tmp_path / "artifacts",
+        results_root=tmp_path / "results",
+        acknowledge_estimate=100.0,
+        max_sweep_usd=100.0,
+    )
+    first = run_budget_sweep(spec, namespace_transport=fake)
+    snap_path = Path(first["systems"]["sm"]["shared_ingestion"]["groups"][0]["snapshot"]["path"])
+
+    seen_caps: list[float | None] = []
+    seen_env_limits: list[int | None] = []
+
+    class RecordingRunner:
+        def __init__(self, **kwargs) -> None:
+            self.run_id = kwargs["run_id"]
+            self.results_root = Path(kwargs["results_root"])
+            seen_caps.append(kwargs["max_inference_cost_usd"])
+            raw = __import__("os").environ.get("COGMEMBENCH_SUPERMEMORY_NATURAL")
+            seen_env_limits.append(json.loads(raw)["search_limit"] if raw else None)
+
+        def open_run(self, _scenarios, *, portability_audit=None):
+            return {"rows": []}
+
+        def run_trial(self, state, world, _cond, *, adapter_override=None, row_extra=None):
+            # First world valid (0.8), second world invalid (must NOT be coerced to 0.0).
+            is_first = world.public.scenario_id == dl_worlds[0].public.scenario_id
+            state["rows"].append(
+                {
+                    "scenario_id": world.public.scenario_id,
+                    "valid": is_first,
+                    "evaluation": {"metrics": {"answer_accuracy": 0.8 if is_first else None}},
+                    "retrievals": {"cp1": {"context_tokens": 90}},
+                }
+            )
+            return state["rows"][-1]
+
+        def close_run(self, state, *, manifest_extra=None):
+            out = self.results_root / "evaluated" / f"{self.run_id}.jsonl"
+            out.parent.mkdir(parents=True, exist_ok=True)
+            out.write_text("\n".join(json.dumps(r) for r in state["rows"]) + "\n")
+            return {"invalid_trials": 1, "inference_cost": {"spent_usd": 0.10}}
+
+    summary = replay_namespace_snapshot(
+        snap_path,
+        suite,
+        run_id_prefix="cap-check",
+        trials=2,
+        budget=100,
+        retrieval_k=3,
+        results_root=tmp_path / "replay-cap",
+        max_inference_cost_usd=0.25,
+        runner_factory=RecordingRunner,
+        transport=fake,
+        sleep=lambda _s: None,
+    )
+    # Cumulative cap decrements after trial 1 ($0.25 -> $0.15) and env matches snapshot (12, not 99).
+    assert seen_caps == [pytest.approx(0.25), pytest.approx(0.15)]
+    assert seen_env_limits == [12, 12]
+    assert summary["invalid_trials"] == 2
+    assert summary["per_trial_means"] == [0.8, 0.8]
+    assert summary["overall_mean"] == 0.8
+    assert summary["per_world"][dl_worlds[0].public.scenario_id]["mean"] == 0.8
+    assert summary["per_world"][dl_worlds[1].public.scenario_id]["mean"] is None
+
+    # Exhausting cumulative cap before trial 3 fails closed.
+    with pytest.raises(SharedIngestionError, match="cumulative replay inference cap"):
+        replay_namespace_snapshot(
+            snap_path,
+            suite,
+            run_id_prefix="cap-exhaust",
+            trials=3,
+            budget=100,
+            retrieval_k=3,
+            results_root=tmp_path / "replay-exhaust",
+            max_inference_cost_usd=0.20,
+            runner_factory=RecordingRunner,
+            transport=fake,
+            sleep=lambda _s: None,
+        )
