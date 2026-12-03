@@ -48,10 +48,22 @@ from ..substrate.mindgraph_natural import (
     MindGraphNaturalAdapter,
     NaturalSettings,
 )
+from ..substrate.supermemory_natural import (
+    API_KEY_ENV as SUPERMEMORY_API_KEY_ENV,
+    BASE_URL_ENV as SUPERMEMORY_BASE_URL_ENV,
+    DEFAULT_BASE_URL as SUPERMEMORY_DEFAULT_BASE_URL,
+    SupermemoryNaturalAdapter,
+    SupermemoryNaturalSettings,
+)
 from ..validation import audit_adapter_portability
 
 # Adapters whose state is a database directory a server can open again.
 SNAPSHOT_ADAPTERS = frozenset({"mindgraph-natural"})
+# Hosted adapters whose prefix lives in a remote namespace and can be shared strictly
+# read-only when every member has before_reads == 0 and reads == 1.
+READONLY_NAMESPACE_ADAPTERS = frozenset({"supermemory-natural"})
+SHARED_ADAPTERS = SNAPSHOT_ADAPTERS | READONLY_NAMESPACE_ADAPTERS
+NAMESPACE_SNAPSHOT_FILE = "namespace_snapshot.json"
 SWEEP_WORK_DIR = ".sweep-work"
 ROW_KEY = "shared_ingestion"
 # The run manifests' portability audit until the first snapshot server has run it.
@@ -333,7 +345,124 @@ class SharedIngestionAdapter(MindGraphNaturalAdapter):
         }
 
 
+class SharedSupermemoryAdapter(SupermemoryNaturalAdapter):
+    """Read-only Supermemory adapter over a namespace that already holds the shared prefix.
+
+    ``reset`` re-binds to the shared namespace tag without deleting it. Prefix sessions are
+    recognized by ``session_key`` and skipped while advancing ``_latest_submitted`` so
+    as-of profile filtering matches an unshared run. Any non-prefix session that a read would
+    need fails closed with :class:`SharedIngestionError`; post-checkpoint sessions after the
+    sole read are discarded unread.
+    """
+
+    def __init__(
+        self,
+        *,
+        namespace_tag: str,
+        ingested: frozenset[str],
+        latest_logical_time: int,
+        base_url: str = SUPERMEMORY_DEFAULT_BASE_URL,
+        api_key: str | None = None,
+        settings: SupermemoryNaturalSettings | None = None,
+        transport: Any | None = None,
+        sleep: Callable[[float], None] = time.sleep,
+        monotonic: Callable[[], float] = time.monotonic,
+    ) -> None:
+        if not namespace_tag.strip():
+            raise ValueError("namespace_tag must be non-empty")
+        self._shared_tag = namespace_tag
+        self._ingested = frozenset(ingested)
+        self._prefix_latest_logical_time = int(latest_logical_time)
+        super().__init__(
+            base_url,
+            api_key=api_key,
+            settings=settings,
+            transport=transport,
+            sleep=sleep,
+            monotonic=monotonic,
+        )
+
+    def _start_trial(self) -> None:
+        super()._start_trial()
+        self._latest_submitted = self._prefix_latest_logical_time
+        self._deferred: list[tuple[str, list[Event]]] = []
+        self.sessions_already_held = 0
+        self.sessions_ingested = 0
+        self.sessions_not_ingested = 0
+
+    def reset(self, namespace: str) -> None:
+        if not namespace.strip():
+            raise IsolationError("namespace must be non-empty")
+        self._namespace = namespace
+        self._tag = self._shared_tag
+        self._start_trial()
+
+    def _submit(self, session_id: str, events: list[Event]) -> None:
+        key = session_key(session_id, events)
+        if key in self._ingested:
+            logical_time = int(events[0].report_time or self._last_logical_time)
+            self._latest_submitted = max(self._latest_submitted, logical_time)
+            self.sessions_already_held += 1
+            return
+        self._deferred.append((session_id, events))
+
+    def _drain(self, *, read: bool = True) -> None:
+        self._require_namespace()
+        with self._timer.waiting() if read else nullcontext():
+            for session_id in list(self._open):
+                self._submit(session_id, self._open.pop(session_id))
+            deferred, self._deferred = self._deferred, []
+            if read:
+                if deferred:
+                    raise SharedIngestionError(
+                        "read-only shared namespace refused to submit "
+                        f"{len(deferred)} non-prefix session(s) before a read "
+                        f"(first: {deferred[0][0]!r})"
+                    )
+            else:
+                self.sessions_not_ingested += len(deferred)
+
+    def counts(self) -> dict[str, int]:
+        return {
+            "sessions_already_held": self.sessions_already_held,
+            "sessions_ingested": self.sessions_ingested,
+            "sessions_not_ingested": self.sessions_not_ingested,
+        }
+
+
 # ── snapshot ─────────────────────────────────────────────────────────────────
+
+
+@dataclass
+class NamespaceSnapshot:
+    group_id: str
+    artifact_id: str
+    path: Path
+    namespace: str
+    namespace_tag: str
+    prefix_sha256: str
+    latest_logical_time: int
+    documents_submitted: int
+    submitted_content_tokens: int
+    reused: bool
+    portability_audit: dict[str, Any] | None
+    capture_timing: dict[str, Any] | None
+    settings: dict[str, Any]
+
+    def record(self) -> dict[str, Any]:
+        return {
+            "artifact_id": self.artifact_id,
+            "path": str(self.path),
+            "namespace": self.namespace,
+            "namespace_tag": self.namespace_tag,
+            "prefix_sha256": self.prefix_sha256,
+            "latest_logical_time": self.latest_logical_time,
+            "documents_submitted": self.documents_submitted,
+            "submitted_content_tokens": self.submitted_content_tokens,
+            "reused": self.reused,
+            "portability_passed": (self.portability_audit or {}).get("passed"),
+            "capture_timing": self.capture_timing,
+        }
 
 
 @dataclass
@@ -366,7 +495,11 @@ def snapshot_artifact_id(sweep_id: str, system: str) -> str:
 
 
 def _settings_without_caps(settings: Mapping[str, Any]) -> dict[str, Any]:
-    return {key: value for key, value in settings.items() if key != "max_extraction_tokens"}
+    return {
+        key: value
+        for key, value in settings.items()
+        if key not in {"max_extraction_tokens", "max_ingest_tokens"}
+    }
 
 
 def _jobs_check(http: Any, *, wait_seconds: float, poll: float, sleep, monotonic) -> str:
@@ -434,6 +567,7 @@ class SharedRunContext:
     sleep: Callable[[float], None] = time.sleep
     monotonic: Callable[[], float] = time.monotonic
     out: TextIO | None = None
+    namespace_transport: Any | None = None
 
 
 def _port(context: SharedRunContext) -> int:
@@ -688,6 +822,444 @@ def run_member(
         "reads": member.reads,
         "member_server": "one-for-all-budgets" if member.one_server else "one-per-budget",
         "servers": servers,
+    }
+
+
+def _supermemory_settings(settings: Mapping[str, Any]) -> SupermemoryNaturalSettings:
+    return SupermemoryNaturalSettings(**dict(settings))
+
+
+def _supermemory_connection(context: SharedRunContext) -> tuple[str, str | None]:
+    base_url = os.getenv(SUPERMEMORY_BASE_URL_ENV) or SUPERMEMORY_DEFAULT_BASE_URL
+    if context.namespace_transport is not None:
+        return base_url, None
+    api_key = os.getenv(SUPERMEMORY_API_KEY_ENV, "").strip()
+    if not api_key:
+        raise RuntimeError(f"supermemory-natural requires {SUPERMEMORY_API_KEY_ENV}")
+    return base_url, api_key
+
+
+def _ingest_namespace_prefix(
+    adapter: SupermemoryNaturalAdapter, logical_namespace: str, plan: GroupPlan
+) -> Any:
+    """Ingest the shared prefix into a fresh remote namespace and wait until ready."""
+    adapter.reset(logical_namespace)
+    previous: str | None = None
+    for event in plan.prefix:
+        time_ = int(event.report_time or 0)
+        if previous is not None and previous != event.session_id:
+            adapter.close_session(previous, time_)
+        adapter.observe(event, time_)
+        adapter.quiesce()
+        previous = event.session_id
+    if previous is not None:
+        adapter.close_session(previous, int(plan.prefix[-1].report_time or 0))
+    return adapter.usage_report()
+
+
+def load_namespace_snapshot(path: Path) -> NamespaceSnapshot:
+    """Load a saved shared-namespace snapshot from its directory or manifest file."""
+    manifest_path = path / NAMESPACE_SNAPSHOT_FILE if path.is_dir() else path
+    data = json.loads(manifest_path.read_text())
+    if data.get("kind") != "shared-namespace-snapshot" or data.get("schema_version") != 1:
+        raise SharedIngestionError(f"{manifest_path} is not a shared-namespace snapshot manifest")
+    world = data.get("world") or {}
+    ns = data.get("namespace") or {}
+    ingestion = data.get("ingestion") or {}
+    adapter_info = data.get("adapter") or {}
+    run = data.get("run") or {}
+    tag = str(ns.get("tag") or "")
+    if not tag:
+        raise SharedIngestionError(f"{manifest_path} is missing namespace.tag")
+    return NamespaceSnapshot(
+        group_id=str(world["scenario_id"]),
+        artifact_id=str(data["artifact_id"]),
+        path=manifest_path.parent,
+        namespace=str(ns.get("logical_namespace") or ""),
+        namespace_tag=tag,
+        prefix_sha256=str(world["prefix_sha256"]),
+        latest_logical_time=int(world.get("latest_logical_time") or 0),
+        documents_submitted=int(ingestion.get("documents_submitted") or 0),
+        submitted_content_tokens=int(ingestion.get("submitted_content_tokens") or 0),
+        reused=True,
+        portability_audit=run.get("portability_audit"),
+        capture_timing=ingestion.get("capture_timing"),
+        settings=dict(adapter_info.get("settings") or {}),
+    )
+
+
+def build_namespace_snapshot(context: SharedRunContext, plan: GroupPlan) -> NamespaceSnapshot:
+    """Ingest a group's shared prefix once into a remote namespace, or reuse it if saved."""
+    if context.adapter not in READONLY_NAMESPACE_ADAPTERS:
+        raise SharedIngestionError(
+            f"adapter {context.adapter} does not support read-only shared namespaces"
+        )
+    settings = _supermemory_settings(context.settings)
+    artifact_id = snapshot_artifact_id(context.sweep_id, context.system_name)
+    final = graphs_root(context.artifacts_root) / plan.group_id / artifact_id
+    manifest_path = final / NAMESPACE_SNAPSHOT_FILE
+    if manifest_path.exists():
+        saved = load_namespace_snapshot(manifest_path)
+        if saved.prefix_sha256 != plan.prefix_sha256 or _settings_without_caps(
+            saved.settings
+        ) != _settings_without_caps(settings.to_manifest()):
+            raise SharedIngestionError(
+                f"{final} exists for another prefix or other settings; use a new --sweep-id"
+            )
+        return saved
+
+    base_url, api_key = _supermemory_connection(context)
+
+    def make_adapter() -> SupermemoryNaturalAdapter:
+        return SupermemoryNaturalAdapter(
+            base_url,
+            api_key=api_key,
+            settings=settings,
+            transport=context.namespace_transport,
+            sleep=context.sleep,
+            monotonic=context.monotonic,
+        )
+
+    audit = audit_adapter_portability(make_adapter())
+    if not audit["passed"]:
+        raise SharedIngestionError(
+            "adapter portability preflight failed before shared namespace ingestion: "
+            + json.dumps(audit, sort_keys=True, default=str)[:2000]
+        )
+
+    logical_namespace = f"{context.sweep_id}--{context.system_name}--{plan.group_id}"
+    adapter = make_adapter()
+    usage = _ingest_namespace_prefix(adapter, logical_namespace, plan)
+    metadata = usage.metadata or {}
+    namespace_tag = str(metadata.get("supermemory_namespace") or "")
+    if not namespace_tag:
+        raise SharedIngestionError("Supermemory prefix ingestion returned no namespace tag")
+    latest_logical_time = max((int(event.report_time or 0) for event in plan.prefix), default=0)
+    submitted_tokens = int(metadata.get("submitted_content_tokens") or 0)
+    capture_timing = metadata.get("capture_timing")
+    document = {
+        "schema_version": 1,
+        "kind": "shared-namespace-snapshot",
+        "artifact_id": artifact_id,
+        "created_at": _utc_now(),
+        "world": {
+            "scenario_id": plan.group_id,
+            "kind": "shared-prefix",
+            "family": plan.family,
+            "members": [member.scenario_id for member in plan.members],
+            "member_public_hashes": {
+                member.scenario_id: member.world.public_hash() for member in plan.members
+            },
+            "prefix_sha256": plan.prefix_sha256,
+            "history_sha256": plan.history_sha256,
+            "group_sha256": plan.group_sha256,
+            "prefix_events": len(plan.prefix),
+            "prefix_units": plan.prefix_units,
+            "latest_logical_time": latest_logical_time,
+        },
+        "adapter": {
+            "name": adapter.adapter_name,
+            "version": adapter.adapter_version,
+            "settings": settings.to_manifest(),
+        },
+        "namespace": {
+            "logical_namespace": logical_namespace,
+            "tag": namespace_tag,
+        },
+        "run": {
+            "sweep_id": context.sweep_id,
+            "system": context.system_name,
+            "role": "budget-sweep shared prefix (read-only namespace)",
+            "portability_audit": audit,
+        },
+        "ingestion": {
+            "documents_submitted": int(usage.write_operations),
+            "submitted_content_tokens": submitted_tokens,
+            "status_polls": int(metadata.get("status_polls") or 0),
+            "stalled_requests_repeated": int(metadata.get("stalled_requests_repeated") or 0),
+            "capture_timing": capture_timing,
+        },
+    }
+    final.mkdir(parents=True, exist_ok=True)
+    tmp_path = final / f".{NAMESPACE_SNAPSHOT_FILE}.tmp.{os.getpid()}"
+    tmp_path.write_text(json.dumps(document, indent=2, sort_keys=True) + "\n")
+    os.replace(tmp_path, manifest_path)
+    return NamespaceSnapshot(
+        group_id=plan.group_id,
+        artifact_id=artifact_id,
+        path=final,
+        namespace=logical_namespace,
+        namespace_tag=namespace_tag,
+        prefix_sha256=plan.prefix_sha256,
+        latest_logical_time=latest_logical_time,
+        documents_submitted=int(usage.write_operations),
+        submitted_content_tokens=submitted_tokens,
+        reused=False,
+        portability_audit=audit,
+        capture_timing=capture_timing,
+        settings=settings.to_manifest(),
+    )
+
+
+def run_readonly_namespace_member(
+    context: SharedRunContext,
+    plan: GroupPlan,
+    member: MemberPlan,
+    snapshot: NamespaceSnapshot,
+) -> dict[str, Any]:
+    """Every budget's trial of one member against a frozen read-only remote namespace."""
+    if member.before_reads != 0 or member.reads != 1:
+        raise SharedIngestionError(
+            f"{member.scenario_id} requires before_reads == 0 and reads == 1 for read-only "
+            f"shared namespace (got before_reads={member.before_reads}, reads={member.reads})"
+        )
+    settings = _supermemory_settings(context.settings)
+    base_url, api_key = _supermemory_connection(context)
+    trials = []
+    for budget in context.budgets:
+        adapter = SharedSupermemoryAdapter(
+            namespace_tag=snapshot.namespace_tag,
+            ingested=plan.prefix_keys,
+            latest_logical_time=snapshot.latest_logical_time,
+            base_url=base_url,
+            api_key=api_key,
+            settings=settings,
+            transport=context.namespace_transport,
+            sleep=context.sleep,
+            monotonic=context.monotonic,
+        )
+
+        def extra(adapter=adapter, budget=budget) -> dict[str, Any]:
+            return {
+                ROW_KEY: {
+                    "mode": "readonly-namespace",
+                    "group_id": plan.group_id,
+                    "group_sha256": plan.group_sha256,
+                    "prefix_sha256": plan.prefix_sha256,
+                    "prefix_units": plan.prefix_units,
+                    "snapshot_artifact_id": snapshot.artifact_id,
+                    "snapshot_namespace_tag": snapshot.namespace_tag,
+                    "snapshot_reused": snapshot.reused,
+                    "snapshot_submitted_content_tokens": snapshot.submitted_content_tokens,
+                    "snapshot_documents_submitted": snapshot.documents_submitted,
+                    "extraction_counted_once": True,
+                    "member_index": member.index,
+                    "member_server": "shared-readonly-namespace",
+                    "budgets_on_server": list(context.budgets),
+                    "budgets_served_by_snapshot": list(context.budgets),
+                    "reads_per_ingestion": plan.reads_per_ingestion,
+                    **adapter.counts(),
+                }
+            }
+
+        row = context.runners[budget].run_trial(
+            context.states[budget],
+            member.world,
+            "automatic-passive",
+            adapter_override=adapter,
+            row_extra=extra,
+        )
+        trials.append(
+            {
+                "budget": budget,
+                "trial_id": row.get("trial_id"),
+                "valid": bool(row.get("valid")),
+                **adapter.counts(),
+            }
+        )
+    return {
+        "scenario_id": member.scenario_id,
+        "reads": member.reads,
+        "member_server": "shared-readonly-namespace",
+        "servers": [
+            {
+                "server": "readonly-namespace",
+                "namespace_tag": snapshot.namespace_tag,
+                "budgets": list(context.budgets),
+                "trials": trials,
+            }
+        ],
+    }
+
+
+def replay_namespace_snapshot(
+    snapshot_path: Path,
+    scenarios: Path,
+    *,
+    run_id_prefix: str,
+    trials: int = 3,
+    model: str = "strong-model",
+    budget: int = 1200,
+    retrieval_k: int = 32,
+    base_seed: int = 42,
+    results_root: Path,
+    model_config: str = "models.yaml",
+    provider_base_url: str | None = None,
+    scoring_version: str = "natural-v2",
+    reader_qualification: str = "warn",
+    max_inference_cost_usd: float | None = 0.25,
+    runner_factory: Callable[..., Any] | None = None,
+    transport: Any | None = None,
+    sleep: Callable[[float], None] = time.sleep,
+    monotonic: Callable[[], float] = time.monotonic,
+) -> dict[str, Any]:
+    """Run ``trials`` read-only trials per world against a saved shared namespace snapshot."""
+    from ..scenarios.schema import load_jsonl
+    from .cognitive_v2 import CognitiveV2Runner
+
+    if trials < 1:
+        raise ValueError("trials must be at least 1")
+    snapshot = load_namespace_snapshot(snapshot_path)
+    worlds = load_jsonl(scenarios)
+    plans = [p for p in plan_groups(worlds) if p.group_id == snapshot.group_id]
+    if len(plans) != 1:
+        raise SharedIngestionError(
+            f"expected 1 group matching {snapshot.group_id!r} in {scenarios}, found {len(plans)}"
+        )
+    plan = plans[0]
+    if plan.prefix_sha256 != snapshot.prefix_sha256:
+        raise SharedIngestionError(
+            f"prefix SHA-256 mismatch for {plan.group_id}: snapshot has "
+            f"{snapshot.prefix_sha256}, scenarios have {plan.prefix_sha256}"
+        )
+    for member in plan.members:
+        if member.before_reads != 0 or member.reads != 1:
+            raise SharedIngestionError(
+                f"{member.scenario_id} requires before_reads == 0 and reads == 1 "
+                f"(got before_reads={member.before_reads}, reads={member.reads})"
+            )
+    settings = _supermemory_settings(snapshot.settings)
+    base_url = os.getenv(SUPERMEMORY_BASE_URL_ENV) or SUPERMEMORY_DEFAULT_BASE_URL
+    api_key = None
+    if transport is None:
+        api_key = os.getenv(SUPERMEMORY_API_KEY_ENV, "").strip()
+        if not api_key:
+            raise RuntimeError(f"supermemory-natural requires {SUPERMEMORY_API_KEY_ENV}")
+    factory = runner_factory or CognitiveV2Runner
+    per_world: dict[str, list[float]] = {m.scenario_id: [] for m in plan.members}
+    per_trial_means: list[float] = []
+    run_ids: list[str] = []
+    invalid_trials = 0
+    total_agent_usd = 0.0
+    max_context_tokens = 0
+    for trial_idx in range(trials):
+        run_id = f"{run_id_prefix}-t{trial_idx + 1}"
+        run_ids.append(run_id)
+        runner = factory(
+            adapter="supermemory-natural",
+            conditions=["automatic-passive"],
+            run_id=run_id,
+            model=model,
+            base_seed=base_seed + trial_idx,
+            results_root=results_root,
+            provider_base_url=provider_base_url,
+            retrieval_k=retrieval_k,
+            retrieval_tokens=budget,
+            operating_mode="natural",
+            observation_turns="silent",
+            max_inference_cost_usd=max_inference_cost_usd,
+            model_config=model_config,
+            scoring_version=scoring_version,
+            reader_qualification=reader_qualification,
+        )
+        state = runner.open_run(
+            scenarios, portability_audit=snapshot.portability_audit or dict(PENDING_AUDIT)
+        )
+        try:
+            for member in plan.members:
+                adapter = SharedSupermemoryAdapter(
+                    namespace_tag=snapshot.namespace_tag,
+                    ingested=plan.prefix_keys,
+                    latest_logical_time=snapshot.latest_logical_time,
+                    base_url=base_url,
+                    api_key=api_key,
+                    settings=settings,
+                    transport=transport,
+                    sleep=sleep,
+                    monotonic=monotonic,
+                )
+
+                def extra(adapter=adapter, trial_num=trial_idx + 1) -> dict[str, Any]:
+                    return {
+                        ROW_KEY: {
+                            "mode": "readonly-namespace-replay",
+                            "group_id": plan.group_id,
+                            "group_sha256": plan.group_sha256,
+                            "prefix_sha256": plan.prefix_sha256,
+                            "prefix_units": plan.prefix_units,
+                            "snapshot_artifact_id": snapshot.artifact_id,
+                            "snapshot_namespace_tag": snapshot.namespace_tag,
+                            "snapshot_reused": True,
+                            "snapshot_submitted_content_tokens": snapshot.submitted_content_tokens,
+                            "snapshot_documents_submitted": snapshot.documents_submitted,
+                            "extraction_counted_once": True,
+                            "replay_trial": trial_num,
+                            "reads_per_ingestion": plan.reads_per_ingestion,
+                            **adapter.counts(),
+                        }
+                    }
+
+                runner.run_trial(
+                    state,
+                    member.world,
+                    "automatic-passive",
+                    adapter_override=adapter,
+                    row_extra=extra,
+                )
+        finally:
+            manifest = runner.close_run(
+                state,
+                manifest_extra={
+                    "shared_ingestion": {
+                        "mode": "readonly-namespace-replay",
+                        "snapshot_path": str(snapshot.path),
+                        "snapshot_namespace_tag": snapshot.namespace_tag,
+                        "trial_index": trial_idx + 1,
+                        "trials": trials,
+                    }
+                },
+            )
+        invalid_trials += int(manifest.get("invalid_trials", 0))
+        spent = (manifest.get("inference_cost") or {}).get("spent_usd")
+        if spent is not None:
+            total_agent_usd += float(spent)
+        evaluated = results_root / "evaluated" / f"{run_id}.jsonl"
+        scores: list[float] = []
+        for line in evaluated.read_text().splitlines():
+            if not line.strip():
+                continue
+            row = json.loads(line)
+            sid = str(row["scenario_id"])
+            acc = float(((row.get("evaluation") or {}).get("metrics") or {}).get("answer_accuracy", 0.0))
+            per_world[sid].append(acc)
+            scores.append(acc)
+            for ret in (row.get("retrievals") or {}).values():
+                if isinstance(ret, dict) and isinstance(ret.get("context_tokens"), int):
+                    max_context_tokens = max(max_context_tokens, ret["context_tokens"])
+        per_trial_means.append(sum(scores) / len(scores) if scores else 0.0)
+    overall = sum(per_trial_means) / len(per_trial_means) if per_trial_means else 0.0
+    spread = (max(per_trial_means) - min(per_trial_means)) if per_trial_means else 0.0
+    return {
+        "group_id": plan.group_id,
+        "snapshot_path": str(snapshot.path),
+        "namespace_tag": snapshot.namespace_tag,
+        "budget": budget,
+        "retrieval_k": retrieval_k,
+        "trials": trials,
+        "run_ids": run_ids,
+        "invalid_trials": invalid_trials,
+        "total_agent_usd": round(total_agent_usd, 6),
+        "max_context_tokens": max_context_tokens,
+        "overall_mean": round(overall, 4),
+        "per_trial_means": [round(v, 4) for v in per_trial_means],
+        "spread": round(spread, 4),
+        "per_world": {
+            sid: {
+                "mean": round(sum(vals) / len(vals), 4) if vals else 0.0,
+                "trials": [round(v, 4) for v in vals],
+            }
+            for sid, vals in per_world.items()
+        },
     }
 
 

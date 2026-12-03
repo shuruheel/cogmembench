@@ -325,7 +325,8 @@ def test_every_runner_run_gets_guard_headroom_in_the_cap(tmp_path: Path, durable
     ("overrides", "message"),
     [
         ({"systems": ()}, "give --system"),
-        ({"systems": (SweepSystem("sm", "supermemory-natural"),)}, "Only mindgraph-natural"),
+        ({"systems": (SweepSystem("m0", "mem0-natural"),)}, "support shared ingestion"),
+        ({"systems": (SweepSystem("sm", "supermemory-natural"),)}, "before_reads == 0 and reads == 1"),
         ({"observation_turns": "respond"}, "must be silent"),
         ({"usage_log": Path("server-usage.jsonl")}, "drop --usage-log"),
         ({"server_command": ()}, "give --server-command"),
@@ -352,11 +353,19 @@ def test_the_cli_refuses_shared_ingestion_for_other_systems(tmp_path: Path, caps
     suite = _suite(tmp_path / "suite.jsonl")
     code = main([
         "run-budget-sweep", "--scenarios", str(suite), "--sweep-id", "x",
-        "--results-root", str(tmp_path / "r"), "--system", "sm=supermemory-natural",
+        "--results-root", str(tmp_path / "r"), "--system", "m0=mem0-natural",
         "--shared-ingestion", "--server-command", "mindgraph-server",
     ])  # fmt: skip
     assert code == 2
-    assert "Only mindgraph-natural" in capsys.readouterr().err
+    assert "support shared ingestion" in capsys.readouterr().err
+    # Multi-checkpoint worlds are also refused for read-only hosted shared namespaces.
+    code = main([
+        "run-budget-sweep", "--scenarios", str(suite), "--sweep-id", "x",
+        "--results-root", str(tmp_path / "r"), "--system", "sm=supermemory-natural",
+        "--shared-ingestion",
+    ])  # fmt: skip
+    assert code == 2
+    assert "before_reads == 0 and reads == 1" in capsys.readouterr().err
 
 
 # ── end to end against the stub ──────────────────────────────────────────────
@@ -668,3 +677,214 @@ def test_a_group_that_could_pass_the_cap_is_not_started(tmp_path: Path, durable_
     # The runs are closed with the rows of the group that ran.
     rows = _rows(tmp_path / "results", "r-b50-mg")
     assert len(rows) == 2 and all(ROW_KEY in row for row in rows)
+
+
+# ── guarded read-only shared namespace (supermemory-natural) ─────────────────
+
+
+def test_supermemory_shared_namespace_ingests_once_and_reuses(
+    tmp_path: Path, durable_tmp, monkeypatch
+) -> None:
+    from test_supermemory_natural import FakeSupermemory
+
+    from cogmembench.runners.shared_ingestion import (
+        NAMESPACE_SNAPSHOT_FILE,
+        load_namespace_snapshot,
+    )
+
+    monkeypatch.setenv("SUPERMEMORY_API_KEY", "test-key")
+    dl_worlds = list(_worlds()[:2])  # decision-lineage group: before_reads == 0, reads == 1
+    plans = plan_groups(dl_worlds)
+    assert len(plans) == 1
+    plan = plans[0]
+    assert all(m.before_reads == 0 and m.reads == 1 for m in plan.members)
+
+    suite = _suite(tmp_path / "dl.jsonl", dl_worlds)
+    fake = FakeSupermemory(polls_until_done=0)
+    spec = SweepSpec(
+        scenarios=suite,
+        sweep_id="sm-shared",
+        budgets=BUDGETS,
+        systems=(SweepSystem("sm", "supermemory-natural", {"poll_seconds": 0.0}),),
+        shared_ingestion=True,
+        # No --server-command needed for hosted read-only shared namespaces.
+        artifacts_dir=tmp_path / "artifacts",
+        results_root=tmp_path / "results",
+        acknowledge_estimate=100.0,
+        max_sweep_usd=100.0,
+    )
+    first = run_budget_sweep(spec, namespace_transport=fake)
+    assert first["complete"] and first["invalid_trials"] == 0
+    assert first["systems"]["sm"]["runs"] == {"50": "sm-shared-b50-sm", "100": "sm-shared-b100-sm"}
+
+    rec = first["systems"]["sm"]["shared_ingestion"]
+    assert rec["mode"] == "readonly-namespace"
+    assert len(rec["groups"]) == 1
+    snap = rec["groups"][0]["snapshot"]
+    assert not snap["reused"]
+    assert snap["portability_passed"] is True
+    assert snap["documents_submitted"] == plan.prefix_units
+    assert snap["submitted_content_tokens"] > 0
+    tag = snap["namespace_tag"]
+    assert (Path(snap["path"]) / NAMESPACE_SNAPSHOT_FILE).is_file()
+    loaded = load_namespace_snapshot(Path(snap["path"]))
+    assert loaded.namespace_tag == tag
+    assert loaded.prefix_sha256 == plan.prefix_sha256
+
+    # Prefix namespace had every prefix unit posted exactly once; never deleted during member reads.
+    prefix_posts = [c for c in fake.calls if c[0] == "POST" and c[1] == f"/ns/{tag}/document"]
+    prefix_deletes = [c for c in fake.calls if c[0] == "DELETE" and c[1] == f"/ns/{tag}"]
+    prefix_searches = [c for c in fake.calls if c[0] == "POST" and c[1] == f"/ns/{tag}/search"]
+    assert len(prefix_posts) == plan.prefix_units
+    assert len(prefix_deletes) == 1  # initial reset before ingesting the prefix only
+    # One emptiness probe during reset + 2 members x 2 budgets = 5 searches on the shared tag.
+    assert len(prefix_searches) == 1 + len(dl_worlds) * len(BUDGETS)
+
+    for budget in BUDGETS:
+        rows = _rows(tmp_path / "results", f"sm-shared-b{budget}-sm")
+        assert len(rows) == len(dl_worlds)
+        for row in rows:
+            mark = row[ROW_KEY]
+            assert mark["mode"] == "readonly-namespace"
+            assert mark["snapshot_namespace_tag"] == tag
+            assert mark["snapshot_submitted_content_tokens"] == snap["submitted_content_tokens"]
+            assert mark["sessions_already_held"] == plan.prefix_units
+            assert mark["sessions_ingested"] == 0
+            assert mark["reads_per_ingestion"] == plan.reads_per_ingestion
+
+    # compare-v2 --sweep prices E from snapshot_submitted_content_tokens (lower_bound) and counts
+    # one shared ingestion per history group.
+    report = build_budget_sweep_report(tmp_path / "results" / "raw" / "sm-shared.sweep.json")
+    assert set(report["accuracy"]["sm"]) == {"50", "100"}
+    cell = report["amortised"]["by_budget"]["50"]["decision_lineage"]["sm"]
+    assert cell["e_status"] == "lower_bound"
+    assert cell["e_usd"] == pytest.approx(snap["submitted_content_tokens"] / 1000 * 0.005)
+    assert cell["n_as_run"] == plan.reads_per_ingestion
+
+    # Second run reuses the saved namespace snapshot: zero document posts and zero deletes.
+    calls_before = len(fake.calls)
+    second = run_budget_sweep(spec, namespace_transport=fake)
+    assert second["complete"] and second["invalid_trials"] == 0
+    new_calls = fake.calls[calls_before:]
+    assert not [c for c in new_calls if c[0] == "POST" and c[1].endswith("/document")]
+    assert not [c for c in new_calls if c[0] == "DELETE"]
+    after_group = second["systems"]["sm"]["shared_ingestion"]["groups"][0]
+    assert after_group["snapshot"]["reused"] is True
+    assert after_group["extraction_usd"] == 0.0
+
+    # Multi-trial read-only namespace replay executes 3 trials per world with zero writes/deletes.
+    from cogmembench.runners.shared_ingestion import replay_namespace_snapshot
+
+    calls_before_replay = len(fake.calls)
+    replay = replay_namespace_snapshot(
+        Path(snap["path"]),
+        suite,
+        run_id_prefix="sm-replay",
+        trials=3,
+        model="deterministic-v1",
+        budget=100,
+        retrieval_k=3,
+        results_root=tmp_path / "replay-results",
+        max_inference_cost_usd=None,
+        transport=fake,
+        sleep=lambda _s: None,
+    )
+    assert replay["invalid_trials"] == 0
+    assert len(replay["per_trial_means"]) == 3
+    assert set(replay["per_world"]) == {w.public.scenario_id for w in dl_worlds}
+    assert all(len(v["trials"]) == 3 for v in replay["per_world"].values())
+    replay_calls = fake.calls[calls_before_replay:]
+    assert not [c for c in replay_calls if c[0] == "POST" and c[1].endswith("/document")]
+    assert not [c for c in replay_calls if c[0] == "DELETE"]
+    assert len([c for c in replay_calls if c[0] == "POST" and c[1] == f"/ns/{tag}/search"]) == (
+        3 * len(dl_worlds)
+    )
+
+
+def test_shared_supermemory_adapter_fails_closed_on_writes_and_preserves_as_of_profile() -> None:
+    from test_supermemory_natural import FakeSupermemory
+
+    from cogmembench.runners.shared_ingestion import (
+        SharedIngestionError,
+        SharedSupermemoryAdapter,
+        session_key,
+    )
+    from cogmembench.scenarios.schema import Event
+    from cogmembench.substrate import RetrievalBudget, SupermemoryNaturalSettings
+
+    prefix_event = Event(
+        event_id="e1",
+        session_id="s1",
+        turn_id=0,
+        role="user",
+        content="We approved rollout plan alpha.",
+        report_time=10,
+    )
+    extra_event = Event(
+        event_id="e2",
+        session_id="s2",
+        turn_id=0,
+        role="user",
+        content="Unexpected non-prefix session.",
+        report_time=11,
+    )
+    fake = FakeSupermemory(
+        polls_until_done=0,
+        static_facts=("Static fact that must drop on look-back.",),
+    )
+    tag = "sessions-0123456789abcdef0123456789abcdef"
+    fake.namespaces[tag] = {
+        "doc-1": {
+            "id": "doc-1",
+            "content": "user: We approved rollout plan alpha.",
+            "date": "2030-01-11",
+            "metadata": {"session_date": "2030-01-11", "session_timestamp": 1894320000},
+            "status": "done",
+            "dreamingStatus": "done",
+            "polls": 10,
+        }
+    }
+    adapter = SharedSupermemoryAdapter(
+        namespace_tag=tag,
+        ingested=frozenset({session_key("s1", [prefix_event])}),
+        latest_logical_time=10,
+        settings=SupermemoryNaturalSettings(poll_seconds=0.0),
+        transport=fake,
+    )
+    adapter.reset("trial-1")
+    adapter.observe(prefix_event, 10)
+    adapter.close_session("s1", 10)
+    # Look-back read (known_at=5 < latest_logical_time=10): static profile entry must be dropped.
+    result = adapter.retrieve("rollout plan", RetrievalBudget(max_items=8, max_context_tokens=300), 10, known_at=5)
+    assert all("Static fact that must drop" not in item.artifact.content for item in result.items)
+    assert adapter._profile_dropped_later > 0
+
+    # Non-prefix session observed before a read MUST fail closed with zero POST /document calls.
+    adapter.reset("trial-2")
+    adapter.observe(extra_event, 11)
+    with pytest.raises(SharedIngestionError, match="refused to submit 1 non-prefix session"):
+        adapter.retrieve("rollout plan", RetrievalBudget(max_items=8, max_context_tokens=300), 11)
+    assert not [c for c in fake.calls if c[0] == "POST" and c[1].endswith("/document")]
+    assert not [c for c in fake.calls if c[0] == "DELETE"]
+
+
+def test_a_shared_row_memory_cost_adds_snapshot_submitted_tokens() -> None:
+    from cogmembench.reports.capture_cost import trial_memory_cost
+
+    prices = {
+        "adapters": {
+            "supermemory-natural": {
+                "kind": "per_1k_submitted_tokens",
+                "usd": 0.005,
+                "lower_bound": True,
+            }
+        }
+    }
+    row = {
+        "backend": "supermemory-natural",
+        "usage": {"metadata": {"submitted_content_tokens": 0}},
+        ROW_KEY: {"snapshot_submitted_content_tokens": 48_000},
+    }
+    cell = trial_memory_cost(row, prices)
+    assert cell.status == "lower_bound"
+    assert cell.usd == pytest.approx(0.24)

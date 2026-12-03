@@ -117,6 +117,11 @@ def trial_memory_cost(row: dict[str, Any], prices: dict[str, Any]) -> CostCell:
         return CostCell(usd, "known", f"{backend}: embedding telemetry")
     if kind == "per_1k_submitted_tokens":
         tokens = _number(metadata.get("submitted_content_tokens"))
+        shared = row.get("shared_ingestion")
+        if isinstance(shared, dict):
+            snap_tokens = _number(shared.get("snapshot_submitted_content_tokens"))
+            if snap_tokens is not None:
+                tokens = (tokens or 0.0) + snap_tokens
         if tokens is None:
             return CostCell(None, "unknown", f"{backend}: submitted tokens not recorded")
         usd = tokens / 1000 * float(rule["usd"])

@@ -95,14 +95,18 @@ from .controls import (
 )
 from .shared_ingestion import (
     PENDING_AUDIT,
+    READONLY_NAMESPACE_ADAPTERS,
+    SHARED_ADAPTERS,
     SNAPSHOT_ADAPTERS,
     SWEEP_WORK_DIR,
     GroupPlan,
     SharedRunContext,
+    build_namespace_snapshot,
     build_snapshot,
     combine_ledgers,
     plan_groups,
     run_member,
+    run_readonly_namespace_member,
 )
 
 SWEEP_KIND = "cogmembench-budget-sweep"
@@ -407,14 +411,24 @@ def shared_extraction(
     budgets: tuple[int, ...],
     rates: Mapping[str, Any],
     path: Path = Path("."),
+    *,
+    prices: Mapping[str, Any] | None = None,
 ) -> tuple[float, float, str, int]:
     """(extraction USD, sentinel USD, fidelity, sessions) of one group's shared ingestion.
 
     Sessions: the prefix's once, plus each member's own sessions that a read waits for, once
-    per server the member runs on. Priced like the campaign: sessions x the family rate, and
-    one preflight sentinel (the portability audit on the snapshot server).
+    per server the member runs on. A capture price per 1,000 submitted tokens (Supermemory)
+    prices the prefix tokens once. Otherwise priced like the campaign: sessions x the family
+    rate, and one preflight sentinel (the portability audit on the snapshot server).
     """
     sessions = plan.prefix_sessions + sum(member.submissions(budgets) for member in plan.members)
+    if adapter in set(rates.get("free_adapters") or ()):
+        return 0.0, 0.0, "free", sessions
+    capture = _capture_price(adapter, prices or {})
+    if capture is not None:
+        usd_per_token, fidelity = capture
+        prefix_tokens = sum(count_tokens(event.content) for event in plan.prefix)
+        return prefix_tokens * usd_per_token, 0.0, fidelity, sessions
     unit_spec = _ExtractionSpec(adapter)
     fidelity = extraction_fidelity(unit_spec, rates)
     if fidelity not in ("measured", "lower_bound"):
@@ -501,7 +515,7 @@ def estimate_sweep(
         if cell.system is not None and plan is not None:
             if cell.ingestion:
                 extraction_usd, sentinel_usd, fidelity, sessions = shared_extraction(
-                    plan, cell.adapter, spec.budgets, rates, Path(spec.scenarios)
+                    plan, cell.adapter, spec.budgets, rates, Path(spec.scenarios), prices=prices
                 )
                 fidelities.append(fidelity)
                 family_usd[plan.family] = family_usd.get(plan.family, 0.0) + extraction_usd
@@ -836,26 +850,29 @@ def check_shared(spec: SweepSpec, worlds: list[Scenario]) -> list[GroupPlan]:
         raise SweepRefused(f"Nothing was run. --shared-ingestion: {reason}")
 
     if not spec.systems:
-        refuse("it shares a named system's ingestion; give --system NAME=mindgraph-natural.")
-    other = [system for system in spec.systems if system.adapter not in SNAPSHOT_ADAPTERS]
+        refuse(
+            "it shares a named system's ingestion; give --system NAME=<adapter> "
+            f"({', '.join(sorted(SHARED_ADAPTERS))})."
+        )
+    other = [system for system in spec.systems if system.adapter not in SHARED_ADAPTERS]
     if other:
         refuse(
             f"system {other[0].name} uses {other[0].adapter}. Only "
-            f"{', '.join(sorted(SNAPSHOT_ADAPTERS))} keeps its graph in a database directory "
-            "the sweep can copy. Run that system in a sweep without --shared-ingestion "
-            "(with --allow-reingestion)."
+            f"{', '.join(sorted(SHARED_ADAPTERS))} support shared ingestion. "
+            "Run that system in a sweep without --shared-ingestion (with --allow-reingestion)."
         )
     if spec.observation_turns != "silent":
         refuse(
             "--observation-turns must be silent. With respond, the history holds the agent's "
             "replies, which differ by budget, so no two runs share it."
         )
-    if spec.usage_log is not None:
+    has_snapshot = any(system.adapter in SNAPSHOT_ADAPTERS for system in spec.systems)
+    if has_snapshot and spec.usage_log is not None:
         refuse(
             "drop --usage-log. The sweep sets MINDGRAPH_LLM_USAGE_LOG for every server it "
             "starts and reads each one."
         )
-    if not spec.server_command:
+    if has_snapshot and not spec.server_command:
         refuse("give --server-command. The sweep starts a server per snapshot and per member.")
     from ..savedgraph.store import check_durable_root
 
@@ -864,10 +881,27 @@ def check_shared(spec: SweepSpec, worlds: list[Scenario]) -> list[GroupPlan]:
     except ValueError as exc:
         refuse(str(exc))
     try:
-        return plan_groups(worlds)
+        plans = plan_groups(worlds)
     except ValueError as exc:
         refuse(str(exc))
-    raise AssertionError("unreachable")
+    ns_systems = [
+        system for system in spec.systems if system.adapter in READONLY_NAMESPACE_ADAPTERS
+    ]
+    if ns_systems:
+        unsafe = [
+            (plan.group_id, member.scenario_id, member.before_reads, member.reads)
+            for plan in plans
+            for member in plan.members
+            if member.before_reads != 0 or member.reads != 1
+        ]
+        if unsafe:
+            gid, sid, before_reads, reads = unsafe[0]
+            refuse(
+                f"system {ns_systems[0].name} ({ns_systems[0].adapter}) shares a hosted "
+                "namespace read-only and requires every member to have before_reads == 0 and "
+                f"reads == 1 (got {sid} in {gid}: before_reads={before_reads}, reads={reads})."
+            )
+    return plans
 
 
 def _artifacts_root(spec: SweepSpec) -> Path:
@@ -897,16 +931,16 @@ def _run_shared_system(
     prices: Mapping[str, Any],
     results_root: Path,
     out: TextIO,
+    namespace_transport: Any | None = None,
 ) -> dict[str, Any]:
     """One system under shared ingestion: every group's snapshot and members, all budgets.
 
     The runs ``<sweep>-b<B>-<name>`` are opened once and filled group by group. Before each
     group, a group that could pass the cap is not started. The system's share of the cap
-    gives one extraction token cap for all its servers, and each budget's agent a cap of
-    twice its estimate plus its guard headroom (``headroom``, by runner run).
+    gives one extraction/ingest token cap, and each budget's agent a cap of twice its estimate
+    plus its guard headroom (``headroom``, by runner run).
     """
-    from ..substrate.mindgraph_natural import MindGraphNaturalAdapter
-
+    is_namespace = system.adapter in READONLY_NAMESPACE_ADAPTERS
     plans = {plan.index: plan for plan in plan_groups(worlds)}
     # One extraction run over all groups' sessions: unit_limits multiplies sessions by runs.
     combined = replace(_block_unit(estimate, cells), extraction_runs=1)
@@ -934,20 +968,30 @@ def _run_shared_system(
         "invalid": 0,
     }
     record: dict[str, Any] = {
+        "mode": "readonly-namespace" if is_namespace else "snapshot",
         "artifacts_root": str(root),
         "work_root": str(work_root),
         "extraction_token_cap": settings.get("max_extraction_tokens"),
+        **({"ingest_token_cap": settings.get("max_ingest_tokens")} if is_namespace else {}),
         "agent_caps": {str(budget): cap for budget, cap in caps.items()},
         "groups": [],
     }
     result["record"] = record
-    if settings.get("max_extraction_tokens") == 0:
+    if settings.get("max_extraction_tokens") == 0 or settings.get("max_ingest_tokens") == 0:
         result["stopped_before"] = next(iter(blocks))
         print(f"Stopped before {result['stopped_before']}: its share of the cap leaves nothing.",
               file=out)  # fmt: skip
         return result
-    MindGraphNaturalAdapter.extraction_tokens_used = 0
-    env = {MINDGRAPH_DEDICATED_ENV: "1", MINDGRAPH_SETTINGS_ENV: _canonical(settings)}
+    if is_namespace:
+        from ..substrate.supermemory_natural import SupermemoryNaturalAdapter
+
+        SupermemoryNaturalAdapter.ingest_tokens_submitted = 0
+        env = {SUPERMEMORY_SETTINGS_ENV: _canonical(settings)}
+    else:
+        from ..substrate.mindgraph_natural import MindGraphNaturalAdapter
+
+        MindGraphNaturalAdapter.extraction_tokens_used = 0
+        env = {MINDGRAPH_DEDICATED_ENV: "1", MINDGRAPH_SETTINGS_ENV: _canonical(settings)}
     runners: dict[int, Any] = {}
     states: dict[int, Any] = {}
     audit: dict[str, Any] | None = None
@@ -991,6 +1035,7 @@ def _run_shared_system(
             work_root=work_root,
             server_env=dict(spec.server_env),
             out=out,
+            namespace_transport=namespace_transport,
         )
         try:
             for block, block_cells in blocks.items():
@@ -1007,26 +1052,51 @@ def _run_shared_system(
                     break
                 agent_before = _guard_spent(runners)
                 try:
-                    snapshot = build_snapshot(context, plan)
-                    members = [run_member(context, plan, m, snapshot) for m in plan.members]
+                    if is_namespace:
+                        ns_snapshot = build_namespace_snapshot(context, plan)
+                        members = [
+                            run_readonly_namespace_member(context, plan, m, ns_snapshot)
+                            for m in plan.members
+                        ]
+                        snapshot_obj: Any = ns_snapshot
+                    else:
+                        snapshot = build_snapshot(context, plan)
+                        members = [run_member(context, plan, m, snapshot) for m in plan.members]
+                        snapshot_obj = snapshot
                 except Exception as exc:  # noqa: BLE001 - recorded; the sweep stops here
                     result["stopped_before"] = block
                     result["error"] = f"{type(exc).__name__}: {exc}"
                     result["spent_usd"] += unit.total_usd  # not measured: charge the estimate
                     print(f"Stopped at {block}: {result['error']}", file=out)
                     break
-                audit = audit or snapshot.portability_audit
-                ledgers.append(snapshot.path / "llm-usage.jsonl")
-                servers = [server for member in members for server in member["servers"]]
-                ledgers += [Path(server["unit_dir"]) / "llm-usage.jsonl" for server in servers]
-                measured = [snapshot.ledger_usd, *(server["ledger_usd"] for server in servers)]
+                audit = audit or snapshot_obj.portability_audit
                 ingestion = next(c for c in block_cells if c.ingestion)
                 planned = estimate.units[ingestion.cell_id]
-                extraction = (
-                    sum(float(value) for value in measured)  # type: ignore[arg-type]
-                    if all(value is not None for value in measured)
-                    else planned.extraction_usd + planned.sentinel_usd
-                )
+                if is_namespace:
+                    capture = _capture_price(system.adapter, prices)
+                    if snapshot_obj.reused:
+                        extraction = 0.0
+                        extraction_measured = True
+                    elif capture is not None:
+                        extraction = snapshot_obj.submitted_content_tokens * capture[0]
+                        extraction_measured = False
+                    else:
+                        extraction = planned.extraction_usd + planned.sentinel_usd
+                        extraction_measured = False
+                else:
+                    ledgers.append(snapshot_obj.path / "llm-usage.jsonl")
+                    servers = [server for member in members for server in member["servers"]]
+                    ledgers += [Path(server["unit_dir"]) / "llm-usage.jsonl" for server in servers]
+                    measured = [
+                        snapshot_obj.ledger_usd,
+                        *(server["ledger_usd"] for server in servers),
+                    ]
+                    extraction_measured = all(value is not None for value in measured)
+                    extraction = (
+                        sum(float(value) for value in measured)  # type: ignore[arg-type]
+                        if extraction_measured
+                        else planned.extraction_usd + planned.sentinel_usd
+                    )
                 agent_after = _guard_spent(runners)
                 agent_spent = (
                     agent_after - agent_before
@@ -1045,17 +1115,17 @@ def _run_shared_system(
                         "prefix_events": len(plan.prefix),
                         "prefix_units": plan.prefix_units,
                         "reads_per_ingestion": plan.reads_per_ingestion,
-                        "snapshot": snapshot.record(),
+                        "snapshot": snapshot_obj.record(),
                         "members": members,
                         "extraction_usd": extraction,
-                        "extraction_measured": all(value is not None for value in measured),
+                        "extraction_measured": extraction_measured,
                     }
                 )
         finally:
             for budget in spec.budgets:
                 state = states[budget]
                 runtime = json.loads(json.dumps(state.manifest.get("adapter_runtime") or {}))
-                if isinstance(runtime.get("mindgraph"), dict):
+                if not is_namespace and isinstance(runtime.get("mindgraph"), dict):
                     runtime["mindgraph"]["base_url"] = "one server per snapshot and member"
                 manifest = runners[budget].close_run(
                     state,
@@ -1065,6 +1135,7 @@ def _run_shared_system(
                         "shared_ingestion": {
                             "sweep_id": spec.sweep_id,
                             "system": system.name,
+                            "mode": "readonly-namespace" if is_namespace else "snapshot",
                             "order": "by history group, then member, then budget",
                             "groups": [row["group_id"] for row in record["groups"]],
                             "stopped_before": result["stopped_before"],
@@ -1072,8 +1143,12 @@ def _run_shared_system(
                     },
                 )
                 result["invalid"] += int(manifest.get("invalid_trials", 0))
-    combined_ledger = combine_ledgers(
-        ledgers, results_root / "raw" / f"{spec.sweep_id}-{system.name}.llm-usage.jsonl"
+    combined_ledger = (
+        None
+        if is_namespace
+        else combine_ledgers(
+            ledgers, results_root / "raw" / f"{spec.sweep_id}-{system.name}.llm-usage.jsonl"
+        )
     )
     record["usage_ledger"] = str(combined_ledger) if combined_ledger else None
     return result
@@ -1141,6 +1216,7 @@ def run_budget_sweep(
     prices: Mapping[str, Any] | None = None,
     stdout: TextIO | None = None,
     launcher: Any | None = None,
+    namespace_transport: Any | None = None,
 ) -> dict[str, Any]:
     """Plan, estimate, guard, then run every block; writes ``raw/<sweep_id>.sweep.json``.
 
@@ -1224,7 +1300,7 @@ def run_budget_sweep(
             assert system is not None
             if system.name in shared_records:
                 continue
-            if launcher is None:
+            if system.adapter in SNAPSHOT_ADAPTERS and launcher is None:
                 from .campaign import SubprocessServer
 
                 launcher = SubprocessServer(list(spec.server_command), dict(spec.server_env))
@@ -1238,11 +1314,12 @@ def run_budget_sweep(
                 headroom=headroom,
                 worlds=worlds,
                 runner_factory=runner_factory,
-                launcher=launcher,
+                launcher=launcher if system.adapter in SNAPSHOT_ADAPTERS else None,
                 rates=rates,
                 prices=prices,
                 results_root=results_root,
                 out=out,
+                namespace_transport=namespace_transport,
             )
             shared_records[system.name] = outcome["record"]
             system_runs[system.name] = outcome["runs"]

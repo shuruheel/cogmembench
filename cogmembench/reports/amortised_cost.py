@@ -358,11 +358,14 @@ def build_amortised(
             seen.add(arm)
             for row in rows:
                 mark = _shared_mark(row)
-                if mark is not None and mark.get("snapshot_db_sha256"):
+                snapshot_key = (
+                    mark.get("snapshot_db_sha256") or mark.get("snapshot_namespace_tag")
+                    if mark is not None
+                    else None
+                )
+                if mark is not None and snapshot_key:
                     # One extraction of the group's history served all of these trials.
-                    snapshots[arm].add(
-                        (str(mark.get("group_id")), str(mark["snapshot_db_sha256"]))
-                    )
+                    snapshots[arm].add((str(mark.get("group_id")), str(snapshot_key)))
                 else:
                     trials[arm] += 1
     ledgers = {
