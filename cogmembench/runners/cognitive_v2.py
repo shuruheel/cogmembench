@@ -30,7 +30,12 @@ from ..evaluators import (
 )
 from ..evaluators.outcome_v2 import SCORING_VERSION, SCORING_VERSIONS
 from ..memory import OpenAIEmbeddingProvider
-from ..providers import DeterministicProvider, OpenAICompatibleProvider
+from ..providers import BedrockConverseProvider, DeterministicProvider, OpenAICompatibleProvider
+from ..providers.bedrock import (
+    resolve_bedrock_api_key,
+    resolve_bedrock_base_url,
+    resolve_model_route,
+)
 from ..providers.openai_reasoning import ReasoningOpenAICompatibleProvider
 from ..reports import build_steering_report, render_steering_markdown
 from ..scenarios.schema import Scenario, load_jsonl
@@ -457,7 +462,25 @@ class CognitiveV2Runner:
             self.results_root / "aggregated" / f"{self.run_id}-steering.md"
         )
 
+    def _uses_bedrock(self) -> bool:
+        if self.model == "deterministic-v1":
+            return False
+        config = self.model_config
+        provider_name = str(config.get("provider") or "").strip().lower()
+        model_id = str(config.get("model", self.model))
+        if provider_name == "bedrock":
+            return True
+        if provider_name == "deterministic":
+            return False
+        if provider_name == "openrouter":
+            route = resolve_model_route(model_id, prefer_bedrock=False)
+            return route.platform == "bedrock"
+        return resolve_model_route(model_id).platform == "bedrock"
+
     def _base_url(self) -> str | None:
+        if self._uses_bedrock():
+            config = self.model_config
+            return self.provider_base_url or resolve_bedrock_base_url(region=config.get("region"))
         base = self.provider_base_url or os.getenv("PROVIDER_BASE_URL")
         if os.getenv("OPENROUTER_API_KEY") and not base:
             base = "https://openrouter.ai/api/v1"
@@ -490,6 +513,32 @@ class CognitiveV2Runner:
             return DeterministicProvider(), "deterministic"
         config = self.model_config
         model_id = str(config.get("model", self.model))
+        if self._uses_bedrock():
+            key = resolve_bedrock_api_key() or os.getenv("PROVIDER_API_KEY")
+            if not key:
+                raise RuntimeError(
+                    "Bedrock model requires MINDGRAPH_BEDROCK_API_KEY or AWS_BEARER_TOKEN_BEDROCK"
+                )
+            base = self._base_url()
+            provider: Any = BedrockConverseProvider(
+                model_id,
+                api_key=key,
+                region=config.get("region"),
+                base_url=base,
+                timeout=float(os.getenv("COGMEMBENCH_PROVIDER_TIMEOUT_SECONDS", "180")),
+                omit_temperature=bool(config.get("omit_temperature", False)),
+                input_cost_per_million=config.get("input_cost_per_million"),
+                output_cost_per_million=config.get("output_cost_per_million"),
+            )
+            if self.max_inference_cost_usd is not None:
+                provider = _CostGuardedProvider(
+                    provider,
+                    budget_usd=self.max_inference_cost_usd,
+                    input_cost_per_million=float(config.get("input_cost_per_million", 0)),
+                    output_cost_per_million=float(config.get("output_cost_per_million", 0)),
+                )
+                self._inference_cost_guard = provider
+            return provider, "bedrock"
         base = self._base_url()
         key = (
             os.getenv("OPENROUTER_API_KEY")
@@ -519,10 +568,11 @@ class CognitiveV2Runner:
         # Only a profile that sets ``reasoning_effort`` gets the subclass that sends it; every
         # other profile is built exactly as before.
         effort = config.get("reasoning_effort")
-        provider: Any = (
+        or_model_id = resolve_model_route(model_id, prefer_bedrock=False).platform_model
+        provider = (
             ReasoningOpenAICompatibleProvider if effort else OpenAICompatibleProvider
         )(
-            model_id,
+            or_model_id,
             base,
             key,
             timeout=float(os.getenv("COGMEMBENCH_PROVIDER_TIMEOUT_SECONDS", "180")),

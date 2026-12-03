@@ -318,17 +318,39 @@ def unit_limits(
 
 
 def read_usage_ledger(path: Path) -> dict[str, Any] | None:
-    """Sum of ``provider_cost_usd`` in a server usage log: ``{usd, calls, source}``.
+    """Sum of ``provider_cost_usd`` (or Bedrock token estimate) in a server usage log.
 
-    None when there is no log. Lines cut short by a crash are skipped.
+    Returns ``{usd, calls, source}`` or None when there is no log. Lines cut short by a
+    crash are skipped.
     """
+    from ..providers.bedrock import estimate_bedrock_cost, is_bedrock_model_id
+
     if not path.exists():
         return None
     usd = 0.0
     calls = 0
     for line in path.read_text(errors="replace").splitlines():
         try:
-            usd += float(json.loads(line).get("provider_cost_usd") or 0.0)
+            rec = json.loads(line)
+            if not isinstance(rec, dict):
+                continue
+            raw_cost = rec.get("provider_cost_usd")
+            if raw_cost is not None:
+                usd += float(raw_cost)
+            elif rec.get("kind") != "embedding":
+                model = str(rec.get("model") or "")
+                pt = int(rec.get("prompt_tokens") or 0)
+                ct = int(rec.get("completion_tokens") or 0)
+                if (pt or ct) and (is_bedrock_model_id(model) or rec.get("provider") == "bedrock"):
+                    est = estimate_bedrock_cost(
+                        model,
+                        pt,
+                        ct,
+                        cached_tokens=int(rec.get("cached_prompt_tokens") or 0),
+                        cache_write_tokens=int(rec.get("cache_write_tokens") or 0),
+                    )
+                    if est is not None:
+                        usd += est
         except (json.JSONDecodeError, AttributeError, TypeError, ValueError):
             continue
         calls += 1

@@ -576,13 +576,17 @@ class SubprocessServer:
         check_free_space(db_dir, min_free_bytes=self.min_free_bytes)
         db_dir.parent.mkdir(parents=True, exist_ok=True)
         unit_dir.mkdir(parents=True, exist_ok=True)
-        env = {
-            **os.environ,
-            **self.env,
-            "MINDGRAPH_DB_PATH": str(db_dir),
-            "MINDGRAPH_PORT": str(port),
-            "MINDGRAPH_LLM_USAGE_LOG": str(unit_dir / "llm-usage.jsonl"),
-        }
+        from ..providers.bedrock import rewrite_server_env_for_bedrock
+
+        env = rewrite_server_env_for_bedrock(
+            {
+                **os.environ,
+                **self.env,
+                "MINDGRAPH_DB_PATH": str(db_dir),
+                "MINDGRAPH_PORT": str(port),
+                "MINDGRAPH_LLM_USAGE_LOG": str(unit_dir / "llm-usage.jsonl"),
+            }
+        )
         self._log = (unit_dir / "server.log").open("ab")
         # Its own process group, so stop() (and exit of this process) reaches the server's
         # children too, and no orphan keeps the port or the database open.

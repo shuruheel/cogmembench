@@ -184,6 +184,11 @@ def _load_jsonl(path: Path) -> list[dict[str, Any]]:
 
 
 def main(argv: list[str] | None = None) -> int:
+    from ..providers.bedrock import (
+        BedrockConverseProvider,
+        resolve_bedrock_api_key,
+        resolve_model_route,
+    )
     from ..providers.openai_compatible import OpenAICompatibleProvider
     from ..scenarios.schema import load_jsonl
     from .outcome_v2 import evaluate_outcome_v2
@@ -191,16 +196,40 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="cogmembench.evaluators.judged")
     parser.add_argument("command", choices=("validate", "rescore"))
     parser.add_argument("--model", default=JUDGE_MODEL)
-    parser.add_argument("--base-url", default="https://openrouter.ai/api/v1")
+    parser.add_argument("--provider", choices=("auto", "bedrock", "openrouter"), default="auto")
+    parser.add_argument("--base-url", default=None)
+    parser.add_argument("--region", default=None)
     parser.add_argument("--cache", type=Path, default=Path("results/judged/verdicts.jsonl"))
     parser.add_argument("--pairs", type=Path)
     parser.add_argument("--scenarios", type=Path)
     parser.add_argument("--results", type=Path)
     args = parser.parse_args(argv)
 
-    provider = OpenAICompatibleProvider(
-        args.model, args.base_url, os.environ["OPENROUTER_API_KEY"], omit_temperature=True
+    route = resolve_model_route(
+        args.model,
+        prefer_bedrock=(False if args.provider == "openrouter" else None),
     )
+    use_bedrock = args.provider == "bedrock" or (
+        args.provider == "auto" and route.platform == "bedrock"
+    )
+    if use_bedrock:
+        key = resolve_bedrock_api_key()
+        if not key:
+            raise SystemExit(
+                "Bedrock judge requires MINDGRAPH_BEDROCK_API_KEY or AWS_BEARER_TOKEN_BEDROCK"
+            )
+        provider: ModelProvider = BedrockConverseProvider(
+            args.model,
+            api_key=key,
+            region=args.region,
+            base_url=args.base_url,
+            omit_temperature=True,
+        )
+    else:
+        base_url = args.base_url or "https://openrouter.ai/api/v1"
+        provider = OpenAICompatibleProvider(
+            route.platform_model, base_url, os.environ["OPENROUTER_API_KEY"], omit_temperature=True
+        )
     judge = EquivalenceJudge(provider, args.cache)
     if args.command == "validate":
         report = validate(judge, _load_jsonl(args.pairs))

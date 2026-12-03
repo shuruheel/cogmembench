@@ -99,8 +99,23 @@ def _check_budget(budget: float | None) -> None:
         raise SystemExit("a judge budget cannot be negative")
 
 
-def _needs_key(budget: float | None) -> None:
-    if budget and not os.environ.get("OPENROUTER_API_KEY", "").strip():
+def _needs_key(budget: float | None, config: dict[str, Any] | None = None) -> None:
+    if not budget:
+        return
+    if config is not None:
+        from .providers.bedrock import resolve_bedrock_api_key, resolve_model_route
+
+        judge = config.get("judge") or {}
+        model = str(judge.get("model") or "")
+        provider_name = str(judge.get("provider") or "").strip().lower()
+        if provider_name == "bedrock" or (model and resolve_model_route(model).platform == "bedrock"):
+            if not resolve_bedrock_api_key():
+                raise SystemExit(
+                    "judging on Bedrock with a budget above 0 needs "
+                    "MINDGRAPH_BEDROCK_API_KEY or AWS_BEARER_TOKEN_BEDROCK; use 0 to estimate only"
+                )
+            return
+    if not os.environ.get("OPENROUTER_API_KEY", "").strip():
         raise SystemExit(
             "judging with a budget above 0 needs OPENROUTER_API_KEY; use 0 to estimate only"
         )
@@ -112,8 +127,8 @@ def preflight_run(args: argparse.Namespace) -> None:
     if budget is None:
         return
     _check_budget(budget)
-    load_judge_config()
-    _needs_key(budget)
+    config = load_judge_config()
+    _needs_key(budget, config)
     if getattr(args, "no_recorded_verdicts", False):
         root = Path(args.results_root) if getattr(args, "results_root", None) else ROOT / "results"
         _refuse_shadow_cache(budget, [], root / "judged" / "verdicts-run.jsonl")
@@ -259,7 +274,8 @@ def cmd_judge_cognitive_v2(
     budget = float(args.budget_usd)
     _check_budget(budget)
     if provider is None:
-        _needs_key(budget)
+        config = load_judge_config()
+        _needs_key(budget, config)
     verdict_paths = _with_recorded(_paths(args.verdicts), args)
     output = Path(args.output) if args.output else None
     cache = Path(args.cache) if args.cache else None

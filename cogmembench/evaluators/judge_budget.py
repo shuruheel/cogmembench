@@ -379,13 +379,41 @@ def judge_rows(
 
 
 def build_judge_provider(config: Mapping[str, Any]) -> ModelProvider:
-    """The same construction as ``judged.main``. Needs ``OPENROUTER_API_KEY``."""
+    """Build the judge provider (Bedrock Converse when configured/routed, else OpenRouter)."""
+    from ..providers.bedrock import (
+        BedrockConverseProvider,
+        resolve_bedrock_api_key,
+        resolve_model_route,
+    )
     from ..providers.openai_compatible import OpenAICompatibleProvider
+
+    judge = config["judge"]
+    model = str(judge["model"])
+    provider_name = str(judge.get("provider") or "").strip().lower()
+    route = resolve_model_route(
+        model,
+        prefer_bedrock=(False if provider_name == "openrouter" else None),
+    )
+    if provider_name == "bedrock" or route.platform == "bedrock":
+        key = resolve_bedrock_api_key()
+        if not key:
+            raise RuntimeError(
+                "judging on Bedrock with a budget above 0 needs "
+                "MINDGRAPH_BEDROCK_API_KEY or AWS_BEARER_TOKEN_BEDROCK"
+            )
+        return BedrockConverseProvider(
+            model,
+            api_key=key,
+            region=judge.get("region"),
+            base_url=judge.get("base_url") if str(judge.get("base_url", "")).strip() else None,
+            omit_temperature=True,
+            input_cost_per_million=judge.get("input_cost_per_million"),
+            output_cost_per_million=judge.get("output_cost_per_million"),
+        )
 
     key = os.environ.get("OPENROUTER_API_KEY", "").strip()
     if not key:
         raise RuntimeError("judging with a budget above 0 needs OPENROUTER_API_KEY")
-    judge = config["judge"]
     return OpenAICompatibleProvider(
-        str(judge["model"]), str(judge["base_url"]), key, omit_temperature=True
+        route.platform_model, str(judge["base_url"]), key, omit_temperature=True
     )
