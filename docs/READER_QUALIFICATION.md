@@ -252,12 +252,17 @@ effort.
 
 ## Status
 
-Two records, both `strong-model` (reader config `90bd428948cc`), both `passed: false`:
+**`strong-model` is qualified under `natural-v3`** (record
+`reader-90bd428948cc-20261206T225547Z`, the third row). Three records, all `strong-model`
+(reader config `90bd428948cc`):
 
 | Record | Ladder | L0 / L1 / L2 | L3 deterministic | L3 judged | Spend |
 |---|---|---|---:|---:|---|
 | `reader-90bd428948cc-20261206T202318Z` | v1, seeds 90101-90103 | 1.00 / 1.00 / 1.00 | 0.67 (0.8, 0.4, 0.8) | not judged | reader $0.0045 |
-| `reader-90bd428948cc-20261206T202934Z` | v2, seeds 90111-90113 | 1.00 / 1.00 / 1.00 | 0.53 (0.6, 0.6, 0.4) | 0.80 (1.0, 0.8, 0.6) | reader ~$0.005, judge $0.039 (7 calls) |
+| `reader-90bd428948cc-20261206T202934Z` | v2, seeds 90111-90113, natural-v2 | 1.00 / 1.00 / 1.00 | 0.53 (0.6, 0.6, 0.4) | 0.80 (1.0, 0.8, 0.6) | reader ~$0.005, judge $0.039 (7 calls) |
+| `reader-90bd428948cc-20261206T225547Z` | v2, natural-v3, 3 repeats | 1.00 / 1.00 / 1.00 | 0.56 | **0.89** (per world 1.0/1.0/1.0, 0.8/1.0/0.8, 0.8/0.8/0.8) | reader $0.013, judge $0.054 (14 calls) |
+
+The first two are `passed: false`; the third `passed: true`.
 
 The v2 record failed L3 on a float comparison: its judged mean, exactly 0.80 by the
 preregistered rule, was computed as 0.7999999999999999 and compared exactly. The comparison now
@@ -274,5 +279,16 @@ What the judge refused on v2, read 2026-12-06:
   2026-11-12 (`outcome_v2._evaluate_decision`). That inconsistency applies to every judged
   decision-lineage score, not only the ladder; changing the reference is a scoring-rule change.
 
-No passing record exists, so the run gate still reports the reader as unqualified. Natural runs
-warn by default and do not block.
+The second issue is fixed as scoring version `natural-v3` (SCORING.md, "natural-v3").
+
+Next run, fixed 2026-12-06 before it was made: `strong-model`, ladder v2 (default seeds),
+`--scoring-version natural-v3`, `--repeats 3` (36 reader calls), thresholds and world floor
+unchanged, every repeat counted. One run; its record stands whatever it shows, and a record
+under `natural-v3` qualifies only runs scored under `natural-v3`.
+
+That run passed every rung. Its 14 verdicts accepted paraphrases of the evidence, the action
+and the decision ("Restarting the deadlocked queue consumer consumer-42 was the best-supported
+choice …", "Certificate rotation was performed for edge-3230 on gateway-954cbe") and refused
+three actions that left out the service, as the rule requires. What it does not cover: runs
+under `natural-v2` (the default) find no matching record and still warn, and other reader
+profiles are not qualified.

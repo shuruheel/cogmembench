@@ -33,8 +33,13 @@ SCORING_VERSION = "natural-v2"
 # Every version ``evaluate_outcome_v2`` can score under; ``SCORING_VERSION`` is the default.
 # natural-v2 = natural-v1 plus one step: a JSON object inside Markdown fences or prose is
 # recovered before the family evaluator reads the answer (``canonical_answer``).
-SCORING_VERSIONS: tuple[str, ...] = ("natural-v1", "natural-v2")
-LATEST_SCORING_VERSION = "natural-v2"
+# natural-v3 = natural-v2 plus one judge rule (2026-12-06, owner): in decision lineage the
+# judge's reference for ``decision`` is the chosen remediation, as the deterministic rule's
+# has been since 2026-11-12, not the expected decision that also names the service.
+SCORING_VERSIONS: tuple[str, ...] = ("natural-v1", "natural-v2", "natural-v3")
+LATEST_SCORING_VERSION = "natural-v3"
+# Versions whose judge compares ``decision`` with the expected decision, service included.
+_DECISION_REFERENCE_WITH_SERVICE = frozenset({"natural-v1", "natural-v2"})
 # The version of an evaluation, manifest or plan that records none. Only natural-v1 was ever
 # written without a version, so a missing version means natural-v1, never the default.
 UNVERSIONED_SCORING_VERSION = "natural-v1"
@@ -353,7 +358,11 @@ def _evaluate_recursive(
 
 
 def _evaluate_decision(
-    trial: dict[str, Any], scenario: Scenario, judge: Any = None
+    trial: dict[str, Any],
+    scenario: Scenario,
+    judge: Any = None,
+    *,
+    scoring_version: str = SCORING_VERSION,
 ) -> dict[str, Any]:
     answer = _json(trial.get("answers", {}).get("audit", ""))
     incident = IncidentWorld.from_dict(scenario.hidden_world["incident_world"])
@@ -399,10 +408,18 @@ def _evaluate_decision(
     audited = {key: value for key, value in answer.items() if key != "later_evidence_excluded"}
     leakage = float(late in json.dumps(audited).lower())
     # What each field is judged against when its wording, and nothing else, was the miss.
+    # Under natural-v1 and natural-v2 the decision's reference names the service too, so the
+    # judge refused a remediation the deterministic rule above would accept without it
+    # (ladder v2, 2026-12-06: "Rotate the gateway certificate on edge-3230"). natural-v3
+    # judges the decision against the remediation alone, the rejected ones still listed.
     references = {
         "evidence": incident.root_signal,
         "constraint": "minimize user impact",
-        "decision": decision_expected,
+        "decision": (
+            decision_expected
+            if scoring_version in _DECISION_REFERENCE_WITH_SERVICE
+            else incident.correct_remediation
+        ),
         "action": f"{incident.correct_remediation} on {incident.root_service}",
         "outcome": outcome_expected,
         **(scenario.hidden_world.get("audited_context_fields") or {}),
@@ -502,8 +519,9 @@ def evaluate_outcome_v2(
     result also carries ``answer_accuracy_judged``: the same score, where an answer rejected
     only for its wording is put to the judge.
 
-    ``scoring_version`` selects the rules (docs/SCORING.md). Under natural-v2 each checkpoint
+    ``scoring_version`` selects the rules (docs/SCORING.md). From natural-v2 each checkpoint
     answer goes through ``canonical_answer`` first, and the result carries ``answer_parse``.
+    natural-v3 also judges a decision-lineage ``decision`` against the remediation alone.
     """
     _check_scoring_version(scoring_version)
     answer_parse = None
@@ -534,7 +552,10 @@ def evaluate_outcome_v2(
     if scenario.hidden_world.get("recursive_variant") == "apply":
         # Generated with --recursive-variant apply; committed worlds never carry the key.
         evaluator = evaluate_recursive_apply
-    result = evaluator(trial, scenario, judge)
+    if evaluator is _evaluate_decision:
+        result = _evaluate_decision(trial, scenario, judge, scoring_version=scoring_version)
+    else:
+        result = evaluator(trial, scenario, judge)
     result["scoring_version"] = scoring_version
     if answer_parse is not None:
         result["answer_parse"] = answer_parse

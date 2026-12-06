@@ -1,9 +1,10 @@
 # Scoring, natural mode
 
-Versions: `natural-v2` (added 2026-11-17, the default from 2026-11-18 by owner ruling) and
-`natural-v1` (frozen 2026-11-12, still selectable with `--scoring-version natural-v1`). Unless
-a section says otherwise, the rules below are natural-v1's. natural-v2 adds one rule,
-described in "natural-v2".
+Versions: `natural-v2` (added 2026-11-17, the default from 2026-11-18 by owner ruling),
+`natural-v1` (frozen 2026-11-12, still selectable with `--scoring-version natural-v1`) and
+`natural-v3` (added 2026-12-06, selectable, not the default). Unless a section says otherwise,
+the rules below are natural-v1's. natural-v2 adds one rule, described in "natural-v2";
+natural-v3 adds one judge rule to natural-v2, described in "natural-v3".
 
 Every committed natural-v1 number equals its natural-v2 number. All 118 committed trials and
 their 301 checkpoint answers score the same under both versions (the table in "natural-v2").
@@ -199,6 +200,8 @@ comparison between systems.
 - Under natural-v1, a right answer in invalid JSON scores zero. That includes an object inside
   Markdown fences. The agent is told to return JSON, and every arm uses the same agent.
 - `action` needs the service; an action without it is refused by the rule and by the judge.
+  Under natural-v1 and natural-v2 the judge also wanted the service in `decision`; natural-v3
+  does not.
 - The deterministic rule refuses a correct paraphrase. That is what the judged score is for;
   the deterministic score is the floor that needs no model.
 
@@ -268,6 +271,42 @@ Repairing bare words or string-quoted objects would mean guessing what the model
 natural-v2 does not do it. natural-v2 changes only the scores of future fenced or wrapped
 answers. Its golden file is `tests/fixtures/scoring-natural-v2-golden.json`
 (`tests/test_scoring_freeze_v2.py`); the natural-v1 golden file and test are unchanged.
+
+## natural-v3
+
+natural-v3 is natural-v2 with one change to the judged score of decision lineage: the judge,
+and the in-order rule before it, compare `decision` with the chosen remediation alone. Under
+natural-v1 and natural-v2 they compared it with the expected decision, which also names the
+service ("Apply rotate gateway certificate edge-3230 to gateway-954cbe"). The rejected
+remediations are still listed as wrong values. `action` still needs the service.
+
+Why: since 2026-11-12 the deterministic rule credits a `decision` that names the remediation
+without the service (the question asks for the service under `action`). The judged score is
+meant to accept what the deterministic rule refused only for wording, but its reference for
+`decision` still demanded the service, so it refused answers the deterministic rule's own
+intent accepts. Found by reader-qualification ladder v2 on 2026-12-06
+(`results/qualification/reader-90bd428948cc-20261206T202934Z.json`): "Rotate the gateway
+certificate on edge-3230" was refused for leaving out gateway-954cbe. Under natural-v3 that
+answer passes the in-order rule and needs no judge call.
+
+Every committed natural-mode run under natural-v2 and natural-v3
+(`python -m cogmembench.evaluators.version_diff --old natural-v2 --new natural-v3 --markdown`,
+recorded verdicts only, 2026-12-06): no deterministic score moves. Five MindGraph
+decision-lineage trials ask the judge about `decision` against the new reference, and no
+verdict for that pair is recorded, so their judged score is withheld rather than guessed:
+
+| Run | Arm | v2 judged | v3 judged | Newly unjudged |
+|---|---|---:|---:|---:|
+| Bank | MindGraph | 0.37 | unjudged (1 of 9) | 1 |
+| Re-run | MindGraph | 0.61 | unjudged (2 of 9) | 2 |
+| Third run | MindGraph | 0.61 | unjudged (2 of 9) | 2 |
+
+Every other row of the natural-v2 table is the same under natural-v3. The five `decision`
+answers do not name a remediation ("Apply the remediation that directly addressed the
+observed failure signal", "A remediation decision was made for incident-20261212-06 among
+five alternatives …"), so they are expected to stay refused, but that is not recorded until
+they are judged. Golden file: `tests/fixtures/scoring-natural-v3-golden.json`
+(`tests/test_scoring_freeze_v3.py`); the natural-v1 and natural-v2 golden files are unchanged.
 
 ## Changing a rule
 

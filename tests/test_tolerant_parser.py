@@ -124,8 +124,8 @@ def test_v2_leaves_a_strict_answer_as_written() -> None:
 
 def test_scoring_versions_and_default() -> None:
     assert SCORING_VERSION == "natural-v2"
-    assert SCORING_VERSIONS == ("natural-v1", "natural-v2")
-    assert LATEST_SCORING_VERSION == "natural-v2"
+    assert SCORING_VERSIONS == ("natural-v1", "natural-v2", "natural-v3")
+    assert LATEST_SCORING_VERSION == "natural-v3"
 
 
 def test_unknown_scoring_version_is_refused() -> None:

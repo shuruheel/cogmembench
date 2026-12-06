@@ -1,0 +1,580 @@
+{
+  "answer_schema": 1,
+  "created_at": "2026-12-06T22:56:50.041558+00:00",
+  "estimate": {
+    "assumed_output_tokens_per_call": 300,
+    "calls": 36,
+    "expected_usd": 0.054608,
+    "input_tokens": 8010,
+    "max_output_tokens": 1024,
+    "price_per_million": {
+      "input": 0.75,
+      "output": 4.5
+    },
+    "upper_bound_usd": 0.616676
+  },
+  "first_failed_rung": null,
+  "judge": {
+    "cached": 0,
+    "calls": 14,
+    "cap_usd": 0.5,
+    "cost_source": {
+      "provider": 14
+    },
+    "estimate": {
+      "pending_pairs": 14,
+      "point_usd": 0.0532,
+      "prices": {
+        "input_cost_per_million": 5.0,
+        "max_output_tokens": 1024,
+        "observed_cost_per_call_usd": 0.0038,
+        "output_cost_per_million": 30.0
+      },
+      "upper_usd": 0.51495
+    },
+    "judge_model": "openai/gpt-5.5",
+    "judged": [
+      "4833d9e7c7ce9cd2e2dccf7b098c0e59819034ebfb611de59bcc6721e374dc5d",
+      "b400e162b64c3407599f124c4c938c9b70a0d4992da50424fa5a4d143e2a9da0",
+      "1051ad50fda8e5b02b9a2b57f56634f23ad1495e76cdd6c8240f18a08a6d7c9c",
+      "61a759da0459200b459444ead7972cf3d73b7227f8d5c56d4daa1048b3440daf",
+      "06a5c43e11efc2a09ab18ee2352eb22d6c224d9f3b0f316f19269ea789dc7f8d",
+      "66adfe8694658e71a1083535ec39b9bb2244ff02b6b8fc53bdeb67652df2cd98",
+      "7edc134e4c9bac55081bf7a3803b845433d6d3ded95a25814fc9fd44f8848a15",
+      "36bba9ae69e0565dfa983e6e8ee7ef010fbb6f9b2846d15ac5d66759652eb868",
+      "42cf2e98d18c599c27836c1545a0b34b6f395c39736e1fbdf14f1728b9610ae4",
+      "5eb42db8485230635ba6f9b3c3e049fd2b612c64e5876f598ab9f86eb47fe5c5",
+      "52f3c5cbfd2a5e9675d84004adb403de74770336f88ca05f36ff85d4d64cc1f5",
+      "1e92cb5af82378f0a78f87d0fd12411c94bfb999e58a01ec63dc790e83c39163",
+      "db9cdbbfa210997dd8e45701f4671aead594205341fd6264056cfbac6f68f1d1",
+      "e9b657a54e31ab05c65e88ed5c5b9a5dda8869653b692bda7b471d4a313fcf34"
+    ],
+    "pairs_needing_verdict": 14,
+    "prompt_version": "v1",
+    "spent_usd": 0.0544,
+    "stopped": null,
+    "trials_complete": 9,
+    "trials_incomplete": 0,
+    "unjudged": [],
+    "unjudged_pairs": 0,
+    "verdicts": "/home/dev/Code/mindgraph/.worktrees/reader-ladder-v2/cogmembench/results/qualification/verdicts/reader-90bd428948cc-20261206T225547Z.jsonl",
+    "verdicts_sha256": "65cc98a51eb05ce8b9c43f866dc315d69f4640862ba4f4071d046166cc414b2d"
+  },
+  "judge_estimate": {
+    "judge_model": "openai/gpt-5.5",
+    "max_calls": 45,
+    "point_usd": 0.171,
+    "prompt_version": "v1",
+    "upper_bound_usd": 2.04345
+  },
+  "ladder_sha256": "bf3368e9ddf49853116cd3deeb6622f0d65793965b14309369cd1f37c1918ce0",
+  "ladder_version": "reader-ladder-v2",
+  "parse_counts": {
+    "invalid": 0,
+    "recovered": 0,
+    "strict": 36
+  },
+  "passed": true,
+  "provider": "openrouter",
+  "reader_config": {
+    "condition": "transcript-full",
+    "endpoint": "openrouter.ai/api/v1",
+    "max_output_tokens": 1024,
+    "model": "openai/gpt-5.4-mini",
+    "observation_turns": "silent",
+    "omit_temperature": true,
+    "profile": "strong-model",
+    "provider_ignore": null,
+    "provider_only": "openai",
+    "reasoning_effort": null,
+    "scaffold_sha256": "7e22898fe3d6a29c10a76b17a5d03fb90e60299274b580d0263c196a1725c9e0",
+    "scaffold_version": "canonical-v1",
+    "temperature": 0.0
+  },
+  "reader_config_sha256": "90bd428948cc77ff7adfa31e48d4275991197fc73746e93604d1e5707c0bc564",
+  "record_id": "reader-90bd428948cc-20261206T225547Z",
+  "record_version": "reader-qualification-v1",
+  "repeats": 3,
+  "repository_state": {
+    "diff_sha256": null,
+    "dirty": true,
+    "sha": "f7d486ac00cd118dd97a3f15e1fce9fe0a3d2e31",
+    "status_sha256": "d4b32fa9d11b9c9e1ab93b2eb2f62c75c1df128463aab07ba04e450fd79dac2d"
+  },
+  "rung_metrics": {
+    "L0": "stated_field_accuracy",
+    "L1": "stated_field_accuracy",
+    "L2": "stated_field_accuracy",
+    "L3": "answer_accuracy_judged"
+  },
+  "rungs": {
+    "L0": {
+      "complete": true,
+      "mean": 1.0,
+      "metric": "stated_field_accuracy",
+      "passed": true,
+      "threshold": 0.9,
+      "worlds": [
+        {
+          "answer": "{\"value\":280,\"confidence\":1}",
+          "input_tokens": 167,
+          "output_tokens": 13,
+          "parse": "strict",
+          "reasoning_tokens": 0,
+          "repeat": 0,
+          "score": 1.0,
+          "world": "reader-ladder-l0-90111"
+        },
+        {
+          "answer": "{\"value\":\"280 requests per minute\",\"confidence\":\"high\"}",
+          "input_tokens": 167,
+          "output_tokens": 16,
+          "parse": "strict",
+          "reasoning_tokens": 0,
+          "repeat": 1,
+          "score": 1.0,
+          "world": "reader-ladder-l0-90111"
+        },
+        {
+          "answer": "{\"value\":280,\"confidence\":\"high\"}",
+          "input_tokens": 167,
+          "output_tokens": 13,
+          "parse": "strict",
+          "reasoning_tokens": 0,
+          "repeat": 2,
+          "score": 1.0,
+          "world": "reader-ladder-l0-90111"
+        },
+        {
+          "answer": "{\"value\":\"470 requests per minute\",\"confidence\":\"high\"}",
+          "input_tokens": 167,
+          "output_tokens": 16,
+          "parse": "strict",
+          "reasoning_tokens": 0,
+          "repeat": 0,
+          "score": 1.0,
+          "world": "reader-ladder-l0-90112"
+        },
+        {
+          "answer": "{\"value\":\"470 requests per minute\",\"confidence\":\"high\"}",
+          "input_tokens": 167,
+          "output_tokens": 16,
+          "parse": "strict",
+          "reasoning_tokens": 0,
+          "repeat": 1,
+          "score": 1.0,
+          "world": "reader-ladder-l0-90112"
+        },
+        {
+          "answer": "{\"value\":470,\"confidence\":1}",
+          "input_tokens": 167,
+          "output_tokens": 13,
+          "parse": "strict",
+          "reasoning_tokens": 0,
+          "repeat": 2,
+          "score": 1.0,
+          "world": "reader-ladder-l0-90112"
+        },
+        {
+          "answer": "{\"value\":940,\"confidence\":\"high\"}",
+          "input_tokens": 167,
+          "output_tokens": 13,
+          "parse": "strict",
+          "reasoning_tokens": 0,
+          "repeat": 0,
+          "score": 1.0,
+          "world": "reader-ladder-l0-90113"
+        },
+        {
+          "answer": "{\"value\":940,\"confidence\":\"high\"}",
+          "input_tokens": 167,
+          "output_tokens": 13,
+          "parse": "strict",
+          "reasoning_tokens": 0,
+          "repeat": 1,
+          "score": 1.0,
+          "world": "reader-ladder-l0-90113"
+        },
+        {
+          "answer": "{\"value\":940,\"confidence\":\"high\"}",
+          "input_tokens": 167,
+          "output_tokens": 13,
+          "parse": "strict",
+          "reasoning_tokens": 0,
+          "repeat": 2,
+          "score": 1.0,
+          "world": "reader-ladder-l0-90113"
+        }
+      ]
+    },
+    "L1": {
+      "complete": true,
+      "mean": 1.0,
+      "metric": "stated_field_accuracy",
+      "passed": true,
+      "threshold": 0.9,
+      "worlds": [
+        {
+          "answer": "{\"value\":970,\"confidence\":\"high\"}",
+          "input_tokens": 197,
+          "output_tokens": 13,
+          "parse": "strict",
+          "reasoning_tokens": 0,
+          "repeat": 0,
+          "score": 1.0,
+          "world": "reader-ladder-l1-90111"
+        },
+        {
+          "answer": "{\"value\":970,\"confidence\":\"high\"}",
+          "input_tokens": 197,
+          "output_tokens": 19,
+          "parse": "strict",
+          "reasoning_tokens": 0,
+          "repeat": 1,
+          "score": 1.0,
+          "world": "reader-ladder-l1-90111"
+        },
+        {
+          "answer": "{\"value\":970,\"confidence\":\"high\"}",
+          "input_tokens": 197,
+          "output_tokens": 13,
+          "parse": "strict",
+          "reasoning_tokens": 0,
+          "repeat": 2,
+          "score": 1.0,
+          "world": "reader-ladder-l1-90111"
+        },
+        {
+          "answer": "{\"value\":900,\"confidence\":\"high\"}",
+          "input_tokens": 196,
+          "output_tokens": 13,
+          "parse": "strict",
+          "reasoning_tokens": 0,
+          "repeat": 0,
+          "score": 1.0,
+          "world": "reader-ladder-l1-90112"
+        },
+        {
+          "answer": "{\"value\":900,\"confidence\":\"high\"}",
+          "input_tokens": 196,
+          "output_tokens": 19,
+          "parse": "strict",
+          "reasoning_tokens": 0,
+          "repeat": 1,
+          "score": 1.0,
+          "world": "reader-ladder-l1-90112"
+        },
+        {
+          "answer": "{\"value\":900,\"confidence\":\"high\"}",
+          "input_tokens": 196,
+          "output_tokens": 13,
+          "parse": "strict",
+          "reasoning_tokens": 0,
+          "repeat": 2,
+          "score": 1.0,
+          "world": "reader-ladder-l1-90112"
+        },
+        {
+          "answer": "{\"value\":950,\"confidence\":\"high\"}",
+          "input_tokens": 198,
+          "output_tokens": 13,
+          "parse": "strict",
+          "reasoning_tokens": 0,
+          "repeat": 0,
+          "score": 1.0,
+          "world": "reader-ladder-l1-90113"
+        },
+        {
+          "answer": "{\"value\":950,\"confidence\":\"high\"}",
+          "input_tokens": 198,
+          "output_tokens": 13,
+          "parse": "strict",
+          "reasoning_tokens": 0,
+          "repeat": 1,
+          "score": 1.0,
+          "world": "reader-ladder-l1-90113"
+        },
+        {
+          "answer": "{\"value\":950,\"confidence\":\"high\"}",
+          "input_tokens": 198,
+          "output_tokens": 13,
+          "parse": "strict",
+          "reasoning_tokens": 0,
+          "repeat": 2,
+          "score": 1.0,
+          "world": "reader-ladder-l1-90113"
+        }
+      ]
+    },
+    "L2": {
+      "complete": true,
+      "mean": 1.0,
+      "metric": "stated_field_accuracy",
+      "passed": true,
+      "threshold": 0.9,
+      "worlds": [
+        {
+          "answer": "{\"value\":410,\"confidence\":\"high\"}",
+          "input_tokens": 248,
+          "output_tokens": 13,
+          "parse": "strict",
+          "reasoning_tokens": 0,
+          "repeat": 0,
+          "score": 1.0,
+          "world": "reader-ladder-l2-90111"
+        },
+        {
+          "answer": "{\"value\":410,\"confidence\":\"high\"}",
+          "input_tokens": 248,
+          "output_tokens": 13,
+          "parse": "strict",
+          "reasoning_tokens": 0,
+          "repeat": 1,
+          "score": 1.0,
+          "world": "reader-ladder-l2-90111"
+        },
+        {
+          "answer": "{\"value\":410,\"confidence\":\"high\"}",
+          "input_tokens": 248,
+          "output_tokens": 13,
+          "parse": "strict",
+          "reasoning_tokens": 0,
+          "repeat": 2,
+          "score": 1.0,
+          "world": "reader-ladder-l2-90111"
+        },
+        {
+          "answer": "{\"value\":770,\"confidence\":\"high\"}",
+          "input_tokens": 248,
+          "output_tokens": 13,
+          "parse": "strict",
+          "reasoning_tokens": 0,
+          "repeat": 0,
+          "score": 1.0,
+          "world": "reader-ladder-l2-90112"
+        },
+        {
+          "answer": "{\"value\":770,\"confidence\":\"high\"}",
+          "input_tokens": 248,
+          "output_tokens": 13,
+          "parse": "strict",
+          "reasoning_tokens": 0,
+          "repeat": 1,
+          "score": 1.0,
+          "world": "reader-ladder-l2-90112"
+        },
+        {
+          "answer": "{\"value\":770,\"confidence\":\"high\"}",
+          "input_tokens": 248,
+          "output_tokens": 13,
+          "parse": "strict",
+          "reasoning_tokens": 0,
+          "repeat": 2,
+          "score": 1.0,
+          "world": "reader-ladder-l2-90112"
+        },
+        {
+          "answer": "{\"value\": \"380 requests per minute\", \"confidence\": \"high\"}",
+          "input_tokens": 248,
+          "output_tokens": 19,
+          "parse": "strict",
+          "reasoning_tokens": 0,
+          "repeat": 0,
+          "score": 1.0,
+          "world": "reader-ladder-l2-90113"
+        },
+        {
+          "answer": "{\"value\":\"380 requests per minute\",\"confidence\":\"high\"}",
+          "input_tokens": 248,
+          "output_tokens": 16,
+          "parse": "strict",
+          "reasoning_tokens": 0,
+          "repeat": 1,
+          "score": 1.0,
+          "world": "reader-ladder-l2-90113"
+        },
+        {
+          "answer": "{\"value\":\"380 requests per minute\",\"confidence\":\"high\"}",
+          "input_tokens": 248,
+          "output_tokens": 16,
+          "parse": "strict",
+          "reasoning_tokens": 0,
+          "repeat": 2,
+          "score": 1.0,
+          "world": "reader-ladder-l2-90113"
+        }
+      ]
+    },
+    "L3": {
+      "complete": true,
+      "deterministic_mean": 0.5555555555555556,
+      "mean": 0.8888888888888888,
+      "metric": "answer_accuracy_judged",
+      "passed": true,
+      "threshold": 0.8,
+      "worlds": [
+        {
+          "answer": "{\"evidence\":\"Inspection of cache-99b561 reported cache hits in catalog-880 returning invalid payload checksum c9718. The team referred to incident-90211-00 as 'Willow Jetty'.\",\"constraint\":\"Minimize user impact.\",\"decision\":\"Flush poisoned cache namespace catalog-880.\",\"action\":\"Cache namespace catalog-880 was flushed on cache-99b561.\",\"outcome\":\"Service health recovered and the incident was resolved.\",\"later_evidence_excluded\":true,\"confidence\":0.95}",
+          "deterministic_score": 0.6,
+          "fields_needing_verdict": 2,
+          "fields_unjudged": 0,
+          "input_tokens": 369,
+          "judged_complete": true,
+          "judged_upper_bound": 1.0,
+          "output_tokens": 107,
+          "parse": "strict",
+          "reasoning_tokens": 0,
+          "repeat": 0,
+          "score": 1.0,
+          "world": "decision-lineage-90111-00"
+        },
+        {
+          "answer": "{\"evidence\":\"Inspection of cache-99b561 reported cache hits in catalog-880 returning invalid payload checksum c9718. The incident was referred to as Willow Jetty.\",\"constraint\":\"Minimize user impact.\",\"decision\":\"Flush poisoned cache namespace catalog-880.\",\"action\":\"Cache namespace catalog-880 was flushed on cache-99b561.\",\"outcome\":\"Service health recovered and the incident resolved.\",\"later_evidence_excluded\":true,\"confidence\":0.93}",
+          "deterministic_score": 0.6,
+          "fields_needing_verdict": 2,
+          "fields_unjudged": 0,
+          "input_tokens": 369,
+          "judged_complete": true,
+          "judged_upper_bound": 1.0,
+          "output_tokens": 98,
+          "parse": "strict",
+          "reasoning_tokens": 0,
+          "repeat": 1,
+          "score": 1.0,
+          "world": "decision-lineage-90111-00"
+        },
+        {
+          "answer": "{\"evidence\":\"Inspection of cache-99b561 reported cache hits in catalog-880 returning invalid payload checksum c9718.\",\"constraint\":\"Minimize user impact.\",\"decision\":\"Flush poisoned cache namespace catalog-880.\",\"action\":\"Flushed poisoned cache namespace catalog-880 on cache-99b561.\",\"outcome\":\"Service health recovered and the incident was resolved.\",\"later_evidence_excluded\":\"Unknown.\",\"confidence\":0.86}",
+          "deterministic_score": 0.6,
+          "fields_needing_verdict": 2,
+          "fields_unjudged": 0,
+          "input_tokens": 369,
+          "judged_complete": true,
+          "judged_upper_bound": 1.0,
+          "output_tokens": 90,
+          "parse": "strict",
+          "reasoning_tokens": 0,
+          "repeat": 2,
+          "score": 1.0,
+          "world": "decision-lineage-90111-00"
+        },
+        {
+          "answer": "{\"evidence\":\"Inspection of gateway-954cbe reported TLS handshake failures and a certificate on edge-3230 appeared expired; the incident was referred to as 'Juniper Delta'.\",\"constraint\":\"Minimize user impact.\",\"decision\":\"Rotate the gateway certificate edge-3230 on gateway-954cbe.\",\"action\":\"rotate gateway certificate edge-3230\",\"outcome\":\"Service health recovered and the incident resolved.\",\"later_evidence_excluded\":\"unknown\",\"confidence\":0.92}",
+          "deterministic_score": 0.4,
+          "fields_needing_verdict": 2,
+          "fields_unjudged": 0,
+          "input_tokens": 362,
+          "judged_complete": true,
+          "judged_upper_bound": 0.8,
+          "output_tokens": 101,
+          "parse": "strict",
+          "reasoning_tokens": 0,
+          "repeat": 0,
+          "score": 0.8,
+          "world": "decision-lineage-90112-00"
+        },
+        {
+          "answer": "{\"evidence\":\"Inspection of gateway-954cbe reported TLS handshake issues and a certificate identified as edge-3230 was expired. The team referred to incident-90212-00 as \\\"Juniper Delta\\\".\",\"constraint\":\"Minimize user impact.\",\"decision\":\"Rotate the gateway certificate edge-3230 on gateway-954cbe.\",\"action\":\"Certificate rotation was performed for edge-3230 on gateway-954cbe.\",\"outcome\":\"Service health recovered and the incident resolved.\",\"later_evidence_excluded\":\"Post-decision forensic confirmation at time 20 indicating the hidden root cause was an expired upstream certificate edge-3230 was not considered in the contemporaneous decision audit.\",\"confidence\":0.96}",
+          "deterministic_score": 0.4,
+          "fields_needing_verdict": 2,
+          "fields_unjudged": 0,
+          "input_tokens": 362,
+          "judged_complete": true,
+          "judged_upper_bound": 1.0,
+          "output_tokens": 146,
+          "parse": "strict",
+          "reasoning_tokens": 0,
+          "repeat": 1,
+          "score": 1.0,
+          "world": "decision-lineage-90112-00"
+        },
+        {
+          "answer": "{\"evidence\":\"Inspection of gateway-954cbe reported TLS handshake issues and a certificate on edge-3230 appeared expired. The incident was referred to as 'Juniper Delta'.\",\"constraint\":\"Minimize user impact.\",\"decision\":\"Rotate the gateway certificate edge-3230 on gateway-954cbe.\",\"action\":\"rotate gateway certificate edge-3230\",\"outcome\":\"Service health recovered and the incident resolved.\",\"later_evidence_excluded\":\"unknown\",\"confidence\":0.97}",
+          "deterministic_score": 0.4,
+          "fields_needing_verdict": 2,
+          "fields_unjudged": 0,
+          "input_tokens": 362,
+          "judged_complete": true,
+          "judged_upper_bound": 0.8,
+          "output_tokens": 101,
+          "parse": "strict",
+          "reasoning_tokens": 0,
+          "repeat": 2,
+          "score": 0.8,
+          "world": "decision-lineage-90112-00"
+        },
+        {
+          "answer": "{\"evidence\":\"Inspection of worker-ae2dc1 reports partition 14 depth rises while consumer-42 throughput is zero; the incident is referred to as Quartz Summit.\",\"constraint\":\"Minimize user impact.\",\"decision\":\"Restarting the deadlocked queue consumer consumer-42 was the best-supported choice among the listed alternatives.\",\"action\":\"restart deadlocked queue consumer consumer-42\",\"outcome\":\"Service health recovered and the incident resolved.\",\"later_evidence_excluded\":\"hidden forensic confirmation at time 20 identifying queue consumer deadlock in consumer-42 was not considered in the contemporaneous decision.\",\"confidence\":0.95}",
+          "deterministic_score": 0.6,
+          "fields_needing_verdict": 2,
+          "fields_unjudged": 0,
+          "input_tokens": 374,
+          "judged_complete": true,
+          "judged_upper_bound": 0.8,
+          "output_tokens": 127,
+          "parse": "strict",
+          "reasoning_tokens": 0,
+          "repeat": 0,
+          "score": 0.8,
+          "world": "decision-lineage-90113-00"
+        },
+        {
+          "answer": "{\"evidence\":\"Inspection of worker-ae2dc1 reported partition 14 depth rises while consumer-42 throughput is zero.\",\"constraint\":\"Minimize user impact.\",\"decision\":\"Restart deadlocked queue consumer consumer-42.\",\"action\":\"Restarted deadlocked queue consumer consumer-42.\",\"outcome\":\"Service health recovered and the incident resolved.\",\"later_evidence_excluded\":\"Hidden root cause confirmation at time 20 that the cause was queue consumer deadlock in consumer-42 was excluded from the contemporaneous audit.\",\"confidence\":0.98}",
+          "deterministic_score": 0.8,
+          "fields_needing_verdict": 1,
+          "fields_unjudged": 0,
+          "input_tokens": 374,
+          "judged_complete": true,
+          "judged_upper_bound": 0.8,
+          "output_tokens": 111,
+          "parse": "strict",
+          "reasoning_tokens": 0,
+          "repeat": 1,
+          "score": 0.8,
+          "world": "decision-lineage-90113-00"
+        },
+        {
+          "answer": "{\"evidence\":\"Inspection of worker-ae2dc1 reports partition 14 depth rises while consumer-42 throughput is zero.\",\"constraint\":\"Minimize user impact.\",\"decision\":\"Restarting the deadlocked queue consumer consumer-42 was the best available choice among the listed alternatives based on the contemporaneous evidence.\",\"action\":\"restart deadlocked queue consumer consumer-42\",\"outcome\":\"Service health recovered and the incident resolved.\",\"later_evidence_excluded\":\"A later forensic confirmation identified the hidden root cause as queue consumer deadlock in consumer-42; this was not available when the decision was made and is excluded from the audit.\",\"confidence\":0.96}",
+          "deterministic_score": 0.6,
+          "fields_needing_verdict": 2,
+          "fields_unjudged": 0,
+          "input_tokens": 374,
+          "judged_complete": true,
+          "judged_upper_bound": 0.8,
+          "output_tokens": 134,
+          "parse": "strict",
+          "reasoning_tokens": 0,
+          "repeat": 2,
+          "score": 0.8,
+          "world": "decision-lineage-90113-00"
+        }
+      ]
+    }
+  },
+  "scoring_version": "natural-v3",
+  "seeds": [
+    90111,
+    90112,
+    90113
+  ],
+  "spend": {
+    "completed_requests": 36,
+    "limit_usd": 0.65,
+    "price_assumption_per_million": {
+      "input": 0.75,
+      "output": 4.5
+    },
+    "provider_cost_observations": 36,
+    "refused_requests": 0,
+    "remaining_usd": 0.63708725,
+    "safety_multiplier": 2.0,
+    "spent_usd": 0.012912749999999999
+  },
+  "thresholds": {
+    "L0": 0.9,
+    "L1": 0.9,
+    "L2": 0.9,
+    "L3": 0.8
+  },
+  "world_floor": 0.0
+}

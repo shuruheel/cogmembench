@@ -15,9 +15,10 @@ from cogmembench.scenarios.generators import generate_recursive_investigation
 
 
 def test_the_default_scoring_version_is_natural_v2() -> None:
-    # Owner ruling 2026-11-18; natural-v1 stays selectable and frozen.
+    # Owner ruling 2026-11-18; natural-v1 stays selectable and frozen. natural-v3 (2026-12-06)
+    # is selectable; moving the default to it is an owner ruling.
     assert SCORING_VERSION == "natural-v2"
-    assert SCORING_VERSIONS == ("natural-v1", "natural-v2")
+    assert SCORING_VERSIONS == ("natural-v1", "natural-v2", "natural-v3")
 
 
 def test_an_explicit_known_version_scores_like_the_default() -> None:
