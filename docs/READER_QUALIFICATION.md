@@ -12,10 +12,10 @@ answers, with every fact in its context
 direct-fact positive control first, then alias linking, then temporal and output instructions.
 The ladder is those checks, in that order.
 
-## The ladder (`reader-ladder-v1`)
+## The ladder (`reader-ladder-v2`)
 
-Each rung has one small world per seed and one question. The default seeds are 90101, 90102
-and 90103, so each rung has three worlds and the ladder makes 12 calls. These seeds are not
+Each rung has one small world per seed and one question. The default seeds are 90111, 90112
+and 90113, so each rung has three worlds and the ladder makes 12 calls. These seeds are not
 used by the bank (20261112), the held-out subject seeds (67101-67103) or 2026111301-03.
 
 | Rung | What the reader is shown | Example question |
@@ -34,11 +34,34 @@ Scoring is deterministic. No judge is called.
 
 - L0 to L2: the existing stated-field rule. The answer must state the gold number. An answer
   that also states any rival scores 0, so listing every value in the context fails the rung.
-- L3: the natural scorer's `answer_accuracy` for decision lineage.
+- L3: the natural scorer's judged accuracy (`answer_accuracy_judged`) for decision lineage.
+  A field goes to the judge only when the deterministic rule refused it for its wording; an
+  answer that abstains, negates, hedges, names a rejected remediation or cites the later
+  evidence is refused before the judge is reached, and leakage still zeroes the world. The
+  record keeps the deterministic score beside the judged one (`deterministic_score`,
+  `deterministic_mean`). A verdict left unjudged (no budget, a judge error) fails the rung:
+  its world is scored at the lower bound and the rung is `complete: false`.
 
 `--answer-schema 2` changes only the L3 question (see `scenarios/answer_schema.py`).
 
-## Thresholds (preregistered 2026-11-17, before any model run)
+## Why v2
+
+Ladder v1 (seeds 90101-90103) scored L3 with the deterministic `answer_accuracy`. Its one run,
+`strong-model` on 2026-12-06 (`results/qualification/reader-90bd428948cc-20261206T202318Z.json`,
+$0.0045), passed L0 to L2 at 1.00 and failed L3 at 0.67 (0.8, 0.4, 0.8). Every answer chose the
+right remediation and none leaked the later evidence. The fields it lost were wording:
+"cache hits … returning invalid payload checksum" against "… return …", "Rotate the gateway
+certificate edge-8013" against "rotate gateway certificate edge-8013", "Restarted" against
+"restart", and, twice, the service named under `decision` instead of `action` (the question
+does not say where it belongs). v1 was measuring the deterministic rule's wording tolerance,
+not whether the reader can read.
+
+v2 scores L3 on the judged accuracy, the metric leaderboard rows rank by. The owner chose it
+on 2026-12-06 after reading v1's three L3 answers, so v2 does not reuse those worlds: it draws
+fresh seeds for every rung. The thresholds are v1's, unchanged. A v1 record does not match a
+v2 run gate.
+
+## Thresholds (preregistered 2026-11-17 for v1, kept for v2 on 2026-12-06 before any v2 run)
 
 | Rung | Mean at least | And |
 | --- | --- | --- |
@@ -60,20 +83,29 @@ sent, and prints the estimate. It reads no key and calls nothing:
 cogmembench qualify-reader --model strong-model
 ```
 
-For `strong-model` the dry run reports 12 calls, 2,670 input tokens, an expected cost of $0.018
-and an upper bound of $0.21 (2026-11-17, `configs/models.yaml` prices). The expected cost
+For `strong-model` the dry run reports 12 calls, an expected cost of $0.018 and an upper
+bound of $0.21 (`configs/models.yaml` prices). The expected cost
 assumes 300 output tokens per call. The upper bound uses the runner's cost-guard formula:
 request bytes plus 4,096 input tokens and the full output cap per call, times two.
+
+The dry run also prints `judge_estimate`: at most one judge call per audited L3 field (15 on
+the default ladder), a point estimate from `configs/judge.yaml` ($0.057) and a bound with a
+2,048-byte field and the judge's full output cap ($0.68). Most runs need far fewer calls: a
+field the deterministic rule accepts is never judged.
 
 Only a person with a key, who has decided to spend, runs the reader:
 
 ```bash
-cogmembench qualify-reader --model strong-model --execute --max-cost-usd 0.25
+cogmembench qualify-reader --model strong-model --execute --max-cost-usd 0.25 \
+  --judge-budget-usd 0.25
 ```
 
 `--execute` with a real model is refused (exit 2) without `--max-cost-usd`, when the cap is
-below the estimate's upper bound, or when the profile has no `input_cost_per_million` or
-`output_cost_per_million`. The provider is built by the runner, so routing, pinning and the
+below the estimate's upper bound, without a `--judge-budget-usd` above 0, or when the profile
+has no `input_cost_per_million` or `output_cost_per_million`. Judging stops cleanly when the
+next call's bound would cross the judge budget; what is left unjudged fails L3. Verdicts are
+appended to `<directory>/verdicts/<record id>.jsonl`, and the record's `judge` block carries
+the spend, the calls, the unjudged pairs and the verdict file's sha256. The provider is built by the runner, so routing, pinning and the
 cost guard are the same as in a run. Exit code 0 means a dry run or a pass, 1 a failed
 ladder.
 
@@ -220,4 +252,27 @@ effort.
 
 ## Status
 
-No model has run the ladder. No record exists. Natural runs warn by default and do not block.
+Two records, both `strong-model` (reader config `90bd428948cc`), both `passed: false`:
+
+| Record | Ladder | L0 / L1 / L2 | L3 deterministic | L3 judged | Spend |
+|---|---|---|---:|---:|---|
+| `reader-90bd428948cc-20261206T202318Z` | v1, seeds 90101-90103 | 1.00 / 1.00 / 1.00 | 0.67 (0.8, 0.4, 0.8) | not judged | reader $0.0045 |
+| `reader-90bd428948cc-20261206T202934Z` | v2, seeds 90111-90113 | 1.00 / 1.00 / 1.00 | 0.53 (0.6, 0.6, 0.4) | 0.80 (1.0, 0.8, 0.6) | reader ~$0.005, judge $0.039 (7 calls) |
+
+The v2 record failed L3 on a float comparison: its judged mean, exactly 0.80 by the
+preregistered rule, was computed as 0.7999999999999999 and compared exactly. The comparison now
+rounds (`_at_least`); the record is kept as written. Under the corrected gate those answers
+pass L3, on the threshold.
+
+What the judge refused on v2, read 2026-12-06:
+
+- 90113 `decision`: the answer gave a diagnosis ("a deadlocked queue consumer …") instead of
+  the remediation chosen. A real miss.
+- 90113 `action` and 90112 `decision`: the answer named the remediation without the service
+  it was applied to. The judge's reference for `decision` is the expected decision, which
+  names the service, while the deterministic rule has accepted the remediation alone since
+  2026-11-12 (`outcome_v2._evaluate_decision`). That inconsistency applies to every judged
+  decision-lineage score, not only the ladder; changing the reference is a scoring-rule change.
+
+No passing record exists, so the run gate still reports the reader as unqualified. Natural runs
+warn by default and do not block.

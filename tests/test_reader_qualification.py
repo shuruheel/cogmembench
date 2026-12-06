@@ -10,6 +10,7 @@ import pytest
 
 from cogmembench import cli
 from cogmembench.environments import IncidentWorld
+from cogmembench.evaluators.judged import JUDGE_MODEL
 from cogmembench.providers import DeterministicProvider, ProviderResponse
 from cogmembench.runners import CognitiveV2Runner
 from cogmembench.scenarios.generators import generate_decision_lineage
@@ -85,8 +86,9 @@ def test_ladder_is_reproducible_and_preregistered() -> None:
     assert rq.ladder_sha256(ladder) != rq.ladder_sha256(rq.build_ladder((1, 2, 3)))
     # Thresholds and seeds are preregistered; changing them is a new ladder version.
     assert rq.THRESHOLDS == {"L0": 0.90, "L1": 0.90, "L2": 0.90, "L3": 0.80}
-    assert rq.DEFAULT_SEEDS == (90101, 90102, 90103)
-    assert rq.LADDER_VERSION == "reader-ladder-v1"
+    assert rq.DEFAULT_SEEDS == (90111, 90112, 90113)
+    assert rq.LADDER_VERSION == "reader-ladder-v2"
+    assert rq.RUNG_METRICS["L3"] == "answer_accuracy_judged"
     for rung, worlds in ladder.items():
         for world in worlds:
             assert world.public.schema_version == 2
@@ -220,6 +222,101 @@ def test_a_correct_reader_passes_every_rung(tmp_path: Path) -> None:
     assert row["input_tokens"] == 50 and row["output_tokens"] == 20 and row["repeat"] == 0
 
 
+class _Judge:
+    """Stands in for the judge model; ``states`` is every verdict it gives."""
+
+    model_id = JUDGE_MODEL
+
+    def __init__(self, states: bool = True) -> None:
+        self.states = states
+        self.calls: list[str] = []
+
+    def complete(self, messages, **_: Any) -> ProviderResponse:
+        self.calls.append(str(messages[-1]["content"]))
+        return ProviderResponse(
+            content=json.dumps({"states": self.states}), input_tokens=300, output_tokens=8,
+            model=self.model_id, cost_usd=0.001,
+        )  # fmt: skip
+
+
+def _reworded(ladder: dict[str, list[Scenario]]) -> _OracleReader:
+    """Correct on every rung, but L3's decision is worded so the deterministic rule refuses
+    it (an article before the remediation): only the judge can accept it."""
+    reader = _OracleReader(ladder)
+    for world in ladder["L3"]:
+        question = world.public.events[-1].content
+        incident = IncidentWorld.from_dict(world.hidden_world["incident_world"])
+        body = dict(reader.answers[question])
+        body["decision"] = "Apply the " + incident.correct_remediation.replace(" ", " the ", 1)
+        reader.answers[question] = body
+    return reader
+
+
+def test_l3_is_judged_on_wording_misses_only(tmp_path: Path) -> None:
+    ladder = rq.build_ladder()
+    judge = _Judge(states=True)
+    verdicts = tmp_path / "verdicts.jsonl"
+    record = rq.run_ladder(
+        ladder, _reworded(ladder), _config(), trace_path=tmp_path / "t.jsonl",
+        judge_provider=judge, judge_budget_usd=0.10, verdicts_path=verdicts,
+    )  # fmt: skip
+    l3 = record["rungs"]["L3"]
+    # One field in five refused by the deterministic rule on every world: 0.8 each.
+    assert l3["deterministic_mean"] == pytest.approx(0.8)
+    assert l3["metric"] == "answer_accuracy_judged" and l3["complete"] is True
+    assert l3["mean"] == 1.0 and l3["passed"] is True and record["passed"] is True
+    # Only the refused field went to the judge, once per world.
+    assert len(judge.calls) == 3 and all("Field: decision" in call for call in judge.calls)
+    assert record["judge"]["calls"] == 3 and record["judge"]["unjudged_pairs"] == 0
+    assert record["judge"]["verdicts"] == str(verdicts)
+    assert record["judge"]["verdicts_sha256"] == rq.record_sha256(verdicts)
+    assert len(verdicts.read_text().splitlines()) == 3
+    for row in l3["worlds"]:
+        assert row["deterministic_score"] == pytest.approx(0.8) and row["score"] == 1.0
+    # A rejecting judge leaves the deterministic score; three 0.8 worlds pass at 0.80.
+    rejected = rq.run_ladder(
+        ladder, _reworded(ladder), _config(), trace_path=tmp_path / "r.jsonl",
+        judge_provider=_Judge(states=False), judge_budget_usd=0.10,
+        verdicts_path=tmp_path / "rejected.jsonl",
+    )  # fmt: skip
+    assert rejected["rungs"]["L3"]["mean"] == pytest.approx(0.8)
+    assert rejected["rungs"]["L3"]["complete"] is True
+
+
+def test_a_missing_verdict_fails_l3_instead_of_scoring_it(tmp_path: Path) -> None:
+    ladder = rq.build_ladder()
+    record = rq.run_ladder(ladder, _reworded(ladder), _config(), trace_path=tmp_path / "t.jsonl")
+    l3 = record["rungs"]["L3"]
+    assert l3["complete"] is False and l3["passed"] is False
+    assert record["first_failed_rung"] == "L3" and record["passed"] is False
+    assert l3["mean"] == pytest.approx(0.8)  # the lower bound, never the upper
+    assert all(row["judged_upper_bound"] == 1.0 for row in l3["worlds"])
+    assert record["judge"]["unjudged_pairs"] == 3
+    assert {row["reason"] for row in record["judge"]["unjudged"]} == {"no_budget"}
+    assert record["judge"]["verdicts"] is None
+
+
+def test_a_correct_reader_needs_no_judge(tmp_path: Path) -> None:
+    ladder = rq.build_ladder()
+    judge = _Judge(states=False)
+    record = rq.run_ladder(
+        ladder, _OracleReader(ladder), _config(), trace_path=tmp_path / "t.jsonl",
+        judge_provider=judge, judge_budget_usd=0.10, verdicts_path=tmp_path / "v.jsonl",
+    )  # fmt: skip
+    assert judge.calls == [] and record["judge"]["pairs_needing_verdict"] == 0
+    assert record["rungs"]["L3"]["mean"] == 1.0 and record["passed"] is True
+
+
+def test_the_judge_cost_bound_counts_every_l3_field() -> None:
+    ladder = rq.build_ladder()
+    bound = rq.judge_cost_bound(ladder, repeats=2)
+    assert bound["max_calls"] == 2 * sum(
+        5 + len(world.hidden_world.get("audited_context_fields") or {}) for world in ladder["L3"]
+    )
+    assert bound["judge_model"] == JUDGE_MODEL
+    assert 0 < bound["point_usd"] < bound["upper_bound_usd"]
+
+
 def test_the_deterministic_provider_is_not_a_reader(tmp_path: Path) -> None:
     ladder = rq.build_ladder()
     record = rq.run_ladder(
@@ -286,6 +383,13 @@ def test_a_single_zero_world_fails_a_rung_whose_mean_passes(tmp_path: Path) -> N
     record = rq.run_ladder(ladder, reader, _config(), trace_path=tmp_path / "t.jsonl")
     assert record["rungs"]["L0"]["mean"] >= rq.THRESHOLDS["L0"]
     assert record["rungs"]["L0"]["passed"] is False
+
+
+def test_a_mean_equal_to_the_threshold_passes_despite_float_error() -> None:
+    assert (1.0 + 0.8 + 0.6) / 3 < 0.8  # the float sum the gate used to compare exactly
+    assert rq._at_least((1.0 + 0.8 + 0.6) / 3, rq.THRESHOLDS["L3"])
+    assert not rq._at_least((1.0 + 0.8 + 0.4) / 3, rq.THRESHOLDS["L3"])
+    assert not rq._at_least(0.8 - 1e-6, rq.THRESHOLDS["L3"])
 
 
 def test_repeats_ask_each_world_again(tmp_path: Path) -> None:
@@ -540,6 +644,9 @@ def test_real_model_execute_needs_a_cap_that_covers_the_bound(
     assert "needs --max-cost-usd" in capsys.readouterr().err
     assert _cli(*base, "--max-cost-usd", "0.000001") == 2
     assert "below the estimate's upper bound" in capsys.readouterr().err
+    # L3 is judged: a real model needs a judge budget too.
+    assert _cli(*base, "--max-cost-usd", "0.25") == 2
+    assert "needs --judge-budget-usd" in capsys.readouterr().err
     assert not (tmp_path / "q").exists()
 
 

@@ -1,6 +1,6 @@
 # CogMemBench execution backlog
 
-Updated: 2026-11-18
+Updated: 2026-12-06
 
 This backlog starts from the implemented cognitive-v2 protocol and the current deterministic
 MindGraph 1.12.0 lite baseline. Roadmap position is intent; an item changes status only when its
@@ -10,7 +10,7 @@ named artifact and gate evidence exist.
 
 | Item | State | Required evidence | Boundary |
 | --- | --- | --- | --- |
-| Reader qualification (2026-11-17) | Implemented, not run with a model | A model passes `qualify-reader` (four rungs, preregistered thresholds) under a cap, and natural runs then use `--reader-qualification require` | The full-context reader scored 0.000 on 45 subject-resolution answers (2026-11-15); until a record passes, natural scores cannot separate reader failure from memory failure |
+| Reader qualification (2026-11-17; ladder v2 2026-12-06) | Run twice on `strong-model`, no passing record (READER_QUALIFICATION.md, Status) | A model passes `qualify-reader` (four rungs, preregistered thresholds) under a cap, and natural runs then use `--reader-qualification require` | The full-context reader scored 0.000 on 45 subject-resolution answers (2026-11-15); until a record passes, natural scores cannot separate reader failure from memory failure |
 | Answer schema 2 and strong reader (2026-11-17) | Implemented, not run with a model | `qualify-reader --answer-schema 1` and `--answer-schema 2` on `strong-reader` under a cap; L3 compared with L0 to L2 held | Schema 1 stays the default and committed worlds are unchanged; `strong-reader` shares the judge's model |
 | Retrieval-token budget invariant | Implemented and validated | Shared exact-render counter; post-render invalidation; adapter/active-tool regressions; fresh reference/mapped/native correction smoke | 9/9 trials and 24/24 retrieval checkpoints valid with zero overruns; earlier affected rows remain invalid |
 | Representative-model calibration | Pilot complete; clean canary pending | Provider-native snapshot pins; fresh easy/medium/hard worlds; repeated samples; calibration, failure, and cost reports | The 2026-08-27 pilot has three easy worlds and one repetition; router aliases are provider-pinned but not snapshot-pinned; its recursive cells remain invalid historical evidence |

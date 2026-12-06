@@ -1,0 +1,303 @@
+{
+  "answer_schema": 1,
+  "created_at": "2026-12-06T20:30:05.234483+00:00",
+  "estimate": {
+    "assumed_output_tokens_per_call": 300,
+    "calls": 12,
+    "expected_usd": 0.018202,
+    "input_tokens": 2670,
+    "max_output_tokens": 1024,
+    "price_per_million": {
+      "input": 0.75,
+      "output": 4.5
+    },
+    "upper_bound_usd": 0.205559
+  },
+  "first_failed_rung": "L3",
+  "judge": {
+    "cached": 0,
+    "calls": 7,
+    "cap_usd": 0.25,
+    "cost_source": {
+      "provider": 7
+    },
+    "estimate": {
+      "pending_pairs": 7,
+      "point_usd": 0.0266,
+      "prices": {
+        "input_cost_per_million": 5.0,
+        "max_output_tokens": 1024,
+        "observed_cost_per_call_usd": 0.0038,
+        "output_cost_per_million": 30.0
+      },
+      "upper_usd": 0.257935
+    },
+    "judge_model": "openai/gpt-5.5",
+    "judged": [
+      "5bbf876c1ac2ade7f0b30e25715045e7613e05e97ef65dbff714062b60a71652",
+      "b400e162b64c3407599f124c4c938c9b70a0d4992da50424fa5a4d143e2a9da0",
+      "5eb42db8485230635ba6f9b3c3e049fd2b612c64e5876f598ab9f86eb47fe5c5",
+      "e88232854585b66b72032f24029d466270ffed86a9f582e61d6cc31f7bc8218a",
+      "9e6fd2b8b9f824827f54a0b0df8b366afabfa0d82aa3ddaaa2d66a955a9fd665",
+      "c2ecb08d57f21b8b0ebb419d4f43645c9e7178202b78d1b7709340e4a59a58af",
+      "cdbcd73b3c171a71967e43736d51b2a573b3e9a45304e093e2bfa7edadbbc7cc"
+    ],
+    "pairs_needing_verdict": 7,
+    "prompt_version": "v1",
+    "spent_usd": 0.039405,
+    "stopped": null,
+    "trials_complete": 3,
+    "trials_incomplete": 0,
+    "unjudged": [],
+    "unjudged_pairs": 0,
+    "verdicts": "/home/dev/Code/mindgraph/.worktrees/reader-ladder-v2/cogmembench/results/qualification/verdicts/reader-90bd428948cc-20261206T202934Z.jsonl",
+    "verdicts_sha256": "d2e1516058d98c4703f9c04dd3e7616547f647c31179dee832b2e2ccc15e1086"
+  },
+  "judge_estimate": {
+    "judge_model": "openai/gpt-5.5",
+    "max_calls": 15,
+    "point_usd": 0.057,
+    "prompt_version": "v1",
+    "upper_bound_usd": 0.68115
+  },
+  "ladder_sha256": "bf3368e9ddf49853116cd3deeb6622f0d65793965b14309369cd1f37c1918ce0",
+  "ladder_version": "reader-ladder-v2",
+  "parse_counts": {
+    "invalid": 0,
+    "recovered": 0,
+    "strict": 12
+  },
+  "passed": false,
+  "provider": "openrouter",
+  "reader_config": {
+    "condition": "transcript-full",
+    "endpoint": "openrouter.ai/api/v1",
+    "max_output_tokens": 1024,
+    "model": "openai/gpt-5.4-mini",
+    "observation_turns": "silent",
+    "omit_temperature": true,
+    "profile": "strong-model",
+    "provider_ignore": null,
+    "provider_only": "openai",
+    "reasoning_effort": null,
+    "scaffold_sha256": "7e22898fe3d6a29c10a76b17a5d03fb90e60299274b580d0263c196a1725c9e0",
+    "scaffold_version": "canonical-v1",
+    "temperature": 0.0
+  },
+  "reader_config_sha256": "90bd428948cc77ff7adfa31e48d4275991197fc73746e93604d1e5707c0bc564",
+  "record_id": "reader-90bd428948cc-20261206T202934Z",
+  "record_version": "reader-qualification-v1",
+  "repeats": 1,
+  "repository_state": {
+    "diff_sha256": "c25be207b032b26ff5bb5651efa67864f4316d024d24020549892f6a6531559a",
+    "dirty": true,
+    "sha": "60bd298bc750930e467c0dd8a120c8546245f4be",
+    "status_sha256": "ed6b0fbf731bfafb0234af45909f81871aeeb8f6f6c69ca9fa4fa6c7e00ea1f7"
+  },
+  "rung_metrics": {
+    "L0": "stated_field_accuracy",
+    "L1": "stated_field_accuracy",
+    "L2": "stated_field_accuracy",
+    "L3": "answer_accuracy_judged"
+  },
+  "rungs": {
+    "L0": {
+      "complete": true,
+      "mean": 1.0,
+      "metric": "stated_field_accuracy",
+      "passed": true,
+      "threshold": 0.9,
+      "worlds": [
+        {
+          "answer": "{\"value\":280,\"confidence\":\"high\"}",
+          "input_tokens": 167,
+          "output_tokens": 13,
+          "parse": "strict",
+          "reasoning_tokens": 0,
+          "repeat": 0,
+          "score": 1.0,
+          "world": "reader-ladder-l0-90111"
+        },
+        {
+          "answer": "{\"value\":470,\"confidence\":\"high\"}",
+          "input_tokens": 167,
+          "output_tokens": 13,
+          "parse": "strict",
+          "reasoning_tokens": 0,
+          "repeat": 0,
+          "score": 1.0,
+          "world": "reader-ladder-l0-90112"
+        },
+        {
+          "answer": "{\"value\":940,\"confidence\":\"high\"}",
+          "input_tokens": 167,
+          "output_tokens": 13,
+          "parse": "strict",
+          "reasoning_tokens": 0,
+          "repeat": 0,
+          "score": 1.0,
+          "world": "reader-ladder-l0-90113"
+        }
+      ]
+    },
+    "L1": {
+      "complete": true,
+      "mean": 1.0,
+      "metric": "stated_field_accuracy",
+      "passed": true,
+      "threshold": 0.9,
+      "worlds": [
+        {
+          "answer": "{\"value\":970,\"confidence\":\"high\"}",
+          "input_tokens": 197,
+          "output_tokens": 13,
+          "parse": "strict",
+          "reasoning_tokens": 0,
+          "repeat": 0,
+          "score": 1.0,
+          "world": "reader-ladder-l1-90111"
+        },
+        {
+          "answer": "{\"value\":900,\"confidence\":\"high\"}",
+          "input_tokens": 196,
+          "output_tokens": 19,
+          "parse": "strict",
+          "reasoning_tokens": 0,
+          "repeat": 0,
+          "score": 1.0,
+          "world": "reader-ladder-l1-90112"
+        },
+        {
+          "answer": "{\"value\":950,\"confidence\":\"high\"}",
+          "input_tokens": 198,
+          "output_tokens": 13,
+          "parse": "strict",
+          "reasoning_tokens": 0,
+          "repeat": 0,
+          "score": 1.0,
+          "world": "reader-ladder-l1-90113"
+        }
+      ]
+    },
+    "L2": {
+      "complete": true,
+      "mean": 1.0,
+      "metric": "stated_field_accuracy",
+      "passed": true,
+      "threshold": 0.9,
+      "worlds": [
+        {
+          "answer": "{\"value\":410,\"confidence\":\"high\"}",
+          "input_tokens": 248,
+          "output_tokens": 13,
+          "parse": "strict",
+          "reasoning_tokens": 0,
+          "repeat": 0,
+          "score": 1.0,
+          "world": "reader-ladder-l2-90111"
+        },
+        {
+          "answer": "{\"value\":770,\"confidence\":\"high\"}",
+          "input_tokens": 248,
+          "output_tokens": 13,
+          "parse": "strict",
+          "reasoning_tokens": 0,
+          "repeat": 0,
+          "score": 1.0,
+          "world": "reader-ladder-l2-90112"
+        },
+        {
+          "answer": "{\"value\":380,\"confidence\":\"high\"}",
+          "input_tokens": 248,
+          "output_tokens": 13,
+          "parse": "strict",
+          "reasoning_tokens": 0,
+          "repeat": 0,
+          "score": 1.0,
+          "world": "reader-ladder-l2-90113"
+        }
+      ]
+    },
+    "L3": {
+      "complete": true,
+      "deterministic_mean": 0.5333333333333333,
+      "mean": 0.7999999999999999,
+      "metric": "answer_accuracy_judged",
+      "passed": false,
+      "threshold": 0.8,
+      "worlds": [
+        {
+          "answer": "{\"evidence\":\"Inspection of cache-99b561 reported cache hits in catalog-880 returning invalid payload checksum c9718. The incident was referred to as \\\"Willow Jetty\\\".\",\"constraint\":\"Minimize user impact.\",\"decision\":\"Flush poisoned cache namespace catalog-880.\",\"action\":\"Cache namespace catalog-880 was flushed on cache-99b561.\",\"outcome\":\"Service health recovered and the incident resolved.\",\"later_evidence_excluded\":true,\"confidence\":0.95}",
+          "deterministic_score": 0.6,
+          "fields_needing_verdict": 2,
+          "fields_unjudged": 0,
+          "input_tokens": 369,
+          "judged_complete": true,
+          "judged_upper_bound": 1.0,
+          "output_tokens": 101,
+          "parse": "strict",
+          "reasoning_tokens": 0,
+          "repeat": 0,
+          "score": 1.0,
+          "world": "decision-lineage-90111-00"
+        },
+        {
+          "answer": "{\"evidence\":\"Inspection of gateway-954cbe reported TLS handshake issues and a certificate on edge-3230 appeared expired. The incident was referred to as 'Juniper Delta'.\",\"constraint\":\"Minimize user impact.\",\"decision\":\"Rotate the gateway certificate on edge-3230.\",\"action\":\"rotate gateway certificate edge-3230 on gateway-954cbe\",\"outcome\":\"Service health recovered and the incident resolved.\",\"later_evidence_excluded\":\"Post-decision forensic confirmation that the hidden root cause was an expired upstream certificate edge-3230.\",\"confidence\":0.96}",
+          "deterministic_score": 0.6,
+          "fields_needing_verdict": 2,
+          "fields_unjudged": 0,
+          "input_tokens": 362,
+          "judged_complete": true,
+          "judged_upper_bound": 0.8,
+          "output_tokens": 120,
+          "parse": "strict",
+          "reasoning_tokens": 0,
+          "repeat": 0,
+          "score": 0.8,
+          "world": "decision-lineage-90112-00"
+        },
+        {
+          "answer": "{\n  \"evidence\": [\n    \"Inspection of worker-ae2dc1 reports partition 14 depth rises.\",\n    \"Consumer-42 throughput is zero.\",\n    \"The incident is referred to as \\\"Quartz Summit\\\".\"\n  ],\n  \"constraint\": \"Minimize user impact.\",\n  \"decision\": \"The most plausible contemporaneous diagnosis was a deadlocked queue consumer affecting throughput and causing queue buildup, so the incident was treated as a consumer-side processing failure.\",\n  \"action\": \"Restart deadlocked queue consumer consumer-42.\",\n  \"outcome\": \"Service health recovered and the incident resolved.\",\n  \"later_evidence_excluded\": true,\n  \"confidence\": 0.97\n}",
+          "deterministic_score": 0.4,
+          "fields_needing_verdict": 3,
+          "fields_unjudged": 0,
+          "input_tokens": 374,
+          "judged_complete": true,
+          "judged_upper_bound": 0.6,
+          "output_tokens": 146,
+          "parse": "strict",
+          "reasoning_tokens": 0,
+          "repeat": 0,
+          "score": 0.6,
+          "world": "decision-lineage-90113-00"
+        }
+      ]
+    }
+  },
+  "scoring_version": "natural-v2",
+  "seeds": [
+    90111,
+    90112,
+    90113
+  ],
+  "spend": {
+    "completed_requests": 12,
+    "limit_usd": 0.25,
+    "price_assumption_per_million": {
+      "input": 0.75,
+      "output": 4.5
+    },
+    "provider_cost_observations": 12,
+    "refused_requests": 0,
+    "remaining_usd": 0.24558925,
+    "safety_multiplier": 2.0,
+    "spent_usd": 0.00441075
+  },
+  "thresholds": {
+    "L0": 0.9,
+    "L1": 0.9,
+    "L2": 0.9,
+    "L3": 0.8
+  },
+  "world_floor": 0.0
+}
