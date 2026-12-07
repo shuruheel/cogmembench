@@ -1216,3 +1216,82 @@ def test_compose_does_not_drop_search_hit_matching_unshown_profile_tail() -> Non
     # and backfill must not duplicate it.
     assert rendered.count(target) == 1
     assert any(kind == "search" and target in text for text, kind, *_ in items)
+
+
+class ServerError(FakeSupermemory):
+    """Answers the first `times` requests whose path matches with HTTP `status`."""
+
+    def __init__(self, method: str, suffix: str, *, status: int = 503, times: int = 1,
+                 served: bool = False) -> None:
+        super().__init__()
+        self.method, self.suffix, self.status, self.times, self.served = (
+            method, suffix, status, times, served
+        )
+        self.attempts: list[tuple[str, str]] = []
+        self.searches = 0
+
+    def request(self, method, path, body=None, *, allow_not_found=False):
+        self.attempts.append((method, path))
+        if path.endswith("/search") and "threshold" not in (body or {}):
+            self.searches += 1
+        hit = self.times and method == self.method and re.search(self.suffix, path)
+        if hit and "threshold" not in (body or {}):
+            self.times -= 1
+            if self.served:
+                super().request(method, path, body, allow_not_found=allow_not_found)
+            raise RuntimeError(f"{method} {path} returned HTTP {self.status}: ")
+        return super().request(method, path, body, allow_not_found=allow_not_found)
+
+
+@pytest.mark.parametrize("status", [500, 502, 503, 504])
+def test_a_server_error_on_a_delete_or_read_is_repeated(status: int) -> None:
+    for method, suffix in (("DELETE", r"^/ns/[^/]+$"), ("POST", r"/search$"), ("GET", r"/document/[^/]+$")):
+        server, clock = ServerError(method, suffix, status=status), Clock()
+        adapter = _adapter(server, clock, recall="profile+search")
+        adapter.reset("world")
+        adapter.observe(_event("s1", 2, "the pilot budget is 32k"), 2)
+        adapter.close_session("s1", 2)
+
+        result = adapter.retrieve("pilot budget", RetrievalBudget(8, 1200), 5)
+
+        assert "32k" in "\n".join(_texts(result)), (method, suffix)
+        assert server.times == 0, (method, suffix)
+        # A trial's counters start after its reset, so a repeated reset delete is not counted.
+        assert adapter.usage_report().metadata["server_errors_repeated"] == (method != "DELETE")
+
+
+@pytest.mark.parametrize("served", [True, False])
+def test_a_server_error_on_add_sends_it_again_only_if_it_did_not_arrive(served: bool) -> None:
+    server = ServerError("POST", r"/document$", served=served)
+    adapter = _adapter(server)
+    adapter.reset("world")
+    adapter.observe(_event("s1", 2, "the pilot budget is 32k"), 2)
+    adapter.close_session("s1", 2)
+
+    result = adapter.retrieve("pilot budget", RetrievalBudget(8, 1200), 5)
+
+    adds = [path for method, path in server.attempts if method == "POST" and path.endswith("/document")]
+    # The fake refuses a reused document id, so a blind repeat would have failed the test.
+    assert len(adds) == (1 if served else 2)
+    assert len(server.namespaces[_tag(adapter)]) == 1
+    assert "32k" in "\n".join(_texts(result))
+    assert adapter.usage_report().metadata["server_errors_repeated"] == 1
+
+
+def test_a_lasting_server_error_still_fails_and_other_errors_are_not_repeated() -> None:
+    server = ServerError("POST", r"/search$", times=99)
+    adapter = _adapter(server, recall="profile+search")
+    adapter.reset("world")
+    adapter.observe(_event("s1", 2, "x"), 2)
+    adapter.close_session("s1", 2)
+    with pytest.raises(RuntimeError, match="HTTP 503"):
+        adapter.retrieve("x", RetrievalBudget(8, 1200), 5)
+
+    server = ServerError("POST", r"/search$", status=400)
+    adapter = _adapter(server, recall="profile+search")
+    adapter.reset("world")
+    adapter.observe(_event("s1", 2, "x"), 2)
+    adapter.close_session("s1", 2)
+    with pytest.raises(RuntimeError, match="HTTP 400"):
+        adapter.retrieve("x", RetrievalBudget(8, 1200), 5)
+    assert server.searches == 1
