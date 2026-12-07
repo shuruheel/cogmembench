@@ -1,0 +1,4637 @@
+{
+  "accuracy": {
+    "bm25-content": {
+      "1200": {
+        "checkpoints": 12,
+        "mean": 0.21746031746031746,
+        "tokens_read": 1063.0
+      },
+      "2400": {
+        "checkpoints": 12,
+        "mean": 0.26746031746031745,
+        "tokens_read": 2047.9166666666667
+      },
+      "300": {
+        "checkpoints": 12,
+        "mean": 0.17261904761904764,
+        "tokens_read": 279.9166666666667
+      },
+      "600": {
+        "checkpoints": 12,
+        "mean": 0.21746031746031746,
+        "tokens_read": 574.25
+      }
+    },
+    "dense-content": {
+      "1200": {
+        "checkpoints": 12,
+        "mean": 0.10873015873015873,
+        "tokens_read": 1198.0
+      },
+      "2400": {
+        "checkpoints": 12,
+        "mean": 0.10436507936507937,
+        "tokens_read": 2393.1666666666665
+      },
+      "300": {
+        "checkpoints": 12,
+        "mean": 0.08015873015873015,
+        "tokens_read": 298.9166666666667
+      },
+      "600": {
+        "checkpoints": 12,
+        "mean": 0.07301587301587302,
+        "tokens_read": 589.1666666666666
+      }
+    },
+    "mg": {
+      "1200": {
+        "checkpoints": 12,
+        "mean": 0.6297619047619047,
+        "tokens_read": 1005.6666666666666
+      },
+      "2400": {
+        "checkpoints": 12,
+        "mean": 0.6837301587301586,
+        "tokens_read": 2022.4166666666667
+      },
+      "300": {
+        "checkpoints": 12,
+        "mean": 0.07301587301587302,
+        "tokens_read": 251.08333333333334
+      },
+      "600": {
+        "checkpoints": 12,
+        "mean": 0.47182539682539676,
+        "tokens_read": 508.8333333333333
+      }
+    },
+    "stateless": {
+      "1200": {
+        "checkpoints": 12,
+        "mean": 0.0,
+        "tokens_read": 0.0
+      },
+      "2400": {
+        "checkpoints": 12,
+        "mean": 0.0,
+        "tokens_read": 0.0
+      },
+      "300": {
+        "checkpoints": 12,
+        "mean": 0.0,
+        "tokens_read": 0.0
+      },
+      "600": {
+        "checkpoints": 12,
+        "mean": 0.0,
+        "tokens_read": 0.0
+      }
+    },
+    "transcript": {
+      "1200": {
+        "checkpoints": 12,
+        "mean": 0.19563492063492063,
+        "tokens_read": 1185.0
+      },
+      "2400": {
+        "checkpoints": 12,
+        "mean": 0.14563492063492064,
+        "tokens_read": 2385.0
+      },
+      "300": {
+        "checkpoints": 12,
+        "mean": 0.19563492063492063,
+        "tokens_read": 297.0
+      },
+      "600": {
+        "checkpoints": 12,
+        "mean": 0.17896825396825397,
+        "tokens_read": 587.0
+      }
+    },
+    "transcript-full": {
+      "1200": {
+        "checkpoints": 12,
+        "mean": 0.9380952380952382,
+        "tokens_read": 48270.0
+      },
+      "2400": {
+        "checkpoints": 12,
+        "mean": 0.9380952380952382,
+        "tokens_read": 48270.0
+      },
+      "300": {
+        "checkpoints": 12,
+        "mean": 0.9380952380952382,
+        "tokens_read": 48270.0
+      },
+      "600": {
+        "checkpoints": 12,
+        "mean": 0.9380952380952382,
+        "tokens_read": 48270.0
+      }
+    }
+  },
+  "amortised": {
+    "by_budget": {
+      "1200": {
+        "decision_lineage": {
+          "bm25-content": {
+            "accuracy": [
+              0.21746031746031746,
+              0.21746031746031746
+            ],
+            "accuracy_status": "scored",
+            "break_even": {
+              "n": [
+                0.0,
+                0.0
+              ],
+              "status": "always"
+            },
+            "checkpoints": 12,
+            "cpc_as_run": {
+              "status": "known",
+              "usd": [
+                0.0064888275547445255,
+                0.0064888275547445255
+              ]
+            },
+            "cpc_if_shared": {
+              "status": "known",
+              "usd": [
+                0.0064888275547445255,
+                0.0064888275547445255
+              ]
+            },
+            "cpc_n1": {
+              "status": "known",
+              "usd": [
+                0.0064888275547445255,
+                0.0064888275547445255
+              ]
+            },
+            "cpc_unbounded": {
+              "status": "known",
+              "usd": [
+                0.0064888275547445255,
+                0.0064888275547445255
+              ]
+            },
+            "e_source": "bm25-content: runs locally",
+            "e_status": "local",
+            "e_usd": 0.0,
+            "n_as_run": 1.0,
+            "n_if_shared": 12.0,
+            "read_usd_per_checkpoint": 0.0014110625,
+            "shared_from_metadata": true,
+            "trials": 12
+          },
+          "dense-content": {
+            "accuracy": [
+              0.10873015873015873,
+              0.10873015873015873
+            ],
+            "accuracy_status": "scored",
+            "break_even": {
+              "n": null,
+              "status": "never"
+            },
+            "checkpoints": 12,
+            "cpc_as_run": {
+              "status": "known",
+              "usd": [
+                0.02746765510948905,
+                0.02746765510948905
+              ]
+            },
+            "cpc_if_shared": {
+              "status": "known",
+              "usd": [
+                0.01773867700729927,
+                0.01773867700729927
+              ]
+            },
+            "cpc_n1": {
+              "status": "known",
+              "usd": [
+                0.02746765510948905,
+                0.02746765510948905
+              ]
+            },
+            "cpc_unbounded": {
+              "status": "known",
+              "usd": [
+                0.016854224452554745,
+                0.016854224452554745
+              ]
+            },
+            "e_source": "dense-content: embedding telemetry",
+            "e_status": "known",
+            "e_usd": 0.001154,
+            "n_as_run": 1.0,
+            "n_if_shared": 12.0,
+            "read_usd_per_checkpoint": 0.0018325625,
+            "shared_from_metadata": true,
+            "trials": 12
+          },
+          "mg": {
+            "accuracy": [
+              0.6297619047619047,
+              0.6297619047619047
+            ],
+            "accuracy_status": "scored",
+            "break_even": {
+              "n": [
+                3597.2686207466486,
+                3597.2686207466486
+              ],
+              "status": "known"
+            },
+            "checkpoints": 12,
+            "cpc_as_run": {
+              "status": "known",
+              "usd": [
+                2.1593567745746642,
+                2.1593567745746642
+              ]
+            },
+            "cpc_if_shared": {
+              "status": "known",
+              "usd": [
+                2.1593567745746642,
+                2.1593567745746642
+              ]
+            },
+            "cpc_n1": {
+              "status": "known",
+              "usd": [
+                25.88405366257082,
+                25.88405366257082
+              ]
+            },
+            "cpc_unbounded": {
+              "status": "known",
+              "usd": [
+                0.002566148393194707,
+                0.002566148393194707
+              ]
+            },
+            "e_source": "server-ledger /data/cmb-eff-bedrock-2026-12-03/g02/artifacts/graphs/efficiency-decision_lineage-20261112-g02/eff-dl-bedrock-g02--mg--prefix/llm-usage.jsonl: $16.2992 over 1 ingestion(s)",
+            "e_status": "known",
+            "e_usd": 16.29917487499996,
+            "n_as_run": 12.0,
+            "n_if_shared": 12.0,
+            "read_usd_per_checkpoint": 0.0016160625,
+            "shared_from_metadata": true,
+            "trials": 12
+          },
+          "transcript": {
+            "accuracy": [
+              0.19563492063492063,
+              0.19563492063492063
+            ],
+            "accuracy_status": "scored",
+            "break_even": {
+              "n": [
+                0.0,
+                0.0
+              ],
+              "status": "always"
+            },
+            "checkpoints": 12,
+            "cpc_as_run": {
+              "status": "known",
+              "usd": [
+                0.008461232251521298,
+                0.008461232251521298
+              ]
+            },
+            "cpc_if_shared": {
+              "status": "known",
+              "usd": [
+                0.008461232251521298,
+                0.008461232251521298
+              ]
+            },
+            "cpc_n1": {
+              "status": "known",
+              "usd": [
+                0.008461232251521298,
+                0.008461232251521298
+              ]
+            },
+            "cpc_unbounded": {
+              "status": "known",
+              "usd": [
+                0.008461232251521298,
+                0.008461232251521298
+              ]
+            },
+            "e_source": "no memory",
+            "e_status": "none",
+            "e_usd": 0.0,
+            "n_as_run": 1.0,
+            "n_if_shared": 12.0,
+            "read_usd_per_checkpoint": 0.0016553124999999999,
+            "shared_from_metadata": true,
+            "trials": 12
+          }
+        }
+      },
+      "2400": {
+        "decision_lineage": {
+          "bm25-content": {
+            "accuracy": [
+              0.26746031746031745,
+              0.26746031746031745
+            ],
+            "accuracy_status": "scored",
+            "break_even": {
+              "n": [
+                0.0,
+                0.0
+              ],
+              "status": "always"
+            },
+            "checkpoints": 12,
+            "cpc_as_run": {
+              "status": "known",
+              "usd": [
+                0.007799895400593473,
+                0.007799895400593473
+              ]
+            },
+            "cpc_if_shared": {
+              "status": "known",
+              "usd": [
+                0.007799895400593471,
+                0.007799895400593471
+              ]
+            },
+            "cpc_n1": {
+              "status": "known",
+              "usd": [
+                0.007799895400593473,
+                0.007799895400593473
+              ]
+            },
+            "cpc_unbounded": {
+              "status": "known",
+              "usd": [
+                0.007799895400593473,
+                0.007799895400593473
+              ]
+            },
+            "e_source": "bm25-content: runs locally",
+            "e_status": "local",
+            "e_usd": 0.0,
+            "n_as_run": 1.0,
+            "n_if_shared": 12.0,
+            "read_usd_per_checkpoint": 0.0020861625,
+            "shared_from_metadata": true,
+            "trials": 12
+          },
+          "dense-content": {
+            "accuracy": [
+              0.10436507936507937,
+              0.10436507936507937
+            ],
+            "accuracy_status": "scored",
+            "break_even": {
+              "n": null,
+              "status": "never"
+            },
+            "checkpoints": 12,
+            "cpc_as_run": {
+              "status": "known",
+              "usd": [
+                0.037710171102661595,
+                0.037710171102661595
+              ]
+            },
+            "cpc_if_shared": {
+              "status": "known",
+              "usd": [
+                0.027574277566539924,
+                0.027574277566539924
+              ]
+            },
+            "cpc_n1": {
+              "status": "known",
+              "usd": [
+                0.037710171102661595,
+                0.037710171102661595
+              ]
+            },
+            "cpc_unbounded": {
+              "status": "known",
+              "usd": [
+                0.02665283269961977,
+                0.02665283269961977
+              ]
+            },
+            "e_source": "dense-content: embedding telemetry",
+            "e_status": "known",
+            "e_usd": 0.001154,
+            "n_as_run": 1.0,
+            "n_if_shared": 12.0,
+            "read_usd_per_checkpoint": 0.002781625,
+            "shared_from_metadata": true,
+            "trials": 12
+          },
+          "mg": {
+            "accuracy": [
+              0.6837301587301586,
+              0.6837301587301586
+            ],
+            "accuracy_status": "scored",
+            "break_even": {
+              "n": [
+                3909.5980135025798,
+                3909.5980135025798
+              ],
+              "status": "known"
+            },
+            "checkpoints": 12,
+            "cpc_as_run": {
+              "status": "known",
+              "usd": [
+                1.990214075014505,
+                1.990214075014505
+              ]
+            },
+            "cpc_if_shared": {
+              "status": "known",
+              "usd": [
+                1.990214075014505,
+                1.990214075014505
+              ]
+            },
+            "cpc_n1": {
+              "status": "known",
+              "usd": [
+                23.842270930063787,
+                23.842270930063787
+              ]
+            },
+            "cpc_unbounded": {
+              "status": "known",
+              "usd": [
+                0.003663451828206617,
+                0.003663451828206617
+              ]
+            },
+            "e_source": "server-ledger /data/cmb-eff-bedrock-2026-12-03/g02/artifacts/graphs/efficiency-decision_lineage-20261112-g02/eff-dl-bedrock-g02--mg--prefix/llm-usage.jsonl: $16.2992 over 1 ingestion(s)",
+            "e_status": "known",
+            "e_usd": 16.29917487499996,
+            "n_as_run": 12.0,
+            "n_if_shared": 12.0,
+            "read_usd_per_checkpoint": 0.0025048125,
+            "shared_from_metadata": true,
+            "trials": 12
+          },
+          "transcript": {
+            "accuracy": [
+              0.14563492063492064,
+              0.14563492063492064
+            ],
+            "accuracy_status": "scored",
+            "break_even": {
+              "n": [
+                0.0,
+                0.0
+              ],
+              "status": "always"
+            },
+            "checkpoints": 12,
+            "cpc_as_run": {
+              "status": "known",
+              "usd": [
+                0.007087156675749318,
+                0.007087156675749318
+              ]
+            },
+            "cpc_if_shared": {
+              "status": "known",
+              "usd": [
+                0.007087156675749318,
+                0.007087156675749318
+              ]
+            },
+            "cpc_n1": {
+              "status": "known",
+              "usd": [
+                0.007087156675749318,
+                0.007087156675749318
+              ]
+            },
+            "cpc_unbounded": {
+              "status": "known",
+              "usd": [
+                0.007087156675749318,
+                0.007087156675749318
+              ]
+            },
+            "e_source": "no memory",
+            "e_status": "none",
+            "e_usd": 0.0,
+            "n_as_run": 1.0,
+            "n_if_shared": 12.0,
+            "read_usd_per_checkpoint": 0.0010321375,
+            "shared_from_metadata": true,
+            "trials": 12
+          }
+        }
+      },
+      "300": {
+        "decision_lineage": {
+          "bm25-content": {
+            "accuracy": [
+              0.17261904761904764,
+              0.17261904761904764
+            ],
+            "accuracy_status": "scored",
+            "break_even": {
+              "n": [
+                0.0,
+                0.0
+              ],
+              "status": "always"
+            },
+            "checkpoints": 12,
+            "cpc_as_run": {
+              "status": "known",
+              "usd": [
+                0.004159810344827586,
+                0.004159810344827586
+              ]
+            },
+            "cpc_if_shared": {
+              "status": "known",
+              "usd": [
+                0.004159810344827586,
+                0.004159810344827586
+              ]
+            },
+            "cpc_n1": {
+              "status": "known",
+              "usd": [
+                0.004159810344827586,
+                0.004159810344827586
+              ]
+            },
+            "cpc_unbounded": {
+              "status": "known",
+              "usd": [
+                0.004159810344827586,
+                0.004159810344827586
+              ]
+            },
+            "e_source": "bm25-content: runs locally",
+            "e_status": "local",
+            "e_usd": 0.0,
+            "n_as_run": 1.0,
+            "n_if_shared": 12.0,
+            "read_usd_per_checkpoint": 0.0007180625,
+            "shared_from_metadata": true,
+            "trials": 12
+          },
+          "dense-content": {
+            "accuracy": [
+              0.08015873015873015,
+              0.08015873015873015
+            ],
+            "accuracy_status": "scored",
+            "break_even": {
+              "n": null,
+              "status": "never"
+            },
+            "checkpoints": 12,
+            "cpc_as_run": {
+              "status": "known",
+              "usd": [
+                0.028217450495049506,
+                0.028217450495049506
+              ]
+            },
+            "cpc_if_shared": {
+              "status": "known",
+              "usd": [
+                0.015020717821782182,
+                0.015020717821782182
+              ]
+            },
+            "cpc_n1": {
+              "status": "known",
+              "usd": [
+                0.028217450495049506,
+                0.028217450495049506
+              ]
+            },
+            "cpc_unbounded": {
+              "status": "known",
+              "usd": [
+                0.013821014851485151,
+                0.013821014851485151
+              ]
+            },
+            "e_source": "dense-content: embedding telemetry",
+            "e_status": "known",
+            "e_usd": 0.001154,
+            "n_as_run": 1.0,
+            "n_if_shared": 12.0,
+            "read_usd_per_checkpoint": 0.0011078750000000001,
+            "shared_from_metadata": true,
+            "trials": 12
+          },
+          "mg": {
+            "accuracy": [
+              0.07301587301587302,
+              0.07301587301587302
+            ],
+            "accuracy_status": "scored",
+            "break_even": {
+              "n": null,
+              "status": "never"
+            },
+            "checkpoints": 12,
+            "cpc_as_run": {
+              "status": "known",
+              "usd": [
+                18.618973919836908,
+                18.618973919836908
+              ]
+            },
+            "cpc_if_shared": {
+              "status": "known",
+              "usd": [
+                18.618973919836908,
+                18.618973919836908
+              ]
+            },
+            "cpc_n1": {
+              "status": "known",
+              "usd": [
+                223.24448457880376,
+                223.24448457880376
+              ]
+            },
+            "cpc_unbounded": {
+              "status": "known",
+              "usd": [
+                0.016654769021739128,
+                0.016654769021739128
+              ]
+            },
+            "e_source": "server-ledger /data/cmb-eff-bedrock-2026-12-03/g02/artifacts/graphs/efficiency-decision_lineage-20261112-g02/eff-dl-bedrock-g02--mg--prefix/llm-usage.jsonl: $16.2992 over 1 ingestion(s)",
+            "e_status": "known",
+            "e_usd": 16.29917487499996,
+            "n_as_run": 12.0,
+            "n_if_shared": 12.0,
+            "read_usd_per_checkpoint": 0.0012160625,
+            "shared_from_metadata": true,
+            "trials": 12
+          },
+          "transcript": {
+            "accuracy": [
+              0.19563492063492063,
+              0.19563492063492063
+            ],
+            "accuracy_status": "scored",
+            "break_even": {
+              "n": [
+                0.0,
+                0.0
+              ],
+              "status": "always"
+            },
+            "checkpoints": 12,
+            "cpc_as_run": {
+              "status": "known",
+              "usd": [
+                0.0041598529411764704,
+                0.0041598529411764704
+              ]
+            },
+            "cpc_if_shared": {
+              "status": "known",
+              "usd": [
+                0.0041598529411764704,
+                0.0041598529411764704
+              ]
+            },
+            "cpc_n1": {
+              "status": "known",
+              "usd": [
+                0.0041598529411764704,
+                0.0041598529411764704
+              ]
+            },
+            "cpc_unbounded": {
+              "status": "known",
+              "usd": [
+                0.0041598529411764704,
+                0.0041598529411764704
+              ]
+            },
+            "e_source": "no memory",
+            "e_status": "none",
+            "e_usd": 0.0,
+            "n_as_run": 1.0,
+            "n_if_shared": 12.0,
+            "read_usd_per_checkpoint": 0.0008138125,
+            "shared_from_metadata": true,
+            "trials": 12
+          }
+        }
+      },
+      "600": {
+        "decision_lineage": {
+          "bm25-content": {
+            "accuracy": [
+              0.21746031746031746,
+              0.21746031746031746
+            ],
+            "accuracy_status": "scored",
+            "break_even": {
+              "n": [
+                0.0,
+                0.0
+              ],
+              "status": "always"
+            },
+            "checkpoints": 12,
+            "cpc_as_run": {
+              "status": "known",
+              "usd": [
+                0.004522664233576642,
+                0.004522664233576642
+              ]
+            },
+            "cpc_if_shared": {
+              "status": "known",
+              "usd": [
+                0.004522664233576642,
+                0.004522664233576642
+              ]
+            },
+            "cpc_n1": {
+              "status": "known",
+              "usd": [
+                0.004522664233576642,
+                0.004522664233576642
+              ]
+            },
+            "cpc_unbounded": {
+              "status": "known",
+              "usd": [
+                0.004522664233576642,
+                0.004522664233576642
+              ]
+            },
+            "e_source": "bm25-content: runs locally",
+            "e_status": "local",
+            "e_usd": 0.0,
+            "n_as_run": 1.0,
+            "n_if_shared": 12.0,
+            "read_usd_per_checkpoint": 0.0009835,
+            "shared_from_metadata": true,
+            "trials": 12
+          },
+          "dense-content": {
+            "accuracy": [
+              0.07301587301587302,
+              0.07301587301587302
+            ],
+            "accuracy_status": "scored",
+            "break_even": {
+              "n": null,
+              "status": "never"
+            },
+            "checkpoints": 12,
+            "cpc_as_run": {
+              "status": "known",
+              "usd": [
+                0.03331210597826087,
+                0.03331210597826087
+              ]
+            },
+            "cpc_if_shared": {
+              "status": "known",
+              "usd": [
+                0.01882438858695652,
+                0.01882438858695652
+              ]
+            },
+            "cpc_n1": {
+              "status": "known",
+              "usd": [
+                0.03331210597826087,
+                0.03331210597826087
+              ]
+            },
+            "cpc_unbounded": {
+              "status": "known",
+              "usd": [
+                0.017507323369565217,
+                0.017507323369565217
+              ]
+            },
+            "e_source": "dense-content: embedding telemetry",
+            "e_status": "known",
+            "e_usd": 0.001154,
+            "n_as_run": 1.0,
+            "n_if_shared": 12.0,
+            "read_usd_per_checkpoint": 0.0012783125,
+            "shared_from_metadata": true,
+            "trials": 12
+          },
+          "mg": {
+            "accuracy": [
+              0.47182539682539676,
+              0.47182539682539676
+            ],
+            "accuracy_status": "scored",
+            "break_even": {
+              "n": [
+                5028.851934946524,
+                5028.851934946524
+              ],
+              "status": "known"
+            },
+            "checkpoints": 12,
+            "cpc_as_run": {
+              "status": "known",
+              "usd": [
+                2.881635652859539,
+                2.881635652859539
+              ]
+            },
+            "cpc_if_shared": {
+              "status": "known",
+              "usd": [
+                2.881635652859539,
+                2.881635652859539
+              ]
+            },
+            "cpc_n1": {
+              "status": "known",
+              "usd": [
+                34.54782064970556,
+                34.54782064970556
+              ]
+            },
+            "cpc_unbounded": {
+              "status": "known",
+              "usd": [
+                0.0028915622371740966,
+                0.0028915622371740966
+              ]
+            },
+            "e_source": "server-ledger /data/cmb-eff-bedrock-2026-12-03/g02/artifacts/graphs/efficiency-decision_lineage-20261112-g02/eff-dl-bedrock-g02--mg--prefix/llm-usage.jsonl: $16.2992 over 1 ingestion(s)",
+            "e_status": "known",
+            "e_usd": 16.29917487499996,
+            "n_as_run": 12.0,
+            "n_if_shared": 12.0,
+            "read_usd_per_checkpoint": 0.0013643125,
+            "shared_from_metadata": true,
+            "trials": 12
+          },
+          "transcript": {
+            "accuracy": [
+              0.17896825396825397,
+              0.17896825396825397
+            ],
+            "accuracy_status": "scored",
+            "break_even": {
+              "n": [
+                0.0,
+                0.0
+              ],
+              "status": "always"
+            },
+            "checkpoints": 12,
+            "cpc_as_run": {
+              "status": "known",
+              "usd": [
+                0.006068464523281596,
+                0.006068464523281596
+              ]
+            },
+            "cpc_if_shared": {
+              "status": "known",
+              "usd": [
+                0.006068464523281596,
+                0.006068464523281596
+              ]
+            },
+            "cpc_n1": {
+              "status": "known",
+              "usd": [
+                0.006068464523281596,
+                0.006068464523281596
+              ]
+            },
+            "cpc_unbounded": {
+              "status": "known",
+              "usd": [
+                0.006068464523281596,
+                0.006068464523281596
+              ]
+            },
+            "e_source": "no memory",
+            "e_status": "none",
+            "e_usd": 0.0,
+            "n_as_run": 1.0,
+            "n_if_shared": 12.0,
+            "read_usd_per_checkpoint": 0.0010860625,
+            "shared_from_metadata": true,
+            "trials": 12
+          }
+        }
+      }
+    },
+    "free": {
+      "decision_lineage": {
+        "stateless": {
+          "accuracy": [
+            0.0,
+            0.0
+          ],
+          "accuracy_status": "scored",
+          "break_even": {
+            "n": null,
+            "status": "never"
+          },
+          "checkpoints": 12,
+          "cpc_as_run": {
+            "status": "no_correct",
+            "usd": null
+          },
+          "cpc_if_shared": {
+            "status": "no_correct",
+            "usd": null
+          },
+          "cpc_n1": {
+            "status": "no_correct",
+            "usd": null
+          },
+          "cpc_unbounded": {
+            "status": "no_correct",
+            "usd": null
+          },
+          "e_source": "no memory",
+          "e_status": "none",
+          "e_usd": 0.0,
+          "n_as_run": 1.0,
+          "n_if_shared": 12.0,
+          "read_usd_per_checkpoint": 0.0005655625,
+          "shared_from_metadata": true,
+          "trials": 12
+        },
+        "transcript-full": {
+          "accuracy": [
+            0.9380952380952382,
+            0.9380952380952382
+          ],
+          "accuracy_status": "scored",
+          "break_even": {
+            "n": null,
+            "status": "reference"
+          },
+          "checkpoints": 12,
+          "cpc_as_run": {
+            "status": "known",
+            "usd": [
+              0.00976090926395939,
+              0.00976090926395939
+            ]
+          },
+          "cpc_if_shared": {
+            "status": "known",
+            "usd": [
+              0.00976090926395939,
+              0.00976090926395939
+            ]
+          },
+          "cpc_n1": {
+            "status": "known",
+            "usd": [
+              0.00976090926395939,
+              0.00976090926395939
+            ]
+          },
+          "cpc_unbounded": {
+            "status": "known",
+            "usd": [
+              0.00976090926395939,
+              0.00976090926395939
+            ]
+          },
+          "e_source": "no memory",
+          "e_status": "none",
+          "e_usd": 0.0,
+          "n_as_run": 1.0,
+          "n_if_shared": 12.0,
+          "read_usd_per_checkpoint": 0.009156662500000001,
+          "shared_from_metadata": true,
+          "trials": 12
+        }
+      }
+    },
+    "free_arms": [
+      "stateless",
+      "transcript-full"
+    ],
+    "full_arm": "transcript-full",
+    "ledgers": {
+      "mg": {
+        "calls": 14113,
+        "ingestions": 1,
+        "path": "/data/cmb-eff-bedrock-2026-12-03/g02/artifacts/graphs/efficiency-decision_lineage-20261112-g02/eff-dl-bedrock-g02--mg--prefix/llm-usage.jsonl",
+        "shared_ingestions": 1,
+        "source": "server-ledger",
+        "usd": 16.29917487499996
+      }
+    },
+    "metric": "answer_accuracy",
+    "reference": {
+      "decision_lineage": {
+        "accuracy": [
+          0.9380952380952382,
+          0.9380952380952382
+        ],
+        "accuracy_status": "scored",
+        "break_even": {
+          "n": null,
+          "status": "reference"
+        },
+        "checkpoints": 12,
+        "cpc_as_run": {
+          "status": "known",
+          "usd": [
+            0.00976090926395939,
+            0.00976090926395939
+          ]
+        },
+        "cpc_if_shared": {
+          "status": "known",
+          "usd": [
+            0.00976090926395939,
+            0.00976090926395939
+          ]
+        },
+        "cpc_n1": {
+          "status": "known",
+          "usd": [
+            0.00976090926395939,
+            0.00976090926395939
+          ]
+        },
+        "cpc_unbounded": {
+          "status": "known",
+          "usd": [
+            0.00976090926395939,
+            0.00976090926395939
+          ]
+        },
+        "e_source": "no memory",
+        "e_status": "none",
+        "e_usd": 0.0,
+        "n_as_run": 1.0,
+        "n_if_shared": 12.0,
+        "read_usd_per_checkpoint": 0.009156662500000001,
+        "shared_from_metadata": true,
+        "trials": 12
+      }
+    },
+    "warnings": []
+  },
+  "arms": [
+    {
+      "arm": "bm25-content",
+      "kind": "budget",
+      "label": "Keyword search (bm25-content)"
+    },
+    {
+      "arm": "dense-content",
+      "kind": "budget",
+      "label": "Dense search (dense-content)"
+    },
+    {
+      "arm": "transcript",
+      "kind": "budget",
+      "label": "Transcript cut to the budget"
+    },
+    {
+      "arm": "mg",
+      "kind": "system",
+      "label": "mg"
+    },
+    {
+      "arm": "stateless",
+      "kind": "free",
+      "label": "Stateless (no memory)"
+    },
+    {
+      "arm": "transcript-full",
+      "kind": "free",
+      "label": "Full transcript (ceiling, over budget)"
+    }
+  ],
+  "budgets": [
+    300,
+    600,
+    1200,
+    2400
+  ],
+  "by_family": {
+    "decision_lineage/easy/v2+background+alias+eff20k12": {
+      "bm25-content": {
+        "1200": {
+          "checkpoints": 4,
+          "mean": 0.2
+        },
+        "2400": {
+          "checkpoints": 4,
+          "mean": 0.35000000000000003
+        },
+        "300": {
+          "checkpoints": 4,
+          "mean": 0.25
+        },
+        "600": {
+          "checkpoints": 4,
+          "mean": 0.2
+        }
+      },
+      "dense-content": {
+        "1200": {
+          "checkpoints": 4,
+          "mean": 0.1
+        },
+        "2400": {
+          "checkpoints": 4,
+          "mean": 0.2
+        },
+        "300": {
+          "checkpoints": 4,
+          "mean": 0.05
+        },
+        "600": {
+          "checkpoints": 4,
+          "mean": 0.1
+        }
+      },
+      "mg": {
+        "1200": {
+          "checkpoints": 4,
+          "mean": 0.8
+        },
+        "2400": {
+          "checkpoints": 4,
+          "mean": 0.7
+        },
+        "300": {
+          "checkpoints": 4,
+          "mean": 0.1
+        },
+        "600": {
+          "checkpoints": 4,
+          "mean": 0.6
+        }
+      },
+      "stateless": {
+        "1200": {
+          "checkpoints": 4,
+          "mean": 0.0
+        },
+        "2400": {
+          "checkpoints": 4,
+          "mean": 0.0
+        },
+        "300": {
+          "checkpoints": 4,
+          "mean": 0.0
+        },
+        "600": {
+          "checkpoints": 4,
+          "mean": 0.0
+        }
+      },
+      "transcript": {
+        "1200": {
+          "checkpoints": 4,
+          "mean": 0.2
+        },
+        "2400": {
+          "checkpoints": 4,
+          "mean": 0.05
+        },
+        "300": {
+          "checkpoints": 4,
+          "mean": 0.2
+        },
+        "600": {
+          "checkpoints": 4,
+          "mean": 0.15000000000000002
+        }
+      },
+      "transcript-full": {
+        "1200": {
+          "checkpoints": 4,
+          "mean": 0.8500000000000001
+        },
+        "2400": {
+          "checkpoints": 4,
+          "mean": 0.8500000000000001
+        },
+        "300": {
+          "checkpoints": 4,
+          "mean": 0.8500000000000001
+        },
+        "600": {
+          "checkpoints": 4,
+          "mean": 0.8500000000000001
+        }
+      }
+    },
+    "decision_lineage/hard/v2+background+alias+eff20k12": {
+      "bm25-content": {
+        "1200": {
+          "checkpoints": 4,
+          "mean": 0.2857142857142857
+        },
+        "2400": {
+          "checkpoints": 4,
+          "mean": 0.2857142857142857
+        },
+        "300": {
+          "checkpoints": 4,
+          "mean": 0.14285714285714285
+        },
+        "600": {
+          "checkpoints": 4,
+          "mean": 0.2857142857142857
+        }
+      },
+      "dense-content": {
+        "1200": {
+          "checkpoints": 4,
+          "mean": 0.14285714285714285
+        },
+        "2400": {
+          "checkpoints": 4,
+          "mean": 0.07142857142857142
+        },
+        "300": {
+          "checkpoints": 4,
+          "mean": 0.10714285714285714
+        },
+        "600": {
+          "checkpoints": 4,
+          "mean": 0.03571428571428571
+        }
+      },
+      "mg": {
+        "1200": {
+          "checkpoints": 4,
+          "mean": 0.4642857142857143
+        },
+        "2400": {
+          "checkpoints": 4,
+          "mean": 0.6428571428571429
+        },
+        "300": {
+          "checkpoints": 4,
+          "mean": 0.03571428571428571
+        },
+        "600": {
+          "checkpoints": 4,
+          "mean": 0.3571428571428571
+        }
+      },
+      "stateless": {
+        "1200": {
+          "checkpoints": 4,
+          "mean": 0.0
+        },
+        "2400": {
+          "checkpoints": 4,
+          "mean": 0.0
+        },
+        "300": {
+          "checkpoints": 4,
+          "mean": 0.0
+        },
+        "600": {
+          "checkpoints": 4,
+          "mean": 0.0
+        }
+      },
+      "transcript": {
+        "1200": {
+          "checkpoints": 4,
+          "mean": 0.17857142857142855
+        },
+        "2400": {
+          "checkpoints": 4,
+          "mean": 0.17857142857142855
+        },
+        "300": {
+          "checkpoints": 4,
+          "mean": 0.17857142857142855
+        },
+        "600": {
+          "checkpoints": 4,
+          "mean": 0.17857142857142855
+        }
+      },
+      "transcript-full": {
+        "1200": {
+          "checkpoints": 4,
+          "mean": 0.9642857142857143
+        },
+        "2400": {
+          "checkpoints": 4,
+          "mean": 0.9642857142857143
+        },
+        "300": {
+          "checkpoints": 4,
+          "mean": 0.9642857142857143
+        },
+        "600": {
+          "checkpoints": 4,
+          "mean": 0.9642857142857143
+        }
+      }
+    },
+    "decision_lineage/medium/v2+background+alias+eff20k12": {
+      "bm25-content": {
+        "1200": {
+          "checkpoints": 4,
+          "mean": 0.16666666666666666
+        },
+        "2400": {
+          "checkpoints": 4,
+          "mean": 0.16666666666666666
+        },
+        "300": {
+          "checkpoints": 4,
+          "mean": 0.125
+        },
+        "600": {
+          "checkpoints": 4,
+          "mean": 0.16666666666666666
+        }
+      },
+      "dense-content": {
+        "1200": {
+          "checkpoints": 4,
+          "mean": 0.08333333333333333
+        },
+        "2400": {
+          "checkpoints": 4,
+          "mean": 0.041666666666666664
+        },
+        "300": {
+          "checkpoints": 4,
+          "mean": 0.08333333333333333
+        },
+        "600": {
+          "checkpoints": 4,
+          "mean": 0.08333333333333333
+        }
+      },
+      "mg": {
+        "1200": {
+          "checkpoints": 4,
+          "mean": 0.625
+        },
+        "2400": {
+          "checkpoints": 4,
+          "mean": 0.7083333333333334
+        },
+        "300": {
+          "checkpoints": 4,
+          "mean": 0.08333333333333333
+        },
+        "600": {
+          "checkpoints": 4,
+          "mean": 0.4583333333333333
+        }
+      },
+      "stateless": {
+        "1200": {
+          "checkpoints": 4,
+          "mean": 0.0
+        },
+        "2400": {
+          "checkpoints": 4,
+          "mean": 0.0
+        },
+        "300": {
+          "checkpoints": 4,
+          "mean": 0.0
+        },
+        "600": {
+          "checkpoints": 4,
+          "mean": 0.0
+        }
+      },
+      "transcript": {
+        "1200": {
+          "checkpoints": 4,
+          "mean": 0.20833333333333331
+        },
+        "2400": {
+          "checkpoints": 4,
+          "mean": 0.20833333333333331
+        },
+        "300": {
+          "checkpoints": 4,
+          "mean": 0.20833333333333331
+        },
+        "600": {
+          "checkpoints": 4,
+          "mean": 0.20833333333333331
+        }
+      },
+      "transcript-full": {
+        "1200": {
+          "checkpoints": 4,
+          "mean": 1.0
+        },
+        "2400": {
+          "checkpoints": 4,
+          "mean": 1.0
+        },
+        "300": {
+          "checkpoints": 4,
+          "mean": 1.0
+        },
+        "600": {
+          "checkpoints": 4,
+          "mean": 1.0
+        }
+      }
+    }
+  },
+  "by_stratum": {
+    "decision_lineage/easy/v2+background+alias+eff20k12": {
+      "bm25-content": {
+        "1200": 0.2,
+        "2400": 0.35000000000000003,
+        "300": 0.25,
+        "600": 0.2
+      },
+      "dense-content": {
+        "1200": 0.1,
+        "2400": 0.2,
+        "300": 0.05,
+        "600": 0.1
+      },
+      "mg": {
+        "1200": 0.8,
+        "2400": 0.7,
+        "300": 0.1,
+        "600": 0.6
+      },
+      "stateless": {
+        "1200": 0.0,
+        "2400": 0.0,
+        "300": 0.0,
+        "600": 0.0
+      },
+      "transcript": {
+        "1200": 0.2,
+        "2400": 0.05,
+        "300": 0.2,
+        "600": 0.15000000000000002
+      },
+      "transcript-full": {
+        "1200": 0.8500000000000001,
+        "2400": 0.8500000000000001,
+        "300": 0.8500000000000001,
+        "600": 0.8500000000000001
+      }
+    },
+    "decision_lineage/hard/v2+background+alias+eff20k12": {
+      "bm25-content": {
+        "1200": 0.2857142857142857,
+        "2400": 0.2857142857142857,
+        "300": 0.14285714285714285,
+        "600": 0.2857142857142857
+      },
+      "dense-content": {
+        "1200": 0.14285714285714285,
+        "2400": 0.07142857142857142,
+        "300": 0.10714285714285714,
+        "600": 0.03571428571428571
+      },
+      "mg": {
+        "1200": 0.4642857142857143,
+        "2400": 0.6428571428571429,
+        "300": 0.03571428571428571,
+        "600": 0.3571428571428571
+      },
+      "stateless": {
+        "1200": 0.0,
+        "2400": 0.0,
+        "300": 0.0,
+        "600": 0.0
+      },
+      "transcript": {
+        "1200": 0.17857142857142855,
+        "2400": 0.17857142857142855,
+        "300": 0.17857142857142855,
+        "600": 0.17857142857142855
+      },
+      "transcript-full": {
+        "1200": 0.9642857142857143,
+        "2400": 0.9642857142857143,
+        "300": 0.9642857142857143,
+        "600": 0.9642857142857143
+      }
+    },
+    "decision_lineage/medium/v2+background+alias+eff20k12": {
+      "bm25-content": {
+        "1200": 0.16666666666666666,
+        "2400": 0.16666666666666666,
+        "300": 0.125,
+        "600": 0.16666666666666666
+      },
+      "dense-content": {
+        "1200": 0.08333333333333333,
+        "2400": 0.041666666666666664,
+        "300": 0.08333333333333333,
+        "600": 0.08333333333333333
+      },
+      "mg": {
+        "1200": 0.625,
+        "2400": 0.7083333333333334,
+        "300": 0.08333333333333333,
+        "600": 0.4583333333333333
+      },
+      "stateless": {
+        "1200": 0.0,
+        "2400": 0.0,
+        "300": 0.0,
+        "600": 0.0
+      },
+      "transcript": {
+        "1200": 0.20833333333333331,
+        "2400": 0.20833333333333331,
+        "300": 0.20833333333333331,
+        "600": 0.20833333333333331
+      },
+      "transcript-full": {
+        "1200": 1.0,
+        "2400": 1.0,
+        "300": 1.0,
+        "600": 1.0
+      }
+    }
+  },
+  "ceiling": {
+    "arm": "transcript-full",
+    "fraction": 0.9,
+    "mean": 0.9380952380952382,
+    "threshold": 0.8442857142857144
+  },
+  "gate_note": "The headroom gate stays at k 8 and 1,200 tokens; the keyword line here is information only.",
+  "groups": 1,
+  "k_by_budget": {
+    "1200": 32,
+    "2400": 64,
+    "300": 8,
+    "600": 16
+  },
+  "k_policy": "fill",
+  "keyword_at_most_screen": {
+    "by_budget": {
+      "1200": true,
+      "2400": true,
+      "300": true,
+      "600": true
+    },
+    "screen": 0.4
+  },
+  "kind": "cogmembench-budget-sweep-report",
+  "metric": "answer_accuracy",
+  "model": "strong-model",
+  "per_budget": {
+    "1200": {
+      "arms": [
+        {
+          "arm": "stateless",
+          "kind": "control",
+          "label": "Stateless",
+          "notes": [],
+          "scientific": true,
+          "world_set_sha256": "6fe6f0fb496c76369112453bafdc7a06b9778d8e825e69089cda69c93a0d3673"
+        },
+        {
+          "arm": "bm25-content",
+          "kind": "control",
+          "label": "Keyword search over session text (bm25-content)",
+          "notes": [],
+          "scientific": true,
+          "world_set_sha256": "6fe6f0fb496c76369112453bafdc7a06b9778d8e825e69089cda69c93a0d3673"
+        },
+        {
+          "arm": "dense-content",
+          "kind": "control",
+          "label": "Dense search over session text (dense-content, text-embedding-3-small)",
+          "notes": [],
+          "scientific": true,
+          "world_set_sha256": "6fe6f0fb496c76369112453bafdc7a06b9778d8e825e69089cda69c93a0d3673"
+        },
+        {
+          "arm": "transcript-full",
+          "kind": "control",
+          "label": "Full transcript",
+          "notes": [],
+          "scientific": true,
+          "world_set_sha256": "6fe6f0fb496c76369112453bafdc7a06b9778d8e825e69089cda69c93a0d3673"
+        },
+        {
+          "arm": "transcript",
+          "kind": "control",
+          "label": "Transcript cut to the read budget",
+          "notes": [],
+          "scientific": true,
+          "world_set_sha256": "6fe6f0fb496c76369112453bafdc7a06b9778d8e825e69089cda69c93a0d3673"
+        },
+        {
+          "arm": "mg",
+          "kind": "system",
+          "label": "mg",
+          "notes": [],
+          "scientific": true,
+          "world_set_sha256": "6fe6f0fb496c76369112453bafdc7a06b9778d8e825e69089cda69c93a0d3673"
+        }
+      ],
+      "by_budget": {
+        "bm25-content": {
+          "1200": {
+            "checkpoints": 12,
+            "mean": 0.21746031746031746
+          }
+        },
+        "dense-content": {
+          "1200": {
+            "checkpoints": 12,
+            "mean": 0.10873015873015873
+          }
+        },
+        "mg": {
+          "1200": {
+            "checkpoints": 12,
+            "mean": 0.6297619047619047
+          }
+        },
+        "stateless": {
+          "2400": {
+            "checkpoints": 12,
+            "mean": 0.0
+          }
+        },
+        "transcript": {
+          "1200": {
+            "checkpoints": 12,
+            "mean": 0.19563492063492063
+          }
+        },
+        "transcript-full": {
+          "2400": {
+            "checkpoints": 12,
+            "mean": 0.9380952380952382
+          }
+        }
+      },
+      "by_family": {
+        "bm25-content": {
+          "all": {
+            "mean": 0.21746031746031746,
+            "status": "ok",
+            "trials": 12,
+            "worlds": 12
+          },
+          "decision_lineage/easy/v2+background+alias+eff20k12": {
+            "mean": 0.2,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/hard/v2+background+alias+eff20k12": {
+            "mean": 0.2857142857142857,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/medium/v2+background+alias+eff20k12": {
+            "mean": 0.16666666666666666,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          }
+        },
+        "dense-content": {
+          "all": {
+            "mean": 0.10873015873015873,
+            "status": "ok",
+            "trials": 12,
+            "worlds": 12
+          },
+          "decision_lineage/easy/v2+background+alias+eff20k12": {
+            "mean": 0.1,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/hard/v2+background+alias+eff20k12": {
+            "mean": 0.14285714285714285,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/medium/v2+background+alias+eff20k12": {
+            "mean": 0.08333333333333333,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          }
+        },
+        "mg": {
+          "all": {
+            "mean": 0.6297619047619047,
+            "status": "ok",
+            "trials": 12,
+            "worlds": 12
+          },
+          "decision_lineage/easy/v2+background+alias+eff20k12": {
+            "mean": 0.8,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/hard/v2+background+alias+eff20k12": {
+            "mean": 0.4642857142857143,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/medium/v2+background+alias+eff20k12": {
+            "mean": 0.625,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          }
+        },
+        "stateless": {
+          "all": {
+            "mean": 0.0,
+            "status": "ok",
+            "trials": 12,
+            "worlds": 12
+          },
+          "decision_lineage/easy/v2+background+alias+eff20k12": {
+            "mean": 0.0,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/hard/v2+background+alias+eff20k12": {
+            "mean": 0.0,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/medium/v2+background+alias+eff20k12": {
+            "mean": 0.0,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          }
+        },
+        "transcript": {
+          "all": {
+            "mean": 0.19563492063492063,
+            "status": "ok",
+            "trials": 12,
+            "worlds": 12
+          },
+          "decision_lineage/easy/v2+background+alias+eff20k12": {
+            "mean": 0.2,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/hard/v2+background+alias+eff20k12": {
+            "mean": 0.17857142857142855,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/medium/v2+background+alias+eff20k12": {
+            "mean": 0.20833333333333331,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          }
+        },
+        "transcript-full": {
+          "all": {
+            "mean": 0.9380952380952382,
+            "status": "ok",
+            "trials": 12,
+            "worlds": 12
+          },
+          "decision_lineage/easy/v2+background+alias+eff20k12": {
+            "mean": 0.8500000000000001,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/hard/v2+background+alias+eff20k12": {
+            "mean": 0.9642857142857143,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/medium/v2+background+alias+eff20k12": {
+            "mean": 1.0,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          }
+        }
+      },
+      "by_family_budget": {
+        "bm25-content": {
+          "decision_lineage/easy/v2+background+alias+eff20k12": {
+            "1200": {
+              "checkpoints": 4,
+              "mean": 0.2
+            }
+          },
+          "decision_lineage/hard/v2+background+alias+eff20k12": {
+            "1200": {
+              "checkpoints": 4,
+              "mean": 0.2857142857142857
+            }
+          },
+          "decision_lineage/medium/v2+background+alias+eff20k12": {
+            "1200": {
+              "checkpoints": 4,
+              "mean": 0.16666666666666666
+            }
+          }
+        },
+        "dense-content": {
+          "decision_lineage/easy/v2+background+alias+eff20k12": {
+            "1200": {
+              "checkpoints": 4,
+              "mean": 0.1
+            }
+          },
+          "decision_lineage/hard/v2+background+alias+eff20k12": {
+            "1200": {
+              "checkpoints": 4,
+              "mean": 0.14285714285714285
+            }
+          },
+          "decision_lineage/medium/v2+background+alias+eff20k12": {
+            "1200": {
+              "checkpoints": 4,
+              "mean": 0.08333333333333333
+            }
+          }
+        },
+        "mg": {
+          "decision_lineage/easy/v2+background+alias+eff20k12": {
+            "1200": {
+              "checkpoints": 4,
+              "mean": 0.8
+            }
+          },
+          "decision_lineage/hard/v2+background+alias+eff20k12": {
+            "1200": {
+              "checkpoints": 4,
+              "mean": 0.4642857142857143
+            }
+          },
+          "decision_lineage/medium/v2+background+alias+eff20k12": {
+            "1200": {
+              "checkpoints": 4,
+              "mean": 0.625
+            }
+          }
+        },
+        "stateless": {
+          "decision_lineage/easy/v2+background+alias+eff20k12": {
+            "2400": {
+              "checkpoints": 4,
+              "mean": 0.0
+            }
+          },
+          "decision_lineage/hard/v2+background+alias+eff20k12": {
+            "2400": {
+              "checkpoints": 4,
+              "mean": 0.0
+            }
+          },
+          "decision_lineage/medium/v2+background+alias+eff20k12": {
+            "2400": {
+              "checkpoints": 4,
+              "mean": 0.0
+            }
+          }
+        },
+        "transcript": {
+          "decision_lineage/easy/v2+background+alias+eff20k12": {
+            "1200": {
+              "checkpoints": 4,
+              "mean": 0.2
+            }
+          },
+          "decision_lineage/hard/v2+background+alias+eff20k12": {
+            "1200": {
+              "checkpoints": 4,
+              "mean": 0.17857142857142855
+            }
+          },
+          "decision_lineage/medium/v2+background+alias+eff20k12": {
+            "1200": {
+              "checkpoints": 4,
+              "mean": 0.20833333333333331
+            }
+          }
+        },
+        "transcript-full": {
+          "decision_lineage/easy/v2+background+alias+eff20k12": {
+            "2400": {
+              "checkpoints": 4,
+              "mean": 0.8500000000000001
+            }
+          },
+          "decision_lineage/hard/v2+background+alias+eff20k12": {
+            "2400": {
+              "checkpoints": 4,
+              "mean": 0.9642857142857143
+            }
+          },
+          "decision_lineage/medium/v2+background+alias+eff20k12": {
+            "2400": {
+              "checkpoints": 4,
+              "mean": 1.0
+            }
+          }
+        }
+      },
+      "by_stratum": {
+        "bm25-content": {
+          "all": {
+            "mean": 0.21746031746031746,
+            "status": "ok",
+            "trials": 12,
+            "worlds": 12
+          },
+          "decision_lineage/easy/v2+background+alias+eff20k12": {
+            "mean": 0.2,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/hard/v2+background+alias+eff20k12": {
+            "mean": 0.2857142857142857,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/medium/v2+background+alias+eff20k12": {
+            "mean": 0.16666666666666666,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          }
+        },
+        "dense-content": {
+          "all": {
+            "mean": 0.10873015873015873,
+            "status": "ok",
+            "trials": 12,
+            "worlds": 12
+          },
+          "decision_lineage/easy/v2+background+alias+eff20k12": {
+            "mean": 0.1,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/hard/v2+background+alias+eff20k12": {
+            "mean": 0.14285714285714285,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/medium/v2+background+alias+eff20k12": {
+            "mean": 0.08333333333333333,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          }
+        },
+        "mg": {
+          "all": {
+            "mean": 0.6297619047619047,
+            "status": "ok",
+            "trials": 12,
+            "worlds": 12
+          },
+          "decision_lineage/easy/v2+background+alias+eff20k12": {
+            "mean": 0.8,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/hard/v2+background+alias+eff20k12": {
+            "mean": 0.4642857142857143,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/medium/v2+background+alias+eff20k12": {
+            "mean": 0.625,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          }
+        },
+        "stateless": {
+          "all": {
+            "mean": 0.0,
+            "status": "ok",
+            "trials": 12,
+            "worlds": 12
+          },
+          "decision_lineage/easy/v2+background+alias+eff20k12": {
+            "mean": 0.0,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/hard/v2+background+alias+eff20k12": {
+            "mean": 0.0,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/medium/v2+background+alias+eff20k12": {
+            "mean": 0.0,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          }
+        },
+        "transcript": {
+          "all": {
+            "mean": 0.19563492063492063,
+            "status": "ok",
+            "trials": 12,
+            "worlds": 12
+          },
+          "decision_lineage/easy/v2+background+alias+eff20k12": {
+            "mean": 0.2,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/hard/v2+background+alias+eff20k12": {
+            "mean": 0.17857142857142855,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/medium/v2+background+alias+eff20k12": {
+            "mean": 0.20833333333333331,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          }
+        },
+        "transcript-full": {
+          "all": {
+            "mean": 0.9380952380952382,
+            "status": "ok",
+            "trials": 12,
+            "worlds": 12
+          },
+          "decision_lineage/easy/v2+background+alias+eff20k12": {
+            "mean": 0.8500000000000001,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/hard/v2+background+alias+eff20k12": {
+            "mean": 0.9642857142857143,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/medium/v2+background+alias+eff20k12": {
+            "mean": 1.0,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          }
+        }
+      },
+      "capture": {
+        "bm25-content": {
+          "status": "immediate",
+          "synchronous": true
+        },
+        "dense-content": {
+          "status": "immediate",
+          "synchronous": true
+        },
+        "mg": {
+          "censored": 0,
+          "measured": 0,
+          "read_wait_s_per_world": 0.0,
+          "ready_max_s": null,
+          "ready_p50_s": null,
+          "ready_p50_upper_bound_s": null,
+          "ready_p90_s": null,
+          "server_observations": 0,
+          "server_p50_s": null,
+          "server_p90_s": null,
+          "status": "ok",
+          "synchronous": false,
+          "trials_not_recorded": 0,
+          "trials_recorded": 12
+        },
+        "stateless": {
+          "status": "n/a",
+          "synchronous": null
+        },
+        "transcript": {
+          "status": "n/a",
+          "synchronous": null
+        },
+        "transcript-full": {
+          "status": "n/a",
+          "synchronous": null
+        }
+      },
+      "conditions": {
+        "differences": [],
+        "matched": true
+      },
+      "controls": {
+        "complete": true,
+        "dense_embedding_model": "text-embedding-3-small",
+        "missing": [],
+        "scientific": true
+      },
+      "cost": {
+        "bm25-content": {
+          "agent_cost_status": "known",
+          "agent_usd_per_world": 0.001411,
+          "memory_cost_status": "local",
+          "memory_usd_per_world": 0.0,
+          "source": "bm25-content: runs locally"
+        },
+        "dense-content": {
+          "agent_cost_status": "known",
+          "agent_usd_per_world": 0.001833,
+          "memory_cost_status": "known",
+          "memory_usd_per_world": 0.001154,
+          "source": "dense-content: embedding telemetry"
+        },
+        "mg": {
+          "agent_cost_status": "known",
+          "agent_usd_per_world": 0.001616,
+          "memory_cost_status": "unknown",
+          "memory_usd_per_world": null,
+          "source": "mg: no price rule"
+        },
+        "stateless": {
+          "agent_cost_status": "known",
+          "agent_usd_per_world": 0.000566,
+          "memory_cost_status": "none",
+          "memory_usd_per_world": null,
+          "source": "no memory"
+        },
+        "transcript": {
+          "agent_cost_status": "known",
+          "agent_usd_per_world": 0.001655,
+          "memory_cost_status": "none",
+          "memory_usd_per_world": null,
+          "source": "no memory"
+        },
+        "transcript-full": {
+          "agent_cost_status": "known",
+          "agent_usd_per_world": 0.009157,
+          "memory_cost_status": "none",
+          "memory_usd_per_world": null,
+          "source": "no memory"
+        }
+      },
+      "families": [
+        "decision_lineage/easy/v2+background+alias+eff20k12",
+        "decision_lineage/hard/v2+background+alias+eff20k12",
+        "decision_lineage/medium/v2+background+alias+eff20k12"
+      ],
+      "headroom": {
+        "metric": "answer_accuracy",
+        "passed": false,
+        "source": "these control rows",
+        "status": "measured",
+        "strata": {
+          "decision_lineage/easy/v2+background+alias+eff20k12": {
+            "ceiling": 0.85,
+            "ceiling_lower95": 0.8,
+            "control": null,
+            "control_arm": null,
+            "control_upper95": null,
+            "dense": null,
+            "keyword": null,
+            "measured_worlds": 0,
+            "passed": false,
+            "verdict": "not measured: bm25-content not run at the gate's settings (k 8, 1200 tokens) on 4 of 4 worlds; 4 rows used other settings (4 retrieval_k); dense-content not run at the gate's settings (k 8, 1200 tokens) on 4 of 4 worlds; 4 rows used other settings (4 retrieval_k)",
+            "worlds": 4
+          },
+          "decision_lineage/hard/v2+background+alias+eff20k12": {
+            "ceiling": 0.9643,
+            "ceiling_lower95": 0.8929,
+            "control": null,
+            "control_arm": null,
+            "control_upper95": null,
+            "dense": null,
+            "keyword": null,
+            "measured_worlds": 0,
+            "passed": false,
+            "verdict": "not measured: bm25-content not run at the gate's settings (k 8, 1200 tokens) on 4 of 4 worlds; 4 rows used other settings (4 retrieval_k); dense-content not run at the gate's settings (k 8, 1200 tokens) on 4 of 4 worlds; 4 rows used other settings (4 retrieval_k)",
+            "worlds": 4
+          },
+          "decision_lineage/medium/v2+background+alias+eff20k12": {
+            "ceiling": 1.0,
+            "ceiling_lower95": 1.0,
+            "control": null,
+            "control_arm": null,
+            "control_upper95": null,
+            "dense": null,
+            "keyword": null,
+            "measured_worlds": 0,
+            "passed": false,
+            "verdict": "not measured: bm25-content not run at the gate's settings (k 8, 1200 tokens) on 4 of 4 worlds; 4 rows used other settings (4 retrieval_k); dense-content not run at the gate's settings (k 8, 1200 tokens) on 4 of 4 worlds; 4 rows used other settings (4 retrieval_k)",
+            "worlds": 4
+          }
+        }
+      },
+      "inputs": [
+        {
+          "role": "controls",
+          "rows": 24,
+          "source": "/data/cmb-eff-bedrock-2026-12-03/g02/evaluated/eff-dl-bedrock-g02-b1200-bm25-content.jsonl"
+        },
+        {
+          "role": "controls",
+          "rows": 12,
+          "source": "/data/cmb-eff-bedrock-2026-12-03/g02/evaluated/eff-dl-bedrock-g02-b1200-dense-content.jsonl"
+        },
+        {
+          "role": "controls",
+          "rows": 24,
+          "source": "/data/cmb-eff-bedrock-2026-12-03/g02/evaluated/eff-dl-bedrock-g02-free-bm25-content.jsonl"
+        },
+        {
+          "role": "system",
+          "rows": 12,
+          "source": "/data/cmb-eff-bedrock-2026-12-03/g02/evaluated/eff-dl-bedrock-g02-b1200-mg.jsonl"
+        }
+      ],
+      "invalid_trials": {
+        "bm25-content": 0,
+        "dense-content": 0,
+        "mg": 0,
+        "stateless": 0,
+        "transcript": 0,
+        "transcript-full": 0
+      },
+      "kind": "cogmembench-comparison",
+      "metric": "answer_accuracy",
+      "not_broken_down": {
+        "bm25-content": 0,
+        "dense-content": 0,
+        "mg": 0,
+        "stateless": 0,
+        "transcript": 0,
+        "transcript-full": 0
+      },
+      "paired": {},
+      "schema_version": 1,
+      "scoring_version": "natural-v2",
+      "system_minus_best_control": {
+        "mg": {
+          "ci95": [
+            0.28174603174603174,
+            0.5369047619047619
+          ],
+          "control": "bm25-content",
+          "mean_difference": 0.41230158730158734,
+          "sign_flip_p": 0.001953125,
+          "worlds": 12
+        }
+      },
+      "warnings": [
+        "decision_lineage mixes 3 recipe strata; its by_family cells are split by stratum, never averaged together",
+        "headroom gate: stratum decision_lineage/easy/v2+background+alias+eff20k12 not measured: bm25-content not run at the gate's settings (k 8, 1200 tokens) on 4 of 4 worlds; 4 rows used other settings (4 retrieval_k); dense-content not run at the gate's settings (k 8, 1200 tokens) on 4 of 4 worlds; 4 rows used other settings (4 retrieval_k); system-minus-control differences there cannot separate memory from search",
+        "headroom gate: stratum decision_lineage/hard/v2+background+alias+eff20k12 not measured: bm25-content not run at the gate's settings (k 8, 1200 tokens) on 4 of 4 worlds; 4 rows used other settings (4 retrieval_k); dense-content not run at the gate's settings (k 8, 1200 tokens) on 4 of 4 worlds; 4 rows used other settings (4 retrieval_k); system-minus-control differences there cannot separate memory from search",
+        "headroom gate: stratum decision_lineage/medium/v2+background+alias+eff20k12 not measured: bm25-content not run at the gate's settings (k 8, 1200 tokens) on 4 of 4 worlds; 4 rows used other settings (4 retrieval_k); dense-content not run at the gate's settings (k 8, 1200 tokens) on 4 of 4 worlds; 4 rows used other settings (4 retrieval_k); system-minus-control differences there cannot separate memory from search"
+      ],
+      "worlds": 12
+    },
+    "2400": {
+      "arms": [
+        {
+          "arm": "stateless",
+          "kind": "control",
+          "label": "Stateless",
+          "notes": [],
+          "scientific": true,
+          "world_set_sha256": "6fe6f0fb496c76369112453bafdc7a06b9778d8e825e69089cda69c93a0d3673"
+        },
+        {
+          "arm": "bm25-content",
+          "kind": "control",
+          "label": "Keyword search over session text (bm25-content)",
+          "notes": [],
+          "scientific": true,
+          "world_set_sha256": "6fe6f0fb496c76369112453bafdc7a06b9778d8e825e69089cda69c93a0d3673"
+        },
+        {
+          "arm": "dense-content",
+          "kind": "control",
+          "label": "Dense search over session text (dense-content, text-embedding-3-small)",
+          "notes": [],
+          "scientific": true,
+          "world_set_sha256": "6fe6f0fb496c76369112453bafdc7a06b9778d8e825e69089cda69c93a0d3673"
+        },
+        {
+          "arm": "transcript-full",
+          "kind": "control",
+          "label": "Full transcript",
+          "notes": [],
+          "scientific": true,
+          "world_set_sha256": "6fe6f0fb496c76369112453bafdc7a06b9778d8e825e69089cda69c93a0d3673"
+        },
+        {
+          "arm": "transcript",
+          "kind": "control",
+          "label": "Transcript cut to the read budget",
+          "notes": [],
+          "scientific": true,
+          "world_set_sha256": "6fe6f0fb496c76369112453bafdc7a06b9778d8e825e69089cda69c93a0d3673"
+        },
+        {
+          "arm": "mg",
+          "kind": "system",
+          "label": "mg",
+          "notes": [],
+          "scientific": true,
+          "world_set_sha256": "6fe6f0fb496c76369112453bafdc7a06b9778d8e825e69089cda69c93a0d3673"
+        }
+      ],
+      "by_budget": {
+        "bm25-content": {
+          "2400": {
+            "checkpoints": 12,
+            "mean": 0.26746031746031745
+          }
+        },
+        "dense-content": {
+          "2400": {
+            "checkpoints": 12,
+            "mean": 0.10436507936507937
+          }
+        },
+        "mg": {
+          "2400": {
+            "checkpoints": 12,
+            "mean": 0.6837301587301586
+          }
+        },
+        "stateless": {
+          "2400": {
+            "checkpoints": 12,
+            "mean": 0.0
+          }
+        },
+        "transcript": {
+          "2400": {
+            "checkpoints": 12,
+            "mean": 0.14563492063492064
+          }
+        },
+        "transcript-full": {
+          "2400": {
+            "checkpoints": 12,
+            "mean": 0.9380952380952382
+          }
+        }
+      },
+      "by_family": {
+        "bm25-content": {
+          "all": {
+            "mean": 0.26746031746031745,
+            "status": "ok",
+            "trials": 12,
+            "worlds": 12
+          },
+          "decision_lineage/easy/v2+background+alias+eff20k12": {
+            "mean": 0.35000000000000003,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/hard/v2+background+alias+eff20k12": {
+            "mean": 0.2857142857142857,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/medium/v2+background+alias+eff20k12": {
+            "mean": 0.16666666666666666,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          }
+        },
+        "dense-content": {
+          "all": {
+            "mean": 0.10436507936507937,
+            "status": "ok",
+            "trials": 12,
+            "worlds": 12
+          },
+          "decision_lineage/easy/v2+background+alias+eff20k12": {
+            "mean": 0.2,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/hard/v2+background+alias+eff20k12": {
+            "mean": 0.07142857142857142,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/medium/v2+background+alias+eff20k12": {
+            "mean": 0.041666666666666664,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          }
+        },
+        "mg": {
+          "all": {
+            "mean": 0.6837301587301586,
+            "status": "ok",
+            "trials": 12,
+            "worlds": 12
+          },
+          "decision_lineage/easy/v2+background+alias+eff20k12": {
+            "mean": 0.7,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/hard/v2+background+alias+eff20k12": {
+            "mean": 0.6428571428571429,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/medium/v2+background+alias+eff20k12": {
+            "mean": 0.7083333333333334,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          }
+        },
+        "stateless": {
+          "all": {
+            "mean": 0.0,
+            "status": "ok",
+            "trials": 12,
+            "worlds": 12
+          },
+          "decision_lineage/easy/v2+background+alias+eff20k12": {
+            "mean": 0.0,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/hard/v2+background+alias+eff20k12": {
+            "mean": 0.0,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/medium/v2+background+alias+eff20k12": {
+            "mean": 0.0,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          }
+        },
+        "transcript": {
+          "all": {
+            "mean": 0.14563492063492064,
+            "status": "ok",
+            "trials": 12,
+            "worlds": 12
+          },
+          "decision_lineage/easy/v2+background+alias+eff20k12": {
+            "mean": 0.05,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/hard/v2+background+alias+eff20k12": {
+            "mean": 0.17857142857142855,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/medium/v2+background+alias+eff20k12": {
+            "mean": 0.20833333333333331,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          }
+        },
+        "transcript-full": {
+          "all": {
+            "mean": 0.9380952380952382,
+            "status": "ok",
+            "trials": 12,
+            "worlds": 12
+          },
+          "decision_lineage/easy/v2+background+alias+eff20k12": {
+            "mean": 0.8500000000000001,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/hard/v2+background+alias+eff20k12": {
+            "mean": 0.9642857142857143,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/medium/v2+background+alias+eff20k12": {
+            "mean": 1.0,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          }
+        }
+      },
+      "by_family_budget": {
+        "bm25-content": {
+          "decision_lineage/easy/v2+background+alias+eff20k12": {
+            "2400": {
+              "checkpoints": 4,
+              "mean": 0.35000000000000003
+            }
+          },
+          "decision_lineage/hard/v2+background+alias+eff20k12": {
+            "2400": {
+              "checkpoints": 4,
+              "mean": 0.2857142857142857
+            }
+          },
+          "decision_lineage/medium/v2+background+alias+eff20k12": {
+            "2400": {
+              "checkpoints": 4,
+              "mean": 0.16666666666666666
+            }
+          }
+        },
+        "dense-content": {
+          "decision_lineage/easy/v2+background+alias+eff20k12": {
+            "2400": {
+              "checkpoints": 4,
+              "mean": 0.2
+            }
+          },
+          "decision_lineage/hard/v2+background+alias+eff20k12": {
+            "2400": {
+              "checkpoints": 4,
+              "mean": 0.07142857142857142
+            }
+          },
+          "decision_lineage/medium/v2+background+alias+eff20k12": {
+            "2400": {
+              "checkpoints": 4,
+              "mean": 0.041666666666666664
+            }
+          }
+        },
+        "mg": {
+          "decision_lineage/easy/v2+background+alias+eff20k12": {
+            "2400": {
+              "checkpoints": 4,
+              "mean": 0.7
+            }
+          },
+          "decision_lineage/hard/v2+background+alias+eff20k12": {
+            "2400": {
+              "checkpoints": 4,
+              "mean": 0.6428571428571429
+            }
+          },
+          "decision_lineage/medium/v2+background+alias+eff20k12": {
+            "2400": {
+              "checkpoints": 4,
+              "mean": 0.7083333333333334
+            }
+          }
+        },
+        "stateless": {
+          "decision_lineage/easy/v2+background+alias+eff20k12": {
+            "2400": {
+              "checkpoints": 4,
+              "mean": 0.0
+            }
+          },
+          "decision_lineage/hard/v2+background+alias+eff20k12": {
+            "2400": {
+              "checkpoints": 4,
+              "mean": 0.0
+            }
+          },
+          "decision_lineage/medium/v2+background+alias+eff20k12": {
+            "2400": {
+              "checkpoints": 4,
+              "mean": 0.0
+            }
+          }
+        },
+        "transcript": {
+          "decision_lineage/easy/v2+background+alias+eff20k12": {
+            "2400": {
+              "checkpoints": 4,
+              "mean": 0.05
+            }
+          },
+          "decision_lineage/hard/v2+background+alias+eff20k12": {
+            "2400": {
+              "checkpoints": 4,
+              "mean": 0.17857142857142855
+            }
+          },
+          "decision_lineage/medium/v2+background+alias+eff20k12": {
+            "2400": {
+              "checkpoints": 4,
+              "mean": 0.20833333333333331
+            }
+          }
+        },
+        "transcript-full": {
+          "decision_lineage/easy/v2+background+alias+eff20k12": {
+            "2400": {
+              "checkpoints": 4,
+              "mean": 0.8500000000000001
+            }
+          },
+          "decision_lineage/hard/v2+background+alias+eff20k12": {
+            "2400": {
+              "checkpoints": 4,
+              "mean": 0.9642857142857143
+            }
+          },
+          "decision_lineage/medium/v2+background+alias+eff20k12": {
+            "2400": {
+              "checkpoints": 4,
+              "mean": 1.0
+            }
+          }
+        }
+      },
+      "by_stratum": {
+        "bm25-content": {
+          "all": {
+            "mean": 0.26746031746031745,
+            "status": "ok",
+            "trials": 12,
+            "worlds": 12
+          },
+          "decision_lineage/easy/v2+background+alias+eff20k12": {
+            "mean": 0.35000000000000003,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/hard/v2+background+alias+eff20k12": {
+            "mean": 0.2857142857142857,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/medium/v2+background+alias+eff20k12": {
+            "mean": 0.16666666666666666,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          }
+        },
+        "dense-content": {
+          "all": {
+            "mean": 0.10436507936507937,
+            "status": "ok",
+            "trials": 12,
+            "worlds": 12
+          },
+          "decision_lineage/easy/v2+background+alias+eff20k12": {
+            "mean": 0.2,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/hard/v2+background+alias+eff20k12": {
+            "mean": 0.07142857142857142,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/medium/v2+background+alias+eff20k12": {
+            "mean": 0.041666666666666664,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          }
+        },
+        "mg": {
+          "all": {
+            "mean": 0.6837301587301586,
+            "status": "ok",
+            "trials": 12,
+            "worlds": 12
+          },
+          "decision_lineage/easy/v2+background+alias+eff20k12": {
+            "mean": 0.7,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/hard/v2+background+alias+eff20k12": {
+            "mean": 0.6428571428571429,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/medium/v2+background+alias+eff20k12": {
+            "mean": 0.7083333333333334,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          }
+        },
+        "stateless": {
+          "all": {
+            "mean": 0.0,
+            "status": "ok",
+            "trials": 12,
+            "worlds": 12
+          },
+          "decision_lineage/easy/v2+background+alias+eff20k12": {
+            "mean": 0.0,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/hard/v2+background+alias+eff20k12": {
+            "mean": 0.0,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/medium/v2+background+alias+eff20k12": {
+            "mean": 0.0,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          }
+        },
+        "transcript": {
+          "all": {
+            "mean": 0.14563492063492064,
+            "status": "ok",
+            "trials": 12,
+            "worlds": 12
+          },
+          "decision_lineage/easy/v2+background+alias+eff20k12": {
+            "mean": 0.05,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/hard/v2+background+alias+eff20k12": {
+            "mean": 0.17857142857142855,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/medium/v2+background+alias+eff20k12": {
+            "mean": 0.20833333333333331,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          }
+        },
+        "transcript-full": {
+          "all": {
+            "mean": 0.9380952380952382,
+            "status": "ok",
+            "trials": 12,
+            "worlds": 12
+          },
+          "decision_lineage/easy/v2+background+alias+eff20k12": {
+            "mean": 0.8500000000000001,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/hard/v2+background+alias+eff20k12": {
+            "mean": 0.9642857142857143,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/medium/v2+background+alias+eff20k12": {
+            "mean": 1.0,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          }
+        }
+      },
+      "capture": {
+        "bm25-content": {
+          "status": "immediate",
+          "synchronous": true
+        },
+        "dense-content": {
+          "status": "immediate",
+          "synchronous": true
+        },
+        "mg": {
+          "censored": 0,
+          "measured": 0,
+          "read_wait_s_per_world": 0.0,
+          "ready_max_s": null,
+          "ready_p50_s": null,
+          "ready_p50_upper_bound_s": null,
+          "ready_p90_s": null,
+          "server_observations": 0,
+          "server_p50_s": null,
+          "server_p90_s": null,
+          "status": "ok",
+          "synchronous": false,
+          "trials_not_recorded": 0,
+          "trials_recorded": 12
+        },
+        "stateless": {
+          "status": "n/a",
+          "synchronous": null
+        },
+        "transcript": {
+          "status": "n/a",
+          "synchronous": null
+        },
+        "transcript-full": {
+          "status": "n/a",
+          "synchronous": null
+        }
+      },
+      "conditions": {
+        "differences": [],
+        "matched": true
+      },
+      "controls": {
+        "complete": true,
+        "dense_embedding_model": "text-embedding-3-small",
+        "missing": [],
+        "scientific": true
+      },
+      "cost": {
+        "bm25-content": {
+          "agent_cost_status": "known",
+          "agent_usd_per_world": 0.002086,
+          "memory_cost_status": "local",
+          "memory_usd_per_world": 0.0,
+          "source": "bm25-content: runs locally"
+        },
+        "dense-content": {
+          "agent_cost_status": "known",
+          "agent_usd_per_world": 0.002782,
+          "memory_cost_status": "known",
+          "memory_usd_per_world": 0.001154,
+          "source": "dense-content: embedding telemetry"
+        },
+        "mg": {
+          "agent_cost_status": "known",
+          "agent_usd_per_world": 0.002505,
+          "memory_cost_status": "unknown",
+          "memory_usd_per_world": null,
+          "source": "mg: no price rule"
+        },
+        "stateless": {
+          "agent_cost_status": "known",
+          "agent_usd_per_world": 0.000566,
+          "memory_cost_status": "none",
+          "memory_usd_per_world": null,
+          "source": "no memory"
+        },
+        "transcript": {
+          "agent_cost_status": "known",
+          "agent_usd_per_world": 0.001032,
+          "memory_cost_status": "none",
+          "memory_usd_per_world": null,
+          "source": "no memory"
+        },
+        "transcript-full": {
+          "agent_cost_status": "known",
+          "agent_usd_per_world": 0.009157,
+          "memory_cost_status": "none",
+          "memory_usd_per_world": null,
+          "source": "no memory"
+        }
+      },
+      "families": [
+        "decision_lineage/easy/v2+background+alias+eff20k12",
+        "decision_lineage/hard/v2+background+alias+eff20k12",
+        "decision_lineage/medium/v2+background+alias+eff20k12"
+      ],
+      "headroom": {
+        "metric": "answer_accuracy",
+        "passed": false,
+        "source": "these control rows",
+        "status": "measured",
+        "strata": {
+          "decision_lineage/easy/v2+background+alias+eff20k12": {
+            "ceiling": 0.85,
+            "ceiling_lower95": 0.8,
+            "control": null,
+            "control_arm": null,
+            "control_upper95": null,
+            "dense": null,
+            "keyword": null,
+            "measured_worlds": 0,
+            "passed": false,
+            "verdict": "not measured: bm25-content not run at the gate's settings (k 8, 1200 tokens) on 4 of 4 worlds; 4 rows used other settings (4 retrieval_k); dense-content not run at the gate's settings (k 8, 1200 tokens) on 4 of 4 worlds; 4 rows used other settings (4 retrieval_k)",
+            "worlds": 4
+          },
+          "decision_lineage/hard/v2+background+alias+eff20k12": {
+            "ceiling": 0.9643,
+            "ceiling_lower95": 0.8929,
+            "control": null,
+            "control_arm": null,
+            "control_upper95": null,
+            "dense": null,
+            "keyword": null,
+            "measured_worlds": 0,
+            "passed": false,
+            "verdict": "not measured: bm25-content not run at the gate's settings (k 8, 1200 tokens) on 4 of 4 worlds; 4 rows used other settings (4 retrieval_k); dense-content not run at the gate's settings (k 8, 1200 tokens) on 4 of 4 worlds; 4 rows used other settings (4 retrieval_k)",
+            "worlds": 4
+          },
+          "decision_lineage/medium/v2+background+alias+eff20k12": {
+            "ceiling": 1.0,
+            "ceiling_lower95": 1.0,
+            "control": null,
+            "control_arm": null,
+            "control_upper95": null,
+            "dense": null,
+            "keyword": null,
+            "measured_worlds": 0,
+            "passed": false,
+            "verdict": "not measured: bm25-content not run at the gate's settings (k 8, 1200 tokens) on 4 of 4 worlds; 4 rows used other settings (4 retrieval_k); dense-content not run at the gate's settings (k 8, 1200 tokens) on 4 of 4 worlds; 4 rows used other settings (4 retrieval_k)",
+            "worlds": 4
+          }
+        }
+      },
+      "inputs": [
+        {
+          "role": "controls",
+          "rows": 24,
+          "source": "/data/cmb-eff-bedrock-2026-12-03/g02/evaluated/eff-dl-bedrock-g02-b2400-bm25-content.jsonl"
+        },
+        {
+          "role": "controls",
+          "rows": 12,
+          "source": "/data/cmb-eff-bedrock-2026-12-03/g02/evaluated/eff-dl-bedrock-g02-b2400-dense-content.jsonl"
+        },
+        {
+          "role": "controls",
+          "rows": 24,
+          "source": "/data/cmb-eff-bedrock-2026-12-03/g02/evaluated/eff-dl-bedrock-g02-free-bm25-content.jsonl"
+        },
+        {
+          "role": "system",
+          "rows": 12,
+          "source": "/data/cmb-eff-bedrock-2026-12-03/g02/evaluated/eff-dl-bedrock-g02-b2400-mg.jsonl"
+        }
+      ],
+      "invalid_trials": {
+        "bm25-content": 0,
+        "dense-content": 0,
+        "mg": 0,
+        "stateless": 0,
+        "transcript": 0,
+        "transcript-full": 0
+      },
+      "kind": "cogmembench-comparison",
+      "metric": "answer_accuracy",
+      "not_broken_down": {
+        "bm25-content": 0,
+        "dense-content": 0,
+        "mg": 0,
+        "stateless": 0,
+        "transcript": 0,
+        "transcript-full": 0
+      },
+      "paired": {},
+      "schema_version": 1,
+      "scoring_version": "natural-v2",
+      "system_minus_best_control": {
+        "mg": {
+          "ci95": [
+            0.23730158730158732,
+            0.5682539682539683
+          ],
+          "control": "bm25-content",
+          "mean_difference": 0.4162698412698413,
+          "sign_flip_p": 0.0029296875,
+          "worlds": 12
+        }
+      },
+      "warnings": [
+        "decision_lineage mixes 3 recipe strata; its by_family cells are split by stratum, never averaged together",
+        "headroom gate: stratum decision_lineage/easy/v2+background+alias+eff20k12 not measured: bm25-content not run at the gate's settings (k 8, 1200 tokens) on 4 of 4 worlds; 4 rows used other settings (4 retrieval_k); dense-content not run at the gate's settings (k 8, 1200 tokens) on 4 of 4 worlds; 4 rows used other settings (4 retrieval_k); system-minus-control differences there cannot separate memory from search",
+        "headroom gate: stratum decision_lineage/hard/v2+background+alias+eff20k12 not measured: bm25-content not run at the gate's settings (k 8, 1200 tokens) on 4 of 4 worlds; 4 rows used other settings (4 retrieval_k); dense-content not run at the gate's settings (k 8, 1200 tokens) on 4 of 4 worlds; 4 rows used other settings (4 retrieval_k); system-minus-control differences there cannot separate memory from search",
+        "headroom gate: stratum decision_lineage/medium/v2+background+alias+eff20k12 not measured: bm25-content not run at the gate's settings (k 8, 1200 tokens) on 4 of 4 worlds; 4 rows used other settings (4 retrieval_k); dense-content not run at the gate's settings (k 8, 1200 tokens) on 4 of 4 worlds; 4 rows used other settings (4 retrieval_k); system-minus-control differences there cannot separate memory from search"
+      ],
+      "worlds": 12
+    },
+    "300": {
+      "arms": [
+        {
+          "arm": "stateless",
+          "kind": "control",
+          "label": "Stateless",
+          "notes": [],
+          "scientific": true,
+          "world_set_sha256": "6fe6f0fb496c76369112453bafdc7a06b9778d8e825e69089cda69c93a0d3673"
+        },
+        {
+          "arm": "bm25-content",
+          "kind": "control",
+          "label": "Keyword search over session text (bm25-content)",
+          "notes": [],
+          "scientific": true,
+          "world_set_sha256": "6fe6f0fb496c76369112453bafdc7a06b9778d8e825e69089cda69c93a0d3673"
+        },
+        {
+          "arm": "dense-content",
+          "kind": "control",
+          "label": "Dense search over session text (dense-content, text-embedding-3-small)",
+          "notes": [],
+          "scientific": true,
+          "world_set_sha256": "6fe6f0fb496c76369112453bafdc7a06b9778d8e825e69089cda69c93a0d3673"
+        },
+        {
+          "arm": "transcript-full",
+          "kind": "control",
+          "label": "Full transcript",
+          "notes": [],
+          "scientific": true,
+          "world_set_sha256": "6fe6f0fb496c76369112453bafdc7a06b9778d8e825e69089cda69c93a0d3673"
+        },
+        {
+          "arm": "transcript",
+          "kind": "control",
+          "label": "Transcript cut to the read budget",
+          "notes": [],
+          "scientific": true,
+          "world_set_sha256": "6fe6f0fb496c76369112453bafdc7a06b9778d8e825e69089cda69c93a0d3673"
+        },
+        {
+          "arm": "mg",
+          "kind": "system",
+          "label": "mg",
+          "notes": [],
+          "scientific": true,
+          "world_set_sha256": "6fe6f0fb496c76369112453bafdc7a06b9778d8e825e69089cda69c93a0d3673"
+        }
+      ],
+      "by_budget": {
+        "bm25-content": {
+          "300": {
+            "checkpoints": 12,
+            "mean": 0.17261904761904764
+          }
+        },
+        "dense-content": {
+          "300": {
+            "checkpoints": 12,
+            "mean": 0.08015873015873015
+          }
+        },
+        "mg": {
+          "300": {
+            "checkpoints": 12,
+            "mean": 0.07301587301587302
+          }
+        },
+        "stateless": {
+          "2400": {
+            "checkpoints": 12,
+            "mean": 0.0
+          }
+        },
+        "transcript": {
+          "300": {
+            "checkpoints": 12,
+            "mean": 0.19563492063492063
+          }
+        },
+        "transcript-full": {
+          "2400": {
+            "checkpoints": 12,
+            "mean": 0.9380952380952382
+          }
+        }
+      },
+      "by_family": {
+        "bm25-content": {
+          "all": {
+            "mean": 0.17261904761904764,
+            "status": "ok",
+            "trials": 12,
+            "worlds": 12
+          },
+          "decision_lineage/easy/v2+background+alias+eff20k12": {
+            "mean": 0.25,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/hard/v2+background+alias+eff20k12": {
+            "mean": 0.14285714285714285,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/medium/v2+background+alias+eff20k12": {
+            "mean": 0.125,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          }
+        },
+        "dense-content": {
+          "all": {
+            "mean": 0.08015873015873015,
+            "status": "ok",
+            "trials": 12,
+            "worlds": 12
+          },
+          "decision_lineage/easy/v2+background+alias+eff20k12": {
+            "mean": 0.05,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/hard/v2+background+alias+eff20k12": {
+            "mean": 0.10714285714285714,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/medium/v2+background+alias+eff20k12": {
+            "mean": 0.08333333333333333,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          }
+        },
+        "mg": {
+          "all": {
+            "mean": 0.07301587301587302,
+            "status": "ok",
+            "trials": 12,
+            "worlds": 12
+          },
+          "decision_lineage/easy/v2+background+alias+eff20k12": {
+            "mean": 0.1,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/hard/v2+background+alias+eff20k12": {
+            "mean": 0.03571428571428571,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/medium/v2+background+alias+eff20k12": {
+            "mean": 0.08333333333333333,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          }
+        },
+        "stateless": {
+          "all": {
+            "mean": 0.0,
+            "status": "ok",
+            "trials": 12,
+            "worlds": 12
+          },
+          "decision_lineage/easy/v2+background+alias+eff20k12": {
+            "mean": 0.0,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/hard/v2+background+alias+eff20k12": {
+            "mean": 0.0,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/medium/v2+background+alias+eff20k12": {
+            "mean": 0.0,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          }
+        },
+        "transcript": {
+          "all": {
+            "mean": 0.19563492063492063,
+            "status": "ok",
+            "trials": 12,
+            "worlds": 12
+          },
+          "decision_lineage/easy/v2+background+alias+eff20k12": {
+            "mean": 0.2,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/hard/v2+background+alias+eff20k12": {
+            "mean": 0.17857142857142855,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/medium/v2+background+alias+eff20k12": {
+            "mean": 0.20833333333333331,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          }
+        },
+        "transcript-full": {
+          "all": {
+            "mean": 0.9380952380952382,
+            "status": "ok",
+            "trials": 12,
+            "worlds": 12
+          },
+          "decision_lineage/easy/v2+background+alias+eff20k12": {
+            "mean": 0.8500000000000001,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/hard/v2+background+alias+eff20k12": {
+            "mean": 0.9642857142857143,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/medium/v2+background+alias+eff20k12": {
+            "mean": 1.0,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          }
+        }
+      },
+      "by_family_budget": {
+        "bm25-content": {
+          "decision_lineage/easy/v2+background+alias+eff20k12": {
+            "300": {
+              "checkpoints": 4,
+              "mean": 0.25
+            }
+          },
+          "decision_lineage/hard/v2+background+alias+eff20k12": {
+            "300": {
+              "checkpoints": 4,
+              "mean": 0.14285714285714285
+            }
+          },
+          "decision_lineage/medium/v2+background+alias+eff20k12": {
+            "300": {
+              "checkpoints": 4,
+              "mean": 0.125
+            }
+          }
+        },
+        "dense-content": {
+          "decision_lineage/easy/v2+background+alias+eff20k12": {
+            "300": {
+              "checkpoints": 4,
+              "mean": 0.05
+            }
+          },
+          "decision_lineage/hard/v2+background+alias+eff20k12": {
+            "300": {
+              "checkpoints": 4,
+              "mean": 0.10714285714285714
+            }
+          },
+          "decision_lineage/medium/v2+background+alias+eff20k12": {
+            "300": {
+              "checkpoints": 4,
+              "mean": 0.08333333333333333
+            }
+          }
+        },
+        "mg": {
+          "decision_lineage/easy/v2+background+alias+eff20k12": {
+            "300": {
+              "checkpoints": 4,
+              "mean": 0.1
+            }
+          },
+          "decision_lineage/hard/v2+background+alias+eff20k12": {
+            "300": {
+              "checkpoints": 4,
+              "mean": 0.03571428571428571
+            }
+          },
+          "decision_lineage/medium/v2+background+alias+eff20k12": {
+            "300": {
+              "checkpoints": 4,
+              "mean": 0.08333333333333333
+            }
+          }
+        },
+        "stateless": {
+          "decision_lineage/easy/v2+background+alias+eff20k12": {
+            "2400": {
+              "checkpoints": 4,
+              "mean": 0.0
+            }
+          },
+          "decision_lineage/hard/v2+background+alias+eff20k12": {
+            "2400": {
+              "checkpoints": 4,
+              "mean": 0.0
+            }
+          },
+          "decision_lineage/medium/v2+background+alias+eff20k12": {
+            "2400": {
+              "checkpoints": 4,
+              "mean": 0.0
+            }
+          }
+        },
+        "transcript": {
+          "decision_lineage/easy/v2+background+alias+eff20k12": {
+            "300": {
+              "checkpoints": 4,
+              "mean": 0.2
+            }
+          },
+          "decision_lineage/hard/v2+background+alias+eff20k12": {
+            "300": {
+              "checkpoints": 4,
+              "mean": 0.17857142857142855
+            }
+          },
+          "decision_lineage/medium/v2+background+alias+eff20k12": {
+            "300": {
+              "checkpoints": 4,
+              "mean": 0.20833333333333331
+            }
+          }
+        },
+        "transcript-full": {
+          "decision_lineage/easy/v2+background+alias+eff20k12": {
+            "2400": {
+              "checkpoints": 4,
+              "mean": 0.8500000000000001
+            }
+          },
+          "decision_lineage/hard/v2+background+alias+eff20k12": {
+            "2400": {
+              "checkpoints": 4,
+              "mean": 0.9642857142857143
+            }
+          },
+          "decision_lineage/medium/v2+background+alias+eff20k12": {
+            "2400": {
+              "checkpoints": 4,
+              "mean": 1.0
+            }
+          }
+        }
+      },
+      "by_stratum": {
+        "bm25-content": {
+          "all": {
+            "mean": 0.17261904761904764,
+            "status": "ok",
+            "trials": 12,
+            "worlds": 12
+          },
+          "decision_lineage/easy/v2+background+alias+eff20k12": {
+            "mean": 0.25,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/hard/v2+background+alias+eff20k12": {
+            "mean": 0.14285714285714285,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/medium/v2+background+alias+eff20k12": {
+            "mean": 0.125,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          }
+        },
+        "dense-content": {
+          "all": {
+            "mean": 0.08015873015873015,
+            "status": "ok",
+            "trials": 12,
+            "worlds": 12
+          },
+          "decision_lineage/easy/v2+background+alias+eff20k12": {
+            "mean": 0.05,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/hard/v2+background+alias+eff20k12": {
+            "mean": 0.10714285714285714,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/medium/v2+background+alias+eff20k12": {
+            "mean": 0.08333333333333333,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          }
+        },
+        "mg": {
+          "all": {
+            "mean": 0.07301587301587302,
+            "status": "ok",
+            "trials": 12,
+            "worlds": 12
+          },
+          "decision_lineage/easy/v2+background+alias+eff20k12": {
+            "mean": 0.1,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/hard/v2+background+alias+eff20k12": {
+            "mean": 0.03571428571428571,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/medium/v2+background+alias+eff20k12": {
+            "mean": 0.08333333333333333,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          }
+        },
+        "stateless": {
+          "all": {
+            "mean": 0.0,
+            "status": "ok",
+            "trials": 12,
+            "worlds": 12
+          },
+          "decision_lineage/easy/v2+background+alias+eff20k12": {
+            "mean": 0.0,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/hard/v2+background+alias+eff20k12": {
+            "mean": 0.0,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/medium/v2+background+alias+eff20k12": {
+            "mean": 0.0,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          }
+        },
+        "transcript": {
+          "all": {
+            "mean": 0.19563492063492063,
+            "status": "ok",
+            "trials": 12,
+            "worlds": 12
+          },
+          "decision_lineage/easy/v2+background+alias+eff20k12": {
+            "mean": 0.2,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/hard/v2+background+alias+eff20k12": {
+            "mean": 0.17857142857142855,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/medium/v2+background+alias+eff20k12": {
+            "mean": 0.20833333333333331,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          }
+        },
+        "transcript-full": {
+          "all": {
+            "mean": 0.9380952380952382,
+            "status": "ok",
+            "trials": 12,
+            "worlds": 12
+          },
+          "decision_lineage/easy/v2+background+alias+eff20k12": {
+            "mean": 0.8500000000000001,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/hard/v2+background+alias+eff20k12": {
+            "mean": 0.9642857142857143,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/medium/v2+background+alias+eff20k12": {
+            "mean": 1.0,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          }
+        }
+      },
+      "capture": {
+        "bm25-content": {
+          "status": "immediate",
+          "synchronous": true
+        },
+        "dense-content": {
+          "status": "immediate",
+          "synchronous": true
+        },
+        "mg": {
+          "censored": 0,
+          "measured": 0,
+          "read_wait_s_per_world": 0.0,
+          "ready_max_s": null,
+          "ready_p50_s": null,
+          "ready_p50_upper_bound_s": null,
+          "ready_p90_s": null,
+          "server_observations": 0,
+          "server_p50_s": null,
+          "server_p90_s": null,
+          "status": "ok",
+          "synchronous": false,
+          "trials_not_recorded": 0,
+          "trials_recorded": 12
+        },
+        "stateless": {
+          "status": "n/a",
+          "synchronous": null
+        },
+        "transcript": {
+          "status": "n/a",
+          "synchronous": null
+        },
+        "transcript-full": {
+          "status": "n/a",
+          "synchronous": null
+        }
+      },
+      "conditions": {
+        "differences": [],
+        "matched": true
+      },
+      "controls": {
+        "complete": true,
+        "dense_embedding_model": "text-embedding-3-small",
+        "missing": [],
+        "scientific": true
+      },
+      "cost": {
+        "bm25-content": {
+          "agent_cost_status": "known",
+          "agent_usd_per_world": 0.000718,
+          "memory_cost_status": "local",
+          "memory_usd_per_world": 0.0,
+          "source": "bm25-content: runs locally"
+        },
+        "dense-content": {
+          "agent_cost_status": "known",
+          "agent_usd_per_world": 0.001108,
+          "memory_cost_status": "known",
+          "memory_usd_per_world": 0.001154,
+          "source": "dense-content: embedding telemetry"
+        },
+        "mg": {
+          "agent_cost_status": "known",
+          "agent_usd_per_world": 0.001216,
+          "memory_cost_status": "unknown",
+          "memory_usd_per_world": null,
+          "source": "mg: no price rule"
+        },
+        "stateless": {
+          "agent_cost_status": "known",
+          "agent_usd_per_world": 0.000566,
+          "memory_cost_status": "none",
+          "memory_usd_per_world": null,
+          "source": "no memory"
+        },
+        "transcript": {
+          "agent_cost_status": "known",
+          "agent_usd_per_world": 0.000814,
+          "memory_cost_status": "none",
+          "memory_usd_per_world": null,
+          "source": "no memory"
+        },
+        "transcript-full": {
+          "agent_cost_status": "known",
+          "agent_usd_per_world": 0.009157,
+          "memory_cost_status": "none",
+          "memory_usd_per_world": null,
+          "source": "no memory"
+        }
+      },
+      "families": [
+        "decision_lineage/easy/v2+background+alias+eff20k12",
+        "decision_lineage/hard/v2+background+alias+eff20k12",
+        "decision_lineage/medium/v2+background+alias+eff20k12"
+      ],
+      "headroom": {
+        "metric": "answer_accuracy",
+        "passed": false,
+        "source": "these control rows",
+        "status": "measured",
+        "strata": {
+          "decision_lineage/easy/v2+background+alias+eff20k12": {
+            "ceiling": 0.85,
+            "ceiling_lower95": 0.8,
+            "control": null,
+            "control_arm": null,
+            "control_upper95": null,
+            "dense": null,
+            "keyword": null,
+            "measured_worlds": 0,
+            "passed": false,
+            "verdict": "not measured: bm25-content not run at the gate's settings (k 8, 1200 tokens) on 4 of 4 worlds; 4 rows used other settings (4 read_budget); dense-content not run at the gate's settings (k 8, 1200 tokens) on 4 of 4 worlds; 4 rows used other settings (4 read_budget)",
+            "worlds": 4
+          },
+          "decision_lineage/hard/v2+background+alias+eff20k12": {
+            "ceiling": 0.9643,
+            "ceiling_lower95": 0.8929,
+            "control": null,
+            "control_arm": null,
+            "control_upper95": null,
+            "dense": null,
+            "keyword": null,
+            "measured_worlds": 0,
+            "passed": false,
+            "verdict": "not measured: bm25-content not run at the gate's settings (k 8, 1200 tokens) on 4 of 4 worlds; 4 rows used other settings (4 read_budget); dense-content not run at the gate's settings (k 8, 1200 tokens) on 4 of 4 worlds; 4 rows used other settings (4 read_budget)",
+            "worlds": 4
+          },
+          "decision_lineage/medium/v2+background+alias+eff20k12": {
+            "ceiling": 1.0,
+            "ceiling_lower95": 1.0,
+            "control": null,
+            "control_arm": null,
+            "control_upper95": null,
+            "dense": null,
+            "keyword": null,
+            "measured_worlds": 0,
+            "passed": false,
+            "verdict": "not measured: bm25-content not run at the gate's settings (k 8, 1200 tokens) on 4 of 4 worlds; 4 rows used other settings (4 read_budget); dense-content not run at the gate's settings (k 8, 1200 tokens) on 4 of 4 worlds; 4 rows used other settings (4 read_budget)",
+            "worlds": 4
+          }
+        }
+      },
+      "inputs": [
+        {
+          "role": "controls",
+          "rows": 24,
+          "source": "/data/cmb-eff-bedrock-2026-12-03/g02/evaluated/eff-dl-bedrock-g02-b300-bm25-content.jsonl"
+        },
+        {
+          "role": "controls",
+          "rows": 12,
+          "source": "/data/cmb-eff-bedrock-2026-12-03/g02/evaluated/eff-dl-bedrock-g02-b300-dense-content.jsonl"
+        },
+        {
+          "role": "controls",
+          "rows": 24,
+          "source": "/data/cmb-eff-bedrock-2026-12-03/g02/evaluated/eff-dl-bedrock-g02-free-bm25-content.jsonl"
+        },
+        {
+          "role": "system",
+          "rows": 12,
+          "source": "/data/cmb-eff-bedrock-2026-12-03/g02/evaluated/eff-dl-bedrock-g02-b300-mg.jsonl"
+        }
+      ],
+      "invalid_trials": {
+        "bm25-content": 0,
+        "dense-content": 0,
+        "mg": 0,
+        "stateless": 0,
+        "transcript": 0,
+        "transcript-full": 0
+      },
+      "kind": "cogmembench-comparison",
+      "metric": "answer_accuracy",
+      "not_broken_down": {
+        "bm25-content": 0,
+        "dense-content": 0,
+        "mg": 0,
+        "stateless": 0,
+        "transcript": 0,
+        "transcript-full": 0
+      },
+      "paired": {},
+      "schema_version": 1,
+      "scoring_version": "natural-v2",
+      "system_minus_best_control": {
+        "mg": {
+          "ci95": [
+            -0.18888888888888888,
+            -0.061507936507936505
+          ],
+          "control": "transcript",
+          "mean_difference": -0.12261904761904761,
+          "sign_flip_p": 0.015625,
+          "worlds": 12
+        }
+      },
+      "warnings": [
+        "decision_lineage mixes 3 recipe strata; its by_family cells are split by stratum, never averaged together",
+        "headroom gate: stratum decision_lineage/easy/v2+background+alias+eff20k12 not measured: bm25-content not run at the gate's settings (k 8, 1200 tokens) on 4 of 4 worlds; 4 rows used other settings (4 read_budget); dense-content not run at the gate's settings (k 8, 1200 tokens) on 4 of 4 worlds; 4 rows used other settings (4 read_budget); system-minus-control differences there cannot separate memory from search",
+        "headroom gate: stratum decision_lineage/hard/v2+background+alias+eff20k12 not measured: bm25-content not run at the gate's settings (k 8, 1200 tokens) on 4 of 4 worlds; 4 rows used other settings (4 read_budget); dense-content not run at the gate's settings (k 8, 1200 tokens) on 4 of 4 worlds; 4 rows used other settings (4 read_budget); system-minus-control differences there cannot separate memory from search",
+        "headroom gate: stratum decision_lineage/medium/v2+background+alias+eff20k12 not measured: bm25-content not run at the gate's settings (k 8, 1200 tokens) on 4 of 4 worlds; 4 rows used other settings (4 read_budget); dense-content not run at the gate's settings (k 8, 1200 tokens) on 4 of 4 worlds; 4 rows used other settings (4 read_budget); system-minus-control differences there cannot separate memory from search"
+      ],
+      "worlds": 12
+    },
+    "600": {
+      "arms": [
+        {
+          "arm": "stateless",
+          "kind": "control",
+          "label": "Stateless",
+          "notes": [],
+          "scientific": true,
+          "world_set_sha256": "6fe6f0fb496c76369112453bafdc7a06b9778d8e825e69089cda69c93a0d3673"
+        },
+        {
+          "arm": "bm25-content",
+          "kind": "control",
+          "label": "Keyword search over session text (bm25-content)",
+          "notes": [],
+          "scientific": true,
+          "world_set_sha256": "6fe6f0fb496c76369112453bafdc7a06b9778d8e825e69089cda69c93a0d3673"
+        },
+        {
+          "arm": "dense-content",
+          "kind": "control",
+          "label": "Dense search over session text (dense-content, text-embedding-3-small)",
+          "notes": [],
+          "scientific": true,
+          "world_set_sha256": "6fe6f0fb496c76369112453bafdc7a06b9778d8e825e69089cda69c93a0d3673"
+        },
+        {
+          "arm": "transcript-full",
+          "kind": "control",
+          "label": "Full transcript",
+          "notes": [],
+          "scientific": true,
+          "world_set_sha256": "6fe6f0fb496c76369112453bafdc7a06b9778d8e825e69089cda69c93a0d3673"
+        },
+        {
+          "arm": "transcript",
+          "kind": "control",
+          "label": "Transcript cut to the read budget",
+          "notes": [],
+          "scientific": true,
+          "world_set_sha256": "6fe6f0fb496c76369112453bafdc7a06b9778d8e825e69089cda69c93a0d3673"
+        },
+        {
+          "arm": "mg",
+          "kind": "system",
+          "label": "mg",
+          "notes": [],
+          "scientific": true,
+          "world_set_sha256": "6fe6f0fb496c76369112453bafdc7a06b9778d8e825e69089cda69c93a0d3673"
+        }
+      ],
+      "by_budget": {
+        "bm25-content": {
+          "600": {
+            "checkpoints": 12,
+            "mean": 0.21746031746031746
+          }
+        },
+        "dense-content": {
+          "600": {
+            "checkpoints": 12,
+            "mean": 0.07301587301587302
+          }
+        },
+        "mg": {
+          "600": {
+            "checkpoints": 12,
+            "mean": 0.47182539682539676
+          }
+        },
+        "stateless": {
+          "2400": {
+            "checkpoints": 12,
+            "mean": 0.0
+          }
+        },
+        "transcript": {
+          "600": {
+            "checkpoints": 12,
+            "mean": 0.17896825396825397
+          }
+        },
+        "transcript-full": {
+          "2400": {
+            "checkpoints": 12,
+            "mean": 0.9380952380952382
+          }
+        }
+      },
+      "by_family": {
+        "bm25-content": {
+          "all": {
+            "mean": 0.21746031746031746,
+            "status": "ok",
+            "trials": 12,
+            "worlds": 12
+          },
+          "decision_lineage/easy/v2+background+alias+eff20k12": {
+            "mean": 0.2,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/hard/v2+background+alias+eff20k12": {
+            "mean": 0.2857142857142857,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/medium/v2+background+alias+eff20k12": {
+            "mean": 0.16666666666666666,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          }
+        },
+        "dense-content": {
+          "all": {
+            "mean": 0.07301587301587302,
+            "status": "ok",
+            "trials": 12,
+            "worlds": 12
+          },
+          "decision_lineage/easy/v2+background+alias+eff20k12": {
+            "mean": 0.1,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/hard/v2+background+alias+eff20k12": {
+            "mean": 0.03571428571428571,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/medium/v2+background+alias+eff20k12": {
+            "mean": 0.08333333333333333,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          }
+        },
+        "mg": {
+          "all": {
+            "mean": 0.47182539682539676,
+            "status": "ok",
+            "trials": 12,
+            "worlds": 12
+          },
+          "decision_lineage/easy/v2+background+alias+eff20k12": {
+            "mean": 0.6,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/hard/v2+background+alias+eff20k12": {
+            "mean": 0.3571428571428571,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/medium/v2+background+alias+eff20k12": {
+            "mean": 0.4583333333333333,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          }
+        },
+        "stateless": {
+          "all": {
+            "mean": 0.0,
+            "status": "ok",
+            "trials": 12,
+            "worlds": 12
+          },
+          "decision_lineage/easy/v2+background+alias+eff20k12": {
+            "mean": 0.0,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/hard/v2+background+alias+eff20k12": {
+            "mean": 0.0,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/medium/v2+background+alias+eff20k12": {
+            "mean": 0.0,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          }
+        },
+        "transcript": {
+          "all": {
+            "mean": 0.17896825396825397,
+            "status": "ok",
+            "trials": 12,
+            "worlds": 12
+          },
+          "decision_lineage/easy/v2+background+alias+eff20k12": {
+            "mean": 0.15000000000000002,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/hard/v2+background+alias+eff20k12": {
+            "mean": 0.17857142857142855,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/medium/v2+background+alias+eff20k12": {
+            "mean": 0.20833333333333331,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          }
+        },
+        "transcript-full": {
+          "all": {
+            "mean": 0.9380952380952382,
+            "status": "ok",
+            "trials": 12,
+            "worlds": 12
+          },
+          "decision_lineage/easy/v2+background+alias+eff20k12": {
+            "mean": 0.8500000000000001,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/hard/v2+background+alias+eff20k12": {
+            "mean": 0.9642857142857143,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/medium/v2+background+alias+eff20k12": {
+            "mean": 1.0,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          }
+        }
+      },
+      "by_family_budget": {
+        "bm25-content": {
+          "decision_lineage/easy/v2+background+alias+eff20k12": {
+            "600": {
+              "checkpoints": 4,
+              "mean": 0.2
+            }
+          },
+          "decision_lineage/hard/v2+background+alias+eff20k12": {
+            "600": {
+              "checkpoints": 4,
+              "mean": 0.2857142857142857
+            }
+          },
+          "decision_lineage/medium/v2+background+alias+eff20k12": {
+            "600": {
+              "checkpoints": 4,
+              "mean": 0.16666666666666666
+            }
+          }
+        },
+        "dense-content": {
+          "decision_lineage/easy/v2+background+alias+eff20k12": {
+            "600": {
+              "checkpoints": 4,
+              "mean": 0.1
+            }
+          },
+          "decision_lineage/hard/v2+background+alias+eff20k12": {
+            "600": {
+              "checkpoints": 4,
+              "mean": 0.03571428571428571
+            }
+          },
+          "decision_lineage/medium/v2+background+alias+eff20k12": {
+            "600": {
+              "checkpoints": 4,
+              "mean": 0.08333333333333333
+            }
+          }
+        },
+        "mg": {
+          "decision_lineage/easy/v2+background+alias+eff20k12": {
+            "600": {
+              "checkpoints": 4,
+              "mean": 0.6
+            }
+          },
+          "decision_lineage/hard/v2+background+alias+eff20k12": {
+            "600": {
+              "checkpoints": 4,
+              "mean": 0.3571428571428571
+            }
+          },
+          "decision_lineage/medium/v2+background+alias+eff20k12": {
+            "600": {
+              "checkpoints": 4,
+              "mean": 0.4583333333333333
+            }
+          }
+        },
+        "stateless": {
+          "decision_lineage/easy/v2+background+alias+eff20k12": {
+            "2400": {
+              "checkpoints": 4,
+              "mean": 0.0
+            }
+          },
+          "decision_lineage/hard/v2+background+alias+eff20k12": {
+            "2400": {
+              "checkpoints": 4,
+              "mean": 0.0
+            }
+          },
+          "decision_lineage/medium/v2+background+alias+eff20k12": {
+            "2400": {
+              "checkpoints": 4,
+              "mean": 0.0
+            }
+          }
+        },
+        "transcript": {
+          "decision_lineage/easy/v2+background+alias+eff20k12": {
+            "600": {
+              "checkpoints": 4,
+              "mean": 0.15000000000000002
+            }
+          },
+          "decision_lineage/hard/v2+background+alias+eff20k12": {
+            "600": {
+              "checkpoints": 4,
+              "mean": 0.17857142857142855
+            }
+          },
+          "decision_lineage/medium/v2+background+alias+eff20k12": {
+            "600": {
+              "checkpoints": 4,
+              "mean": 0.20833333333333331
+            }
+          }
+        },
+        "transcript-full": {
+          "decision_lineage/easy/v2+background+alias+eff20k12": {
+            "2400": {
+              "checkpoints": 4,
+              "mean": 0.8500000000000001
+            }
+          },
+          "decision_lineage/hard/v2+background+alias+eff20k12": {
+            "2400": {
+              "checkpoints": 4,
+              "mean": 0.9642857142857143
+            }
+          },
+          "decision_lineage/medium/v2+background+alias+eff20k12": {
+            "2400": {
+              "checkpoints": 4,
+              "mean": 1.0
+            }
+          }
+        }
+      },
+      "by_stratum": {
+        "bm25-content": {
+          "all": {
+            "mean": 0.21746031746031746,
+            "status": "ok",
+            "trials": 12,
+            "worlds": 12
+          },
+          "decision_lineage/easy/v2+background+alias+eff20k12": {
+            "mean": 0.2,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/hard/v2+background+alias+eff20k12": {
+            "mean": 0.2857142857142857,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/medium/v2+background+alias+eff20k12": {
+            "mean": 0.16666666666666666,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          }
+        },
+        "dense-content": {
+          "all": {
+            "mean": 0.07301587301587302,
+            "status": "ok",
+            "trials": 12,
+            "worlds": 12
+          },
+          "decision_lineage/easy/v2+background+alias+eff20k12": {
+            "mean": 0.1,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/hard/v2+background+alias+eff20k12": {
+            "mean": 0.03571428571428571,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/medium/v2+background+alias+eff20k12": {
+            "mean": 0.08333333333333333,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          }
+        },
+        "mg": {
+          "all": {
+            "mean": 0.47182539682539676,
+            "status": "ok",
+            "trials": 12,
+            "worlds": 12
+          },
+          "decision_lineage/easy/v2+background+alias+eff20k12": {
+            "mean": 0.6,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/hard/v2+background+alias+eff20k12": {
+            "mean": 0.3571428571428571,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/medium/v2+background+alias+eff20k12": {
+            "mean": 0.4583333333333333,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          }
+        },
+        "stateless": {
+          "all": {
+            "mean": 0.0,
+            "status": "ok",
+            "trials": 12,
+            "worlds": 12
+          },
+          "decision_lineage/easy/v2+background+alias+eff20k12": {
+            "mean": 0.0,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/hard/v2+background+alias+eff20k12": {
+            "mean": 0.0,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/medium/v2+background+alias+eff20k12": {
+            "mean": 0.0,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          }
+        },
+        "transcript": {
+          "all": {
+            "mean": 0.17896825396825397,
+            "status": "ok",
+            "trials": 12,
+            "worlds": 12
+          },
+          "decision_lineage/easy/v2+background+alias+eff20k12": {
+            "mean": 0.15000000000000002,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/hard/v2+background+alias+eff20k12": {
+            "mean": 0.17857142857142855,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/medium/v2+background+alias+eff20k12": {
+            "mean": 0.20833333333333331,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          }
+        },
+        "transcript-full": {
+          "all": {
+            "mean": 0.9380952380952382,
+            "status": "ok",
+            "trials": 12,
+            "worlds": 12
+          },
+          "decision_lineage/easy/v2+background+alias+eff20k12": {
+            "mean": 0.8500000000000001,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/hard/v2+background+alias+eff20k12": {
+            "mean": 0.9642857142857143,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          },
+          "decision_lineage/medium/v2+background+alias+eff20k12": {
+            "mean": 1.0,
+            "status": "ok",
+            "trials": 4,
+            "worlds": 4
+          }
+        }
+      },
+      "capture": {
+        "bm25-content": {
+          "status": "immediate",
+          "synchronous": true
+        },
+        "dense-content": {
+          "status": "immediate",
+          "synchronous": true
+        },
+        "mg": {
+          "censored": 0,
+          "measured": 0,
+          "read_wait_s_per_world": 0.0,
+          "ready_max_s": null,
+          "ready_p50_s": null,
+          "ready_p50_upper_bound_s": null,
+          "ready_p90_s": null,
+          "server_observations": 0,
+          "server_p50_s": null,
+          "server_p90_s": null,
+          "status": "ok",
+          "synchronous": false,
+          "trials_not_recorded": 0,
+          "trials_recorded": 12
+        },
+        "stateless": {
+          "status": "n/a",
+          "synchronous": null
+        },
+        "transcript": {
+          "status": "n/a",
+          "synchronous": null
+        },
+        "transcript-full": {
+          "status": "n/a",
+          "synchronous": null
+        }
+      },
+      "conditions": {
+        "differences": [],
+        "matched": true
+      },
+      "controls": {
+        "complete": true,
+        "dense_embedding_model": "text-embedding-3-small",
+        "missing": [],
+        "scientific": true
+      },
+      "cost": {
+        "bm25-content": {
+          "agent_cost_status": "known",
+          "agent_usd_per_world": 0.000983,
+          "memory_cost_status": "local",
+          "memory_usd_per_world": 0.0,
+          "source": "bm25-content: runs locally"
+        },
+        "dense-content": {
+          "agent_cost_status": "known",
+          "agent_usd_per_world": 0.001278,
+          "memory_cost_status": "known",
+          "memory_usd_per_world": 0.001154,
+          "source": "dense-content: embedding telemetry"
+        },
+        "mg": {
+          "agent_cost_status": "known",
+          "agent_usd_per_world": 0.001364,
+          "memory_cost_status": "unknown",
+          "memory_usd_per_world": null,
+          "source": "mg: no price rule"
+        },
+        "stateless": {
+          "agent_cost_status": "known",
+          "agent_usd_per_world": 0.000566,
+          "memory_cost_status": "none",
+          "memory_usd_per_world": null,
+          "source": "no memory"
+        },
+        "transcript": {
+          "agent_cost_status": "known",
+          "agent_usd_per_world": 0.001086,
+          "memory_cost_status": "none",
+          "memory_usd_per_world": null,
+          "source": "no memory"
+        },
+        "transcript-full": {
+          "agent_cost_status": "known",
+          "agent_usd_per_world": 0.009157,
+          "memory_cost_status": "none",
+          "memory_usd_per_world": null,
+          "source": "no memory"
+        }
+      },
+      "families": [
+        "decision_lineage/easy/v2+background+alias+eff20k12",
+        "decision_lineage/hard/v2+background+alias+eff20k12",
+        "decision_lineage/medium/v2+background+alias+eff20k12"
+      ],
+      "headroom": {
+        "metric": "answer_accuracy",
+        "passed": false,
+        "source": "these control rows",
+        "status": "measured",
+        "strata": {
+          "decision_lineage/easy/v2+background+alias+eff20k12": {
+            "ceiling": 0.85,
+            "ceiling_lower95": 0.8,
+            "control": null,
+            "control_arm": null,
+            "control_upper95": null,
+            "dense": null,
+            "keyword": null,
+            "measured_worlds": 0,
+            "passed": false,
+            "verdict": "not measured: bm25-content not run at the gate's settings (k 8, 1200 tokens) on 4 of 4 worlds; 4 rows used other settings (4 retrieval_k); dense-content not run at the gate's settings (k 8, 1200 tokens) on 4 of 4 worlds; 4 rows used other settings (4 retrieval_k)",
+            "worlds": 4
+          },
+          "decision_lineage/hard/v2+background+alias+eff20k12": {
+            "ceiling": 0.9643,
+            "ceiling_lower95": 0.8929,
+            "control": null,
+            "control_arm": null,
+            "control_upper95": null,
+            "dense": null,
+            "keyword": null,
+            "measured_worlds": 0,
+            "passed": false,
+            "verdict": "not measured: bm25-content not run at the gate's settings (k 8, 1200 tokens) on 4 of 4 worlds; 4 rows used other settings (4 retrieval_k); dense-content not run at the gate's settings (k 8, 1200 tokens) on 4 of 4 worlds; 4 rows used other settings (4 retrieval_k)",
+            "worlds": 4
+          },
+          "decision_lineage/medium/v2+background+alias+eff20k12": {
+            "ceiling": 1.0,
+            "ceiling_lower95": 1.0,
+            "control": null,
+            "control_arm": null,
+            "control_upper95": null,
+            "dense": null,
+            "keyword": null,
+            "measured_worlds": 0,
+            "passed": false,
+            "verdict": "not measured: bm25-content not run at the gate's settings (k 8, 1200 tokens) on 4 of 4 worlds; 4 rows used other settings (4 retrieval_k); dense-content not run at the gate's settings (k 8, 1200 tokens) on 4 of 4 worlds; 4 rows used other settings (4 retrieval_k)",
+            "worlds": 4
+          }
+        }
+      },
+      "inputs": [
+        {
+          "role": "controls",
+          "rows": 24,
+          "source": "/data/cmb-eff-bedrock-2026-12-03/g02/evaluated/eff-dl-bedrock-g02-b600-bm25-content.jsonl"
+        },
+        {
+          "role": "controls",
+          "rows": 12,
+          "source": "/data/cmb-eff-bedrock-2026-12-03/g02/evaluated/eff-dl-bedrock-g02-b600-dense-content.jsonl"
+        },
+        {
+          "role": "controls",
+          "rows": 24,
+          "source": "/data/cmb-eff-bedrock-2026-12-03/g02/evaluated/eff-dl-bedrock-g02-free-bm25-content.jsonl"
+        },
+        {
+          "role": "system",
+          "rows": 12,
+          "source": "/data/cmb-eff-bedrock-2026-12-03/g02/evaluated/eff-dl-bedrock-g02-b600-mg.jsonl"
+        }
+      ],
+      "invalid_trials": {
+        "bm25-content": 0,
+        "dense-content": 0,
+        "mg": 0,
+        "stateless": 0,
+        "transcript": 0,
+        "transcript-full": 0
+      },
+      "kind": "cogmembench-comparison",
+      "metric": "answer_accuracy",
+      "not_broken_down": {
+        "bm25-content": 0,
+        "dense-content": 0,
+        "mg": 0,
+        "stateless": 0,
+        "transcript": 0,
+        "transcript-full": 0
+      },
+      "paired": {},
+      "schema_version": 1,
+      "scoring_version": "natural-v2",
+      "system_minus_best_control": {
+        "mg": {
+          "ci95": [
+            0.15238095238095237,
+            0.3531746031746032
+          ],
+          "control": "bm25-content",
+          "mean_difference": 0.25436507936507935,
+          "sign_flip_p": 0.0068359375,
+          "worlds": 12
+        }
+      },
+      "warnings": [
+        "decision_lineage mixes 3 recipe strata; its by_family cells are split by stratum, never averaged together",
+        "headroom gate: stratum decision_lineage/easy/v2+background+alias+eff20k12 not measured: bm25-content not run at the gate's settings (k 8, 1200 tokens) on 4 of 4 worlds; 4 rows used other settings (4 retrieval_k); dense-content not run at the gate's settings (k 8, 1200 tokens) on 4 of 4 worlds; 4 rows used other settings (4 retrieval_k); system-minus-control differences there cannot separate memory from search",
+        "headroom gate: stratum decision_lineage/hard/v2+background+alias+eff20k12 not measured: bm25-content not run at the gate's settings (k 8, 1200 tokens) on 4 of 4 worlds; 4 rows used other settings (4 retrieval_k); dense-content not run at the gate's settings (k 8, 1200 tokens) on 4 of 4 worlds; 4 rows used other settings (4 retrieval_k); system-minus-control differences there cannot separate memory from search",
+        "headroom gate: stratum decision_lineage/medium/v2+background+alias+eff20k12 not measured: bm25-content not run at the gate's settings (k 8, 1200 tokens) on 4 of 4 worlds; 4 rows used other settings (4 retrieval_k); dense-content not run at the gate's settings (k 8, 1200 tokens) on 4 of 4 worlds; 4 rows used other settings (4 retrieval_k); system-minus-control differences there cannot separate memory from search"
+      ],
+      "worlds": 12
+    }
+  },
+  "schema_version": 1,
+  "smallest_budget_reaching_ceiling": {
+    "bm25-content": null,
+    "dense-content": null,
+    "mg": null,
+    "transcript": null
+  },
+  "sweep_id": "eff-dl-bedrock-g02",
+  "system_minus_best_budget_control": {
+    "mg": {
+      "1200": {
+        "ci95": [
+          0.41230158730158734,
+          0.41230158730158734
+        ],
+        "control": "bm25-content",
+        "groups": 1,
+        "mean_difference": 0.41230158730158734,
+        "sign_flip_p": 1.0,
+        "worlds": 12
+      },
+      "2400": {
+        "ci95": [
+          0.4162698412698413,
+          0.4162698412698413
+        ],
+        "control": "bm25-content",
+        "groups": 1,
+        "mean_difference": 0.4162698412698413,
+        "sign_flip_p": 1.0,
+        "worlds": 12
+      },
+      "300": {
+        "ci95": [
+          -0.12261904761904761,
+          -0.12261904761904761
+        ],
+        "control": "transcript",
+        "groups": 1,
+        "mean_difference": -0.12261904761904761,
+        "sign_flip_p": 1.0,
+        "worlds": 12
+      },
+      "600": {
+        "ci95": [
+          0.25436507936507935,
+          0.25436507936507935
+        ],
+        "control": "bm25-content",
+        "groups": 1,
+        "mean_difference": 0.25436507936507935,
+        "sign_flip_p": 1.0,
+        "worlds": 12
+      }
+    }
+  },
+  "truncation_rule": [
+    "transcript: whole messages, newest first, counted with count_tokens; a message that would pass min(checkpoint budget, B) is skipped and older ones are still tried (CognitiveAgentTrialExecutor._bounded_prior, the window check-efficiency uses).",
+    "transcript-full: the whole history, 20x to 161x the budget; a ceiling over budget, never the best control.",
+    "stateless and transcript-full run once; every other arm runs at each budget."
+  ],
+  "warnings": [
+    "at 300, 600, 1200, 2400: decision_lineage mixes 3 recipe strata; its by_family cells are split by stratum, never averaged together",
+    "at 300: headroom gate: stratum decision_lineage/easy/v2+background+alias+eff20k12 not measured: bm25-content not run at the gate's settings (k 8, 1200 tokens) on 4 of 4 worlds; 4 rows used other settings (4 read_budget); dense-content not run at the gate's settings (k 8, 1200 tokens) on 4 of 4 worlds; 4 rows used other settings (4 read_budget); system-minus-control differences there cannot separate memory from search",
+    "at 300: headroom gate: stratum decision_lineage/hard/v2+background+alias+eff20k12 not measured: bm25-content not run at the gate's settings (k 8, 1200 tokens) on 4 of 4 worlds; 4 rows used other settings (4 read_budget); dense-content not run at the gate's settings (k 8, 1200 tokens) on 4 of 4 worlds; 4 rows used other settings (4 read_budget); system-minus-control differences there cannot separate memory from search",
+    "at 300: headroom gate: stratum decision_lineage/medium/v2+background+alias+eff20k12 not measured: bm25-content not run at the gate's settings (k 8, 1200 tokens) on 4 of 4 worlds; 4 rows used other settings (4 read_budget); dense-content not run at the gate's settings (k 8, 1200 tokens) on 4 of 4 worlds; 4 rows used other settings (4 read_budget); system-minus-control differences there cannot separate memory from search",
+    "at 600, 1200, 2400: headroom gate: stratum decision_lineage/easy/v2+background+alias+eff20k12 not measured: bm25-content not run at the gate's settings (k 8, 1200 tokens) on 4 of 4 worlds; 4 rows used other settings (4 retrieval_k); dense-content not run at the gate's settings (k 8, 1200 tokens) on 4 of 4 worlds; 4 rows used other settings (4 retrieval_k); system-minus-control differences there cannot separate memory from search",
+    "at 600, 1200, 2400: headroom gate: stratum decision_lineage/hard/v2+background+alias+eff20k12 not measured: bm25-content not run at the gate's settings (k 8, 1200 tokens) on 4 of 4 worlds; 4 rows used other settings (4 retrieval_k); dense-content not run at the gate's settings (k 8, 1200 tokens) on 4 of 4 worlds; 4 rows used other settings (4 retrieval_k); system-minus-control differences there cannot separate memory from search",
+    "at 600, 1200, 2400: headroom gate: stratum decision_lineage/medium/v2+background+alias+eff20k12 not measured: bm25-content not run at the gate's settings (k 8, 1200 tokens) on 4 of 4 worlds; 4 rows used other settings (4 retrieval_k); dense-content not run at the gate's settings (k 8, 1200 tokens) on 4 of 4 worlds; 4 rows used other settings (4 retrieval_k); system-minus-control differences there cannot separate memory from search",
+    "stratum decision_lineage/easy/v2+background+alias+eff20k12 has 1 history group(s); intervals over fewer than 3 groups are not reliable",
+    "stratum decision_lineage/hard/v2+background+alias+eff20k12 has 1 history group(s); intervals over fewer than 3 groups are not reliable",
+    "stratum decision_lineage/medium/v2+background+alias+eff20k12 has 1 history group(s); intervals over fewer than 3 groups are not reliable"
+  ],
+  "worlds": 12
+}

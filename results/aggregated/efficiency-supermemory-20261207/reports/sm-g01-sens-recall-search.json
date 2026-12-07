@@ -1,0 +1,362 @@
+{
+  "search_sl10_b1200": {
+    "budget": 1200,
+    "group_id": "efficiency-decision_lineage-20261112-g01",
+    "invalid_trials": 0,
+    "max_context_tokens": 472,
+    "namespace_tag": "sessions-a189f2e6072e602bd8ff15d5c1298dc4",
+    "overall_mean": 0.1492,
+    "per_trial_means": [
+      0.1492
+    ],
+    "per_world": {
+      "decision-lineage-20261112-36": {
+        "mean": 0.0,
+        "trials": [
+          0.0
+        ],
+        "valid_trials": 1
+      },
+      "decision-lineage-20261112-37": {
+        "mean": 0.1667,
+        "trials": [
+          0.1667
+        ],
+        "valid_trials": 1
+      },
+      "decision-lineage-20261112-38": {
+        "mean": 0.1429,
+        "trials": [
+          0.1429
+        ],
+        "valid_trials": 1
+      },
+      "decision-lineage-20261112-39": {
+        "mean": 0.0,
+        "trials": [
+          0.0
+        ],
+        "valid_trials": 1
+      },
+      "decision-lineage-20261112-40": {
+        "mean": 0.1667,
+        "trials": [
+          0.1667
+        ],
+        "valid_trials": 1
+      },
+      "decision-lineage-20261112-41": {
+        "mean": 0.1429,
+        "trials": [
+          0.1429
+        ],
+        "valid_trials": 1
+      },
+      "decision-lineage-20261112-42": {
+        "mean": 0.4,
+        "trials": [
+          0.4
+        ],
+        "valid_trials": 1
+      },
+      "decision-lineage-20261112-43": {
+        "mean": 0.0,
+        "trials": [
+          0.0
+        ],
+        "valid_trials": 1
+      },
+      "decision-lineage-20261112-44": {
+        "mean": 0.4286,
+        "trials": [
+          0.4286
+        ],
+        "valid_trials": 1
+      },
+      "decision-lineage-20261112-45": {
+        "mean": 0.2,
+        "trials": [
+          0.2
+        ],
+        "valid_trials": 1
+      },
+      "decision-lineage-20261112-46": {
+        "mean": 0.0,
+        "trials": [
+          0.0
+        ],
+        "valid_trials": 1
+      },
+      "decision-lineage-20261112-47": {
+        "mean": 0.1429,
+        "trials": [
+          0.1429
+        ],
+        "valid_trials": 1
+      }
+    },
+    "retrieval_k": 32,
+    "run_ids": [
+      "eff-dl-sm-g01-sens-search_sl10_b1200-t1"
+    ],
+    "settings": {
+      "base_date": "2030-01-01",
+      "dreaming": "dynamic",
+      "evidence_max_tokens": 1200,
+      "max_ingest_tokens": 252810,
+      "namespace_prefix": "sessions",
+      "poll_seconds": 5.0,
+      "processing_timeout_seconds": 3600,
+      "profile_budget_share": 0.5,
+      "recall": "search",
+      "reset_timeout_seconds": 120.0,
+      "search_extra": {},
+      "search_limit": 10,
+      "search_mode": "hybrid"
+    },
+    "snapshot_path": "/data/cmb-eff-g01-2026-12-07/sm3/artifacts/graphs/efficiency-decision_lineage-20261112-g01/eff-dl-sm-g01--sm--prefix",
+    "spread": 0.0,
+    "total_agent_usd": 0.013537,
+    "trials": 1
+  },
+  "search_sl64_b1200": {
+    "budget": 1200,
+    "group_id": "efficiency-decision_lineage-20261112-g01",
+    "invalid_trials": 0,
+    "max_context_tokens": 1200,
+    "namespace_tag": "sessions-a189f2e6072e602bd8ff15d5c1298dc4",
+    "overall_mean": 0.298,
+    "per_trial_means": [
+      0.298
+    ],
+    "per_world": {
+      "decision-lineage-20261112-36": {
+        "mean": 0.2,
+        "trials": [
+          0.2
+        ],
+        "valid_trials": 1
+      },
+      "decision-lineage-20261112-37": {
+        "mean": 0.1667,
+        "trials": [
+          0.1667
+        ],
+        "valid_trials": 1
+      },
+      "decision-lineage-20261112-38": {
+        "mean": 0.7143,
+        "trials": [
+          0.7143
+        ],
+        "valid_trials": 1
+      },
+      "decision-lineage-20261112-39": {
+        "mean": 0.2,
+        "trials": [
+          0.2
+        ],
+        "valid_trials": 1
+      },
+      "decision-lineage-20261112-40": {
+        "mean": 0.0,
+        "trials": [
+          0.0
+        ],
+        "valid_trials": 1
+      },
+      "decision-lineage-20261112-41": {
+        "mean": 0.0,
+        "trials": [
+          0.0
+        ],
+        "valid_trials": 1
+      },
+      "decision-lineage-20261112-42": {
+        "mean": 0.2,
+        "trials": [
+          0.2
+        ],
+        "valid_trials": 1
+      },
+      "decision-lineage-20261112-43": {
+        "mean": 0.5,
+        "trials": [
+          0.5
+        ],
+        "valid_trials": 1
+      },
+      "decision-lineage-20261112-44": {
+        "mean": 0.7143,
+        "trials": [
+          0.7143
+        ],
+        "valid_trials": 1
+      },
+      "decision-lineage-20261112-45": {
+        "mean": 0.0,
+        "trials": [
+          0.0
+        ],
+        "valid_trials": 1
+      },
+      "decision-lineage-20261112-46": {
+        "mean": 0.1667,
+        "trials": [
+          0.1667
+        ],
+        "valid_trials": 1
+      },
+      "decision-lineage-20261112-47": {
+        "mean": 0.7143,
+        "trials": [
+          0.7143
+        ],
+        "valid_trials": 1
+      }
+    },
+    "retrieval_k": 32,
+    "run_ids": [
+      "eff-dl-sm-g01-sens-search_sl64_b1200-t1"
+    ],
+    "settings": {
+      "base_date": "2030-01-01",
+      "dreaming": "dynamic",
+      "evidence_max_tokens": 1200,
+      "max_ingest_tokens": 252810,
+      "namespace_prefix": "sessions",
+      "poll_seconds": 5.0,
+      "processing_timeout_seconds": 3600,
+      "profile_budget_share": 0.5,
+      "recall": "search",
+      "reset_timeout_seconds": 120.0,
+      "search_extra": {},
+      "search_limit": 64,
+      "search_mode": "hybrid"
+    },
+    "snapshot_path": "/data/cmb-eff-g01-2026-12-07/sm3/artifacts/graphs/efficiency-decision_lineage-20261112-g01/eff-dl-sm-g01--sm--prefix",
+    "spread": 0.0,
+    "total_agent_usd": 0.019527,
+    "trials": 1
+  },
+  "search_sl64_b2400": {
+    "budget": 2400,
+    "group_id": "efficiency-decision_lineage-20261112-g01",
+    "invalid_trials": 0,
+    "max_context_tokens": 2400,
+    "namespace_tag": "sessions-a189f2e6072e602bd8ff15d5c1298dc4",
+    "overall_mean": 0.3611,
+    "per_trial_means": [
+      0.3611
+    ],
+    "per_world": {
+      "decision-lineage-20261112-36": {
+        "mean": 0.2,
+        "trials": [
+          0.2
+        ],
+        "valid_trials": 1
+      },
+      "decision-lineage-20261112-37": {
+        "mean": 0.1667,
+        "trials": [
+          0.1667
+        ],
+        "valid_trials": 1
+      },
+      "decision-lineage-20261112-38": {
+        "mean": 0.7143,
+        "trials": [
+          0.7143
+        ],
+        "valid_trials": 1
+      },
+      "decision-lineage-20261112-39": {
+        "mean": 0.4,
+        "trials": [
+          0.4
+        ],
+        "valid_trials": 1
+      },
+      "decision-lineage-20261112-40": {
+        "mean": 0.1667,
+        "trials": [
+          0.1667
+        ],
+        "valid_trials": 1
+      },
+      "decision-lineage-20261112-41": {
+        "mean": 0.0,
+        "trials": [
+          0.0
+        ],
+        "valid_trials": 1
+      },
+      "decision-lineage-20261112-42": {
+        "mean": 0.2,
+        "trials": [
+          0.2
+        ],
+        "valid_trials": 1
+      },
+      "decision-lineage-20261112-43": {
+        "mean": 0.8333,
+        "trials": [
+          0.8333
+        ],
+        "valid_trials": 1
+      },
+      "decision-lineage-20261112-44": {
+        "mean": 0.5714,
+        "trials": [
+          0.5714
+        ],
+        "valid_trials": 1
+      },
+      "decision-lineage-20261112-45": {
+        "mean": 0.2,
+        "trials": [
+          0.2
+        ],
+        "valid_trials": 1
+      },
+      "decision-lineage-20261112-46": {
+        "mean": 0.1667,
+        "trials": [
+          0.1667
+        ],
+        "valid_trials": 1
+      },
+      "decision-lineage-20261112-47": {
+        "mean": 0.7143,
+        "trials": [
+          0.7143
+        ],
+        "valid_trials": 1
+      }
+    },
+    "retrieval_k": 64,
+    "run_ids": [
+      "eff-dl-sm-g01-sens-search_sl64_b2400-t1"
+    ],
+    "settings": {
+      "base_date": "2030-01-01",
+      "dreaming": "dynamic",
+      "evidence_max_tokens": 1200,
+      "max_ingest_tokens": 252810,
+      "namespace_prefix": "sessions",
+      "poll_seconds": 5.0,
+      "processing_timeout_seconds": 3600,
+      "profile_budget_share": 0.5,
+      "recall": "search",
+      "reset_timeout_seconds": 120.0,
+      "search_extra": {},
+      "search_limit": 64,
+      "search_mode": "hybrid"
+    },
+    "snapshot_path": "/data/cmb-eff-g01-2026-12-07/sm3/artifacts/graphs/efficiency-decision_lineage-20261112-g01/eff-dl-sm-g01--sm--prefix",
+    "spread": 0.0,
+    "total_agent_usd": 0.031764,
+    "trials": 1
+  }
+}
