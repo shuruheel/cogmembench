@@ -1,0 +1,44 @@
+{
+ "g00": {
+  "decision-lineage-20261112-00": 0.6,
+  "decision-lineage-20261112-01": 0.4444,
+  "decision-lineage-20261112-02": 0.4762,
+  "decision-lineage-20261112-03": 0.9333,
+  "decision-lineage-20261112-04": 0.6667,
+  "decision-lineage-20261112-05": 0.619,
+  "decision-lineage-20261112-06": 0.4667,
+  "decision-lineage-20261112-07": 0.5556,
+  "decision-lineage-20261112-08": 0.9524,
+  "decision-lineage-20261112-09": 0.6,
+  "decision-lineage-20261112-10": 0.6667,
+  "decision-lineage-20261112-11": 0.4286
+ },
+ "g01": {
+  "decision-lineage-20261112-36": 0.6667,
+  "decision-lineage-20261112-37": 0.7222,
+  "decision-lineage-20261112-38": 0.619,
+  "decision-lineage-20261112-39": 0.7333,
+  "decision-lineage-20261112-40": 0.7222,
+  "decision-lineage-20261112-41": 0.5238,
+  "decision-lineage-20261112-42": 0.6,
+  "decision-lineage-20261112-43": 0.8889,
+  "decision-lineage-20261112-44": 0.5714,
+  "decision-lineage-20261112-45": 0.7333,
+  "decision-lineage-20261112-46": 0.4444,
+  "decision-lineage-20261112-47": 0.4286
+ },
+ "g02": {
+  "decision-lineage-20261112-72": 0.9333,
+  "decision-lineage-20261112-73": 0.6667,
+  "decision-lineage-20261112-74": 0.5238,
+  "decision-lineage-20261112-75": 0.6,
+  "decision-lineage-20261112-76": 0.5556,
+  "decision-lineage-20261112-77": 0.619,
+  "decision-lineage-20261112-78": 0.8,
+  "decision-lineage-20261112-79": 0.7222,
+  "decision-lineage-20261112-80": 0.2381,
+  "decision-lineage-20261112-81": 0.5333,
+  "decision-lineage-20261112-82": 0.6111,
+  "decision-lineage-20261112-83": 0.6667
+ }
+}

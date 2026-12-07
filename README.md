@@ -39,6 +39,21 @@ answers are known.
   bound of the control's mean is at most 0.40 (owner rulings 2026-11-18;
   `cogmembench/validation/headroom_gate.py`, [headroom](docs/HEADROOM.md)).
 
+## Latest comparison (2026-12-07)
+
+MindGraph against Supermemory on the decision-lineage efficiency tier: three history groups, 36
+worlds, read budgets of 300 to 2,400 tokens
+([report](results/aggregated/efficiency-supermemory-20261207.md), with every trial row):
+
+- **MindGraph loses at 300 tokens.** It scores 0.09, against Supermemory's 0.18 and keyword
+  search's 0.19.
+- **MindGraph leads from 600 tokens up.** It scores 0.66 against 0.24 at 1,200 tokens, ahead in
+  all three groups.
+- **Pasting the whole 48,000-token transcript beats both** (0.94–0.96). Below about 3,200–3,600
+  reads per history it is also cheaper per correct answer than MindGraph.
+- **MindGraph's ingestion costs far more.** About $16 and three hours per history, against at
+  least $0.26 and about 20 minutes for Supermemory.
+
 ## Where it stands (2026-11-17)
 
 Nine committed worlds (`scenarios/diagnostic/natural-bank-20261112`, three per family), one live
