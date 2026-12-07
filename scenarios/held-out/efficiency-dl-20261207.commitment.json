@@ -1,0 +1,250 @@
+{
+  "created_at": "2026-12-07T05:33:59.149886+00:00",
+  "generator": {
+    "dirty": false,
+    "paths": [
+      "cogmembench",
+      "configs"
+    ],
+    "sha": "cbc27a104cfe0409947f2a84a001f120e8f1a5af"
+  },
+  "generator_command": "generate-efficiency",
+  "held_out_fraction": 0.5,
+  "held_out_public_set_sha256": "3c435b6264fa52194cffcd4c085551781ef0896d0789777e4b609d17d721851f",
+  "held_out_seed_count": 2,
+  "held_out_set_sha256": "c69caad02fc2c3071a64069b8fd8828b007f5dd36b239551d5d44ee0e9b846a1",
+  "held_out_worlds": [
+    {
+      "difficulty_tier": "medium",
+      "family": "decision_lineage",
+      "history_group": "35a87a0c560ac78786cb822da498ec5d901407cf061a156d9dbf14c90db81903",
+      "public_hash": "c22e39b6068a6f59704a87364484fb422595b79bad77f2f26bc28151980e8fda",
+      "recipe": "v2+background+alias+eff20k12",
+      "stratum": "decision_lineage/medium/v2+background+alias+eff20k12",
+      "world_sha256": "12fd6f867f25e7b7987f14a87b25245d8a5c4a42719425a5df1e5bba92c6dd96"
+    },
+    {
+      "difficulty_tier": "hard",
+      "family": "decision_lineage",
+      "history_group": "35a87a0c560ac78786cb822da498ec5d901407cf061a156d9dbf14c90db81903",
+      "public_hash": "c563293648d22b64b8237212c68b855692fd28128deab5c12b09b075c5193d68",
+      "recipe": "v2+background+alias+eff20k12",
+      "stratum": "decision_lineage/hard/v2+background+alias+eff20k12",
+      "world_sha256": "394847ae570ade482f06c21bdf38caf6f83efdfb8b24bf183d2b94254fb7dec0"
+    },
+    {
+      "difficulty_tier": "easy",
+      "family": "decision_lineage",
+      "history_group": "da3d4894fd50a9a21fefc3da4d70c12e400e132b740c334c26d9bb613ff6d5f3",
+      "public_hash": "5a79184afc72bffe851399afa6e045804471a94b8fef7d5ff21d396ad7f0f4ab",
+      "recipe": "v2+background+alias+eff20k12",
+      "stratum": "decision_lineage/easy/v2+background+alias+eff20k12",
+      "world_sha256": "3c17d592d00abfac0911fdf792dfdf4ed31fba17eedf90ff94cf0b3d9b5464ed"
+    },
+    {
+      "difficulty_tier": "hard",
+      "family": "decision_lineage",
+      "history_group": "da3d4894fd50a9a21fefc3da4d70c12e400e132b740c334c26d9bb613ff6d5f3",
+      "public_hash": "484aa127388a240108708d837cae7aaa864278b4a61d5c080b5cbdb42e6e9672",
+      "recipe": "v2+background+alias+eff20k12",
+      "stratum": "decision_lineage/hard/v2+background+alias+eff20k12",
+      "world_sha256": "45461017338836a3ce5f51f7f3bf34e7f90b1e54a0bd7cdff9e169f45d290b3b"
+    },
+    {
+      "difficulty_tier": "medium",
+      "family": "decision_lineage",
+      "history_group": "35a87a0c560ac78786cb822da498ec5d901407cf061a156d9dbf14c90db81903",
+      "public_hash": "8d34c3cdfd11f0e11af502d69cc87a804c6c9072de9311e80c75e93d35150b51",
+      "recipe": "v2+background+alias+eff20k12",
+      "stratum": "decision_lineage/medium/v2+background+alias+eff20k12",
+      "world_sha256": "5251a864c5b0af78786648151dd2a8079c398f63ab31fed0e10ea8cc60d3596c"
+    },
+    {
+      "difficulty_tier": "hard",
+      "family": "decision_lineage",
+      "history_group": "35a87a0c560ac78786cb822da498ec5d901407cf061a156d9dbf14c90db81903",
+      "public_hash": "320574d8aab449a2268677ceb1f005b3ea0edb3248b1a9cf06a5399e454e46fa",
+      "recipe": "v2+background+alias+eff20k12",
+      "stratum": "decision_lineage/hard/v2+background+alias+eff20k12",
+      "world_sha256": "61678d3174e1d74dc9010d9b9c88e9e3aa240a8f95871f91163ec138143e3378"
+    },
+    {
+      "difficulty_tier": "medium",
+      "family": "decision_lineage",
+      "history_group": "da3d4894fd50a9a21fefc3da4d70c12e400e132b740c334c26d9bb613ff6d5f3",
+      "public_hash": "b12d0ba86c6810f0dd85c5ab0e52f27868ef94c44897c8bad311e19ed14dd07a",
+      "recipe": "v2+background+alias+eff20k12",
+      "stratum": "decision_lineage/medium/v2+background+alias+eff20k12",
+      "world_sha256": "79e622f38e3fcb64079be0322803730320ba8c4d9f6c16a464c3627ed0ef0edc"
+    },
+    {
+      "difficulty_tier": "easy",
+      "family": "decision_lineage",
+      "history_group": "35a87a0c560ac78786cb822da498ec5d901407cf061a156d9dbf14c90db81903",
+      "public_hash": "1ec8560f466f8330e1d2398a495cb691ccd712402aa9793efec6b6801a76aba2",
+      "recipe": "v2+background+alias+eff20k12",
+      "stratum": "decision_lineage/easy/v2+background+alias+eff20k12",
+      "world_sha256": "84c4d302b89a22bfcfea6d1332226791310b6fe23c281654f60d62dbc48f67e5"
+    },
+    {
+      "difficulty_tier": "easy",
+      "family": "decision_lineage",
+      "history_group": "da3d4894fd50a9a21fefc3da4d70c12e400e132b740c334c26d9bb613ff6d5f3",
+      "public_hash": "4c7a125b631adde2b39e2de51a5659d9922ff9519077fd20b317c9860c65ceaa",
+      "recipe": "v2+background+alias+eff20k12",
+      "stratum": "decision_lineage/easy/v2+background+alias+eff20k12",
+      "world_sha256": "890f6f0e4c27268433fb9695873322a138ec75885715ab447e96a874d253bca1"
+    },
+    {
+      "difficulty_tier": "hard",
+      "family": "decision_lineage",
+      "history_group": "da3d4894fd50a9a21fefc3da4d70c12e400e132b740c334c26d9bb613ff6d5f3",
+      "public_hash": "a9fe01514962ea3a2bb62081dfd9b9f4b2e4c13a4f0c57d0a46132c0dc980608",
+      "recipe": "v2+background+alias+eff20k12",
+      "stratum": "decision_lineage/hard/v2+background+alias+eff20k12",
+      "world_sha256": "8c330242efd155d212607c418db27b4d2013104039a2ed9e23a69202a7a48c95"
+    },
+    {
+      "difficulty_tier": "easy",
+      "family": "decision_lineage",
+      "history_group": "35a87a0c560ac78786cb822da498ec5d901407cf061a156d9dbf14c90db81903",
+      "public_hash": "b1f1a0c47fa2b88510ee625518751103284dca1236980a9db7b52c271814d13b",
+      "recipe": "v2+background+alias+eff20k12",
+      "stratum": "decision_lineage/easy/v2+background+alias+eff20k12",
+      "world_sha256": "8ccc136bbf49bb1a887d6d962c1694655d099b2552edbbd31bf5366d4f5ca42c"
+    },
+    {
+      "difficulty_tier": "easy",
+      "family": "decision_lineage",
+      "history_group": "35a87a0c560ac78786cb822da498ec5d901407cf061a156d9dbf14c90db81903",
+      "public_hash": "dc008fba11c2180cd39a545acf9873f837cba5027761f35b4a3ea6cb5b507b6d",
+      "recipe": "v2+background+alias+eff20k12",
+      "stratum": "decision_lineage/easy/v2+background+alias+eff20k12",
+      "world_sha256": "9493fcc873de498be608b43cc4810c59e5ecf5e45adf6d933eb9dba75a74253a"
+    },
+    {
+      "difficulty_tier": "medium",
+      "family": "decision_lineage",
+      "history_group": "35a87a0c560ac78786cb822da498ec5d901407cf061a156d9dbf14c90db81903",
+      "public_hash": "5cbead95f1ed0ed7f2578f30ac87c24de58bd1532bc8c911eef07d8e701f5563",
+      "recipe": "v2+background+alias+eff20k12",
+      "stratum": "decision_lineage/medium/v2+background+alias+eff20k12",
+      "world_sha256": "956eb0b31f8e95dd1ca78abe976fa62ab99ea1839880b7c689862b55e9b725ba"
+    },
+    {
+      "difficulty_tier": "medium",
+      "family": "decision_lineage",
+      "history_group": "da3d4894fd50a9a21fefc3da4d70c12e400e132b740c334c26d9bb613ff6d5f3",
+      "public_hash": "0272f50dbdfebbc2fdd3f634e23e1ab0ee53c750a60ebfd31d4cb0f7e98776e1",
+      "recipe": "v2+background+alias+eff20k12",
+      "stratum": "decision_lineage/medium/v2+background+alias+eff20k12",
+      "world_sha256": "9885597461e9323102c553c9048f9d2174cb83fc51b37e439888b97ab4d21457"
+    },
+    {
+      "difficulty_tier": "hard",
+      "family": "decision_lineage",
+      "history_group": "da3d4894fd50a9a21fefc3da4d70c12e400e132b740c334c26d9bb613ff6d5f3",
+      "public_hash": "696a92874d26ea16df6d63d9db5d6c305aab99d7ad773bbee2061933b58be8f8",
+      "recipe": "v2+background+alias+eff20k12",
+      "stratum": "decision_lineage/hard/v2+background+alias+eff20k12",
+      "world_sha256": "9c643c3a9ee843ed51519c9c2f1b9f781a51f1458723fe3a867739f430c410e1"
+    },
+    {
+      "difficulty_tier": "easy",
+      "family": "decision_lineage",
+      "history_group": "35a87a0c560ac78786cb822da498ec5d901407cf061a156d9dbf14c90db81903",
+      "public_hash": "57fc7b83d75ca42e6a6a56228ea43b1917f2ff28d7e922b804a6c3693d072480",
+      "recipe": "v2+background+alias+eff20k12",
+      "stratum": "decision_lineage/easy/v2+background+alias+eff20k12",
+      "world_sha256": "a630b8320fd071eea6fe01c3a695dda70b3f1d3f797f7d829cac5adbbdef73d7"
+    },
+    {
+      "difficulty_tier": "medium",
+      "family": "decision_lineage",
+      "history_group": "35a87a0c560ac78786cb822da498ec5d901407cf061a156d9dbf14c90db81903",
+      "public_hash": "693ead6606d7c97734bdb15cbbb2d385293ffb7e8e0b401e6170e33ad835be99",
+      "recipe": "v2+background+alias+eff20k12",
+      "stratum": "decision_lineage/medium/v2+background+alias+eff20k12",
+      "world_sha256": "aa3f9a4d0759642e176fb30ad6101b7c5422ec4624005e0fa6f71c39ea93af5a"
+    },
+    {
+      "difficulty_tier": "easy",
+      "family": "decision_lineage",
+      "history_group": "da3d4894fd50a9a21fefc3da4d70c12e400e132b740c334c26d9bb613ff6d5f3",
+      "public_hash": "14aa91ad79fdee9f286b5cda8774f043441a6c2cc50045de2888b021313416b1",
+      "recipe": "v2+background+alias+eff20k12",
+      "stratum": "decision_lineage/easy/v2+background+alias+eff20k12",
+      "world_sha256": "bc8dd9cfe67f5e9a84e0c8e88e3c7069f4de742cfcc783e70f46d260efb31445"
+    },
+    {
+      "difficulty_tier": "medium",
+      "family": "decision_lineage",
+      "history_group": "da3d4894fd50a9a21fefc3da4d70c12e400e132b740c334c26d9bb613ff6d5f3",
+      "public_hash": "a2bf9dbf29bfe64425a6897965af7b8facc5a53622fe737aedd8e2f59c73592e",
+      "recipe": "v2+background+alias+eff20k12",
+      "stratum": "decision_lineage/medium/v2+background+alias+eff20k12",
+      "world_sha256": "cf644d42cffd2b771ae58f5b0a5d87220d1f87642adb260db645001102b20222"
+    },
+    {
+      "difficulty_tier": "hard",
+      "family": "decision_lineage",
+      "history_group": "35a87a0c560ac78786cb822da498ec5d901407cf061a156d9dbf14c90db81903",
+      "public_hash": "6d51513495b002522f52870eb9bbc50a7a6f33a98a9ef06ae84f90baffa9caaf",
+      "recipe": "v2+background+alias+eff20k12",
+      "stratum": "decision_lineage/hard/v2+background+alias+eff20k12",
+      "world_sha256": "da86675177b4567934aff4bf6eb8b887f90778634a5d974f8a7f0ba717af9629"
+    },
+    {
+      "difficulty_tier": "hard",
+      "family": "decision_lineage",
+      "history_group": "da3d4894fd50a9a21fefc3da4d70c12e400e132b740c334c26d9bb613ff6d5f3",
+      "public_hash": "ed88870515b2e435952a5b4078c755d91baf814e92c53abc43fc520dc3417045",
+      "recipe": "v2+background+alias+eff20k12",
+      "stratum": "decision_lineage/hard/v2+background+alias+eff20k12",
+      "world_sha256": "db5c1b87aedfe122866e13ff0e74c198f64f515ad913bf4992a71c6cda033c75"
+    },
+    {
+      "difficulty_tier": "medium",
+      "family": "decision_lineage",
+      "history_group": "da3d4894fd50a9a21fefc3da4d70c12e400e132b740c334c26d9bb613ff6d5f3",
+      "public_hash": "9a5c15140ee86282465216a1c0316610cf55b9cd375ae6e748ab999185a35a65",
+      "recipe": "v2+background+alias+eff20k12",
+      "stratum": "decision_lineage/medium/v2+background+alias+eff20k12",
+      "world_sha256": "e097534cb491b93ff775cc269c8f5e4c946ca9f2f94a23859b5aff1a3276308f"
+    },
+    {
+      "difficulty_tier": "hard",
+      "family": "decision_lineage",
+      "history_group": "35a87a0c560ac78786cb822da498ec5d901407cf061a156d9dbf14c90db81903",
+      "public_hash": "6b1b56df13caae866a44de6afa5dbc2529a50b79f986b4852837cdd3c24bfe29",
+      "recipe": "v2+background+alias+eff20k12",
+      "stratum": "decision_lineage/hard/v2+background+alias+eff20k12",
+      "world_sha256": "eb2a1712d74748f3a00bccdb9609bc556c0e7e729d94caaca2db94bb3bc48983"
+    },
+    {
+      "difficulty_tier": "easy",
+      "family": "decision_lineage",
+      "history_group": "da3d4894fd50a9a21fefc3da4d70c12e400e132b740c334c26d9bb613ff6d5f3",
+      "public_hash": "87d97134e48c973d6ec0b9f68f5fa8d66203b7af4ac7a1391f7fd42a7e9f8c97",
+      "recipe": "v2+background+alias+eff20k12",
+      "stratum": "decision_lineage/easy/v2+background+alias+eff20k12",
+      "world_sha256": "eb6dc2d93ae725e9767a2c53e66ae4ae37bf89776df910f356ab7aabcadbbcef"
+    }
+  ],
+  "name": "efficiency-dl-20261207",
+  "open_seeds": [
+    20261112,
+    2142827207836650801,
+    3253563510575178571
+  ],
+  "recipe_argv": [
+    "--family",
+    "decision_lineage",
+    "--groups",
+    "1"
+  ],
+  "schema": "cogmembench-held-out-commitment-v1",
+  "seed_commitment_sha256": "953d8c8bff98b79bd4d21207a1efe88a0ea38e9fa95b5ecccf52d0bdd8a371e6",
+  "split_version": "split-v1",
+  "tiers": null
+}
