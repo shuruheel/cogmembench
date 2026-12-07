@@ -98,8 +98,10 @@ cogmembench split-worlds --name efficiency-dl-<date> --generator generate-effici
 | Name | Drawn | Generator | Held out | Open seeds | Commitment |
 |---|---|---|---|---|---|
 | `efficiency-dl-20261207` | 2026-12-07 at `cbc27a1` | `generate-efficiency --family decision_lineage --groups 1` | 2 history groups, 24 worlds (easy, medium and hard; no tier filter) | 20261112 and two drawn seeds | `scenarios/held-out/efficiency-dl-20261207.commitment.json` |
+| `efficiency-dl-20261207b` | 2026-12-07 at `9212a80` | `generate-efficiency --family decision_lineage --groups 1` | 2 history groups, 24 worlds (all tiers) | one drawn seed | `scenarios/held-out/efficiency-dl-20261207b.commitment.json` |
 
-Drawn before any result on these worlds. `verify-held-out --private … --regenerate --scan-repo .`
+Both drawn before any result on their worlds; `efficiency-dl-20261207b` adds two groups so the
+confirmatory test (`results/aggregated/efficiency-held-out-confirmatory-20261207-protocol.md`) has four. `verify-held-out --private … --regenerate --scan-repo .`
 passed on the day: every held-out world regenerated from the private seeds, the seed hash and
 history-group keys matched, and no file names a held-out world. The private manifest is kept
 by the owner outside this repository, in two places; it is published only at reveal.
