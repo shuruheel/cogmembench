@@ -1,0 +1,8 @@
+{
+  "binary_sha256": "b30ce604aad2e0782bc23acdaf31fd8b75132c07828bf5e9d1e72be35f4d3523",
+  "candidate_sha": "1dfc90d949a92982e63ac80a838e6feac53068d6",
+  "engine_sha": "99a87cd80fd20f42ae1b7b343d28a14da000d14c",
+  "overlay_sha": "7b7ca8fcfdd0adc4eeaa8e95c163f4a3618a1397",
+  "runtime_tree_sha256": "5d714ab83ce17e3d24f08f7dd307446eea09852fa6e0eab748183b908d54706c",
+  "snapshot_sha256": "fcd4c16ddafe650806f354d2941bc1512eb934e76787cad687867dd2d029a7fb"
+}

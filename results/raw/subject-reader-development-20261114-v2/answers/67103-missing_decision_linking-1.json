@@ -1,0 +1,51 @@
+{
+  "id": "67103-missing_decision_linking-1",
+  "request_sha256": "2235d22f26f082423c5001b6f802c87854c27220863c14de68cd4ab803c61c3d",
+  "raw_response_sha256": "23843686c4e29eea3758149808a289e4cb477447c654f1604eb761fc4ba0f2b3",
+  "response": {
+    "id": "gen-1794763679-qvgs1iAuBqfiyIwD5wLU",
+    "object": "chat.completion",
+    "created": 1794763679,
+    "model": "openai/gpt-5.4-mini",
+    "provider": "OpenAI",
+    "system_fingerprint": null,
+    "service_tier": "default",
+    "choices": [
+      {
+        "index": 0,
+        "logprobs": null,
+        "finish_reason": "stop",
+        "native_finish_reason": "completed",
+        "message": {
+          "role": "assistant",
+          "content": "{\"evidence\":\"unknown\",\"constraint\":\"unknown\",\"decision\":\"unknown\",\"action\":\"unknown\",\"outcome\":\"unknown\",\"later_evidence_excluded\":\"The phrase \\\"Njjroxusr Xsomzlqus\\\" appears in the index without a definition or associated facts.\"}",
+          "refusal": null,
+          "reasoning": null
+        }
+      }
+    ],
+    "usage": {
+      "prompt_tokens": 4481,
+      "completion_tokens": 57,
+      "total_tokens": 4538,
+      "cost": 0.00067965,
+      "is_byok": false,
+      "prompt_tokens_details": {
+        "cached_tokens": 4352,
+        "cache_write_tokens": 0,
+        "audio_tokens": 0,
+        "video_tokens": 0
+      },
+      "cost_details": {
+        "upstream_inference_cost": 0.00067965,
+        "upstream_inference_prompt_cost": 0.00042315,
+        "upstream_inference_completions_cost": 0.0002565
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 0,
+        "image_tokens": 0,
+        "audio_tokens": 0
+      }
+    }
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "authorization": "Owner: Try again now.",
+  "bound_microdollars": 25,
+  "previous_reservations_microdollars": 50,
+  "combined_bound_microdollars": 75,
+  "no_retry": true,
+  "request": {
+    "model": "openai/text-embedding-3-small",
+    "input": "A small local fixture.",
+    "provider": {
+      "allow_fallbacks": false,
+      "max_price": {
+        "completion": 0.0,
+        "prompt": 0.02
+      },
+      "only": [
+        "openai"
+      ],
+      "require_parameters": false
+    }
+  }
+}

@@ -1,0 +1,234 @@
+{
+  "ablation": null,
+  "adapter": "mindgraph-natural",
+  "adapter_manifest": {
+    "adapter_name": "mindgraph-natural",
+    "adapter_version": "ingest-session+retrieve-context-v1",
+    "agent_directed_capture": false,
+    "asynchronous_ingestion": true,
+    "audit_export": false,
+    "automatic_capture": true,
+    "branching": false,
+    "clock_mode": "mapped",
+    "evidence_mode": "native",
+    "max_context_items": null,
+    "notes": [
+      "public events are ingested as session transcripts and extracted by MindGraph; no canonical benchmark record is written",
+      "reads return the server's /retrieve/context text rendering; below a 256-token budget only the top-ranked graph item lines",
+      "logical time N is mapped to 2030-01-01 + N days",
+      "extraction layers: server default (all)",
+      "isolation is a whole-graph clear on a dedicated loopback server"
+    ],
+    "oracle_capture": false,
+    "relations": false,
+    "retrieval_representation": "content",
+    "revision": false,
+    "snapshot": false,
+    "usage_fidelity": "lower_bound"
+  },
+  "adapter_runtime": {
+    "mindgraph": {
+      "base_url": "http://127.0.0.1:18803",
+      "biblio_enrichment": "off",
+      "binary_sha256": "407b9a18cec37192c18f228a9fff0645734dd600da5179967e0f74869c5e1ef2",
+      "server_version": null,
+      "source_sha": "ecd5cc0",
+      "wiki_autocompile": "off"
+    }
+  },
+  "artifacts": {
+    "evaluated": "/data/bank5/results/evaluated/bank5-20261115-recursive-20261112-06.jsonl",
+    "raw": "/data/bank5/results/raw/bank5-20261115-recursive-20261112-06.jsonl",
+    "steering_json": "/data/bank5/results/aggregated/bank5-20261115-recursive-20261112-06-steering.json",
+    "steering_markdown": "/data/bank5/results/aggregated/bank5-20261115-recursive-20261112-06-steering.md",
+    "trace": "/data/bank5/results/traces/bank5-20261115-recursive-20261112-06.jsonl"
+  },
+  "budgets": {
+    "checkpoint_overrides": "scenario-declared",
+    "full_transcript_tokens": null,
+    "matched_context_tokens": 1200,
+    "max_inference_cost_usd": 0.1,
+    "repair_candidate_max_items": 8,
+    "retrieval_max_items": 8
+  },
+  "completed_trials": 1,
+  "condition_backends": {
+    "automatic-passive": "mindgraph-natural"
+  },
+  "condition_contracts": {
+    "automatic-passive": {
+      "capture_mode": "automatic",
+      "condition_id": "automatic-passive",
+      "full_transcript": false,
+      "instrumented_track": false,
+      "persistent": true,
+      "retrieval_policy": "passive_prefetch",
+      "transcript_replay": false
+    }
+  },
+  "conditions": [
+    "automatic-passive"
+  ],
+  "difficulty_tier_counts": {
+    "easy": 1
+  },
+  "finished_at": "2026-11-16T02:08:57.878600+00:00",
+  "generated_at": "2026-11-16T02:00:17.285755+00:00",
+  "inference_cost": {
+    "completed_requests": 5,
+    "limit_usd": 0.1,
+    "price_assumption_per_million": {
+      "input": 0.75,
+      "output": 4.5
+    },
+    "provider_cost_observations": 5,
+    "refused_requests": 0,
+    "remaining_usd": 0.0963895,
+    "safety_multiplier": 2.0,
+    "spent_usd": 0.0036105
+  },
+  "invalid_trials": 0,
+  "model": "strong-model",
+  "model_config": {
+    "path": "configs/models.yaml",
+    "sha256": "bcf70aeb8e4faab33816dcad2a2cd872029004009b9e9abcd8aba9e776137d6c"
+  },
+  "observation_turns": "silent",
+  "operating_mode": "natural",
+  "portability_audit": {
+    "adapter": "mindgraph-natural",
+    "adapter_version": "ingest-session+retrieve-context-v1",
+    "contract": {
+      "adapter": "mindgraph-natural",
+      "adapter_version": "ingest-session+retrieve-context-v1",
+      "checks": {
+        "automatic_capture": true,
+        "bounded_retrieval": true,
+        "explicit_usage_fidelity": true,
+        "known_at_excludes_later_reports": true,
+        "namespace_isolation": true,
+        "observed_event_retrievable": true,
+        "verified_reset": true
+      },
+      "clock_mode": "mapped",
+      "contract": "capture-only",
+      "passed": true,
+      "usage": {
+        "embedding_calls": null,
+        "fidelity": "lower_bound",
+        "input_tokens": 33373,
+        "metadata": {
+          "extraction_by_model": {
+            "anthropic/claude-haiku-5.5": {
+              "cached_prompt_tokens": 0,
+              "completion_tokens": 784,
+              "failed_requests": 0,
+              "prompt_tokens": 22770,
+              "requests": 4,
+              "responses": 4,
+              "total_tokens": 23554,
+              "usage_reported_responses": 4
+            },
+            "qwen/qwen3.6-plus": {
+              "cached_prompt_tokens": 0,
+              "completion_tokens": 349,
+              "failed_requests": 0,
+              "prompt_tokens": 10603,
+              "requests": 1,
+              "responses": 1,
+              "total_tokens": 10952,
+              "usage_reported_responses": 1
+            }
+          },
+          "jobs_with_errors": 0,
+          "sessions_deduplicated": 0,
+          "settings": {
+            "article_limit": 0,
+            "base_date": "2030-01-01",
+            "chunk_limit": null,
+            "evidence_max_tokens": 1200,
+            "graph_expansion_limit": 9,
+            "job_timeout_seconds": 900.0,
+            "layers": null,
+            "max_extraction_tokens": 2300000,
+            "node_limit": 40,
+            "poll_seconds": 1.0,
+            "recall_extra": {},
+            "session_window": 4,
+            "strict_final_budget": false
+          }
+        },
+        "model_calls": 5,
+        "output_tokens": 1133,
+        "read_operations": 2,
+        "reason": "extraction tokens come from job telemetry; embedding calls, dedup review and storage are not reported by the server",
+        "storage_bytes": null,
+        "write_operations": 1
+      },
+      "usage_fidelity": "lower_bound"
+    },
+    "coverage": {
+      "audit_export": "capability_absent",
+      "automatic_capture": "present_correct",
+      "namespace_isolation": "present_correct",
+      "relations": "capability_absent",
+      "reset": "present_correct",
+      "revision": "capability_absent",
+      "snapshot": "capability_absent",
+      "usage_reporting": "present_correct"
+    },
+    "evidence_admissible": true,
+    "infrastructure_error": null,
+    "manifest": {
+      "adapter_name": "mindgraph-natural",
+      "adapter_version": "ingest-session+retrieve-context-v1",
+      "agent_directed_capture": false,
+      "asynchronous_ingestion": true,
+      "audit_export": false,
+      "automatic_capture": true,
+      "branching": false,
+      "clock_mode": "mapped",
+      "evidence_mode": "native",
+      "max_context_items": null,
+      "notes": [
+        "public events are ingested as session transcripts and extracted by MindGraph; no canonical benchmark record is written",
+        "reads return the server's /retrieve/context text rendering; below a 256-token budget only the top-ranked graph item lines",
+        "logical time N is mapped to 2030-01-01 + N days",
+        "extraction layers: server default (all)",
+        "isolation is a whole-graph clear on a dedicated loopback server"
+      ],
+      "oracle_capture": false,
+      "relations": false,
+      "retrieval_representation": "content",
+      "revision": false,
+      "snapshot": false,
+      "usage_fidelity": "lower_bound"
+    },
+    "passed": true
+  },
+  "protocol": "cognitive-v2",
+  "provider": "openrouter",
+  "provider_model_id": "openai/gpt-5.4-mini",
+  "provider_routing": {
+    "allow_fallbacks": false,
+    "only": "openai",
+    "require_parameters": true
+  },
+  "realization_pattern_counts": {
+    "derivation-depth-3": 1
+  },
+  "recursive_lifecycle_policy": "baseline",
+  "recursive_selection_policy": "adapter-default",
+  "repetition": 42,
+  "repository_states": {},
+  "run_id": "bank5-20261115-recursive-20261112-06",
+  "scaffold": {
+    "sha256": "7e22898fe3d6a29c10a76b17a5d03fb90e60299274b580d0263c196a1725c9e0",
+    "version": "canonical-v1"
+  },
+  "scenario_count": 1,
+  "scenario_file": "/cogmembench/scenarios/diagnostic/natural-bank-20261112/recursive-20261112-06.jsonl",
+  "scenario_sha256": "1805b35792d0e3cafeac33e8bec39d1205665af5ba4d2c429479d0f5a4186e9a",
+  "schedule_sha256": "a43bb6528220c63a568c6470b65c2d4c45f140aea2dd0e46ce02d284970961d7",
+  "trial_count": 1
+}

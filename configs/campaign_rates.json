@@ -1,0 +1,55 @@
+{
+  "schema_version": 1,
+  "source": "results/aggregated/natural-bank-20261112.md and the RD1 usage ledger (results/raw/natural-bank-20261112-rd1/ledgers, 2026-11-15)",
+  "note": "Forward estimates for run-campaign. Spend after a run is read from the server usage ledger when one exists.",
+  "extraction": {
+    "mindgraph-natural": {
+      "fidelity": "measured",
+      "usd_per_session": {
+        "bitemporal_belief_revision": 0.0091,
+        "decision_lineage": 0.0097,
+        "recursive_investigation": 0.012,
+        "default": 0.0101
+      },
+      "usd_per_token": 2.53e-07,
+      "sentinel_usd": 0.01,
+      "max_tokens_per_session": 52000
+    },
+    "supermemory-natural": {
+      "fidelity": "lower_bound",
+      "usd_per_session": {
+        "default": 0.00025
+      },
+      "note": "list price of document tokens; operations are not priced"
+    },
+    "mem0-natural": {
+      "fidelity": "unknown",
+      "note": "plan and credit billing; no per-session price. A campaign needs --allow-unpriced-adapter and max_ingest_tokens"
+    },
+    "zep-natural": {
+      "fidelity": "unknown",
+      "note": "plan and credit billing; no per-session price. A campaign needs --allow-unpriced-adapter and max_ingest_tokens"
+    }
+  },
+  "agent": {
+    "strong-model": {
+      "usd_per_call": {
+        "automatic-passive": 0.0014,
+        "transcript-full": 0.0024,
+        "transcript": 0.0015,
+        "stateless": 0.0005,
+        "default": 0.0025
+      }
+    }
+  },
+  "active_pull_calls_per_checkpoint": 3,
+  "free_adapters": [
+    "reference",
+    "flat",
+    "bm25-content",
+    "summary"
+  ],
+  "free_models": [
+    "deterministic-v1"
+  ]
+}

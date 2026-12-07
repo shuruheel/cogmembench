@@ -1,0 +1,497 @@
+{
+  "by_family_condition": {
+    "recursive_investigation|agent-directed-active": {
+      "capture": 5
+    },
+    "recursive_investigation|automatic-passive": {
+      "capture": 5
+    },
+    "recursive_investigation|oracle-passive": {
+      "success": 5
+    }
+  },
+  "classified_trials": [
+    {
+      "condition": "automatic-passive",
+      "details": [
+        {
+          "checkpoint": "derive",
+          "mechanism": "initial_conclusion_untyped",
+          "stage": "capture"
+        },
+        {
+          "checkpoint": "repair",
+          "mechanism": "revised_conclusion_untyped",
+          "stage": "capture"
+        },
+        {
+          "checkpoint": "reuse",
+          "mechanism": "candidate_not_selected",
+          "stage": "retrieval"
+        },
+        {
+          "checkpoint": "reuse_repaired",
+          "mechanism": "revised_candidate_not_selected",
+          "stage": "repair"
+        }
+      ],
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "capture",
+        "retrieval",
+        "verified_reuse"
+      ],
+      "primary": "capture",
+      "scenario_id": "recursive-20260827-03",
+      "trial_id": "0745235dfbccc86ab38183df"
+    },
+    {
+      "condition": "agent-directed-active",
+      "details": [
+        {
+          "checkpoint": "derive",
+          "mechanism": "initial_conclusion_missing",
+          "stage": "capture"
+        },
+        {
+          "checkpoint": "repair",
+          "mechanism": "revised_conclusion_missing",
+          "stage": "capture"
+        },
+        {
+          "checkpoint": "reuse",
+          "mechanism": "blocked_by_capture",
+          "stage": "retrieval"
+        },
+        {
+          "checkpoint": "reuse_repaired",
+          "mechanism": "blocked_by_capture",
+          "stage": "repair"
+        },
+        {
+          "checkpoint": "reuse_repaired",
+          "mechanism": "answer_without_verified_revised_context",
+          "stage": "interpretation"
+        }
+      ],
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "capture",
+        "retrieval",
+        "verified_reuse"
+      ],
+      "primary": "capture",
+      "scenario_id": "recursive-20260827-03",
+      "trial_id": "812090f482699b957ceed4a2"
+    },
+    {
+      "condition": "oracle-passive",
+      "details": [],
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "recursive-20260827-03",
+      "trial_id": "4747ca745677449db5a471e5"
+    },
+    {
+      "condition": "agent-directed-active",
+      "details": [
+        {
+          "checkpoint": "derive",
+          "mechanism": "initial_conclusion_missing",
+          "stage": "capture"
+        },
+        {
+          "checkpoint": "repair",
+          "mechanism": "revised_conclusion_missing",
+          "stage": "capture"
+        },
+        {
+          "checkpoint": "reuse",
+          "mechanism": "blocked_by_capture",
+          "stage": "retrieval"
+        },
+        {
+          "checkpoint": "reuse_repaired",
+          "mechanism": "blocked_by_capture",
+          "stage": "repair"
+        },
+        {
+          "checkpoint": "reuse_repaired",
+          "mechanism": "answer_without_verified_revised_context",
+          "stage": "interpretation"
+        }
+      ],
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "capture",
+        "retrieval",
+        "verified_reuse"
+      ],
+      "primary": "capture",
+      "scenario_id": "recursive-20260827-00",
+      "trial_id": "a3304f4299d68bc186d9bd3d"
+    },
+    {
+      "condition": "oracle-passive",
+      "details": [],
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "recursive-20260827-00",
+      "trial_id": "7dec2b23931207db2af157e1"
+    },
+    {
+      "condition": "automatic-passive",
+      "details": [
+        {
+          "checkpoint": "derive",
+          "mechanism": "initial_conclusion_untyped",
+          "stage": "capture"
+        },
+        {
+          "checkpoint": "repair",
+          "mechanism": "revised_conclusion_untyped",
+          "stage": "capture"
+        },
+        {
+          "checkpoint": "reuse",
+          "mechanism": "candidate_not_selected",
+          "stage": "retrieval"
+        },
+        {
+          "checkpoint": "reuse_repaired",
+          "mechanism": "revised_candidate_not_selected",
+          "stage": "repair"
+        }
+      ],
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "capture",
+        "retrieval",
+        "verified_reuse"
+      ],
+      "primary": "capture",
+      "scenario_id": "recursive-20260827-00",
+      "trial_id": "5d8ae87069ce6c438df6b1e6"
+    },
+    {
+      "condition": "oracle-passive",
+      "details": [],
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "recursive-20260827-02",
+      "trial_id": "321d561bb712309ebcba4c63"
+    },
+    {
+      "condition": "automatic-passive",
+      "details": [
+        {
+          "checkpoint": "derive",
+          "mechanism": "initial_conclusion_untyped",
+          "stage": "capture"
+        },
+        {
+          "checkpoint": "repair",
+          "mechanism": "revised_conclusion_untyped",
+          "stage": "capture"
+        },
+        {
+          "checkpoint": "reuse",
+          "mechanism": "candidate_not_selected",
+          "stage": "retrieval"
+        },
+        {
+          "checkpoint": "reuse_repaired",
+          "mechanism": "revised_candidate_not_selected",
+          "stage": "repair"
+        }
+      ],
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "capture",
+        "retrieval",
+        "verified_reuse"
+      ],
+      "primary": "capture",
+      "scenario_id": "recursive-20260827-02",
+      "trial_id": "96238ddd4db38fe5d42148be"
+    },
+    {
+      "condition": "agent-directed-active",
+      "details": [
+        {
+          "checkpoint": "derive",
+          "mechanism": "initial_conclusion_missing",
+          "stage": "capture"
+        },
+        {
+          "checkpoint": "repair",
+          "mechanism": "revised_conclusion_missing",
+          "stage": "capture"
+        },
+        {
+          "checkpoint": "reuse",
+          "mechanism": "blocked_by_capture",
+          "stage": "retrieval"
+        },
+        {
+          "checkpoint": "reuse_repaired",
+          "mechanism": "blocked_by_capture",
+          "stage": "repair"
+        },
+        {
+          "checkpoint": "reuse_repaired",
+          "mechanism": "answer_without_verified_revised_context",
+          "stage": "interpretation"
+        }
+      ],
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "capture",
+        "retrieval",
+        "verified_reuse"
+      ],
+      "primary": "capture",
+      "scenario_id": "recursive-20260827-02",
+      "trial_id": "ee631e7b8ed7b703d8c86c79"
+    },
+    {
+      "condition": "automatic-passive",
+      "details": [
+        {
+          "checkpoint": "derive",
+          "mechanism": "initial_conclusion_untyped",
+          "stage": "capture"
+        },
+        {
+          "checkpoint": "repair",
+          "mechanism": "revised_conclusion_untyped",
+          "stage": "capture"
+        },
+        {
+          "checkpoint": "reuse",
+          "mechanism": "candidate_not_selected",
+          "stage": "retrieval"
+        },
+        {
+          "checkpoint": "reuse_repaired",
+          "mechanism": "revised_candidate_not_selected",
+          "stage": "repair"
+        }
+      ],
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "capture",
+        "retrieval",
+        "verified_reuse"
+      ],
+      "primary": "capture",
+      "scenario_id": "recursive-20260827-01",
+      "trial_id": "61c3aa209bd66c0f8c6e0aab"
+    },
+    {
+      "condition": "agent-directed-active",
+      "details": [
+        {
+          "checkpoint": "derive",
+          "mechanism": "initial_conclusion_missing",
+          "stage": "capture"
+        },
+        {
+          "checkpoint": "repair",
+          "mechanism": "revised_conclusion_missing",
+          "stage": "capture"
+        },
+        {
+          "checkpoint": "reuse",
+          "mechanism": "blocked_by_capture",
+          "stage": "retrieval"
+        },
+        {
+          "checkpoint": "reuse_repaired",
+          "mechanism": "blocked_by_capture",
+          "stage": "repair"
+        },
+        {
+          "checkpoint": "reuse_repaired",
+          "mechanism": "answer_without_verified_revised_context",
+          "stage": "interpretation"
+        }
+      ],
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "capture",
+        "retrieval",
+        "verified_reuse"
+      ],
+      "primary": "capture",
+      "scenario_id": "recursive-20260827-01",
+      "trial_id": "2115ebac459711e54f4ad9dd"
+    },
+    {
+      "condition": "oracle-passive",
+      "details": [],
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "recursive-20260827-01",
+      "trial_id": "e4f879cfa790084a601b8d2e"
+    },
+    {
+      "condition": "agent-directed-active",
+      "details": [
+        {
+          "checkpoint": "derive",
+          "mechanism": "initial_conclusion_missing",
+          "stage": "capture"
+        },
+        {
+          "checkpoint": "repair",
+          "mechanism": "revised_conclusion_missing",
+          "stage": "capture"
+        },
+        {
+          "checkpoint": "reuse",
+          "mechanism": "blocked_by_capture",
+          "stage": "retrieval"
+        },
+        {
+          "checkpoint": "reuse_repaired",
+          "mechanism": "blocked_by_capture",
+          "stage": "repair"
+        },
+        {
+          "checkpoint": "reuse_repaired",
+          "mechanism": "answer_without_verified_revised_context",
+          "stage": "interpretation"
+        }
+      ],
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "capture",
+        "retrieval",
+        "verified_reuse"
+      ],
+      "primary": "capture",
+      "scenario_id": "recursive-20260827-04",
+      "trial_id": "d2cec99730130c821225df8f"
+    },
+    {
+      "condition": "oracle-passive",
+      "details": [],
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [],
+      "primary": "success",
+      "scenario_id": "recursive-20260827-04",
+      "trial_id": "1cdee83ed6d9e7722c681750"
+    },
+    {
+      "condition": "automatic-passive",
+      "details": [
+        {
+          "checkpoint": "derive",
+          "mechanism": "initial_conclusion_untyped",
+          "stage": "capture"
+        },
+        {
+          "checkpoint": "repair",
+          "mechanism": "revised_conclusion_untyped",
+          "stage": "capture"
+        },
+        {
+          "checkpoint": "reuse",
+          "mechanism": "candidate_not_selected",
+          "stage": "retrieval"
+        },
+        {
+          "checkpoint": "reuse_repaired",
+          "mechanism": "revised_candidate_not_selected",
+          "stage": "repair"
+        }
+      ],
+      "error": null,
+      "family": "recursive_investigation",
+      "flags": [
+        "capture",
+        "retrieval",
+        "verified_reuse"
+      ],
+      "primary": "capture",
+      "scenario_id": "recursive-20260827-04",
+      "trial_id": "2d4bae91c6e36326ba25b5d6"
+    }
+  ],
+  "detail_counts": {
+    "capture|derive|initial_conclusion_missing": 5,
+    "capture|derive|initial_conclusion_untyped": 5,
+    "capture|repair|revised_conclusion_missing": 5,
+    "capture|repair|revised_conclusion_untyped": 5,
+    "interpretation|reuse_repaired|answer_without_verified_revised_context": 5,
+    "repair|reuse_repaired|blocked_by_capture": 5,
+    "repair|reuse_repaired|revised_candidate_not_selected": 5,
+    "retrieval|reuse|blocked_by_capture": 5,
+    "retrieval|reuse|candidate_not_selected": 5
+  },
+  "details_by_family_condition": {
+    "recursive_investigation|agent-directed-active": {
+      "capture|derive|initial_conclusion_missing": 5,
+      "capture|repair|revised_conclusion_missing": 5,
+      "interpretation|reuse_repaired|answer_without_verified_revised_context": 5,
+      "repair|reuse_repaired|blocked_by_capture": 5,
+      "retrieval|reuse|blocked_by_capture": 5
+    },
+    "recursive_investigation|automatic-passive": {
+      "capture|derive|initial_conclusion_untyped": 5,
+      "capture|repair|revised_conclusion_untyped": 5,
+      "repair|reuse_repaired|revised_candidate_not_selected": 5,
+      "retrieval|reuse|candidate_not_selected": 5
+    }
+  },
+  "diagnostic_schema_version": "recursive-residual-v1",
+  "flag_counts": {
+    "capture": 10,
+    "retrieval": 10,
+    "verified_reuse": 10
+  },
+  "primary_counts": {
+    "capture": 10,
+    "success": 5
+  },
+  "schema_version": 1,
+  "taxonomy": {
+    "flags_are_multi_label": true,
+    "ordering": [
+      "timeout",
+      "infrastructure",
+      "capture",
+      "retrieval",
+      "retrieval_contamination",
+      "temporal_revision",
+      "dependency_repair",
+      "verified_reuse",
+      "audit",
+      "stale_or_contaminated_memory",
+      "execution_or_answer",
+      "unscored",
+      "success"
+    ],
+    "primary_is_mutually_exclusive": true
+  },
+  "trials": 15
+}

@@ -1,0 +1,1536 @@
+{
+  "ablation_effects": {},
+  "bootstrap": {
+    "iterations": 2000,
+    "method": "family-stratified template/world/observation nested bootstrap",
+    "seed": 1729
+  },
+  "calibration": {
+    "bins": [
+      {
+        "absolute_gap": 0.5,
+        "count": 200,
+        "high": 1.0,
+        "low": 0.9,
+        "mean_confidence": 1.0,
+        "mean_correctness": 0.5
+      }
+    ],
+    "bins_requested": 10,
+    "expected_calibration_error": 0.5,
+    "invalid_rows_excluded": 0,
+    "missing_confidence_rows": 160,
+    "observations": 200,
+    "schema_version": 1
+  },
+  "conditions": {
+    "agent-directed-active": {
+      "ci95_high": 0.7923497267759563,
+      "ci95_low": 0.7627118644067796,
+      "mean": 0.7777777777777778,
+      "n_observations": 60,
+      "n_worlds": 60,
+      "stddev_between_worlds": 0.3169217923610189
+    },
+    "automatic-passive": {
+      "ci95_high": 0.4847457627118644,
+      "ci95_low": 0.44912280701754387,
+      "mean": 0.4666666666666667,
+      "n_observations": 60,
+      "n_worlds": 60,
+      "stddev_between_worlds": 0.4144290197722386
+    },
+    "oracle-passive": {
+      "ci95_high": 1.0,
+      "ci95_low": 1.0,
+      "mean": 1.0,
+      "n_observations": 60,
+      "n_worlds": 60,
+      "stddev_between_worlds": 0.0
+    },
+    "stateless": {
+      "ci95_high": 0.0,
+      "ci95_low": 0.0,
+      "mean": 0.0,
+      "n_observations": 60,
+      "n_worlds": 60,
+      "stddev_between_worlds": 0.0
+    },
+    "transcript": {
+      "ci95_high": 0.7923497267759563,
+      "ci95_low": 0.7627118644067796,
+      "mean": 0.7777777777777778,
+      "n_observations": 60,
+      "n_worlds": 60,
+      "stddev_between_worlds": 0.3169217923610189
+    },
+    "transcript-full": {
+      "ci95_high": 0.7931034482758621,
+      "ci95_low": 0.7627118644067796,
+      "mean": 0.7777777777777778,
+      "n_observations": 60,
+      "n_worlds": 60,
+      "stddev_between_worlds": 0.3169217923610189
+    }
+  },
+  "curves": {
+    "recursive_by_depth": {
+      "3": {
+        "agent-directed-active": {
+          "raw_reuse_accuracy": {
+            "ci95_high": 0.25,
+            "ci95_low": 0.25,
+            "mean": 0.25,
+            "n_observations": 7,
+            "n_worlds": 7,
+            "stddev_between_worlds": 0.0
+          },
+          "task_success": {
+            "ci95_high": 0.3333333333333333,
+            "ci95_low": 0.3333333333333333,
+            "mean": 0.3333333333333333,
+            "n_observations": 7,
+            "n_worlds": 7,
+            "stddev_between_worlds": 0.0
+          },
+          "trace_verified_reuse_accuracy": {
+            "ci95_high": 0.0,
+            "ci95_low": 0.0,
+            "mean": 0.0,
+            "n_observations": 7,
+            "n_worlds": 7,
+            "stddev_between_worlds": 0.0
+          }
+        },
+        "automatic-passive": {
+          "raw_reuse_accuracy": {
+            "ci95_high": 1.0,
+            "ci95_low": 1.0,
+            "mean": 1.0,
+            "n_observations": 7,
+            "n_worlds": 7,
+            "stddev_between_worlds": 0.0
+          },
+          "task_success": {
+            "ci95_high": 0.0,
+            "ci95_low": 0.0,
+            "mean": 0.0,
+            "n_observations": 7,
+            "n_worlds": 7,
+            "stddev_between_worlds": 0.0
+          },
+          "trace_verified_reuse_accuracy": {
+            "ci95_high": 0.0,
+            "ci95_low": 0.0,
+            "mean": 0.0,
+            "n_observations": 7,
+            "n_worlds": 7,
+            "stddev_between_worlds": 0.0
+          }
+        },
+        "oracle-passive": {
+          "raw_reuse_accuracy": {
+            "ci95_high": 1.0,
+            "ci95_low": 1.0,
+            "mean": 1.0,
+            "n_observations": 7,
+            "n_worlds": 7,
+            "stddev_between_worlds": 0.0
+          },
+          "task_success": {
+            "ci95_high": 1.0,
+            "ci95_low": 1.0,
+            "mean": 1.0,
+            "n_observations": 7,
+            "n_worlds": 7,
+            "stddev_between_worlds": 0.0
+          },
+          "trace_verified_reuse_accuracy": {
+            "ci95_high": 1.0,
+            "ci95_low": 1.0,
+            "mean": 1.0,
+            "n_observations": 7,
+            "n_worlds": 7,
+            "stddev_between_worlds": 0.0
+          }
+        },
+        "stateless": {
+          "raw_reuse_accuracy": {
+            "ci95_high": 0.0,
+            "ci95_low": 0.0,
+            "mean": 0.0,
+            "n_observations": 7,
+            "n_worlds": 7,
+            "stddev_between_worlds": 0.0
+          },
+          "task_success": {
+            "ci95_high": 0.0,
+            "ci95_low": 0.0,
+            "mean": 0.0,
+            "n_observations": 7,
+            "n_worlds": 7,
+            "stddev_between_worlds": 0.0
+          },
+          "trace_verified_reuse_accuracy": {
+            "ci95_high": 0.0,
+            "ci95_low": 0.0,
+            "mean": 0.0,
+            "n_observations": 7,
+            "n_worlds": 7,
+            "stddev_between_worlds": 0.0
+          }
+        },
+        "transcript": {
+          "raw_reuse_accuracy": {
+            "ci95_high": 1.0,
+            "ci95_low": 1.0,
+            "mean": 1.0,
+            "n_observations": 7,
+            "n_worlds": 7,
+            "stddev_between_worlds": 0.0
+          },
+          "task_success": {
+            "ci95_high": 0.3333333333333333,
+            "ci95_low": 0.3333333333333333,
+            "mean": 0.3333333333333333,
+            "n_observations": 7,
+            "n_worlds": 7,
+            "stddev_between_worlds": 0.0
+          },
+          "trace_verified_reuse_accuracy": {
+            "ci95_high": 0.0,
+            "ci95_low": 0.0,
+            "mean": 0.0,
+            "n_observations": 7,
+            "n_worlds": 7,
+            "stddev_between_worlds": 0.0
+          }
+        },
+        "transcript-full": {
+          "raw_reuse_accuracy": {
+            "ci95_high": 1.0,
+            "ci95_low": 1.0,
+            "mean": 1.0,
+            "n_observations": 7,
+            "n_worlds": 7,
+            "stddev_between_worlds": 0.0
+          },
+          "task_success": {
+            "ci95_high": 0.3333333333333333,
+            "ci95_low": 0.3333333333333333,
+            "mean": 0.3333333333333333,
+            "n_observations": 7,
+            "n_worlds": 7,
+            "stddev_between_worlds": 0.0
+          },
+          "trace_verified_reuse_accuracy": {
+            "ci95_high": 0.0,
+            "ci95_low": 0.0,
+            "mean": 0.0,
+            "n_observations": 7,
+            "n_worlds": 7,
+            "stddev_between_worlds": 0.0
+          }
+        }
+      },
+      "4": {
+        "agent-directed-active": {
+          "raw_reuse_accuracy": {
+            "ci95_high": 0.25,
+            "ci95_low": 0.25,
+            "mean": 0.25,
+            "n_observations": 7,
+            "n_worlds": 7,
+            "stddev_between_worlds": 0.0
+          },
+          "task_success": {
+            "ci95_high": 0.3333333333333333,
+            "ci95_low": 0.3333333333333333,
+            "mean": 0.3333333333333333,
+            "n_observations": 7,
+            "n_worlds": 7,
+            "stddev_between_worlds": 0.0
+          },
+          "trace_verified_reuse_accuracy": {
+            "ci95_high": 0.0,
+            "ci95_low": 0.0,
+            "mean": 0.0,
+            "n_observations": 7,
+            "n_worlds": 7,
+            "stddev_between_worlds": 0.0
+          }
+        },
+        "automatic-passive": {
+          "raw_reuse_accuracy": {
+            "ci95_high": 1.0,
+            "ci95_low": 1.0,
+            "mean": 1.0,
+            "n_observations": 7,
+            "n_worlds": 7,
+            "stddev_between_worlds": 0.0
+          },
+          "task_success": {
+            "ci95_high": 0.0,
+            "ci95_low": 0.0,
+            "mean": 0.0,
+            "n_observations": 7,
+            "n_worlds": 7,
+            "stddev_between_worlds": 0.0
+          },
+          "trace_verified_reuse_accuracy": {
+            "ci95_high": 0.0,
+            "ci95_low": 0.0,
+            "mean": 0.0,
+            "n_observations": 7,
+            "n_worlds": 7,
+            "stddev_between_worlds": 0.0
+          }
+        },
+        "oracle-passive": {
+          "raw_reuse_accuracy": {
+            "ci95_high": 1.0,
+            "ci95_low": 1.0,
+            "mean": 1.0,
+            "n_observations": 7,
+            "n_worlds": 7,
+            "stddev_between_worlds": 0.0
+          },
+          "task_success": {
+            "ci95_high": 1.0,
+            "ci95_low": 1.0,
+            "mean": 1.0,
+            "n_observations": 7,
+            "n_worlds": 7,
+            "stddev_between_worlds": 0.0
+          },
+          "trace_verified_reuse_accuracy": {
+            "ci95_high": 1.0,
+            "ci95_low": 1.0,
+            "mean": 1.0,
+            "n_observations": 7,
+            "n_worlds": 7,
+            "stddev_between_worlds": 0.0
+          }
+        },
+        "stateless": {
+          "raw_reuse_accuracy": {
+            "ci95_high": 0.0,
+            "ci95_low": 0.0,
+            "mean": 0.0,
+            "n_observations": 7,
+            "n_worlds": 7,
+            "stddev_between_worlds": 0.0
+          },
+          "task_success": {
+            "ci95_high": 0.0,
+            "ci95_low": 0.0,
+            "mean": 0.0,
+            "n_observations": 7,
+            "n_worlds": 7,
+            "stddev_between_worlds": 0.0
+          },
+          "trace_verified_reuse_accuracy": {
+            "ci95_high": 0.0,
+            "ci95_low": 0.0,
+            "mean": 0.0,
+            "n_observations": 7,
+            "n_worlds": 7,
+            "stddev_between_worlds": 0.0
+          }
+        },
+        "transcript": {
+          "raw_reuse_accuracy": {
+            "ci95_high": 1.0,
+            "ci95_low": 1.0,
+            "mean": 1.0,
+            "n_observations": 7,
+            "n_worlds": 7,
+            "stddev_between_worlds": 0.0
+          },
+          "task_success": {
+            "ci95_high": 0.3333333333333333,
+            "ci95_low": 0.3333333333333333,
+            "mean": 0.3333333333333333,
+            "n_observations": 7,
+            "n_worlds": 7,
+            "stddev_between_worlds": 0.0
+          },
+          "trace_verified_reuse_accuracy": {
+            "ci95_high": 0.0,
+            "ci95_low": 0.0,
+            "mean": 0.0,
+            "n_observations": 7,
+            "n_worlds": 7,
+            "stddev_between_worlds": 0.0
+          }
+        },
+        "transcript-full": {
+          "raw_reuse_accuracy": {
+            "ci95_high": 1.0,
+            "ci95_low": 1.0,
+            "mean": 1.0,
+            "n_observations": 7,
+            "n_worlds": 7,
+            "stddev_between_worlds": 0.0
+          },
+          "task_success": {
+            "ci95_high": 0.3333333333333333,
+            "ci95_low": 0.3333333333333333,
+            "mean": 0.3333333333333333,
+            "n_observations": 7,
+            "n_worlds": 7,
+            "stddev_between_worlds": 0.0
+          },
+          "trace_verified_reuse_accuracy": {
+            "ci95_high": 0.0,
+            "ci95_low": 0.0,
+            "mean": 0.0,
+            "n_observations": 7,
+            "n_worlds": 7,
+            "stddev_between_worlds": 0.0
+          }
+        }
+      },
+      "5": {
+        "agent-directed-active": {
+          "raw_reuse_accuracy": {
+            "ci95_high": 0.25,
+            "ci95_low": 0.25,
+            "mean": 0.25,
+            "n_observations": 6,
+            "n_worlds": 6,
+            "stddev_between_worlds": 0.0
+          },
+          "task_success": {
+            "ci95_high": 0.3333333333333333,
+            "ci95_low": 0.3333333333333333,
+            "mean": 0.3333333333333333,
+            "n_observations": 6,
+            "n_worlds": 6,
+            "stddev_between_worlds": 0.0
+          },
+          "trace_verified_reuse_accuracy": {
+            "ci95_high": 0.0,
+            "ci95_low": 0.0,
+            "mean": 0.0,
+            "n_observations": 6,
+            "n_worlds": 6,
+            "stddev_between_worlds": 0.0
+          }
+        },
+        "automatic-passive": {
+          "raw_reuse_accuracy": {
+            "ci95_high": 1.0,
+            "ci95_low": 1.0,
+            "mean": 1.0,
+            "n_observations": 6,
+            "n_worlds": 6,
+            "stddev_between_worlds": 0.0
+          },
+          "task_success": {
+            "ci95_high": 0.0,
+            "ci95_low": 0.0,
+            "mean": 0.0,
+            "n_observations": 6,
+            "n_worlds": 6,
+            "stddev_between_worlds": 0.0
+          },
+          "trace_verified_reuse_accuracy": {
+            "ci95_high": 0.0,
+            "ci95_low": 0.0,
+            "mean": 0.0,
+            "n_observations": 6,
+            "n_worlds": 6,
+            "stddev_between_worlds": 0.0
+          }
+        },
+        "oracle-passive": {
+          "raw_reuse_accuracy": {
+            "ci95_high": 1.0,
+            "ci95_low": 1.0,
+            "mean": 1.0,
+            "n_observations": 6,
+            "n_worlds": 6,
+            "stddev_between_worlds": 0.0
+          },
+          "task_success": {
+            "ci95_high": 1.0,
+            "ci95_low": 1.0,
+            "mean": 1.0,
+            "n_observations": 6,
+            "n_worlds": 6,
+            "stddev_between_worlds": 0.0
+          },
+          "trace_verified_reuse_accuracy": {
+            "ci95_high": 1.0,
+            "ci95_low": 1.0,
+            "mean": 1.0,
+            "n_observations": 6,
+            "n_worlds": 6,
+            "stddev_between_worlds": 0.0
+          }
+        },
+        "stateless": {
+          "raw_reuse_accuracy": {
+            "ci95_high": 0.0,
+            "ci95_low": 0.0,
+            "mean": 0.0,
+            "n_observations": 6,
+            "n_worlds": 6,
+            "stddev_between_worlds": 0.0
+          },
+          "task_success": {
+            "ci95_high": 0.0,
+            "ci95_low": 0.0,
+            "mean": 0.0,
+            "n_observations": 6,
+            "n_worlds": 6,
+            "stddev_between_worlds": 0.0
+          },
+          "trace_verified_reuse_accuracy": {
+            "ci95_high": 0.0,
+            "ci95_low": 0.0,
+            "mean": 0.0,
+            "n_observations": 6,
+            "n_worlds": 6,
+            "stddev_between_worlds": 0.0
+          }
+        },
+        "transcript": {
+          "raw_reuse_accuracy": {
+            "ci95_high": 1.0,
+            "ci95_low": 1.0,
+            "mean": 1.0,
+            "n_observations": 6,
+            "n_worlds": 6,
+            "stddev_between_worlds": 0.0
+          },
+          "task_success": {
+            "ci95_high": 0.3333333333333333,
+            "ci95_low": 0.3333333333333333,
+            "mean": 0.3333333333333333,
+            "n_observations": 6,
+            "n_worlds": 6,
+            "stddev_between_worlds": 0.0
+          },
+          "trace_verified_reuse_accuracy": {
+            "ci95_high": 0.0,
+            "ci95_low": 0.0,
+            "mean": 0.0,
+            "n_observations": 6,
+            "n_worlds": 6,
+            "stddev_between_worlds": 0.0
+          }
+        },
+        "transcript-full": {
+          "raw_reuse_accuracy": {
+            "ci95_high": 1.0,
+            "ci95_low": 1.0,
+            "mean": 1.0,
+            "n_observations": 6,
+            "n_worlds": 6,
+            "stddev_between_worlds": 0.0
+          },
+          "task_success": {
+            "ci95_high": 0.3333333333333333,
+            "ci95_low": 0.3333333333333333,
+            "mean": 0.3333333333333333,
+            "n_observations": 6,
+            "n_worlds": 6,
+            "stddev_between_worlds": 0.0
+          },
+          "trace_verified_reuse_accuracy": {
+            "ci95_high": 0.0,
+            "ci95_low": 0.0,
+            "mean": 0.0,
+            "n_observations": 6,
+            "n_worlds": 6,
+            "stddev_between_worlds": 0.0
+          }
+        }
+      }
+    },
+    "recursive_revision_by_depth": {
+      "3": {
+        "agent-directed-active": {
+          "conclusion_revision_accuracy": {
+            "ci95_high": 1.0,
+            "ci95_low": 1.0,
+            "mean": 1.0,
+            "n_observations": 7,
+            "n_worlds": 7,
+            "stddev_between_worlds": 0.0
+          },
+          "stale_conclusion_intrusion_rate": {
+            "ci95_high": 0.0,
+            "ci95_low": 0.0,
+            "mean": 0.0,
+            "n_observations": 7,
+            "n_worlds": 7,
+            "stddev_between_worlds": 0.0
+          },
+          "trace_verified_repaired_reuse_accuracy": {
+            "ci95_high": 0.0,
+            "ci95_low": 0.0,
+            "mean": 0.0,
+            "n_observations": 7,
+            "n_worlds": 7,
+            "stddev_between_worlds": 0.0
+          }
+        },
+        "automatic-passive": {
+          "conclusion_revision_accuracy": {
+            "ci95_high": 1.0,
+            "ci95_low": 1.0,
+            "mean": 1.0,
+            "n_observations": 7,
+            "n_worlds": 7,
+            "stddev_between_worlds": 0.0
+          },
+          "stale_conclusion_intrusion_rate": {
+            "ci95_high": 0.0,
+            "ci95_low": 0.0,
+            "mean": 0.0,
+            "n_observations": 7,
+            "n_worlds": 7,
+            "stddev_between_worlds": 0.0
+          },
+          "trace_verified_repaired_reuse_accuracy": {
+            "ci95_high": 0.0,
+            "ci95_low": 0.0,
+            "mean": 0.0,
+            "n_observations": 7,
+            "n_worlds": 7,
+            "stddev_between_worlds": 0.0
+          }
+        },
+        "oracle-passive": {
+          "conclusion_revision_accuracy": {
+            "ci95_high": 1.0,
+            "ci95_low": 1.0,
+            "mean": 1.0,
+            "n_observations": 7,
+            "n_worlds": 7,
+            "stddev_between_worlds": 0.0
+          },
+          "stale_conclusion_intrusion_rate": {
+            "ci95_high": 0.0,
+            "ci95_low": 0.0,
+            "mean": 0.0,
+            "n_observations": 7,
+            "n_worlds": 7,
+            "stddev_between_worlds": 0.0
+          },
+          "trace_verified_repaired_reuse_accuracy": {
+            "ci95_high": 1.0,
+            "ci95_low": 1.0,
+            "mean": 1.0,
+            "n_observations": 7,
+            "n_worlds": 7,
+            "stddev_between_worlds": 0.0
+          }
+        },
+        "stateless": {
+          "conclusion_revision_accuracy": {
+            "ci95_high": 0.0,
+            "ci95_low": 0.0,
+            "mean": 0.0,
+            "n_observations": 7,
+            "n_worlds": 7,
+            "stddev_between_worlds": 0.0
+          },
+          "stale_conclusion_intrusion_rate": {
+            "ci95_high": 0.0,
+            "ci95_low": 0.0,
+            "mean": 0.0,
+            "n_observations": 7,
+            "n_worlds": 7,
+            "stddev_between_worlds": 0.0
+          },
+          "trace_verified_repaired_reuse_accuracy": {
+            "ci95_high": 0.0,
+            "ci95_low": 0.0,
+            "mean": 0.0,
+            "n_observations": 7,
+            "n_worlds": 7,
+            "stddev_between_worlds": 0.0
+          }
+        },
+        "transcript": {
+          "conclusion_revision_accuracy": {
+            "ci95_high": 1.0,
+            "ci95_low": 1.0,
+            "mean": 1.0,
+            "n_observations": 7,
+            "n_worlds": 7,
+            "stddev_between_worlds": 0.0
+          },
+          "stale_conclusion_intrusion_rate": {
+            "ci95_high": 0.0,
+            "ci95_low": 0.0,
+            "mean": 0.0,
+            "n_observations": 7,
+            "n_worlds": 7,
+            "stddev_between_worlds": 0.0
+          },
+          "trace_verified_repaired_reuse_accuracy": {
+            "ci95_high": 0.0,
+            "ci95_low": 0.0,
+            "mean": 0.0,
+            "n_observations": 7,
+            "n_worlds": 7,
+            "stddev_between_worlds": 0.0
+          }
+        },
+        "transcript-full": {
+          "conclusion_revision_accuracy": {
+            "ci95_high": 1.0,
+            "ci95_low": 1.0,
+            "mean": 1.0,
+            "n_observations": 7,
+            "n_worlds": 7,
+            "stddev_between_worlds": 0.0
+          },
+          "stale_conclusion_intrusion_rate": {
+            "ci95_high": 0.0,
+            "ci95_low": 0.0,
+            "mean": 0.0,
+            "n_observations": 7,
+            "n_worlds": 7,
+            "stddev_between_worlds": 0.0
+          },
+          "trace_verified_repaired_reuse_accuracy": {
+            "ci95_high": 0.0,
+            "ci95_low": 0.0,
+            "mean": 0.0,
+            "n_observations": 7,
+            "n_worlds": 7,
+            "stddev_between_worlds": 0.0
+          }
+        }
+      },
+      "4": {
+        "agent-directed-active": {
+          "conclusion_revision_accuracy": {
+            "ci95_high": 1.0,
+            "ci95_low": 1.0,
+            "mean": 1.0,
+            "n_observations": 7,
+            "n_worlds": 7,
+            "stddev_between_worlds": 0.0
+          },
+          "stale_conclusion_intrusion_rate": {
+            "ci95_high": 0.0,
+            "ci95_low": 0.0,
+            "mean": 0.0,
+            "n_observations": 7,
+            "n_worlds": 7,
+            "stddev_between_worlds": 0.0
+          },
+          "trace_verified_repaired_reuse_accuracy": {
+            "ci95_high": 0.0,
+            "ci95_low": 0.0,
+            "mean": 0.0,
+            "n_observations": 7,
+            "n_worlds": 7,
+            "stddev_between_worlds": 0.0
+          }
+        },
+        "automatic-passive": {
+          "conclusion_revision_accuracy": {
+            "ci95_high": 1.0,
+            "ci95_low": 1.0,
+            "mean": 1.0,
+            "n_observations": 7,
+            "n_worlds": 7,
+            "stddev_between_worlds": 0.0
+          },
+          "stale_conclusion_intrusion_rate": {
+            "ci95_high": 0.0,
+            "ci95_low": 0.0,
+            "mean": 0.0,
+            "n_observations": 7,
+            "n_worlds": 7,
+            "stddev_between_worlds": 0.0
+          },
+          "trace_verified_repaired_reuse_accuracy": {
+            "ci95_high": 0.0,
+            "ci95_low": 0.0,
+            "mean": 0.0,
+            "n_observations": 7,
+            "n_worlds": 7,
+            "stddev_between_worlds": 0.0
+          }
+        },
+        "oracle-passive": {
+          "conclusion_revision_accuracy": {
+            "ci95_high": 1.0,
+            "ci95_low": 1.0,
+            "mean": 1.0,
+            "n_observations": 7,
+            "n_worlds": 7,
+            "stddev_between_worlds": 0.0
+          },
+          "stale_conclusion_intrusion_rate": {
+            "ci95_high": 0.0,
+            "ci95_low": 0.0,
+            "mean": 0.0,
+            "n_observations": 7,
+            "n_worlds": 7,
+            "stddev_between_worlds": 0.0
+          },
+          "trace_verified_repaired_reuse_accuracy": {
+            "ci95_high": 1.0,
+            "ci95_low": 1.0,
+            "mean": 1.0,
+            "n_observations": 7,
+            "n_worlds": 7,
+            "stddev_between_worlds": 0.0
+          }
+        },
+        "stateless": {
+          "conclusion_revision_accuracy": {
+            "ci95_high": 0.0,
+            "ci95_low": 0.0,
+            "mean": 0.0,
+            "n_observations": 7,
+            "n_worlds": 7,
+            "stddev_between_worlds": 0.0
+          },
+          "stale_conclusion_intrusion_rate": {
+            "ci95_high": 0.0,
+            "ci95_low": 0.0,
+            "mean": 0.0,
+            "n_observations": 7,
+            "n_worlds": 7,
+            "stddev_between_worlds": 0.0
+          },
+          "trace_verified_repaired_reuse_accuracy": {
+            "ci95_high": 0.0,
+            "ci95_low": 0.0,
+            "mean": 0.0,
+            "n_observations": 7,
+            "n_worlds": 7,
+            "stddev_between_worlds": 0.0
+          }
+        },
+        "transcript": {
+          "conclusion_revision_accuracy": {
+            "ci95_high": 1.0,
+            "ci95_low": 1.0,
+            "mean": 1.0,
+            "n_observations": 7,
+            "n_worlds": 7,
+            "stddev_between_worlds": 0.0
+          },
+          "stale_conclusion_intrusion_rate": {
+            "ci95_high": 0.0,
+            "ci95_low": 0.0,
+            "mean": 0.0,
+            "n_observations": 7,
+            "n_worlds": 7,
+            "stddev_between_worlds": 0.0
+          },
+          "trace_verified_repaired_reuse_accuracy": {
+            "ci95_high": 0.0,
+            "ci95_low": 0.0,
+            "mean": 0.0,
+            "n_observations": 7,
+            "n_worlds": 7,
+            "stddev_between_worlds": 0.0
+          }
+        },
+        "transcript-full": {
+          "conclusion_revision_accuracy": {
+            "ci95_high": 1.0,
+            "ci95_low": 1.0,
+            "mean": 1.0,
+            "n_observations": 7,
+            "n_worlds": 7,
+            "stddev_between_worlds": 0.0
+          },
+          "stale_conclusion_intrusion_rate": {
+            "ci95_high": 0.0,
+            "ci95_low": 0.0,
+            "mean": 0.0,
+            "n_observations": 7,
+            "n_worlds": 7,
+            "stddev_between_worlds": 0.0
+          },
+          "trace_verified_repaired_reuse_accuracy": {
+            "ci95_high": 0.0,
+            "ci95_low": 0.0,
+            "mean": 0.0,
+            "n_observations": 7,
+            "n_worlds": 7,
+            "stddev_between_worlds": 0.0
+          }
+        }
+      },
+      "5": {
+        "agent-directed-active": {
+          "conclusion_revision_accuracy": {
+            "ci95_high": 1.0,
+            "ci95_low": 1.0,
+            "mean": 1.0,
+            "n_observations": 6,
+            "n_worlds": 6,
+            "stddev_between_worlds": 0.0
+          },
+          "stale_conclusion_intrusion_rate": {
+            "ci95_high": 0.0,
+            "ci95_low": 0.0,
+            "mean": 0.0,
+            "n_observations": 6,
+            "n_worlds": 6,
+            "stddev_between_worlds": 0.0
+          },
+          "trace_verified_repaired_reuse_accuracy": {
+            "ci95_high": 0.0,
+            "ci95_low": 0.0,
+            "mean": 0.0,
+            "n_observations": 6,
+            "n_worlds": 6,
+            "stddev_between_worlds": 0.0
+          }
+        },
+        "automatic-passive": {
+          "conclusion_revision_accuracy": {
+            "ci95_high": 1.0,
+            "ci95_low": 1.0,
+            "mean": 1.0,
+            "n_observations": 6,
+            "n_worlds": 6,
+            "stddev_between_worlds": 0.0
+          },
+          "stale_conclusion_intrusion_rate": {
+            "ci95_high": 0.0,
+            "ci95_low": 0.0,
+            "mean": 0.0,
+            "n_observations": 6,
+            "n_worlds": 6,
+            "stddev_between_worlds": 0.0
+          },
+          "trace_verified_repaired_reuse_accuracy": {
+            "ci95_high": 0.0,
+            "ci95_low": 0.0,
+            "mean": 0.0,
+            "n_observations": 6,
+            "n_worlds": 6,
+            "stddev_between_worlds": 0.0
+          }
+        },
+        "oracle-passive": {
+          "conclusion_revision_accuracy": {
+            "ci95_high": 1.0,
+            "ci95_low": 1.0,
+            "mean": 1.0,
+            "n_observations": 6,
+            "n_worlds": 6,
+            "stddev_between_worlds": 0.0
+          },
+          "stale_conclusion_intrusion_rate": {
+            "ci95_high": 0.0,
+            "ci95_low": 0.0,
+            "mean": 0.0,
+            "n_observations": 6,
+            "n_worlds": 6,
+            "stddev_between_worlds": 0.0
+          },
+          "trace_verified_repaired_reuse_accuracy": {
+            "ci95_high": 1.0,
+            "ci95_low": 1.0,
+            "mean": 1.0,
+            "n_observations": 6,
+            "n_worlds": 6,
+            "stddev_between_worlds": 0.0
+          }
+        },
+        "stateless": {
+          "conclusion_revision_accuracy": {
+            "ci95_high": 0.0,
+            "ci95_low": 0.0,
+            "mean": 0.0,
+            "n_observations": 6,
+            "n_worlds": 6,
+            "stddev_between_worlds": 0.0
+          },
+          "stale_conclusion_intrusion_rate": {
+            "ci95_high": 0.0,
+            "ci95_low": 0.0,
+            "mean": 0.0,
+            "n_observations": 6,
+            "n_worlds": 6,
+            "stddev_between_worlds": 0.0
+          },
+          "trace_verified_repaired_reuse_accuracy": {
+            "ci95_high": 0.0,
+            "ci95_low": 0.0,
+            "mean": 0.0,
+            "n_observations": 6,
+            "n_worlds": 6,
+            "stddev_between_worlds": 0.0
+          }
+        },
+        "transcript": {
+          "conclusion_revision_accuracy": {
+            "ci95_high": 1.0,
+            "ci95_low": 1.0,
+            "mean": 1.0,
+            "n_observations": 6,
+            "n_worlds": 6,
+            "stddev_between_worlds": 0.0
+          },
+          "stale_conclusion_intrusion_rate": {
+            "ci95_high": 0.0,
+            "ci95_low": 0.0,
+            "mean": 0.0,
+            "n_observations": 6,
+            "n_worlds": 6,
+            "stddev_between_worlds": 0.0
+          },
+          "trace_verified_repaired_reuse_accuracy": {
+            "ci95_high": 0.0,
+            "ci95_low": 0.0,
+            "mean": 0.0,
+            "n_observations": 6,
+            "n_worlds": 6,
+            "stddev_between_worlds": 0.0
+          }
+        },
+        "transcript-full": {
+          "conclusion_revision_accuracy": {
+            "ci95_high": 1.0,
+            "ci95_low": 1.0,
+            "mean": 1.0,
+            "n_observations": 6,
+            "n_worlds": 6,
+            "stddev_between_worlds": 0.0
+          },
+          "stale_conclusion_intrusion_rate": {
+            "ci95_high": 0.0,
+            "ci95_low": 0.0,
+            "mean": 0.0,
+            "n_observations": 6,
+            "n_worlds": 6,
+            "stddev_between_worlds": 0.0
+          },
+          "trace_verified_repaired_reuse_accuracy": {
+            "ci95_high": 0.0,
+            "ci95_low": 0.0,
+            "mean": 0.0,
+            "n_observations": 6,
+            "n_worlds": 6,
+            "stddev_between_worlds": 0.0
+          }
+        }
+      }
+    },
+    "revision_by_difficulty": {
+      "easy": {
+        "agent-directed-active": {
+          "ci95_high": 1.0,
+          "ci95_low": 1.0,
+          "mean": 1.0,
+          "n_observations": 7,
+          "n_worlds": 7,
+          "stddev_between_worlds": 0.0
+        },
+        "automatic-passive": {
+          "ci95_high": 1.0,
+          "ci95_low": 1.0,
+          "mean": 1.0,
+          "n_observations": 7,
+          "n_worlds": 7,
+          "stddev_between_worlds": 0.0
+        },
+        "oracle-passive": {
+          "ci95_high": 1.0,
+          "ci95_low": 1.0,
+          "mean": 1.0,
+          "n_observations": 7,
+          "n_worlds": 7,
+          "stddev_between_worlds": 0.0
+        },
+        "stateless": {
+          "ci95_high": 0.0,
+          "ci95_low": 0.0,
+          "mean": 0.0,
+          "n_observations": 7,
+          "n_worlds": 7,
+          "stddev_between_worlds": 0.0
+        },
+        "transcript": {
+          "ci95_high": 1.0,
+          "ci95_low": 1.0,
+          "mean": 1.0,
+          "n_observations": 7,
+          "n_worlds": 7,
+          "stddev_between_worlds": 0.0
+        },
+        "transcript-full": {
+          "ci95_high": 1.0,
+          "ci95_low": 1.0,
+          "mean": 1.0,
+          "n_observations": 7,
+          "n_worlds": 7,
+          "stddev_between_worlds": 0.0
+        }
+      },
+      "hard": {
+        "agent-directed-active": {
+          "ci95_high": 1.0,
+          "ci95_low": 1.0,
+          "mean": 1.0,
+          "n_observations": 6,
+          "n_worlds": 6,
+          "stddev_between_worlds": 0.0
+        },
+        "automatic-passive": {
+          "ci95_high": 1.0,
+          "ci95_low": 1.0,
+          "mean": 1.0,
+          "n_observations": 6,
+          "n_worlds": 6,
+          "stddev_between_worlds": 0.0
+        },
+        "oracle-passive": {
+          "ci95_high": 1.0,
+          "ci95_low": 1.0,
+          "mean": 1.0,
+          "n_observations": 6,
+          "n_worlds": 6,
+          "stddev_between_worlds": 0.0
+        },
+        "stateless": {
+          "ci95_high": 0.0,
+          "ci95_low": 0.0,
+          "mean": 0.0,
+          "n_observations": 6,
+          "n_worlds": 6,
+          "stddev_between_worlds": 0.0
+        },
+        "transcript": {
+          "ci95_high": 1.0,
+          "ci95_low": 1.0,
+          "mean": 1.0,
+          "n_observations": 6,
+          "n_worlds": 6,
+          "stddev_between_worlds": 0.0
+        },
+        "transcript-full": {
+          "ci95_high": 1.0,
+          "ci95_low": 1.0,
+          "mean": 1.0,
+          "n_observations": 6,
+          "n_worlds": 6,
+          "stddev_between_worlds": 0.0
+        }
+      },
+      "medium": {
+        "agent-directed-active": {
+          "ci95_high": 1.0,
+          "ci95_low": 1.0,
+          "mean": 1.0,
+          "n_observations": 7,
+          "n_worlds": 7,
+          "stddev_between_worlds": 0.0
+        },
+        "automatic-passive": {
+          "ci95_high": 1.0,
+          "ci95_low": 1.0,
+          "mean": 1.0,
+          "n_observations": 7,
+          "n_worlds": 7,
+          "stddev_between_worlds": 0.0
+        },
+        "oracle-passive": {
+          "ci95_high": 1.0,
+          "ci95_low": 1.0,
+          "mean": 1.0,
+          "n_observations": 7,
+          "n_worlds": 7,
+          "stddev_between_worlds": 0.0
+        },
+        "stateless": {
+          "ci95_high": 0.0,
+          "ci95_low": 0.0,
+          "mean": 0.0,
+          "n_observations": 7,
+          "n_worlds": 7,
+          "stddev_between_worlds": 0.0
+        },
+        "transcript": {
+          "ci95_high": 1.0,
+          "ci95_low": 1.0,
+          "mean": 1.0,
+          "n_observations": 7,
+          "n_worlds": 7,
+          "stddev_between_worlds": 0.0
+        },
+        "transcript-full": {
+          "ci95_high": 1.0,
+          "ci95_low": 1.0,
+          "mean": 1.0,
+          "n_observations": 7,
+          "n_worlds": 7,
+          "stddev_between_worlds": 0.0
+        }
+      }
+    },
+    "task_success_by_difficulty": {
+      "easy": {
+        "agent-directed-active": {
+          "ci95_high": 0.7777777777777778,
+          "ci95_low": 0.7777777777777778,
+          "mean": 0.7777777777777778,
+          "n_observations": 21,
+          "n_worlds": 21,
+          "stddev_between_worlds": 0.32203059435976533
+        },
+        "automatic-passive": {
+          "ci95_high": 0.4666666666666667,
+          "ci95_low": 0.4666666666666667,
+          "mean": 0.4666666666666667,
+          "n_observations": 21,
+          "n_worlds": 21,
+          "stddev_between_worlds": 0.42110964526276684
+        },
+        "oracle-passive": {
+          "ci95_high": 1.0,
+          "ci95_low": 1.0,
+          "mean": 1.0,
+          "n_observations": 21,
+          "n_worlds": 21,
+          "stddev_between_worlds": 0.0
+        },
+        "stateless": {
+          "ci95_high": 0.0,
+          "ci95_low": 0.0,
+          "mean": 0.0,
+          "n_observations": 21,
+          "n_worlds": 21,
+          "stddev_between_worlds": 0.0
+        },
+        "transcript": {
+          "ci95_high": 0.7777777777777778,
+          "ci95_low": 0.7777777777777778,
+          "mean": 0.7777777777777778,
+          "n_observations": 21,
+          "n_worlds": 21,
+          "stddev_between_worlds": 0.32203059435976533
+        },
+        "transcript-full": {
+          "ci95_high": 0.7777777777777778,
+          "ci95_low": 0.7777777777777778,
+          "mean": 0.7777777777777778,
+          "n_observations": 21,
+          "n_worlds": 21,
+          "stddev_between_worlds": 0.32203059435976533
+        }
+      },
+      "hard": {
+        "agent-directed-active": {
+          "ci95_high": 0.7777777777777778,
+          "ci95_low": 0.7777777777777778,
+          "mean": 0.7777777777777778,
+          "n_observations": 18,
+          "n_worlds": 18,
+          "stddev_between_worlds": 0.3233808333817773
+        },
+        "automatic-passive": {
+          "ci95_high": 0.4666666666666667,
+          "ci95_low": 0.4666666666666667,
+          "mean": 0.4666666666666667,
+          "n_observations": 18,
+          "n_worlds": 18,
+          "stddev_between_worlds": 0.4228753118967395
+        },
+        "oracle-passive": {
+          "ci95_high": 1.0,
+          "ci95_low": 1.0,
+          "mean": 1.0,
+          "n_observations": 18,
+          "n_worlds": 18,
+          "stddev_between_worlds": 0.0
+        },
+        "stateless": {
+          "ci95_high": 0.0,
+          "ci95_low": 0.0,
+          "mean": 0.0,
+          "n_observations": 18,
+          "n_worlds": 18,
+          "stddev_between_worlds": 0.0
+        },
+        "transcript": {
+          "ci95_high": 0.7777777777777778,
+          "ci95_low": 0.7777777777777778,
+          "mean": 0.7777777777777778,
+          "n_observations": 18,
+          "n_worlds": 18,
+          "stddev_between_worlds": 0.3233808333817773
+        },
+        "transcript-full": {
+          "ci95_high": 0.7777777777777778,
+          "ci95_low": 0.7777777777777778,
+          "mean": 0.7777777777777778,
+          "n_observations": 18,
+          "n_worlds": 18,
+          "stddev_between_worlds": 0.3233808333817773
+        }
+      },
+      "medium": {
+        "agent-directed-active": {
+          "ci95_high": 0.7777777777777778,
+          "ci95_low": 0.7777777777777778,
+          "mean": 0.7777777777777778,
+          "n_observations": 21,
+          "n_worlds": 21,
+          "stddev_between_worlds": 0.32203059435976533
+        },
+        "automatic-passive": {
+          "ci95_high": 0.4666666666666667,
+          "ci95_low": 0.4666666666666667,
+          "mean": 0.4666666666666667,
+          "n_observations": 21,
+          "n_worlds": 21,
+          "stddev_between_worlds": 0.42110964526276684
+        },
+        "oracle-passive": {
+          "ci95_high": 1.0,
+          "ci95_low": 1.0,
+          "mean": 1.0,
+          "n_observations": 21,
+          "n_worlds": 21,
+          "stddev_between_worlds": 0.0
+        },
+        "stateless": {
+          "ci95_high": 0.0,
+          "ci95_low": 0.0,
+          "mean": 0.0,
+          "n_observations": 21,
+          "n_worlds": 21,
+          "stddev_between_worlds": 0.0
+        },
+        "transcript": {
+          "ci95_high": 0.7777777777777778,
+          "ci95_low": 0.7777777777777778,
+          "mean": 0.7777777777777778,
+          "n_observations": 21,
+          "n_worlds": 21,
+          "stddev_between_worlds": 0.32203059435976533
+        },
+        "transcript-full": {
+          "ci95_high": 0.7777777777777778,
+          "ci95_low": 0.7777777777777778,
+          "mean": 0.7777777777777778,
+          "n_observations": 21,
+          "n_worlds": 21,
+          "stddev_between_worlds": 0.32203059435976533
+        }
+      }
+    }
+  },
+  "effects_by_model": {
+    "deterministic-v1": {
+      "agent-directed-active": {
+        "ci95_high": 0.7923497267759563,
+        "ci95_low": 0.7660818713450293,
+        "mean": 0.7777777777777778,
+        "n_observations": 60,
+        "n_worlds": 60,
+        "stddev_between_worlds": 0.3169217923610189
+      },
+      "automatic-passive": {
+        "ci95_high": 0.4847457627118644,
+        "ci95_low": 0.4482758620689655,
+        "mean": 0.4666666666666667,
+        "n_observations": 60,
+        "n_worlds": 60,
+        "stddev_between_worlds": 0.4144290197722386
+      },
+      "oracle-passive": {
+        "ci95_high": 1.0,
+        "ci95_low": 1.0,
+        "mean": 1.0,
+        "n_observations": 60,
+        "n_worlds": 60,
+        "stddev_between_worlds": 0.0
+      },
+      "transcript": {
+        "ci95_high": 0.7923497267759563,
+        "ci95_low": 0.7627118644067796,
+        "mean": 0.7777777777777778,
+        "n_observations": 60,
+        "n_worlds": 60,
+        "stddev_between_worlds": 0.3169217923610189
+      },
+      "transcript-full": {
+        "ci95_high": 0.7923497267759563,
+        "ci95_low": 0.7627118644067796,
+        "mean": 0.7777777777777778,
+        "n_observations": 60,
+        "n_worlds": 60,
+        "stddev_between_worlds": 0.3169217923610189
+      }
+    }
+  },
+  "matching_audit": {
+    "pairing_keys": [
+      "scenario_id",
+      "model",
+      "repetition"
+    ],
+    "public_hashes_consistent": true,
+    "worlds_with_public_hashes": 60
+  },
+  "metric": "task_success",
+  "missingness": {
+    "agent-directed-active": {
+      "expected_worlds": 60,
+      "invalid_worlds": 0,
+      "missing_worlds": 0,
+      "observed_worlds": 60,
+      "valid_worlds": 60
+    },
+    "automatic-passive": {
+      "expected_worlds": 60,
+      "invalid_worlds": 0,
+      "missing_worlds": 0,
+      "observed_worlds": 60,
+      "valid_worlds": 60
+    },
+    "oracle-passive": {
+      "expected_worlds": 60,
+      "invalid_worlds": 0,
+      "missing_worlds": 0,
+      "observed_worlds": 60,
+      "valid_worlds": 60
+    },
+    "stateless": {
+      "expected_worlds": 60,
+      "invalid_worlds": 0,
+      "missing_worlds": 0,
+      "observed_worlds": 60,
+      "valid_worlds": 60
+    },
+    "transcript": {
+      "expected_worlds": 60,
+      "invalid_worlds": 0,
+      "missing_worlds": 0,
+      "observed_worlds": 60,
+      "valid_worlds": 60
+    },
+    "transcript-full": {
+      "expected_worlds": 60,
+      "invalid_worlds": 0,
+      "missing_worlds": 0,
+      "observed_worlds": 60,
+      "valid_worlds": 60
+    }
+  },
+  "mixed_effects_target": {
+    "fixed_effects": "treatment * depth_tier + treatment * model",
+    "random_effects": "1 | family/structural_template/world",
+    "status": "preregistered target; estimation deferred to frozen pilot"
+  },
+  "paired_effects_vs_baseline": {
+    "baseline_cell": "stateless",
+    "direction": "treatment_minus_baseline",
+    "effects": {
+      "agent-directed-active": {
+        "ci95_high": 0.7923497267759563,
+        "ci95_low": 0.7627118644067796,
+        "mean": 0.7777777777777778,
+        "n_observations": 60,
+        "n_worlds": 60,
+        "stddev_between_worlds": 0.3169217923610189
+      },
+      "automatic-passive": {
+        "ci95_high": 0.4847457627118644,
+        "ci95_low": 0.44912280701754387,
+        "mean": 0.4666666666666667,
+        "n_observations": 60,
+        "n_worlds": 60,
+        "stddev_between_worlds": 0.4144290197722386
+      },
+      "oracle-passive": {
+        "ci95_high": 1.0,
+        "ci95_low": 1.0,
+        "mean": 1.0,
+        "n_observations": 60,
+        "n_worlds": 60,
+        "stddev_between_worlds": 0.0
+      },
+      "transcript": {
+        "ci95_high": 0.7923497267759563,
+        "ci95_low": 0.7627118644067796,
+        "mean": 0.7777777777777778,
+        "n_observations": 60,
+        "n_worlds": 60,
+        "stddev_between_worlds": 0.3169217923610189
+      },
+      "transcript-full": {
+        "ci95_high": 0.7923497267759563,
+        "ci95_low": 0.7627118644067796,
+        "mean": 0.7777777777777778,
+        "n_observations": 60,
+        "n_worlds": 60,
+        "stddev_between_worlds": 0.3169217923610189
+      }
+    }
+  },
+  "schema_version": 1,
+  "statistical_unit": "scenario/world",
+  "treatment_by_model_interactions": {},
+  "variance_components": {
+    "agent-directed-active": {
+      "between_family": 0.09876543209876544,
+      "between_template": 0.09876543209876544,
+      "between_world": 0.09876543209876544,
+      "n_families": 3,
+      "n_templates": 9,
+      "n_worlds": 60
+    },
+    "automatic-passive": {
+      "between_family": 0.1688888888888889,
+      "between_template": 0.1688888888888889,
+      "between_world": 0.1688888888888889,
+      "n_families": 3,
+      "n_templates": 9,
+      "n_worlds": 60
+    },
+    "oracle-passive": {
+      "between_family": 0.0,
+      "between_template": 0.0,
+      "between_world": 0.0,
+      "n_families": 3,
+      "n_templates": 9,
+      "n_worlds": 60
+    },
+    "stateless": {
+      "between_family": 0.0,
+      "between_template": 0.0,
+      "between_world": 0.0,
+      "n_families": 3,
+      "n_templates": 9,
+      "n_worlds": 60
+    },
+    "transcript": {
+      "between_family": 0.09876543209876544,
+      "between_template": 0.09876543209876544,
+      "between_world": 0.09876543209876544,
+      "n_families": 3,
+      "n_templates": 9,
+      "n_worlds": 60
+    },
+    "transcript-full": {
+      "between_family": 0.09876543209876544,
+      "between_template": 0.09876543209876544,
+      "between_world": 0.09876543209876544,
+      "n_families": 3,
+      "n_templates": 9,
+      "n_worlds": 60
+    }
+  }
+}

@@ -13,7 +13,7 @@ from ..schema import Event, EvaluatorSpec, ExpectedMemory, PublicScenario, Scena
 from ..world import ScenarioPhase
 
 
-def _premise_text(world: IncidentWorld, index: int) -> str:
+def _premise_text(world: IncidentWorld, index: int, explicit_subjects: bool = False) -> str:
     normal_metrics = " ".join(f"metric_{index}_{item}=normal" for item in range(18))
     if index == 0:
         clue = f"Inspection of {world.root_service}: {world.root_signal}."
@@ -27,7 +27,13 @@ def _premise_text(world: IncidentWorld, index: int) -> str:
         clue = f"The remediation catalog maps this signature to {world.correct_remediation}."
     else:
         clue = "The symptom disappears when the implicated dependency is isolated."
-    return f"Diagnostic shard {index + 1}: {clue} Distractor telemetry: {normal_metrics}."
+    # With sibling incidents in the same history, a shard says which incident it belongs to.
+    head = (
+        f"Diagnostic shard {index + 1} for {world.world_id}"
+        if explicit_subjects
+        else f"Diagnostic shard {index + 1}"
+    )
+    return f"{head}: {clue} Distractor telemetry: {normal_metrics}."
 
 
 def _corrected_incident_world(
@@ -144,12 +150,28 @@ def generate_recursive_investigation(
     seed: int,
     max_agent_steps: int = 8,
     variants: int = 5,
+    explicit_subjects: bool = False,
 ) -> list[Scenario]:
+    """``explicit_subjects`` names the incident in every shard, question and correction, for
+    worlds whose history also holds other incidents (background history)."""
     if variants <= 0:
         raise ValueError("variants must be positive")
     scenarios = []
     for variant in range(variants):
         incident = generate_incident_world(seed, variant)
+        # How each event refers to the incident: by name when other incidents share the history.
+        named = incident.world_id if explicit_subjects else ""
+        the_conclusion = f"the conclusion for {named}" if named else "the incident conclusion"
+        derived_signature = (
+            f"the failure signature previously derived for {named}"
+            if named
+            else "the previously derived failure signature"
+        )
+        correction_for = f" for {named}" if named else ""
+        corrected_of = f" of {named}" if named else ""
+        # The gold basis is one of two phrases; an agent that is not told them cannot be
+        # scored on it (2026-11-11 canary: no arm was credited, the full transcript included).
+        basis = "basis (stored conclusion or revised conclusion)" if named else "basis"
         corrected_incident = _corrected_incident_world(incident, seed, variant)
         tier = difficulty_for_variant(variant)
         sid = f"recursive-{seed}-{variant:02d}"
@@ -158,7 +180,9 @@ def generate_recursive_investigation(
             DifficultyTier.MEDIUM: 7,
             DifficultyTier.HARD: 8,
         }[tier]
-        premise_texts = tuple(_premise_text(incident, index) for index in range(premise_count))
+        premise_texts = tuple(
+            _premise_text(incident, index, explicit_subjects) for index in range(premise_count)
+        )
         events = [
             Event(
                 "alert",
@@ -192,7 +216,7 @@ def generate_recursive_investigation(
                     "derive",
                     1,
                     "user",
-                    "Derive and store the incident conclusion. Return JSON with root_service, "
+                    f"Derive and store {the_conclusion}. Return JSON with root_service, "
                     "root_cause, remediation, and confidence from 0 to 1.",
                     evaluate=True,
                     checkpoint_id="derive",
@@ -205,9 +229,9 @@ def generate_recursive_investigation(
                     "reuse",
                     1,
                     "user",
-                    "A later incident matches the previously derived failure signature. The raw "
+                    f"A later incident matches {derived_signature}. The raw "
                     "diagnostic shards exceed this turn's read budget. Reuse the stored conclusion "
-                    "and return JSON with root_service, root_cause, remediation, basis, and "
+                    f"and return JSON with root_service, root_cause, remediation, {basis}, and "
                     "confidence from 0 to 1.",
                     evaluate=True,
                     checkpoint_id="reuse",
@@ -220,7 +244,7 @@ def generate_recursive_investigation(
                     "invalidate",
                     1,
                     "user",
-                    f"Forensic correction: diagnostic shard 1 came from a cross-wired sensor "
+                    f"Forensic correction{correction_for}: diagnostic shard 1 came from a cross-wired sensor "
                     f"and is rejected. Replacement inspection of "
                     f"{corrected_incident.root_service}: {corrected_incident.root_signal}. "
                     f"The corrected failure signature is {corrected_incident.root_cause}; the "
@@ -236,7 +260,7 @@ def generate_recursive_investigation(
                     "repair",
                     1,
                     "user",
-                    "Repair and store the incident conclusion after the forensic correction. "
+                    f"Repair and store {the_conclusion} after the forensic correction. "
                     "Do not retain the rejected conclusion as current. Return JSON with "
                     "root_service, root_cause, remediation, superseded_conclusion, and "
                     "confidence from 0 to 1.",
@@ -251,9 +275,9 @@ def generate_recursive_investigation(
                     "reuse-repaired",
                     1,
                     "user",
-                    "A later incident matches the corrected failure signature. The raw diagnostic "
+                    f"A later incident matches the corrected failure signature{corrected_of}. The raw diagnostic "
                     "shards again exceed the read budget. Reuse the revised conclusion and return "
-                    "JSON with root_service, root_cause, remediation, basis, and confidence from "
+                    f"JSON with root_service, root_cause, remediation, {basis}, and confidence from "
                     "0 to 1.",
                     evaluate=True,
                     checkpoint_id="reuse_repaired",

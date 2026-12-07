@@ -1,0 +1,55 @@
+{
+  "answer": "{\n  \"evidence\": [\n    \"Claim — Fsorxbbbw Gnjoftjej index entry lacks definition: The phrase \\\"Fsorxbbbw Gnjoftjej\\\" appears in the index without a definition or associated facts\",\n    \"Observation — Index entry lacks definition: Observation on 2030-01-06 that the index entry 'Fsorxbbbw Gnjoftjej' has no definition or associated facts\"\n  ],\n  \"constraint\": \"unknown\",\n  \"decision\": \"unknown\",\n  \"action\": \"unknown\",\n  \"outcome\": \"unknown\",\n  \"later_evidence_excluded\": []\n}",
+  "arm": "B",
+  "context_sha256": "f31647812c53b557234a0f081b7fad1b40fda00afae7b94fabfa4b581a9d2c50",
+  "repeat": 2,
+  "request_sha256": "b4748ff5d226f9666f9e746cbcc3fb822e5d35c1b0d435a49d2b7117d039c5fe",
+  "response": {
+    "choices": [
+      {
+        "finish_reason": "stop",
+        "index": 0,
+        "logprobs": null,
+        "message": {
+          "content": "{\n  \"evidence\": [\n    \"Claim — Fsorxbbbw Gnjoftjej index entry lacks definition: The phrase \\\"Fsorxbbbw Gnjoftjej\\\" appears in the index without a definition or associated facts\",\n    \"Observation — Index entry lacks definition: Observation on 2030-01-06 that the index entry 'Fsorxbbbw Gnjoftjej' has no definition or associated facts\"\n  ],\n  \"constraint\": \"unknown\",\n  \"decision\": \"unknown\",\n  \"action\": \"unknown\",\n  \"outcome\": \"unknown\",\n  \"later_evidence_excluded\": []\n}",
+          "reasoning": null,
+          "refusal": null,
+          "role": "assistant"
+        },
+        "native_finish_reason": "completed"
+      }
+    ],
+    "created": 1794692005,
+    "id": "gen-1794692005-zgJp6rTUSer6JMhnBium",
+    "model": "openai/gpt-5.4-mini",
+    "object": "chat.completion",
+    "provider": "OpenAI",
+    "service_tier": "default",
+    "system_fingerprint": null,
+    "usage": {
+      "completion_tokens": 131,
+      "completion_tokens_details": {
+        "audio_tokens": 0,
+        "image_tokens": 0,
+        "reasoning_tokens": 0
+      },
+      "cost": 0.000759,
+      "cost_details": {
+        "upstream_inference_completions_cost": 0.0005895,
+        "upstream_inference_cost": 0.000759,
+        "upstream_inference_prompt_cost": 0.0001695
+      },
+      "is_byok": false,
+      "prompt_tokens": 1378,
+      "prompt_tokens_details": {
+        "audio_tokens": 0,
+        "cache_write_tokens": 0,
+        "cached_tokens": 1280,
+        "video_tokens": 0
+      },
+      "total_tokens": 1509
+    }
+  },
+  "response_sha256": "7b2146e6a423bff528b030ea4b0351510808efe5c73022c551c8da1be9576dd8",
+  "seed": 2026111302
+}

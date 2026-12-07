@@ -1,0 +1,383 @@
+{
+ "scoring_version": "natural-v2",
+ "trials": [
+  {
+   "run": "bank",
+   "world": "bitemporal-20261112-00",
+   "arm": "stateless",
+   "answer_accuracy": 0.0833,
+   "answer_accuracy_judged": 0.1667
+  },
+  {
+   "run": "bank",
+   "world": "bitemporal-20261112-00",
+   "arm": "transcript",
+   "answer_accuracy": 0.1667,
+   "answer_accuracy_judged": 0.1667
+  },
+  {
+   "run": "bank",
+   "world": "bitemporal-20261112-00",
+   "arm": "transcript-full",
+   "answer_accuracy": 1.0,
+   "answer_accuracy_judged": 1.0
+  },
+  {
+   "run": "bank",
+   "world": "bitemporal-20261112-00",
+   "arm": "automatic-passive",
+   "answer_accuracy": 0.9167,
+   "answer_accuracy_judged": 1.0
+  },
+  {
+   "run": "bank",
+   "world": "bitemporal-20261112-03",
+   "arm": "stateless",
+   "answer_accuracy": 0.1667,
+   "answer_accuracy_judged": 0.25
+  },
+  {
+   "run": "bank",
+   "world": "bitemporal-20261112-03",
+   "arm": "transcript",
+   "answer_accuracy": 0.25,
+   "answer_accuracy_judged": 0.25
+  },
+  {
+   "run": "bank",
+   "world": "bitemporal-20261112-03",
+   "arm": "transcript-full",
+   "answer_accuracy": 1.0,
+   "answer_accuracy_judged": 1.0
+  },
+  {
+   "run": "bank",
+   "world": "bitemporal-20261112-03",
+   "arm": "automatic-passive",
+   "answer_accuracy": 0.5,
+   "answer_accuracy_judged": 0.5
+  },
+  {
+   "run": "bank",
+   "world": "bitemporal-20261112-06",
+   "arm": "stateless",
+   "answer_accuracy": 0.1667,
+   "answer_accuracy_judged": 0.1667
+  },
+  {
+   "run": "bank",
+   "world": "bitemporal-20261112-06",
+   "arm": "transcript",
+   "answer_accuracy": 0.25,
+   "answer_accuracy_judged": 0.25
+  },
+  {
+   "run": "bank",
+   "world": "bitemporal-20261112-06",
+   "arm": "transcript-full",
+   "answer_accuracy": 1.0,
+   "answer_accuracy_judged": 1.0
+  },
+  {
+   "run": "bank",
+   "world": "bitemporal-20261112-06",
+   "arm": "automatic-passive",
+   "answer_accuracy": 0.3333,
+   "answer_accuracy_judged": 0.3333
+  },
+  {
+   "run": "bank",
+   "world": "decision-lineage-20261112-00",
+   "arm": "stateless",
+   "answer_accuracy": 0.0,
+   "answer_accuracy_judged": 0.0
+  },
+  {
+   "run": "bank",
+   "world": "decision-lineage-20261112-00",
+   "arm": "transcript",
+   "answer_accuracy": 0.0,
+   "answer_accuracy_judged": 0.0
+  },
+  {
+   "run": "bank",
+   "world": "decision-lineage-20261112-00",
+   "arm": "transcript-full",
+   "answer_accuracy": 1.0,
+   "answer_accuracy_judged": 1.0
+  },
+  {
+   "run": "bank",
+   "world": "decision-lineage-20261112-00",
+   "arm": "automatic-passive",
+   "answer_accuracy": 0.4,
+   "answer_accuracy_judged": 0.4
+  },
+  {
+   "run": "bank",
+   "world": "decision-lineage-20261112-03",
+   "arm": "stateless",
+   "answer_accuracy": 0.0,
+   "answer_accuracy_judged": 0.0
+  },
+  {
+   "run": "bank",
+   "world": "decision-lineage-20261112-03",
+   "arm": "transcript",
+   "answer_accuracy": 0.0,
+   "answer_accuracy_judged": 0.0
+  },
+  {
+   "run": "bank",
+   "world": "decision-lineage-20261112-03",
+   "arm": "transcript-full",
+   "answer_accuracy": 1.0,
+   "answer_accuracy_judged": 1.0
+  },
+  {
+   "run": "bank",
+   "world": "decision-lineage-20261112-03",
+   "arm": "automatic-passive",
+   "answer_accuracy": 0.2,
+   "answer_accuracy_judged": 0.2
+  },
+  {
+   "run": "bank",
+   "world": "decision-lineage-20261112-06",
+   "arm": "stateless",
+   "answer_accuracy": 0.0,
+   "answer_accuracy_judged": 0.0
+  },
+  {
+   "run": "bank",
+   "world": "decision-lineage-20261112-06",
+   "arm": "transcript",
+   "answer_accuracy": 0.0,
+   "answer_accuracy_judged": 0.0
+  },
+  {
+   "run": "bank",
+   "world": "decision-lineage-20261112-06",
+   "arm": "transcript-full",
+   "answer_accuracy": 1.0,
+   "answer_accuracy_judged": 1.0
+  },
+  {
+   "run": "bank",
+   "world": "decision-lineage-20261112-06",
+   "arm": "automatic-passive",
+   "answer_accuracy": 0.4,
+   "answer_accuracy_judged": 0.4
+  },
+  {
+   "run": "bank",
+   "world": "recursive-20261112-00",
+   "arm": "stateless",
+   "answer_accuracy": 0.0,
+   "answer_accuracy_judged": 0.0
+  },
+  {
+   "run": "bank",
+   "world": "recursive-20261112-00",
+   "arm": "transcript",
+   "answer_accuracy": 0.0,
+   "answer_accuracy_judged": 0.0
+  },
+  {
+   "run": "bank",
+   "world": "recursive-20261112-00",
+   "arm": "transcript-full",
+   "answer_accuracy": 0.7917,
+   "answer_accuracy_judged": 1.0
+  },
+  {
+   "run": "bank",
+   "world": "recursive-20261112-00",
+   "arm": "automatic-passive",
+   "answer_accuracy": 0.1458,
+   "answer_accuracy_judged": 0.1458
+  },
+  {
+   "run": "bank",
+   "world": "recursive-20261112-03",
+   "arm": "stateless",
+   "answer_accuracy": 0.0,
+   "answer_accuracy_judged": 0.0
+  },
+  {
+   "run": "bank",
+   "world": "recursive-20261112-03",
+   "arm": "transcript",
+   "answer_accuracy": 0.0,
+   "answer_accuracy_judged": 0.0
+  },
+  {
+   "run": "bank",
+   "world": "recursive-20261112-03",
+   "arm": "transcript-full",
+   "answer_accuracy": 1.0,
+   "answer_accuracy_judged": 1.0
+  },
+  {
+   "run": "bank",
+   "world": "recursive-20261112-03",
+   "arm": "automatic-passive",
+   "answer_accuracy": 0.1458,
+   "answer_accuracy_judged": 0.1458
+  },
+  {
+   "run": "bank",
+   "world": "recursive-20261112-06",
+   "arm": "stateless",
+   "answer_accuracy": 0.0,
+   "answer_accuracy_judged": 0.0
+  },
+  {
+   "run": "bank",
+   "world": "recursive-20261112-06",
+   "arm": "transcript",
+   "answer_accuracy": 0.0,
+   "answer_accuracy_judged": 0.0
+  },
+  {
+   "run": "bank",
+   "world": "recursive-20261112-06",
+   "arm": "transcript-full",
+   "answer_accuracy": 0.7292,
+   "answer_accuracy_judged": 1.0
+  },
+  {
+   "run": "bank",
+   "world": "recursive-20261112-06",
+   "arm": "automatic-passive",
+   "answer_accuracy": 0.1458,
+   "answer_accuracy_judged": 0.2083
+  },
+  {
+   "run": "rerun",
+   "world": "bitemporal-20261112-00",
+   "arm": "automatic-passive",
+   "answer_accuracy": 0.6667,
+   "answer_accuracy_judged": 0.75
+  },
+  {
+   "run": "rerun",
+   "world": "bitemporal-20261112-03",
+   "arm": "automatic-passive",
+   "answer_accuracy": 0.75,
+   "answer_accuracy_judged": 0.75
+  },
+  {
+   "run": "rerun",
+   "world": "bitemporal-20261112-06",
+   "arm": "automatic-passive",
+   "answer_accuracy": 0.5,
+   "answer_accuracy_judged": 0.75
+  },
+  {
+   "run": "rerun",
+   "world": "decision-lineage-20261112-00",
+   "arm": "automatic-passive",
+   "answer_accuracy": 0.6,
+   "answer_accuracy_judged": 0.6
+  },
+  {
+   "run": "rerun",
+   "world": "decision-lineage-20261112-03",
+   "arm": "automatic-passive",
+   "answer_accuracy": 1.0,
+   "answer_accuracy_judged": 1.0
+  },
+  {
+   "run": "rerun",
+   "world": "decision-lineage-20261112-06",
+   "arm": "automatic-passive",
+   "answer_accuracy": 0.6,
+   "answer_accuracy_judged": 0.6
+  },
+  {
+   "run": "rerun",
+   "world": "recursive-20261112-00",
+   "arm": "automatic-passive",
+   "answer_accuracy": 0.375,
+   "answer_accuracy_judged": 0.375
+  },
+  {
+   "run": "rerun",
+   "world": "recursive-20261112-03",
+   "arm": "automatic-passive",
+   "answer_accuracy": 0.3542,
+   "answer_accuracy_judged": 0.3542
+  },
+  {
+   "run": "rerun",
+   "world": "recursive-20261112-06",
+   "arm": "automatic-passive",
+   "answer_accuracy": 0.0833,
+   "answer_accuracy_judged": 0.2917
+  },
+  {
+   "run": "third",
+   "world": "bitemporal-20261112-00",
+   "arm": "automatic-passive",
+   "answer_accuracy": 0.6667,
+   "answer_accuracy_judged": 0.75
+  },
+  {
+   "run": "third",
+   "world": "bitemporal-20261112-03",
+   "arm": "automatic-passive",
+   "answer_accuracy": 0.5,
+   "answer_accuracy_judged": 0.5
+  },
+  {
+   "run": "third",
+   "world": "bitemporal-20261112-06",
+   "arm": "automatic-passive",
+   "answer_accuracy": 1.0,
+   "answer_accuracy_judged": 1.0
+  },
+  {
+   "run": "third",
+   "world": "decision-lineage-20261112-00",
+   "arm": "automatic-passive",
+   "answer_accuracy": 0.6,
+   "answer_accuracy_judged": 0.8
+  },
+  {
+   "run": "third",
+   "world": "decision-lineage-20261112-03",
+   "arm": "automatic-passive",
+   "answer_accuracy": 0.8,
+   "answer_accuracy_judged": 1.0
+  },
+  {
+   "run": "third",
+   "world": "decision-lineage-20261112-06",
+   "arm": "automatic-passive",
+   "answer_accuracy": 0.4,
+   "answer_accuracy_judged": 0.6
+  },
+  {
+   "run": "third",
+   "world": "recursive-20261112-00",
+   "arm": "automatic-passive",
+   "answer_accuracy": 0.3125,
+   "answer_accuracy_judged": 0.3125
+  },
+  {
+   "run": "third",
+   "world": "recursive-20261112-03",
+   "arm": "automatic-passive",
+   "answer_accuracy": 0.2708,
+   "answer_accuracy_judged": 0.2708
+  },
+  {
+   "run": "third",
+   "world": "recursive-20261112-06",
+   "arm": "automatic-passive",
+   "answer_accuracy": 0.1458,
+   "answer_accuracy_judged": 0.2292
+  }
+ ]
+}

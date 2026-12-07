@@ -1,0 +1,11 @@
+{
+  "capability_manifests_by_condition": {},
+  "families": {},
+  "interpretation": {
+    "automatic_minus_transcript": "net value of persistent capture plus retrieval/use",
+    "oracle_minus_agent_directed": "agent capture/tool-policy deficit",
+    "oracle_minus_automatic": "capture and organization deficit under fixed retrieval",
+    "transcript_minus_stateless": "value of budgeted longitudinal context"
+  },
+  "schema_version": 1
+}

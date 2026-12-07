@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 import time
 import urllib.error
 import urllib.parse
@@ -8,6 +9,9 @@ import urllib.request
 from typing import Any, Protocol
 
 from .external import ExternalRecord
+
+
+WORD = re.compile(r"[a-z0-9]+")
 
 
 class JSONTransport(Protocol):
@@ -516,12 +520,16 @@ class CogneeRecordStore:
 
 
 class MindGraphRecordStore:
-    """Namespace-scoped mapping over MindGraph's public node/search API."""
+    """Namespace-scoped mapping over MindGraph's public node API."""
 
     store_name = "mindgraph-v2-mapped"
     store_version = "public-http-v2"
     asynchronous = False
     max_search_results = 100
+    retrieval_note = (
+        "retrieval ranks agent-scoped remote records with canonical lexical overlap; "
+        "it does not measure MindGraph native search quality"
+    )
 
     def __init__(
         self,
@@ -634,18 +642,62 @@ class MindGraphRecordStore:
     def search_records(
         self, namespace: str, query: str, limit: int
     ) -> list[ExternalRecord]:
-        result = self.http.request(
-            "POST",
-            "/search",
-            {"query": query, "limit": min(max(limit * 4, limit), 400)},
-        )
-        rows = _rows(result)
-        records = [record for row in rows if (record := self._record(row)) is not None]
-        return [
-            record
-            for record in records
-            if record.metadata.get("cogmembench_namespace") == namespace
-        ][:limit]
+        # MindGraph's public /search endpoint has no agent/namespace filter. Filtering
+        # its global top-k after retrieval lets records from other benchmark worlds
+        # crowd out the target namespace. Rank the remotely persisted, agent-scoped
+        # records instead so trial isolation does not depend on graph history.
+        query_terms = set(WORD.findall(query.lower()))
+        if not query_terms or limit <= 0:
+            return []
+        ranked: list[ExternalRecord] = []
+        for record in self.list_records(namespace):
+            record_terms = set(WORD.findall(record.content.lower()))
+            overlap = len(query_terms & record_terms)
+            if overlap:
+                ranked.append(
+                    ExternalRecord(
+                        record.record_id,
+                        record.content,
+                        record.metadata,
+                        overlap / len(query_terms),
+                    )
+                )
+        return sorted(ranked, key=lambda record: (-record.score, record.record_id))[
+            :limit
+        ]
 
     def quiesce(self) -> None:
         return None
+
+
+class MindGraphNativeSearchRecordStore(MindGraphRecordStore):
+    """Mapped journal using MindGraph's server-side agent-scoped native FTS."""
+
+    store_name = "mindgraph-v2-native-search-mapped"
+    store_version = "public-http-v2-agent-search"
+    retrieval_note = (
+        "retrieval uses server-side agent-scoped MindGraph native BM25/FTS over the "
+        "mapped canonical journal; storage and temporal semantics remain mapped"
+    )
+
+    def search_records(
+        self, namespace: str, query: str, limit: int
+    ) -> list[ExternalRecord]:
+        if limit <= 0:
+            return []
+        result = self.http.request(
+            "POST",
+            "/search/agent",
+            {
+                "query": query,
+                "agent_id": self._agent_id(namespace),
+                "limit": limit,
+            },
+        )
+        records = [
+            record
+            for row in _rows(result)
+            if (record := self._record(row)) is not None
+            and record.metadata.get("cogmembench_namespace") == namespace
+        ]
+        return records[:limit]

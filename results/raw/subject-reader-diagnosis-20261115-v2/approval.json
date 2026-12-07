@@ -1,0 +1,9 @@
+{
+  "manifest_sha256": "7627135412fed8ef92ac2d9866de8ec4e7f2414e3e9af9df8e4657eecb6e2739",
+  "run_id": "e6ad756f-66d9-48f4-8a1c-0c6315708b99",
+  "run_directory": "/Users/shuruheel/Code/mindgraph/.worktrees/subject-reader-diagnosis/cogmembench/results/raw/subject-reader-diagnosis-20261115-v2",
+  "cap_microdollars": 100000,
+  "owner_authorized": true,
+  "owner_instruction": "Run it \u2014 approve $0.10 cap",
+  "context": "Owner selected this answer to the six-call diagnostic cost question, exact maximum reservation $0.045728."
+}

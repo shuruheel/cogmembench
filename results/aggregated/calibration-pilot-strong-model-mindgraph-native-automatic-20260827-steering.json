@@ -1,0 +1,97 @@
+{
+  "capability_manifests_by_condition": {
+    "automatic-passive": {
+      "adapter_name": "mindgraph-v2-native-search-mapped",
+      "adapter_version": "public-http-v2-agent-search",
+      "agent_directed_capture": true,
+      "asynchronous_ingestion": false,
+      "audit_export": true,
+      "automatic_capture": true,
+      "branching": false,
+      "clock_mode": "mapped",
+      "evidence_mode": "mapped",
+      "max_context_items": 100,
+      "notes": [
+        "canonical operations are persisted as a remote append-only journal",
+        "logical time is adapter-mapped; vendor-native temporal semantics are reported separately",
+        "no harness-only state is used for evaluation",
+        "retrieval uses server-side agent-scoped MindGraph native BM25/FTS over the mapped canonical journal; storage and temporal semantics remain mapped"
+      ],
+      "oracle_capture": true,
+      "relations": true,
+      "retrieval_representation": "content",
+      "revision": true,
+      "snapshot": true,
+      "usage_fidelity": "lower_bound"
+    }
+  },
+  "families": {
+    "bitemporal_belief_revision": {
+      "primary_localization": {
+        "gap": null,
+        "stage": "insufficient_cells"
+      },
+      "task_success_by_condition": {
+        "automatic-passive": 0.8333333333333333
+      },
+      "task_success_by_difficulty": {
+        "easy": {
+          "automatic-passive": 0.8333333333333333
+        }
+      },
+      "treatment_deltas": {
+        "automatic_minus_transcript": null,
+        "oracle_minus_agent_directed": null,
+        "oracle_minus_automatic": null,
+        "transcript_minus_stateless": null
+      }
+    },
+    "decision_lineage": {
+      "primary_localization": {
+        "gap": null,
+        "stage": "insufficient_cells"
+      },
+      "task_success_by_condition": {
+        "automatic-passive": 0.0
+      },
+      "task_success_by_difficulty": {
+        "easy": {
+          "automatic-passive": 0.0
+        }
+      },
+      "treatment_deltas": {
+        "automatic_minus_transcript": null,
+        "oracle_minus_agent_directed": null,
+        "oracle_minus_automatic": null,
+        "transcript_minus_stateless": null
+      }
+    },
+    "recursive_investigation": {
+      "primary_localization": {
+        "gap": null,
+        "stage": "insufficient_cells"
+      },
+      "task_success_by_condition": {
+        "automatic-passive": 0.0
+      },
+      "task_success_by_difficulty": {
+        "easy": {
+          "automatic-passive": 0.0
+        }
+      },
+      "treatment_deltas": {
+        "automatic_minus_transcript": null,
+        "oracle_minus_agent_directed": null,
+        "oracle_minus_automatic": null,
+        "transcript_minus_stateless": null
+      }
+    }
+  },
+  "interpretation": {
+    "automatic_minus_transcript": "net value of persistent capture plus retrieval/use",
+    "oracle_minus_agent_directed": "agent capture/tool-policy deficit",
+    "oracle_minus_automatic": "capture and organization deficit under fixed retrieval",
+    "transcript_minus_stateless": "value of budgeted longitudinal context"
+  },
+  "schema_version": 1
+}

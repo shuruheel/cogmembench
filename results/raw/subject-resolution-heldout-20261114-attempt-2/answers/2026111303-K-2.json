@@ -1,0 +1,55 @@
+{
+  "answer": "{\"evidence\":\"The phrase \\\"Lfaaupsoq Jznpnkhsv\\\" appears in the index without a definition or associated facts.\",\"constraint\":\"unknown\",\"decision\":\"unknown\",\"action\":\"unknown\",\"outcome\":\"unknown\",\"later_evidence_excluded\":\"incident-226953996626394-00 is also called \\\"Ipfcjtepv\\\", \\\"Ujcgattsy\\\", \\\"Esiugsixz\\\", \\\"Jyfrixgur\\\", and \\\"Jcrxtcpon\\\"; later evidence exists for \\\"Ujcgattsy\\\" and other names, but it does not provide evidence for \\\"Lfaaupsoq Jznpnkhsv\\\".\"}",
+  "arm": "K",
+  "context_sha256": "22ace69f6b7fa219bca76764cdf4ff42d723caf60adc90193fd9bee798133e1d",
+  "repeat": 2,
+  "request_sha256": "338bff8d3e5f9b76770d39a64db2c456d96e2226918362e5973a3c771bca3dd2",
+  "response": {
+    "choices": [
+      {
+        "finish_reason": "stop",
+        "index": 0,
+        "logprobs": null,
+        "message": {
+          "content": "{\"evidence\":\"The phrase \\\"Lfaaupsoq Jznpnkhsv\\\" appears in the index without a definition or associated facts.\",\"constraint\":\"unknown\",\"decision\":\"unknown\",\"action\":\"unknown\",\"outcome\":\"unknown\",\"later_evidence_excluded\":\"incident-226953996626394-00 is also called \\\"Ipfcjtepv\\\", \\\"Ujcgattsy\\\", \\\"Esiugsixz\\\", \\\"Jyfrixgur\\\", and \\\"Jcrxtcpon\\\"; later evidence exists for \\\"Ujcgattsy\\\" and other names, but it does not provide evidence for \\\"Lfaaupsoq Jznpnkhsv\\\".\"}",
+          "reasoning": null,
+          "refusal": null,
+          "role": "assistant"
+        },
+        "native_finish_reason": "completed"
+      }
+    ],
+    "created": 1794692071,
+    "id": "gen-1794692071-bbQxEEEaky28C8bzd8jd",
+    "model": "openai/gpt-5.4-mini",
+    "object": "chat.completion",
+    "provider": "OpenAI",
+    "service_tier": "default",
+    "system_fingerprint": null,
+    "usage": {
+      "completion_tokens": 140,
+      "completion_tokens_details": {
+        "audio_tokens": 0,
+        "image_tokens": 0,
+        "reasoning_tokens": 0
+      },
+      "cost": 0.0008151,
+      "cost_details": {
+        "upstream_inference_completions_cost": 0.00063,
+        "upstream_inference_cost": 0.0008151,
+        "upstream_inference_prompt_cost": 0.0001851
+      },
+      "is_byok": false,
+      "prompt_tokens": 1514,
+      "prompt_tokens_details": {
+        "audio_tokens": 0,
+        "cache_write_tokens": 0,
+        "cached_tokens": 1408,
+        "video_tokens": 0
+      },
+      "total_tokens": 1654
+    }
+  },
+  "response_sha256": "90de71f1bc986d17ec3a81c943433af7f45b15d144ac8c7b41967e533ea25e2d",
+  "seed": 2026111303
+}

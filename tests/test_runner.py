@@ -136,14 +136,19 @@ def test_frozen_development_mvp_protocol_verifies():
 
 
 def test_frozen_development_v2_protocol_verifies():
-    verified = verify_protocol_lock("development-mvp-v2")
+    # This unit test verifies the benchmark-owned portion of the historical lock.
+    # Runtime verification remains strict by default and rejects a present but
+    # drifted sibling checkout; that behavior is covered in test_protocol_lock.py.
+    verified = verify_protocol_lock("development-mvp-v2", verify_external_files=False)
     assert verified["protocol_id"] == "development-mvp-v2"
     assert verified["executor_version"] == "development-v2"
     assert verified["evaluator_version"] == "development-v2"
     assert verified["schedule_version"] == "balanced-v2"
     assert verified["locked_files"] == 16
     assert verified["verified_local_files"] == 13
-    assert verified["verified_files"] + len(verified["unavailable_external_files"]) == 16
+    assert verified["verified_files"] == 13
+    assert len(verified["skipped_external_files"]) == 3
+    assert verified["complete"] is False
 
 
 def test_backend_lock_rejects_concurrent_owner(tmp_path):

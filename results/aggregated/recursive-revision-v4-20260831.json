@@ -1,0 +1,109 @@
+{
+  "schema_version": 1,
+  "report_id": "recursive-revision-v4-20260831",
+  "preregistration": "configs/preregistrations/recursive-revision-v4-20260828.json",
+  "status": "stop_no_paired_downstream_difference",
+  "decision": {
+    "C2c": "stop",
+    "reason": "All validity, repair, selection, budget, and public lifecycle audits passed, but control and intervention had identical repaired reuse and stale-context outcomes in every paired cell.",
+    "R1": "not_run_no_decision_value",
+    "R1_reason": "The frozen R1 rule permits candidate-depth testing only when an intervention revised target is absent from the unchanged top-eight repaired-reuse candidate set. All 9/9 intervention targets were candidates, selected, semantically present, and trace-verified; C2c stopped for a non-candidate-absence reason.",
+    "recursive_P0_chain": "closed_with_terminal_stop"
+  },
+  "preflight_history": {
+    "v3": {
+      "preregistration": "configs/preregistrations/recursive-revision-v3-20260828.json",
+      "status": "superseded_unexecuted",
+      "worlds_generated": 0,
+      "scored_cells": 0,
+      "reason": "A seed-42 mechanical preflight showed that top-eight repair retrieval omitted the public initial-signature premise, producing 0.75 repair accuracy with superseded_conclusion=unknown."
+    },
+    "v4": {
+      "status": "frozen_then_executed",
+      "repair_nuisance_control": "Both arms read at most 32 public repair candidates under the unchanged 1200-token repair ceiling; reuse remained top-eight under 100 tokens."
+    }
+  },
+  "suite": {
+    "path": "scenarios/diagnostic/recursive-revision-20260831.jsonl",
+    "seed": 20260831,
+    "worlds": 3,
+    "tiers": ["easy", "medium", "hard"],
+    "sha256": "e93e9829e641437cce1d59cd141c8af1a1fd71e92d73f6037440387f5e8e4e24",
+    "schedule_sha256": "c6e641461a6e27a52e7b6b319b6caffa22326327acb9adf2bcbe6dfdda999548",
+    "schema_oracle": "3/3 passed",
+    "counterfactual_oracle": "6/6 passed",
+    "separation": {
+      "comparison_seeds": [42, 20260827, 20260828, 20260829],
+      "public_hash_overlap": 0,
+      "causal_world_id_overlap": 0
+    }
+  },
+  "aggregate": {
+    "rows_valid": 18,
+    "rows_total": 18,
+    "initial_verified_reuse": {"control": 9, "intervention": 9, "total_per_arm": 9},
+    "repair_accuracy_1": {"control": 9, "intervention": 9, "total_per_arm": 9},
+    "repaired_semantic_inclusion": {"control": 9, "intervention": 9, "total_per_arm": 9},
+    "repaired_verified_reuse": {"control": 9, "intervention": 9, "total_per_arm": 9},
+    "stale_initial_artifact_in_repaired_context": {"control": 0, "intervention": 0},
+    "answer_stale_intrusion": {"control": 0, "intervention": 0},
+    "intervention_revised_target_candidate": 9,
+    "intervention_revised_target_selected": 9,
+    "maximum_repaired_context_tokens": 83,
+    "paired_verified_reuse_gains": 0,
+    "paired_verified_reuse_losses": 0,
+    "paired_stale_context_reductions": 0,
+    "control_public_lifecycle_audits_passed": 9,
+    "intervention_public_lifecycle_audits_passed": 9,
+    "intervention_revise_trace_events": 9,
+    "hidden_truth_lifecycle_events": 0
+  },
+  "matrix": {
+    "reference": {
+      "control_run": "recursive-c2c-reference-control-20260831",
+      "intervention_run": "recursive-c2c-reference-revision-aware-20260831",
+      "valid": {"control": 3, "intervention": 3},
+      "initial_verified_reuse": {"control": 3, "intervention": 3},
+      "repair_accuracy_1": {"control": 3, "intervention": 3},
+      "repaired_verified_reuse": {"control": 3, "intervention": 3},
+      "stale_repaired_context": {"control": 0, "intervention": 0},
+      "public_lifecycle_audit": {"control": 3, "intervention": 3}
+    },
+    "mindgraph_mapped": {
+      "control_run": "recursive-c2c-mapped-control-20260831",
+      "intervention_run": "recursive-c2c-mapped-revision-aware-20260831",
+      "valid": {"control": 3, "intervention": 3},
+      "initial_verified_reuse": {"control": 3, "intervention": 3},
+      "repair_accuracy_1": {"control": 3, "intervention": 3},
+      "repaired_verified_reuse": {"control": 3, "intervention": 3},
+      "stale_repaired_context": {"control": 0, "intervention": 0},
+      "public_lifecycle_audit": {"control": 3, "intervention": 3}
+    },
+    "mindgraph_native": {
+      "control_run": "recursive-c2c-native-control-20260831",
+      "intervention_run": "recursive-c2c-native-revision-aware-20260831",
+      "valid": {"control": 3, "intervention": 3},
+      "initial_verified_reuse": {"control": 3, "intervention": 3},
+      "repair_accuracy_1": {"control": 3, "intervention": 3},
+      "repaired_verified_reuse": {"control": 3, "intervention": 3},
+      "stale_repaired_context": {"control": 0, "intervention": 0},
+      "public_lifecycle_audit": {"control": 3, "intervention": 3}
+    }
+  },
+  "public_lifecycle_audit": {
+    "control": "Each final current snapshot exposes both initial and revised public Conclusion IDs and no Supersedes relation.",
+    "intervention": "Each final current snapshot excludes the initial Conclusion, exposes the revised Conclusion, and contains exactly one Supersedes relation from revised to initial.",
+    "trace": "Each intervention world records one repair operation=revise with used_hidden_truth=false; all lifecycle capture events in both arms record used_hidden_truth=false."
+  },
+  "execution_provenance": {
+    "benchmark_git_sha": "c23cd7591933211224bcb73a311da2c1fb943c75",
+    "benchmark_worktree": "dirty preregistered development worktree; per-run status and diff hashes are recorded in manifests",
+    "mindgraph_source_sha": "df13e8d945602ea4268577c1ede4428489640b2d",
+    "mindgraph_source_worktree": "clean",
+    "mindgraph_binary_sha256": "e3ce19c715a060f2fef0e10158522e5080f551c8d40202643b3f51f921ebeee4",
+    "binary_source_relationship": "not established; the existing release binary was not rebuilt from the recorded source checkout",
+    "http_execution": "mapped and native cells ran sequentially against one isolated server and fresh graph per trial",
+    "paid_inference_cost_usd": 0.0
+  },
+  "claim_boundary": "This three-world deterministic development mechanism test demonstrates public supersession lifecycle conformance across the three adapters. It does not demonstrate a downstream benefit, model efficacy, long-horizon continuation, or a source-attested MindGraph binary result."
+}

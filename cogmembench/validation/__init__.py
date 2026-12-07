@@ -1,4 +1,4 @@
-from .adapter_contract import validate_adapter_contract
+from .adapter_contract import validate_adapter_contract, validate_capture_only_contract
 from .cognitive_v2 import validate_cognitive_v2_scenarios
 from .counterfactual import validate_counterfactual_oracles, validate_incident_counterfactual
 from .evaluator_adversarial import validate_evaluator_adversarial_corpus
@@ -18,6 +18,7 @@ __all__ = [
     "build_blinded_annotation_packet",
     "score_human_agreement",
     "validate_adapter_contract",
+    "validate_capture_only_contract",
     "validate_cognitive_v2_scenarios",
     "validate_counterfactual_oracles",
     "validate_incident_counterfactual",

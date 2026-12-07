@@ -43,6 +43,9 @@ class DeterministicProvider:
 
     def _choose_tools(self, context: str, last: str, names: set[str]) -> list[ToolCall]:
         low = last.lower()
+        if "memory_search" in names and last.strip():
+            # Read-agent cell: one search with the question, then answer from what came back.
+            return [ToolCall(f"det-{self.calls}-ms", "memory_search", {"query": last})]
         if "substrate_retrieve" in names and any(
             phrase in low
             for phrase in (

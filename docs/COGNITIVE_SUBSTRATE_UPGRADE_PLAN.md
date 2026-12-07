@@ -7,6 +7,10 @@ Implementation evidence is indexed in `configs/cognitive_v2_completion.json` and
 `docs/COGNITIVE_SUBSTRATE_COMPLETION_LEDGER.md`. This plan still does not authorize skipping a
 validation gate or treating a mechanical rehearsal as scientific evidence.
 
+For current state and execution order, use `docs/COGNITIVE_SUBSTRATE_IMPLEMENTATION_STATUS.md` and
+`docs/BACKLOG.md`. This long-form plan preserves design rationale; dated implementation language
+and provisional targets are not the live status ledger.
+
 Working designation: **CogMemBench 2.0 — Cognitive Substrate Evaluation**
 
 This plan upgrades CogMemBench from a cross-session memory benchmark into a

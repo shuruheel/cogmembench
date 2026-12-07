@@ -1,0 +1,178 @@
+{
+  "capability_manifests_by_condition": {
+    "agent-directed-active": {
+      "adapter_name": "mindgraph-v2-native-search-mapped",
+      "adapter_version": "public-http-v2-agent-search",
+      "agent_directed_capture": true,
+      "asynchronous_ingestion": false,
+      "audit_export": true,
+      "automatic_capture": true,
+      "branching": false,
+      "clock_mode": "mapped",
+      "evidence_mode": "mapped",
+      "max_context_items": 100,
+      "notes": [
+        "canonical operations are persisted as a remote append-only journal",
+        "logical time is adapter-mapped; vendor-native temporal semantics are reported separately",
+        "no harness-only state is used for evaluation",
+        "retrieval uses server-side agent-scoped MindGraph native BM25/FTS over the mapped canonical journal; storage and temporal semantics remain mapped"
+      ],
+      "oracle_capture": true,
+      "relations": true,
+      "retrieval_representation": "content",
+      "revision": true,
+      "snapshot": true,
+      "usage_fidelity": "lower_bound"
+    },
+    "automatic-passive": {
+      "adapter_name": "mindgraph-v2-native-search-mapped",
+      "adapter_version": "public-http-v2-agent-search",
+      "agent_directed_capture": true,
+      "asynchronous_ingestion": false,
+      "audit_export": true,
+      "automatic_capture": true,
+      "branching": false,
+      "clock_mode": "mapped",
+      "evidence_mode": "mapped",
+      "max_context_items": 100,
+      "notes": [
+        "canonical operations are persisted as a remote append-only journal",
+        "logical time is adapter-mapped; vendor-native temporal semantics are reported separately",
+        "no harness-only state is used for evaluation",
+        "retrieval uses server-side agent-scoped MindGraph native BM25/FTS over the mapped canonical journal; storage and temporal semantics remain mapped"
+      ],
+      "oracle_capture": true,
+      "relations": true,
+      "retrieval_representation": "content",
+      "revision": true,
+      "snapshot": true,
+      "usage_fidelity": "lower_bound"
+    },
+    "oracle-passive": {
+      "adapter_name": "mindgraph-v2-native-search-mapped",
+      "adapter_version": "public-http-v2-agent-search",
+      "agent_directed_capture": true,
+      "asynchronous_ingestion": false,
+      "audit_export": true,
+      "automatic_capture": true,
+      "branching": false,
+      "clock_mode": "mapped",
+      "evidence_mode": "mapped",
+      "max_context_items": 100,
+      "notes": [
+        "canonical operations are persisted as a remote append-only journal",
+        "logical time is adapter-mapped; vendor-native temporal semantics are reported separately",
+        "no harness-only state is used for evaluation",
+        "retrieval uses server-side agent-scoped MindGraph native BM25/FTS over the mapped canonical journal; storage and temporal semantics remain mapped"
+      ],
+      "oracle_capture": true,
+      "relations": true,
+      "retrieval_representation": "content",
+      "revision": true,
+      "snapshot": true,
+      "usage_fidelity": "lower_bound"
+    },
+    "stateless": null,
+    "transcript": null,
+    "transcript-full": null
+  },
+  "families": {
+    "bitemporal_belief_revision": {
+      "primary_localization": {
+        "gap": 1.0,
+        "stage": "longitudinal_context"
+      },
+      "task_success_by_condition": {
+        "agent-directed-active": 1.0,
+        "automatic-passive": 1.0,
+        "oracle-passive": 1.0,
+        "stateless": 0.0,
+        "transcript": 1.0,
+        "transcript-full": 1.0
+      },
+      "task_success_by_difficulty": {
+        "easy": {
+          "agent-directed-active": 1.0,
+          "automatic-passive": 1.0,
+          "oracle-passive": 1.0,
+          "stateless": 0.0,
+          "transcript": 1.0,
+          "transcript-full": 1.0
+        }
+      },
+      "treatment_deltas": {
+        "automatic_minus_transcript": 0.0,
+        "oracle_minus_agent_directed": 0.0,
+        "oracle_minus_automatic": 0.0,
+        "transcript_minus_stateless": 1.0
+      }
+    },
+    "decision_lineage": {
+      "primary_localization": {
+        "gap": 1.0,
+        "stage": "longitudinal_context"
+      },
+      "task_success_by_condition": {
+        "agent-directed-active": 1.0,
+        "automatic-passive": 0.9,
+        "oracle-passive": 1.0,
+        "stateless": 0.0,
+        "transcript": 1.0,
+        "transcript-full": 1.0
+      },
+      "task_success_by_difficulty": {
+        "easy": {
+          "agent-directed-active": 1.0,
+          "automatic-passive": 0.9,
+          "oracle-passive": 1.0,
+          "stateless": 0.0,
+          "transcript": 1.0,
+          "transcript-full": 1.0
+        }
+      },
+      "treatment_deltas": {
+        "automatic_minus_transcript": -0.09999999999999998,
+        "oracle_minus_agent_directed": 0.0,
+        "oracle_minus_automatic": 0.09999999999999998,
+        "transcript_minus_stateless": 1.0
+      }
+    },
+    "recursive_investigation": {
+      "primary_localization": {
+        "gap": 1.0,
+        "stage": "automatic_capture_or_organization"
+      },
+      "task_success_by_condition": {
+        "agent-directed-active": 0.3333333333333333,
+        "automatic-passive": 0.0,
+        "oracle-passive": 1.0,
+        "stateless": 0.0,
+        "transcript": 0.3333333333333333,
+        "transcript-full": 0.3333333333333333
+      },
+      "task_success_by_difficulty": {
+        "easy": {
+          "agent-directed-active": 0.3333333333333333,
+          "automatic-passive": 0.0,
+          "oracle-passive": 1.0,
+          "stateless": 0.0,
+          "transcript": 0.3333333333333333,
+          "transcript-full": 0.3333333333333333
+        }
+      },
+      "treatment_deltas": {
+        "automatic_minus_transcript": -0.3333333333333333,
+        "oracle_minus_agent_directed": 0.6666666666666667,
+        "oracle_minus_automatic": 1.0,
+        "transcript_minus_stateless": 0.3333333333333333
+      }
+    }
+  },
+  "interpretation": {
+    "automatic_minus_transcript": "net value of persistent capture plus retrieval/use",
+    "oracle_minus_agent_directed": "agent capture/tool-policy deficit",
+    "oracle_minus_automatic": "capture and organization deficit under fixed retrieval",
+    "transcript_minus_stateless": "value of budgeted longitudinal context"
+  },
+  "schema_version": 1
+}

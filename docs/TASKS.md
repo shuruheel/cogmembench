@@ -42,12 +42,21 @@ checkpoints as independent samples.
 Recursive worlds now measure both accuracy-by-depth and revision-by-depth. After initial reuse, a
 late correction rejects a required premise; successful repair must supersede the stale conclusion,
 retrieve the revised conclusion under the same asymmetric budget, and execute the corrected causal
-world. The calibration, paired power, cost, and hierarchical-analysis paths are implemented;
-representative-model observations remain deferred until pinned live credentials are available.
+world. The calibration, paired power, cost, and hierarchical-analysis paths are implemented. A
+provider-locked three-model development smoke now exists. It contains one easy world per family
+and one repetition, so representative repeated calibration remains open. Its recursive persistent
+cells also exposed a tokenizer mismatch that violated the declared read ceiling; those rows remain
+diagnostic bug evidence, not matched-budget observations. The invariant is now repaired and passed
+a fresh reference/mapped/native credential-free correction smoke with zero overruns.
 
-The plan-wide engineering status is tracked in `configs/cognitive_v2_completion.json`. Remaining
-core-suite work is execution rather than generator construction: live external adapters,
-representative models, independent annotations/realizations, and the gate-ordered publication run.
+The plan-wide engineering status is tracked in `configs/cognitive_v2_completion.json`. The original
+recursive sequence stopped, and the preregistered replacement C1b passes across reference, mapped,
+and native cells by applying type-aware candidate-to-context selection before exact rendering. Its
+fresh replacement C2c then passed every validity, accuracy, budget, target-selection, and public
+supersession audit but produced no paired downstream difference from typed repair. The frozen rule
+therefore stopped C2c and made R1 candidate-depth testing inapplicable. Remaining core-suite work is
+live external adapters, repeated snapshot-pinned representative models with an aggregate campaign
+guard, independent annotations/realizations, and the gate-ordered publication run.
 
 Post-core tracks are project cognition, counterfactual branching, and rule/lesson induction.
 The human-authored realism suite remains contingent on post-launch feedback.

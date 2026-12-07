@@ -1,5 +1,9 @@
 # Implementation Plan
 
+Status: completed historical schema-v1 plan. Current cognitive-v2 work is governed by the
+[implementation status](COGNITIVE_SUBSTRATE_IMPLEMENTATION_STATUS.md) and
+[backlog](BACKLOG.md).
+
 1. Freeze schema, public/evaluator separation, condition contracts, metrics and configs.
 2. Implement deterministic generators for four MVP families and three scales.
 3. Implement checkpointed runner, deterministic and OpenAI-compatible providers, five

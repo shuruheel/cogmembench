@@ -1,0 +1,39 @@
+# Amazon Bedrock Converse model profiles kept out of configs/models.yaml,
+# which protocol locks pin by hash. Select with --model-config models-bedrock.yaml.
+#
+# Authenticates via MINDGRAPH_BEDROCK_API_KEY (or AWS_BEARER_TOKEN_BEDROCK) against
+# Bedrock Converse in MINDGRAPH_BEDROCK_REGION (or AWS_REGION, default us-east-1).
+deterministic-v1:
+  provider: deterministic
+  model: deterministic-v1
+  temperature: 0
+  max_output_tokens: 512
+  input_cost_per_million: 0
+  output_cost_per_million: 0
+
+claude-haiku-5.5:
+  provider: bedrock
+  model: bedrock:anthropic/claude-haiku-5.5
+  temperature: 0
+  omit_temperature: true
+  max_output_tokens: 1024
+  input_cost_per_million: 0.10
+  output_cost_per_million: 0.50
+
+claude-sonnet-5.5:
+  provider: bedrock
+  model: bedrock:anthropic/claude-sonnet-5.5
+  temperature: 0
+  omit_temperature: true
+  max_output_tokens: 2048
+  input_cost_per_million: 3.00
+  output_cost_per_million: 15.00
+
+claude-opus-5.5:
+  provider: bedrock
+  model: bedrock:anthropic/claude-opus-5.5
+  temperature: 0
+  omit_temperature: true
+  max_output_tokens: 2048
+  input_cost_per_million: 5.00
+  output_cost_per_million: 25.00

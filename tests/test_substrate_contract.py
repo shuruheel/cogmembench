@@ -22,6 +22,7 @@ from cogmembench.substrate import (
     render_canonical_artifact,
 )
 from cogmembench.substrate.adapter import ClockOrderError, IsolationError
+from cogmembench.telemetry.tokens import count_tokens
 from cogmembench.validation import validate_adapter_contract
 
 
@@ -195,6 +196,28 @@ def test_reference_adapter_retrieval_honors_item_and_character_budgets():
     )
     assert len(token_limited.items) == 1
     assert token_limited.truncated
+
+
+def test_reference_adapter_uses_benchmark_counter_for_punctuation_budget() -> None:
+    adapter = ReferenceSubstrateAdapter()
+    adapter.reset("world-1")
+    adapter.commit(artifact("punctuated", ArtifactKind.CLAIM, "alpha, beta!"), 1)
+
+    rejected = adapter.retrieve(
+        "alpha beta",
+        RetrievalBudget(max_items=1, max_context_tokens=3),
+        logical_time=2,
+    )
+    accepted = adapter.retrieve(
+        "alpha beta",
+        RetrievalBudget(max_items=1, max_context_tokens=4),
+        logical_time=3,
+    )
+
+    assert count_tokens("alpha, beta!") == 4
+    assert rejected.items == ()
+    assert rejected.truncated
+    assert [item.artifact.artifact_id for item in accepted.items] == ["punctuated"]
 
 
 def test_reference_adapter_audit_is_grounded_in_explicit_decision_context():

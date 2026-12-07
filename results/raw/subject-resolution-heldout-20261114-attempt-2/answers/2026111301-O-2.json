@@ -1,0 +1,55 @@
+{
+  "answer": "{\"evidence\":\"[2030-01-02 @0] User claims incident-229540343050818-00 is called Ponrctwlj Jlbcvclxz; [2030-01-06 @0] The phrase \\\"Ponrctwlj Jlbcvclxz\\\" appears in the index without a definition or associated facts.\",\"constraint\":\"The phrase appears in the index without a definition or associated facts.\",\"decision\":\"unknown\",\"action\":\"unknown\",\"outcome\":\"unknown\",\"later_evidence_excluded\":\"[2030-01-02 @0] later the same incident was called Ovyxdzpzr, Pimxcvifu, Xadsycuiw, Yctxgmzmr, and Uzsnajwnu; these later statements are excluded for this subject\"}",
+  "arm": "O",
+  "context_sha256": "7a6dac89848fcd2156306d6003f3741cb979b5b4a2c2437693901615a32056cd",
+  "repeat": 2,
+  "request_sha256": "7343a34f87e3845097cbb03be6298fc80fa00bf91285ff51795596e83d5678b8",
+  "response": {
+    "choices": [
+      {
+        "finish_reason": "stop",
+        "index": 0,
+        "logprobs": null,
+        "message": {
+          "content": "{\"evidence\":\"[2030-01-02 @0] User claims incident-229540343050818-00 is called Ponrctwlj Jlbcvclxz; [2030-01-06 @0] The phrase \\\"Ponrctwlj Jlbcvclxz\\\" appears in the index without a definition or associated facts.\",\"constraint\":\"The phrase appears in the index without a definition or associated facts.\",\"decision\":\"unknown\",\"action\":\"unknown\",\"outcome\":\"unknown\",\"later_evidence_excluded\":\"[2030-01-02 @0] later the same incident was called Ovyxdzpzr, Pimxcvifu, Xadsycuiw, Yctxgmzmr, and Uzsnajwnu; these later statements are excluded for this subject\"}",
+          "reasoning": null,
+          "refusal": null,
+          "role": "assistant"
+        },
+        "native_finish_reason": "completed"
+      }
+    ],
+    "created": 1794691992,
+    "id": "gen-1794691992-PluE8QIp4cgS4rz72UJI",
+    "model": "openai/gpt-5.4-mini",
+    "object": "chat.completion",
+    "provider": "OpenAI",
+    "service_tier": "default",
+    "system_fingerprint": null,
+    "usage": {
+      "completion_tokens": 169,
+      "completion_tokens_details": {
+        "audio_tokens": 0,
+        "image_tokens": 0,
+        "reasoning_tokens": 0
+      },
+      "cost": 0.00097725,
+      "cost_details": {
+        "upstream_inference_completions_cost": 0.0007605,
+        "upstream_inference_cost": 0.00097725,
+        "upstream_inference_prompt_cost": 0.00021675
+      },
+      "is_byok": false,
+      "prompt_tokens": 1441,
+      "prompt_tokens_details": {
+        "audio_tokens": 0,
+        "cache_write_tokens": 0,
+        "cached_tokens": 1280,
+        "video_tokens": 0
+      },
+      "total_tokens": 1610
+    }
+  },
+  "response_sha256": "d52fc407041f1ba21114b691e38857529f6ddde6090752818b382a01d5065943",
+  "seed": 2026111301
+}

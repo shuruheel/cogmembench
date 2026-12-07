@@ -1,0 +1,74 @@
+{
+  "capability_manifests_by_condition": {
+    "stateless": null
+  },
+  "families": {
+    "bitemporal_belief_revision": {
+      "primary_localization": {
+        "gap": null,
+        "stage": "insufficient_cells"
+      },
+      "task_success_by_condition": {
+        "stateless": 0.08333333333333333
+      },
+      "task_success_by_difficulty": {
+        "easy": {
+          "stateless": 0.08333333333333333
+        }
+      },
+      "treatment_deltas": {
+        "automatic_minus_transcript": null,
+        "oracle_minus_agent_directed": null,
+        "oracle_minus_automatic": null,
+        "transcript_minus_stateless": null
+      }
+    },
+    "decision_lineage": {
+      "primary_localization": {
+        "gap": null,
+        "stage": "insufficient_cells"
+      },
+      "task_success_by_condition": {
+        "stateless": 0.0
+      },
+      "task_success_by_difficulty": {
+        "easy": {
+          "stateless": 0.0
+        }
+      },
+      "treatment_deltas": {
+        "automatic_minus_transcript": null,
+        "oracle_minus_agent_directed": null,
+        "oracle_minus_automatic": null,
+        "transcript_minus_stateless": null
+      }
+    },
+    "recursive_investigation": {
+      "primary_localization": {
+        "gap": null,
+        "stage": "insufficient_cells"
+      },
+      "task_success_by_condition": {
+        "stateless": 0.0
+      },
+      "task_success_by_difficulty": {
+        "easy": {
+          "stateless": 0.0
+        }
+      },
+      "treatment_deltas": {
+        "automatic_minus_transcript": null,
+        "oracle_minus_agent_directed": null,
+        "oracle_minus_automatic": null,
+        "transcript_minus_stateless": null
+      }
+    }
+  },
+  "interpretation": {
+    "automatic_minus_transcript": "net value of persistent capture plus retrieval/use",
+    "oracle_minus_agent_directed": "agent capture/tool-policy deficit",
+    "oracle_minus_automatic": "capture and organization deficit under fixed retrieval",
+    "transcript_minus_stateless": "value of budgeted longitudinal context"
+  },
+  "schema_version": 1
+}

@@ -1,6 +1,6 @@
 # External Adapter Kit
 
-Updated: 2026-07-16
+Updated: 2026-08-27
 
 The adapter kit maps the canonical cognitive-v2 operation stream into records persisted inside
 an external substrate. It is a walking-skeleton portability mechanism, not a claim that every
@@ -37,8 +37,12 @@ temporal extraction, graph relations, and lifecycle automation as separately rep
 
 ### MindGraph
 
-Uses public `/node`, `/reality/capture`, `/search`, `/nodes`, and `/nodes/delete` endpoints.
-Reset is scoped by a trial-specific `agent_id`; the adapter never calls global `/clear`.
+Both MindGraph cells use public `/node`, `/reality/capture`, `/nodes`, and `/nodes/delete`
+endpoints. Reset is scoped by a trial-specific `agent_id`; neither adapter calls global `/clear`.
+`mindgraph-v2` applies canonical lexical ranking over the agent-scoped remote record listing.
+`mindgraph-native-v2` requires the distinct `/search/agent` contract and uses MindGraph's native
+BM25/FTS ordering. Both remain mapped evidence because journal and temporal semantics are
+reconstructed from the reversible canonical records.
 
 ### Mem0 OSS
 
@@ -59,6 +63,17 @@ reads, and `CHUNKS_LEXICAL` search. Each trial owns a dedicated dataset. Exact c
 are wrapped inside the ingested text so snapshots and audits can be reconstructed from Cognee,
 without a harness sidecar.
 
+## Natural-mode adapters
+
+`mindgraph-natural` and `supermemory-natural` do not use the journal mapping. They send each
+session of public events to the product's own ingestion and show the agent what the product's
+own read path returns, so they support only automatic capture and report every canonical
+capability as absent. Both date sessions the same way (logical time N is `base_date` + N days)
+and both bound a read by the date of its as-of time. `supermemory-natural` is implemented from
+the public Supermemory v5 documentation and has not been run against the live service; see
+[RUNNING.md](RUNNING.md#run-supermemory-in-natural-mode) for how to run it and what the first
+live check must establish.
+
 ## Required audit
 
 `validate-adapter-v2 --portability-audit` reports each capability as `present_correct`,
@@ -73,6 +88,9 @@ Official API references used for this mapping:
   https://help.getzep.com/sdk-reference/graph/search, and
   https://help.getzep.com/sdk-reference/graph/episode/get-graph-episodes
 - Graphiti OSS/MCP reference: https://github.com/getzep/graphiti
+- Supermemory API v5 (read 2026-11-11): https://supermemory.ai/docs/v5/api-reference/overview,
+  https://supermemory.ai/docs/ingestion/add-memories, https://supermemory.ai/docs/recall/search,
+  and https://supermemory.ai/docs/concepts/filtering
 - Cognee REST API lifecycle: https://docs.cognee.ai/api-reference/introduction,
   https://docs.cognee.ai/cognee-cloud/functionality/dataset-management, and
   https://docs.cognee.ai/api-reference/search/search

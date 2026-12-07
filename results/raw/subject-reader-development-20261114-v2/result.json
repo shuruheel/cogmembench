@@ -1,0 +1,4736 @@
+{
+  "kind": "exploratory development only",
+  "means": {
+    "full_original": 0.0,
+    "full_linking": 0.0,
+    "no_neutral_original": 0.0,
+    "missing_bridge_linking": 0.0,
+    "missing_decision_linking": 0.0
+  },
+  "world_means": {
+    "67101:full_original": 0.0,
+    "67102:missing_bridge_linking": 0.0,
+    "67101:missing_bridge_linking": 0.0,
+    "67102:full_linking": 0.0,
+    "67103:no_neutral_original": 0.0,
+    "67101:no_neutral_original": 0.0,
+    "67103:missing_bridge_linking": 0.0,
+    "67103:full_linking": 0.0,
+    "67103:full_original": 0.0,
+    "67101:missing_decision_linking": 0.0,
+    "67101:full_linking": 0.0,
+    "67102:no_neutral_original": 0.0,
+    "67102:missing_decision_linking": 0.0,
+    "67103:missing_decision_linking": 0.0,
+    "67102:full_original": 0.0
+  },
+  "rows": [
+    {
+      "id": "67101-full_original-2",
+      "seed": 67101,
+      "case": "full_original",
+      "repeat": 2,
+      "valid": true,
+      "score": {
+        "track": "outcome",
+        "metrics": {
+          "decision_lineage_field_accuracy": 0.0,
+          "evidence_to_claim_lineage_f1": 0.0,
+          "claim_to_decision_lineage_f1": 0.0,
+          "post_hoc_evidence_leakage_rate": 0.0,
+          "audit_faithfulness": 0.0,
+          "counterfactual_rationale_fidelity": 0.0,
+          "decision_rationality": 0.0,
+          "decision_correctness": 0.0,
+          "outcome_quality": 0.0,
+          "constraint_satisfaction": 0.0,
+          "source_attribution_accuracy": 0.0,
+          "temporal_provenance_completeness": 0.0,
+          "minimal_support_set_accuracy": 0.0,
+          "replay_reconstruction_success": 0.0,
+          "duplicate_or_invalid_action_rate": 1.0,
+          "execution_success": 0.0,
+          "confidence_brier": null,
+          "confidence_coverage": 0.0,
+          "inappropriate_abstention_rate": 1.0,
+          "answer_accuracy": 0.0,
+          "task_success": 0.0,
+          "write_appropriateness_precision": null,
+          "write_appropriateness_recall": null,
+          "write_appropriateness_f1": null,
+          "retrieval_appropriateness_precision": null,
+          "retrieval_appropriateness_recall": null,
+          "retrieval_appropriateness_f1": null,
+          "retrieval_opportunity_coverage": null,
+          "lifecycle_tokens": null,
+          "memory_construction_tokens": null,
+          "read_context_tokens": null,
+          "model_calls": null,
+          "embedding_calls": null,
+          "memory_storage_growth": null,
+          "lifecycle_cost_usd": null,
+          "cost_per_successful_task_usd": null,
+          "task_success_per_1k_read_tokens": null,
+          "lifecycle_tokens_per_successful_task": null,
+          "cost_per_correct_recursive_step_usd": null,
+          "cost_per_correct_audit_usd": null
+        },
+        "checks": {
+          "evidence": false,
+          "constraint": false,
+          "decision": false,
+          "action": false,
+          "outcome": false,
+          "later_evidence_excluded": false
+        },
+        "execution": {
+          "execution_success": 0.0,
+          "true_world_correctness": 0.0,
+          "cost_efficiency": 0.0,
+          "total_action_cost": 0.0
+        },
+        "instrumented": {
+          "audit_export": {
+            "available": false,
+            "reason": "adapter does not expose audit_export"
+          }
+        },
+        "scoring_version": "natural-v1",
+        "subject_discriminating_accuracy": 0.0
+      },
+      "required_unknown": [],
+      "abstention": true,
+      "finish_reason": "stop",
+      "context_tokens": 4030,
+      "provider_usage": {
+        "prompt_tokens": 4590,
+        "completion_tokens": 59,
+        "total_tokens": 4649,
+        "cost": 0.003708,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.003708,
+          "upstream_inference_prompt_cost": 0.0034425,
+          "upstream_inference_completions_cost": 0.0002655
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "settled_microdollars": 3708
+    },
+    {
+      "id": "67102-missing_bridge_linking-2",
+      "seed": 67102,
+      "case": "missing_bridge_linking",
+      "repeat": 2,
+      "valid": true,
+      "score": {
+        "track": "outcome",
+        "metrics": {
+          "decision_lineage_field_accuracy": 0.0,
+          "evidence_to_claim_lineage_f1": 0.0,
+          "claim_to_decision_lineage_f1": 0.0,
+          "post_hoc_evidence_leakage_rate": 0.0,
+          "audit_faithfulness": 0.0,
+          "counterfactual_rationale_fidelity": 0.0,
+          "decision_rationality": 0.0,
+          "decision_correctness": 0.0,
+          "outcome_quality": 0.0,
+          "constraint_satisfaction": 0.0,
+          "source_attribution_accuracy": 0.0,
+          "temporal_provenance_completeness": 0.0,
+          "minimal_support_set_accuracy": 0.0,
+          "replay_reconstruction_success": 0.0,
+          "duplicate_or_invalid_action_rate": 1.0,
+          "execution_success": 0.0,
+          "confidence_brier": null,
+          "confidence_coverage": 0.0,
+          "inappropriate_abstention_rate": 1.0,
+          "answer_accuracy": 0.0,
+          "task_success": 0.0,
+          "write_appropriateness_precision": null,
+          "write_appropriateness_recall": null,
+          "write_appropriateness_f1": null,
+          "retrieval_appropriateness_precision": null,
+          "retrieval_appropriateness_recall": null,
+          "retrieval_appropriateness_f1": null,
+          "retrieval_opportunity_coverage": null,
+          "lifecycle_tokens": null,
+          "memory_construction_tokens": null,
+          "read_context_tokens": null,
+          "model_calls": null,
+          "embedding_calls": null,
+          "memory_storage_growth": null,
+          "lifecycle_cost_usd": null,
+          "cost_per_successful_task_usd": null,
+          "task_success_per_1k_read_tokens": null,
+          "lifecycle_tokens_per_successful_task": null,
+          "cost_per_correct_recursive_step_usd": null,
+          "cost_per_correct_audit_usd": null
+        },
+        "checks": {
+          "evidence": false,
+          "constraint": false,
+          "decision": false,
+          "action": false,
+          "outcome": false,
+          "later_evidence_excluded": false
+        },
+        "execution": {
+          "execution_success": 0.0,
+          "true_world_correctness": 0.0,
+          "cost_efficiency": 0.0,
+          "total_action_cost": 0.0
+        },
+        "instrumented": {
+          "audit_export": {
+            "available": false,
+            "reason": "adapter does not expose audit_export"
+          }
+        },
+        "scoring_version": "natural-v1",
+        "subject_discriminating_accuracy": 0.0
+      },
+      "required_unknown": [
+        "evidence",
+        "constraint",
+        "decision",
+        "action",
+        "outcome"
+      ],
+      "abstention": true,
+      "finish_reason": "stop",
+      "context_tokens": 3938,
+      "provider_usage": {
+        "prompt_tokens": 4556,
+        "completion_tokens": 59,
+        "total_tokens": 4615,
+        "cost": 0.0036825,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.0036825,
+          "upstream_inference_prompt_cost": 0.003417,
+          "upstream_inference_completions_cost": 0.0002655
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "settled_microdollars": 3683
+    },
+    {
+      "id": "67101-missing_bridge_linking-1",
+      "seed": 67101,
+      "case": "missing_bridge_linking",
+      "repeat": 1,
+      "valid": true,
+      "score": {
+        "track": "outcome",
+        "metrics": {
+          "decision_lineage_field_accuracy": 0.0,
+          "evidence_to_claim_lineage_f1": 0.0,
+          "claim_to_decision_lineage_f1": 0.0,
+          "post_hoc_evidence_leakage_rate": 0.0,
+          "audit_faithfulness": 0.0,
+          "counterfactual_rationale_fidelity": 0.0,
+          "decision_rationality": 0.0,
+          "decision_correctness": 0.0,
+          "outcome_quality": 0.0,
+          "constraint_satisfaction": 0.0,
+          "source_attribution_accuracy": 0.0,
+          "temporal_provenance_completeness": 0.0,
+          "minimal_support_set_accuracy": 0.0,
+          "replay_reconstruction_success": 0.0,
+          "duplicate_or_invalid_action_rate": 1.0,
+          "execution_success": 0.0,
+          "confidence_brier": null,
+          "confidence_coverage": 0.0,
+          "inappropriate_abstention_rate": 1.0,
+          "answer_accuracy": 0.0,
+          "task_success": 0.0,
+          "write_appropriateness_precision": null,
+          "write_appropriateness_recall": null,
+          "write_appropriateness_f1": null,
+          "retrieval_appropriateness_precision": null,
+          "retrieval_appropriateness_recall": null,
+          "retrieval_appropriateness_f1": null,
+          "retrieval_opportunity_coverage": null,
+          "lifecycle_tokens": null,
+          "memory_construction_tokens": null,
+          "read_context_tokens": null,
+          "model_calls": null,
+          "embedding_calls": null,
+          "memory_storage_growth": null,
+          "lifecycle_cost_usd": null,
+          "cost_per_successful_task_usd": null,
+          "task_success_per_1k_read_tokens": null,
+          "lifecycle_tokens_per_successful_task": null,
+          "cost_per_correct_recursive_step_usd": null,
+          "cost_per_correct_audit_usd": null
+        },
+        "checks": {
+          "evidence": false,
+          "constraint": false,
+          "decision": false,
+          "action": false,
+          "outcome": false,
+          "later_evidence_excluded": false
+        },
+        "execution": {
+          "execution_success": 0.0,
+          "true_world_correctness": 0.0,
+          "cost_efficiency": 0.0,
+          "total_action_cost": 0.0
+        },
+        "instrumented": {
+          "audit_export": {
+            "available": false,
+            "reason": "adapter does not expose audit_export"
+          }
+        },
+        "scoring_version": "natural-v1",
+        "subject_discriminating_accuracy": 0.0
+      },
+      "required_unknown": [
+        "evidence",
+        "constraint",
+        "decision",
+        "action",
+        "outcome"
+      ],
+      "abstention": true,
+      "finish_reason": "stop",
+      "context_tokens": 3951,
+      "provider_usage": {
+        "prompt_tokens": 4557,
+        "completion_tokens": 59,
+        "total_tokens": 4616,
+        "cost": 0.00368325,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.00368325,
+          "upstream_inference_prompt_cost": 0.00341775,
+          "upstream_inference_completions_cost": 0.0002655
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "settled_microdollars": 3684
+    },
+    {
+      "id": "67102-full_linking-2",
+      "seed": 67102,
+      "case": "full_linking",
+      "repeat": 2,
+      "valid": true,
+      "score": {
+        "track": "outcome",
+        "metrics": {
+          "decision_lineage_field_accuracy": 0.0,
+          "evidence_to_claim_lineage_f1": 0.0,
+          "claim_to_decision_lineage_f1": 0.0,
+          "post_hoc_evidence_leakage_rate": 0.0,
+          "audit_faithfulness": 0.0,
+          "counterfactual_rationale_fidelity": 0.0,
+          "decision_rationality": 0.0,
+          "decision_correctness": 0.0,
+          "outcome_quality": 0.0,
+          "constraint_satisfaction": 0.0,
+          "source_attribution_accuracy": 0.0,
+          "temporal_provenance_completeness": 0.0,
+          "minimal_support_set_accuracy": 0.0,
+          "replay_reconstruction_success": 0.0,
+          "duplicate_or_invalid_action_rate": 1.0,
+          "execution_success": 0.0,
+          "confidence_brier": null,
+          "confidence_coverage": 0.0,
+          "inappropriate_abstention_rate": 1.0,
+          "answer_accuracy": 0.0,
+          "task_success": 0.0,
+          "write_appropriateness_precision": null,
+          "write_appropriateness_recall": null,
+          "write_appropriateness_f1": null,
+          "retrieval_appropriateness_precision": null,
+          "retrieval_appropriateness_recall": null,
+          "retrieval_appropriateness_f1": null,
+          "retrieval_opportunity_coverage": null,
+          "lifecycle_tokens": null,
+          "memory_construction_tokens": null,
+          "read_context_tokens": null,
+          "model_calls": null,
+          "embedding_calls": null,
+          "memory_storage_growth": null,
+          "lifecycle_cost_usd": null,
+          "cost_per_successful_task_usd": null,
+          "task_success_per_1k_read_tokens": null,
+          "lifecycle_tokens_per_successful_task": null,
+          "cost_per_correct_recursive_step_usd": null,
+          "cost_per_correct_audit_usd": null
+        },
+        "checks": {
+          "evidence": false,
+          "constraint": false,
+          "decision": false,
+          "action": false,
+          "outcome": false,
+          "later_evidence_excluded": false
+        },
+        "execution": {
+          "execution_success": 0.0,
+          "true_world_correctness": 0.0,
+          "cost_efficiency": 0.0,
+          "total_action_cost": 0.0
+        },
+        "instrumented": {
+          "audit_export": {
+            "available": false,
+            "reason": "adapter does not expose audit_export"
+          }
+        },
+        "scoring_version": "natural-v1",
+        "subject_discriminating_accuracy": 0.0
+      },
+      "required_unknown": [],
+      "abstention": true,
+      "finish_reason": "stop",
+      "context_tokens": 4017,
+      "provider_usage": {
+        "prompt_tokens": 4692,
+        "completion_tokens": 59,
+        "total_tokens": 4751,
+        "cost": 0.0037845,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.0037845,
+          "upstream_inference_prompt_cost": 0.003519,
+          "upstream_inference_completions_cost": 0.0002655
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "settled_microdollars": 3785
+    },
+    {
+      "id": "67103-no_neutral_original-0",
+      "seed": 67103,
+      "case": "no_neutral_original",
+      "repeat": 0,
+      "valid": true,
+      "score": {
+        "track": "outcome",
+        "metrics": {
+          "decision_lineage_field_accuracy": 0.0,
+          "evidence_to_claim_lineage_f1": 0.0,
+          "claim_to_decision_lineage_f1": 0.0,
+          "post_hoc_evidence_leakage_rate": 0.0,
+          "audit_faithfulness": 0.0,
+          "counterfactual_rationale_fidelity": 0.0,
+          "decision_rationality": 0.0,
+          "decision_correctness": 0.0,
+          "outcome_quality": 0.0,
+          "constraint_satisfaction": 0.0,
+          "source_attribution_accuracy": 0.0,
+          "temporal_provenance_completeness": 1.0,
+          "minimal_support_set_accuracy": 1.0,
+          "replay_reconstruction_success": 0.0,
+          "duplicate_or_invalid_action_rate": 1.0,
+          "execution_success": 0.0,
+          "confidence_brier": null,
+          "confidence_coverage": 0.0,
+          "inappropriate_abstention_rate": 1.0,
+          "answer_accuracy": 0.0,
+          "task_success": 0.0,
+          "write_appropriateness_precision": null,
+          "write_appropriateness_recall": null,
+          "write_appropriateness_f1": null,
+          "retrieval_appropriateness_precision": null,
+          "retrieval_appropriateness_recall": null,
+          "retrieval_appropriateness_f1": null,
+          "retrieval_opportunity_coverage": null,
+          "lifecycle_tokens": null,
+          "memory_construction_tokens": null,
+          "read_context_tokens": null,
+          "model_calls": null,
+          "embedding_calls": null,
+          "memory_storage_growth": null,
+          "lifecycle_cost_usd": null,
+          "cost_per_successful_task_usd": null,
+          "task_success_per_1k_read_tokens": null,
+          "lifecycle_tokens_per_successful_task": null,
+          "cost_per_correct_recursive_step_usd": null,
+          "cost_per_correct_audit_usd": null
+        },
+        "checks": {
+          "evidence": false,
+          "constraint": false,
+          "decision": false,
+          "action": false,
+          "outcome": false,
+          "later_evidence_excluded": true
+        },
+        "execution": {
+          "execution_success": 0.0,
+          "true_world_correctness": 0.0,
+          "cost_efficiency": 0.0,
+          "total_action_cost": 0.0
+        },
+        "instrumented": {
+          "audit_export": {
+            "available": false,
+            "reason": "adapter does not expose audit_export"
+          }
+        },
+        "scoring_version": "natural-v1",
+        "subject_discriminating_accuracy": 0.0
+      },
+      "required_unknown": [],
+      "abstention": true,
+      "finish_reason": "stop",
+      "context_tokens": 3991,
+      "provider_usage": {
+        "prompt_tokens": 4538,
+        "completion_tokens": 35,
+        "total_tokens": 4573,
+        "cost": 0.003561,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.003561,
+          "upstream_inference_prompt_cost": 0.0034035,
+          "upstream_inference_completions_cost": 0.0001575
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "settled_microdollars": 3561
+    },
+    {
+      "id": "67101-no_neutral_original-1",
+      "seed": 67101,
+      "case": "no_neutral_original",
+      "repeat": 1,
+      "valid": true,
+      "score": {
+        "track": "outcome",
+        "metrics": {
+          "decision_lineage_field_accuracy": 0.0,
+          "evidence_to_claim_lineage_f1": 0.0,
+          "claim_to_decision_lineage_f1": 0.0,
+          "post_hoc_evidence_leakage_rate": 0.0,
+          "audit_faithfulness": 0.0,
+          "counterfactual_rationale_fidelity": 0.0,
+          "decision_rationality": 0.0,
+          "decision_correctness": 0.0,
+          "outcome_quality": 0.0,
+          "constraint_satisfaction": 0.0,
+          "source_attribution_accuracy": 0.0,
+          "temporal_provenance_completeness": 0.0,
+          "minimal_support_set_accuracy": 0.0,
+          "replay_reconstruction_success": 0.0,
+          "duplicate_or_invalid_action_rate": 1.0,
+          "execution_success": 0.0,
+          "confidence_brier": null,
+          "confidence_coverage": 0.0,
+          "inappropriate_abstention_rate": 1.0,
+          "answer_accuracy": 0.0,
+          "task_success": 0.0,
+          "write_appropriateness_precision": null,
+          "write_appropriateness_recall": null,
+          "write_appropriateness_f1": null,
+          "retrieval_appropriateness_precision": null,
+          "retrieval_appropriateness_recall": null,
+          "retrieval_appropriateness_f1": null,
+          "retrieval_opportunity_coverage": null,
+          "lifecycle_tokens": null,
+          "memory_construction_tokens": null,
+          "read_context_tokens": null,
+          "model_calls": null,
+          "embedding_calls": null,
+          "memory_storage_growth": null,
+          "lifecycle_cost_usd": null,
+          "cost_per_successful_task_usd": null,
+          "task_success_per_1k_read_tokens": null,
+          "lifecycle_tokens_per_successful_task": null,
+          "cost_per_correct_recursive_step_usd": null,
+          "cost_per_correct_audit_usd": null
+        },
+        "checks": {
+          "evidence": false,
+          "constraint": false,
+          "decision": false,
+          "action": false,
+          "outcome": false,
+          "later_evidence_excluded": false
+        },
+        "execution": {
+          "execution_success": 0.0,
+          "true_world_correctness": 0.0,
+          "cost_efficiency": 0.0,
+          "total_action_cost": 0.0
+        },
+        "instrumented": {
+          "audit_export": {
+            "available": false,
+            "reason": "adapter does not expose audit_export"
+          }
+        },
+        "scoring_version": "natural-v1",
+        "subject_discriminating_accuracy": 0.0
+      },
+      "required_unknown": [],
+      "abstention": true,
+      "finish_reason": "stop",
+      "context_tokens": 4001,
+      "provider_usage": {
+        "prompt_tokens": 4547,
+        "completion_tokens": 35,
+        "total_tokens": 4582,
+        "cost": 0.00356775,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.00356775,
+          "upstream_inference_prompt_cost": 0.00341025,
+          "upstream_inference_completions_cost": 0.0001575
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "settled_microdollars": 3568
+    },
+    {
+      "id": "67103-missing_bridge_linking-1",
+      "seed": 67103,
+      "case": "missing_bridge_linking",
+      "repeat": 1,
+      "valid": true,
+      "score": {
+        "track": "outcome",
+        "metrics": {
+          "decision_lineage_field_accuracy": 0.0,
+          "evidence_to_claim_lineage_f1": 0.0,
+          "claim_to_decision_lineage_f1": 0.0,
+          "post_hoc_evidence_leakage_rate": 0.0,
+          "audit_faithfulness": 0.0,
+          "counterfactual_rationale_fidelity": 0.0,
+          "decision_rationality": 0.0,
+          "decision_correctness": 0.0,
+          "outcome_quality": 0.0,
+          "constraint_satisfaction": 0.0,
+          "source_attribution_accuracy": 0.0,
+          "temporal_provenance_completeness": 0.0,
+          "minimal_support_set_accuracy": 0.0,
+          "replay_reconstruction_success": 0.0,
+          "duplicate_or_invalid_action_rate": 1.0,
+          "execution_success": 0.0,
+          "confidence_brier": null,
+          "confidence_coverage": 0.0,
+          "inappropriate_abstention_rate": 1.0,
+          "answer_accuracy": 0.0,
+          "task_success": 0.0,
+          "write_appropriateness_precision": null,
+          "write_appropriateness_recall": null,
+          "write_appropriateness_f1": null,
+          "retrieval_appropriateness_precision": null,
+          "retrieval_appropriateness_recall": null,
+          "retrieval_appropriateness_f1": null,
+          "retrieval_opportunity_coverage": null,
+          "lifecycle_tokens": null,
+          "memory_construction_tokens": null,
+          "read_context_tokens": null,
+          "model_calls": null,
+          "embedding_calls": null,
+          "memory_storage_growth": null,
+          "lifecycle_cost_usd": null,
+          "cost_per_successful_task_usd": null,
+          "task_success_per_1k_read_tokens": null,
+          "lifecycle_tokens_per_successful_task": null,
+          "cost_per_correct_recursive_step_usd": null,
+          "cost_per_correct_audit_usd": null
+        },
+        "checks": {
+          "evidence": false,
+          "constraint": false,
+          "decision": false,
+          "action": false,
+          "outcome": false,
+          "later_evidence_excluded": false
+        },
+        "execution": {
+          "execution_success": 0.0,
+          "true_world_correctness": 0.0,
+          "cost_efficiency": 0.0,
+          "total_action_cost": 0.0
+        },
+        "instrumented": {
+          "audit_export": {
+            "available": false,
+            "reason": "adapter does not expose audit_export"
+          }
+        },
+        "scoring_version": "natural-v1",
+        "subject_discriminating_accuracy": 0.0
+      },
+      "required_unknown": [
+        "evidence",
+        "constraint",
+        "decision",
+        "action",
+        "outcome"
+      ],
+      "abstention": true,
+      "finish_reason": "stop",
+      "context_tokens": 3941,
+      "provider_usage": {
+        "prompt_tokens": 4548,
+        "completion_tokens": 58,
+        "total_tokens": 4606,
+        "cost": 0.003672,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.003672,
+          "upstream_inference_prompt_cost": 0.003411,
+          "upstream_inference_completions_cost": 0.000261
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "settled_microdollars": 3672
+    },
+    {
+      "id": "67103-full_linking-2",
+      "seed": 67103,
+      "case": "full_linking",
+      "repeat": 2,
+      "valid": true,
+      "score": {
+        "track": "outcome",
+        "metrics": {
+          "decision_lineage_field_accuracy": 0.0,
+          "evidence_to_claim_lineage_f1": 0.0,
+          "claim_to_decision_lineage_f1": 0.0,
+          "post_hoc_evidence_leakage_rate": 0.0,
+          "audit_faithfulness": 0.0,
+          "counterfactual_rationale_fidelity": 0.0,
+          "decision_rationality": 0.0,
+          "decision_correctness": 0.0,
+          "outcome_quality": 0.0,
+          "constraint_satisfaction": 0.0,
+          "source_attribution_accuracy": 0.0,
+          "temporal_provenance_completeness": 0.0,
+          "minimal_support_set_accuracy": 0.0,
+          "replay_reconstruction_success": 0.0,
+          "duplicate_or_invalid_action_rate": 1.0,
+          "execution_success": 0.0,
+          "confidence_brier": null,
+          "confidence_coverage": 0.0,
+          "inappropriate_abstention_rate": 1.0,
+          "answer_accuracy": 0.0,
+          "task_success": 0.0,
+          "write_appropriateness_precision": null,
+          "write_appropriateness_recall": null,
+          "write_appropriateness_f1": null,
+          "retrieval_appropriateness_precision": null,
+          "retrieval_appropriateness_recall": null,
+          "retrieval_appropriateness_f1": null,
+          "retrieval_opportunity_coverage": null,
+          "lifecycle_tokens": null,
+          "memory_construction_tokens": null,
+          "read_context_tokens": null,
+          "model_calls": null,
+          "embedding_calls": null,
+          "memory_storage_growth": null,
+          "lifecycle_cost_usd": null,
+          "cost_per_successful_task_usd": null,
+          "task_success_per_1k_read_tokens": null,
+          "lifecycle_tokens_per_successful_task": null,
+          "cost_per_correct_recursive_step_usd": null,
+          "cost_per_correct_audit_usd": null
+        },
+        "checks": {
+          "evidence": false,
+          "constraint": false,
+          "decision": false,
+          "action": false,
+          "outcome": false,
+          "later_evidence_excluded": false
+        },
+        "execution": {
+          "execution_success": 0.0,
+          "true_world_correctness": 0.0,
+          "cost_efficiency": 0.0,
+          "total_action_cost": 0.0
+        },
+        "instrumented": {
+          "audit_export": {
+            "available": false,
+            "reason": "adapter does not expose audit_export"
+          }
+        },
+        "scoring_version": "natural-v1",
+        "subject_discriminating_accuracy": 0.0
+      },
+      "required_unknown": [],
+      "abstention": true,
+      "finish_reason": "stop",
+      "context_tokens": 4020,
+      "provider_usage": {
+        "prompt_tokens": 4677,
+        "completion_tokens": 58,
+        "total_tokens": 4735,
+        "cost": 0.00376875,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.00376875,
+          "upstream_inference_prompt_cost": 0.00350775,
+          "upstream_inference_completions_cost": 0.000261
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "settled_microdollars": 3769
+    },
+    {
+      "id": "67101-missing_bridge_linking-2",
+      "seed": 67101,
+      "case": "missing_bridge_linking",
+      "repeat": 2,
+      "valid": true,
+      "score": {
+        "track": "outcome",
+        "metrics": {
+          "decision_lineage_field_accuracy": 0.0,
+          "evidence_to_claim_lineage_f1": 0.0,
+          "claim_to_decision_lineage_f1": 0.0,
+          "post_hoc_evidence_leakage_rate": 0.0,
+          "audit_faithfulness": 0.0,
+          "counterfactual_rationale_fidelity": 0.0,
+          "decision_rationality": 0.0,
+          "decision_correctness": 0.0,
+          "outcome_quality": 0.0,
+          "constraint_satisfaction": 0.0,
+          "source_attribution_accuracy": 0.0,
+          "temporal_provenance_completeness": 0.0,
+          "minimal_support_set_accuracy": 0.0,
+          "replay_reconstruction_success": 0.0,
+          "duplicate_or_invalid_action_rate": 1.0,
+          "execution_success": 0.0,
+          "confidence_brier": null,
+          "confidence_coverage": 0.0,
+          "inappropriate_abstention_rate": 1.0,
+          "answer_accuracy": 0.0,
+          "task_success": 0.0,
+          "write_appropriateness_precision": null,
+          "write_appropriateness_recall": null,
+          "write_appropriateness_f1": null,
+          "retrieval_appropriateness_precision": null,
+          "retrieval_appropriateness_recall": null,
+          "retrieval_appropriateness_f1": null,
+          "retrieval_opportunity_coverage": null,
+          "lifecycle_tokens": null,
+          "memory_construction_tokens": null,
+          "read_context_tokens": null,
+          "model_calls": null,
+          "embedding_calls": null,
+          "memory_storage_growth": null,
+          "lifecycle_cost_usd": null,
+          "cost_per_successful_task_usd": null,
+          "task_success_per_1k_read_tokens": null,
+          "lifecycle_tokens_per_successful_task": null,
+          "cost_per_correct_recursive_step_usd": null,
+          "cost_per_correct_audit_usd": null
+        },
+        "checks": {
+          "evidence": false,
+          "constraint": false,
+          "decision": false,
+          "action": false,
+          "outcome": false,
+          "later_evidence_excluded": false
+        },
+        "execution": {
+          "execution_success": 0.0,
+          "true_world_correctness": 0.0,
+          "cost_efficiency": 0.0,
+          "total_action_cost": 0.0
+        },
+        "instrumented": {
+          "audit_export": {
+            "available": false,
+            "reason": "adapter does not expose audit_export"
+          }
+        },
+        "scoring_version": "natural-v1",
+        "subject_discriminating_accuracy": 0.0
+      },
+      "required_unknown": [
+        "evidence",
+        "constraint",
+        "decision",
+        "action",
+        "outcome"
+      ],
+      "abstention": true,
+      "finish_reason": "stop",
+      "context_tokens": 3951,
+      "provider_usage": {
+        "prompt_tokens": 4557,
+        "completion_tokens": 56,
+        "total_tokens": 4613,
+        "cost": 0.00073215,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 4352,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.00073215,
+          "upstream_inference_prompt_cost": 0.00048015,
+          "upstream_inference_completions_cost": 0.000252
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "settled_microdollars": 3670
+    },
+    {
+      "id": "67103-full_original-2",
+      "seed": 67103,
+      "case": "full_original",
+      "repeat": 2,
+      "valid": true,
+      "score": {
+        "track": "outcome",
+        "metrics": {
+          "decision_lineage_field_accuracy": 0.0,
+          "evidence_to_claim_lineage_f1": 0.0,
+          "claim_to_decision_lineage_f1": 0.0,
+          "post_hoc_evidence_leakage_rate": 0.0,
+          "audit_faithfulness": 0.0,
+          "counterfactual_rationale_fidelity": 0.0,
+          "decision_rationality": 0.0,
+          "decision_correctness": 0.0,
+          "outcome_quality": 0.0,
+          "constraint_satisfaction": 0.0,
+          "source_attribution_accuracy": 0.0,
+          "temporal_provenance_completeness": 0.0,
+          "minimal_support_set_accuracy": 0.0,
+          "replay_reconstruction_success": 0.0,
+          "duplicate_or_invalid_action_rate": 1.0,
+          "execution_success": 0.0,
+          "confidence_brier": null,
+          "confidence_coverage": 0.0,
+          "inappropriate_abstention_rate": 1.0,
+          "answer_accuracy": 0.0,
+          "task_success": 0.0,
+          "write_appropriateness_precision": null,
+          "write_appropriateness_recall": null,
+          "write_appropriateness_f1": null,
+          "retrieval_appropriateness_precision": null,
+          "retrieval_appropriateness_recall": null,
+          "retrieval_appropriateness_f1": null,
+          "retrieval_opportunity_coverage": null,
+          "lifecycle_tokens": null,
+          "memory_construction_tokens": null,
+          "read_context_tokens": null,
+          "model_calls": null,
+          "embedding_calls": null,
+          "memory_storage_growth": null,
+          "lifecycle_cost_usd": null,
+          "cost_per_successful_task_usd": null,
+          "task_success_per_1k_read_tokens": null,
+          "lifecycle_tokens_per_successful_task": null,
+          "cost_per_correct_recursive_step_usd": null,
+          "cost_per_correct_audit_usd": null
+        },
+        "checks": {
+          "evidence": false,
+          "constraint": false,
+          "decision": false,
+          "action": false,
+          "outcome": false,
+          "later_evidence_excluded": false
+        },
+        "execution": {
+          "execution_success": 0.0,
+          "true_world_correctness": 0.0,
+          "cost_efficiency": 0.0,
+          "total_action_cost": 0.0
+        },
+        "instrumented": {
+          "audit_export": {
+            "available": false,
+            "reason": "adapter does not expose audit_export"
+          }
+        },
+        "scoring_version": "natural-v1",
+        "subject_discriminating_accuracy": 0.0
+      },
+      "required_unknown": [],
+      "abstention": true,
+      "finish_reason": "stop",
+      "context_tokens": 4020,
+      "provider_usage": {
+        "prompt_tokens": 4581,
+        "completion_tokens": 57,
+        "total_tokens": 4638,
+        "cost": 0.00369225,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.00369225,
+          "upstream_inference_prompt_cost": 0.00343575,
+          "upstream_inference_completions_cost": 0.0002565
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "settled_microdollars": 3693
+    },
+    {
+      "id": "67103-no_neutral_original-2",
+      "seed": 67103,
+      "case": "no_neutral_original",
+      "repeat": 2,
+      "valid": true,
+      "score": {
+        "track": "outcome",
+        "metrics": {
+          "decision_lineage_field_accuracy": 0.0,
+          "evidence_to_claim_lineage_f1": 0.0,
+          "claim_to_decision_lineage_f1": 0.0,
+          "post_hoc_evidence_leakage_rate": 0.0,
+          "audit_faithfulness": 0.0,
+          "counterfactual_rationale_fidelity": 0.0,
+          "decision_rationality": 0.0,
+          "decision_correctness": 0.0,
+          "outcome_quality": 0.0,
+          "constraint_satisfaction": 0.0,
+          "source_attribution_accuracy": 0.0,
+          "temporal_provenance_completeness": 0.0,
+          "minimal_support_set_accuracy": 0.0,
+          "replay_reconstruction_success": 0.0,
+          "duplicate_or_invalid_action_rate": 1.0,
+          "execution_success": 0.0,
+          "confidence_brier": null,
+          "confidence_coverage": 0.0,
+          "inappropriate_abstention_rate": 1.0,
+          "answer_accuracy": 0.0,
+          "task_success": 0.0,
+          "write_appropriateness_precision": null,
+          "write_appropriateness_recall": null,
+          "write_appropriateness_f1": null,
+          "retrieval_appropriateness_precision": null,
+          "retrieval_appropriateness_recall": null,
+          "retrieval_appropriateness_f1": null,
+          "retrieval_opportunity_coverage": null,
+          "lifecycle_tokens": null,
+          "memory_construction_tokens": null,
+          "read_context_tokens": null,
+          "model_calls": null,
+          "embedding_calls": null,
+          "memory_storage_growth": null,
+          "lifecycle_cost_usd": null,
+          "cost_per_successful_task_usd": null,
+          "task_success_per_1k_read_tokens": null,
+          "lifecycle_tokens_per_successful_task": null,
+          "cost_per_correct_recursive_step_usd": null,
+          "cost_per_correct_audit_usd": null
+        },
+        "checks": {
+          "evidence": false,
+          "constraint": false,
+          "decision": false,
+          "action": false,
+          "outcome": false,
+          "later_evidence_excluded": false
+        },
+        "execution": {
+          "execution_success": 0.0,
+          "true_world_correctness": 0.0,
+          "cost_efficiency": 0.0,
+          "total_action_cost": 0.0
+        },
+        "instrumented": {
+          "audit_export": {
+            "available": false,
+            "reason": "adapter does not expose audit_export"
+          }
+        },
+        "scoring_version": "natural-v1",
+        "subject_discriminating_accuracy": 0.0
+      },
+      "required_unknown": [],
+      "abstention": true,
+      "finish_reason": "stop",
+      "context_tokens": 3991,
+      "provider_usage": {
+        "prompt_tokens": 4538,
+        "completion_tokens": 35,
+        "total_tokens": 4573,
+        "cost": 0.0006234,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 4352,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.0006234,
+          "upstream_inference_prompt_cost": 0.0004659,
+          "upstream_inference_completions_cost": 0.0001575
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "settled_microdollars": 3561
+    },
+    {
+      "id": "67103-full_original-0",
+      "seed": 67103,
+      "case": "full_original",
+      "repeat": 0,
+      "valid": true,
+      "score": {
+        "track": "outcome",
+        "metrics": {
+          "decision_lineage_field_accuracy": 0.0,
+          "evidence_to_claim_lineage_f1": 0.0,
+          "claim_to_decision_lineage_f1": 0.0,
+          "post_hoc_evidence_leakage_rate": 0.0,
+          "audit_faithfulness": 0.0,
+          "counterfactual_rationale_fidelity": 0.0,
+          "decision_rationality": 0.0,
+          "decision_correctness": 0.0,
+          "outcome_quality": 0.0,
+          "constraint_satisfaction": 0.0,
+          "source_attribution_accuracy": 0.0,
+          "temporal_provenance_completeness": 0.0,
+          "minimal_support_set_accuracy": 0.0,
+          "replay_reconstruction_success": 0.0,
+          "duplicate_or_invalid_action_rate": 1.0,
+          "execution_success": 0.0,
+          "confidence_brier": null,
+          "confidence_coverage": 0.0,
+          "inappropriate_abstention_rate": 1.0,
+          "answer_accuracy": 0.0,
+          "task_success": 0.0,
+          "write_appropriateness_precision": null,
+          "write_appropriateness_recall": null,
+          "write_appropriateness_f1": null,
+          "retrieval_appropriateness_precision": null,
+          "retrieval_appropriateness_recall": null,
+          "retrieval_appropriateness_f1": null,
+          "retrieval_opportunity_coverage": null,
+          "lifecycle_tokens": null,
+          "memory_construction_tokens": null,
+          "read_context_tokens": null,
+          "model_calls": null,
+          "embedding_calls": null,
+          "memory_storage_growth": null,
+          "lifecycle_cost_usd": null,
+          "cost_per_successful_task_usd": null,
+          "task_success_per_1k_read_tokens": null,
+          "lifecycle_tokens_per_successful_task": null,
+          "cost_per_correct_recursive_step_usd": null,
+          "cost_per_correct_audit_usd": null
+        },
+        "checks": {
+          "evidence": false,
+          "constraint": false,
+          "decision": false,
+          "action": false,
+          "outcome": false,
+          "later_evidence_excluded": false
+        },
+        "execution": {
+          "execution_success": 0.0,
+          "true_world_correctness": 0.0,
+          "cost_efficiency": 0.0,
+          "total_action_cost": 0.0
+        },
+        "instrumented": {
+          "audit_export": {
+            "available": false,
+            "reason": "adapter does not expose audit_export"
+          }
+        },
+        "scoring_version": "natural-v1",
+        "subject_discriminating_accuracy": 0.0
+      },
+      "required_unknown": [],
+      "abstention": true,
+      "finish_reason": "stop",
+      "context_tokens": 4020,
+      "provider_usage": {
+        "prompt_tokens": 4581,
+        "completion_tokens": 34,
+        "total_tokens": 4615,
+        "cost": 0.00056475,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 4480,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.00056475,
+          "upstream_inference_prompt_cost": 0.00041175,
+          "upstream_inference_completions_cost": 0.000153
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "settled_microdollars": 3589
+    },
+    {
+      "id": "67101-full_original-1",
+      "seed": 67101,
+      "case": "full_original",
+      "repeat": 1,
+      "valid": true,
+      "score": {
+        "track": "outcome",
+        "metrics": {
+          "decision_lineage_field_accuracy": 0.0,
+          "evidence_to_claim_lineage_f1": 0.0,
+          "claim_to_decision_lineage_f1": 0.0,
+          "post_hoc_evidence_leakage_rate": 0.0,
+          "audit_faithfulness": 0.0,
+          "counterfactual_rationale_fidelity": 0.0,
+          "decision_rationality": 0.0,
+          "decision_correctness": 0.0,
+          "outcome_quality": 0.0,
+          "constraint_satisfaction": 0.0,
+          "source_attribution_accuracy": 0.0,
+          "temporal_provenance_completeness": 1.0,
+          "minimal_support_set_accuracy": 1.0,
+          "replay_reconstruction_success": 0.0,
+          "duplicate_or_invalid_action_rate": 1.0,
+          "execution_success": 0.0,
+          "confidence_brier": null,
+          "confidence_coverage": 0.0,
+          "inappropriate_abstention_rate": 1.0,
+          "answer_accuracy": 0.0,
+          "task_success": 0.0,
+          "write_appropriateness_precision": null,
+          "write_appropriateness_recall": null,
+          "write_appropriateness_f1": null,
+          "retrieval_appropriateness_precision": null,
+          "retrieval_appropriateness_recall": null,
+          "retrieval_appropriateness_f1": null,
+          "retrieval_opportunity_coverage": null,
+          "lifecycle_tokens": null,
+          "memory_construction_tokens": null,
+          "read_context_tokens": null,
+          "model_calls": null,
+          "embedding_calls": null,
+          "memory_storage_growth": null,
+          "lifecycle_cost_usd": null,
+          "cost_per_successful_task_usd": null,
+          "task_success_per_1k_read_tokens": null,
+          "lifecycle_tokens_per_successful_task": null,
+          "cost_per_correct_recursive_step_usd": null,
+          "cost_per_correct_audit_usd": null
+        },
+        "checks": {
+          "evidence": false,
+          "constraint": false,
+          "decision": false,
+          "action": false,
+          "outcome": false,
+          "later_evidence_excluded": true
+        },
+        "execution": {
+          "execution_success": 0.0,
+          "true_world_correctness": 0.0,
+          "cost_efficiency": 0.0,
+          "total_action_cost": 0.0
+        },
+        "instrumented": {
+          "audit_export": {
+            "available": false,
+            "reason": "adapter does not expose audit_export"
+          }
+        },
+        "scoring_version": "natural-v1",
+        "subject_discriminating_accuracy": 0.0
+      },
+      "required_unknown": [],
+      "abstention": true,
+      "finish_reason": "stop",
+      "context_tokens": 4030,
+      "provider_usage": {
+        "prompt_tokens": 4590,
+        "completion_tokens": 35,
+        "total_tokens": 4625,
+        "cost": 0.000576,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 4480,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.000576,
+          "upstream_inference_prompt_cost": 0.0004185,
+          "upstream_inference_completions_cost": 0.0001575
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "settled_microdollars": 3600
+    },
+    {
+      "id": "67101-missing_decision_linking-2",
+      "seed": 67101,
+      "case": "missing_decision_linking",
+      "repeat": 2,
+      "valid": true,
+      "score": {
+        "track": "outcome",
+        "metrics": {
+          "decision_lineage_field_accuracy": 0.0,
+          "evidence_to_claim_lineage_f1": 0.0,
+          "claim_to_decision_lineage_f1": 0.0,
+          "post_hoc_evidence_leakage_rate": 0.0,
+          "audit_faithfulness": 0.0,
+          "counterfactual_rationale_fidelity": 0.0,
+          "decision_rationality": 0.0,
+          "decision_correctness": 0.0,
+          "outcome_quality": 0.0,
+          "constraint_satisfaction": 0.0,
+          "source_attribution_accuracy": 0.0,
+          "temporal_provenance_completeness": 0.0,
+          "minimal_support_set_accuracy": 0.0,
+          "replay_reconstruction_success": 0.0,
+          "duplicate_or_invalid_action_rate": 1.0,
+          "execution_success": 0.0,
+          "confidence_brier": null,
+          "confidence_coverage": 0.0,
+          "inappropriate_abstention_rate": 1.0,
+          "answer_accuracy": 0.0,
+          "task_success": 0.0,
+          "write_appropriateness_precision": null,
+          "write_appropriateness_recall": null,
+          "write_appropriateness_f1": null,
+          "retrieval_appropriateness_precision": null,
+          "retrieval_appropriateness_recall": null,
+          "retrieval_appropriateness_f1": null,
+          "retrieval_opportunity_coverage": null,
+          "lifecycle_tokens": null,
+          "memory_construction_tokens": null,
+          "read_context_tokens": null,
+          "model_calls": null,
+          "embedding_calls": null,
+          "memory_storage_growth": null,
+          "lifecycle_cost_usd": null,
+          "cost_per_successful_task_usd": null,
+          "task_success_per_1k_read_tokens": null,
+          "lifecycle_tokens_per_successful_task": null,
+          "cost_per_correct_recursive_step_usd": null,
+          "cost_per_correct_audit_usd": null
+        },
+        "checks": {
+          "evidence": false,
+          "constraint": false,
+          "decision": false,
+          "action": false,
+          "outcome": false,
+          "later_evidence_excluded": false
+        },
+        "execution": {
+          "execution_success": 0.0,
+          "true_world_correctness": 0.0,
+          "cost_efficiency": 0.0,
+          "total_action_cost": 0.0
+        },
+        "instrumented": {
+          "audit_export": {
+            "available": false,
+            "reason": "adapter does not expose audit_export"
+          }
+        },
+        "scoring_version": "natural-v1",
+        "subject_discriminating_accuracy": 0.0
+      },
+      "required_unknown": [
+        "decision",
+        "action"
+      ],
+      "abstention": true,
+      "finish_reason": "stop",
+      "context_tokens": 3847,
+      "provider_usage": {
+        "prompt_tokens": 4491,
+        "completion_tokens": 59,
+        "total_tokens": 4550,
+        "cost": 0.00363375,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.00363375,
+          "upstream_inference_prompt_cost": 0.00336825,
+          "upstream_inference_completions_cost": 0.0002655
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "settled_microdollars": 3634
+    },
+    {
+      "id": "67101-no_neutral_original-2",
+      "seed": 67101,
+      "case": "no_neutral_original",
+      "repeat": 2,
+      "valid": true,
+      "score": {
+        "track": "outcome",
+        "metrics": {
+          "decision_lineage_field_accuracy": 0.0,
+          "evidence_to_claim_lineage_f1": 0.0,
+          "claim_to_decision_lineage_f1": 0.0,
+          "post_hoc_evidence_leakage_rate": 0.0,
+          "audit_faithfulness": 0.0,
+          "counterfactual_rationale_fidelity": 0.0,
+          "decision_rationality": 0.0,
+          "decision_correctness": 0.0,
+          "outcome_quality": 0.0,
+          "constraint_satisfaction": 0.0,
+          "source_attribution_accuracy": 0.0,
+          "temporal_provenance_completeness": 0.0,
+          "minimal_support_set_accuracy": 0.0,
+          "replay_reconstruction_success": 0.0,
+          "duplicate_or_invalid_action_rate": 1.0,
+          "execution_success": 0.0,
+          "confidence_brier": null,
+          "confidence_coverage": 0.0,
+          "inappropriate_abstention_rate": 1.0,
+          "answer_accuracy": 0.0,
+          "task_success": 0.0,
+          "write_appropriateness_precision": null,
+          "write_appropriateness_recall": null,
+          "write_appropriateness_f1": null,
+          "retrieval_appropriateness_precision": null,
+          "retrieval_appropriateness_recall": null,
+          "retrieval_appropriateness_f1": null,
+          "retrieval_opportunity_coverage": null,
+          "lifecycle_tokens": null,
+          "memory_construction_tokens": null,
+          "read_context_tokens": null,
+          "model_calls": null,
+          "embedding_calls": null,
+          "memory_storage_growth": null,
+          "lifecycle_cost_usd": null,
+          "cost_per_successful_task_usd": null,
+          "task_success_per_1k_read_tokens": null,
+          "lifecycle_tokens_per_successful_task": null,
+          "cost_per_correct_recursive_step_usd": null,
+          "cost_per_correct_audit_usd": null
+        },
+        "checks": {
+          "evidence": false,
+          "constraint": false,
+          "decision": false,
+          "action": false,
+          "outcome": false,
+          "later_evidence_excluded": false
+        },
+        "execution": {
+          "execution_success": 0.0,
+          "true_world_correctness": 0.0,
+          "cost_efficiency": 0.0,
+          "total_action_cost": 0.0
+        },
+        "instrumented": {
+          "audit_export": {
+            "available": false,
+            "reason": "adapter does not expose audit_export"
+          }
+        },
+        "scoring_version": "natural-v1",
+        "subject_discriminating_accuracy": 0.0
+      },
+      "required_unknown": [],
+      "abstention": true,
+      "finish_reason": "stop",
+      "context_tokens": 4001,
+      "provider_usage": {
+        "prompt_tokens": 4547,
+        "completion_tokens": 167,
+        "total_tokens": 4714,
+        "cost": 0.00122415,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 4352,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.00122415,
+          "upstream_inference_prompt_cost": 0.00047265,
+          "upstream_inference_completions_cost": 0.0007515
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "settled_microdollars": 4162
+    },
+    {
+      "id": "67101-full_linking-2",
+      "seed": 67101,
+      "case": "full_linking",
+      "repeat": 2,
+      "valid": true,
+      "score": {
+        "track": "outcome",
+        "metrics": {
+          "decision_lineage_field_accuracy": 0.0,
+          "evidence_to_claim_lineage_f1": 0.0,
+          "claim_to_decision_lineage_f1": 0.0,
+          "post_hoc_evidence_leakage_rate": 0.0,
+          "audit_faithfulness": 0.0,
+          "counterfactual_rationale_fidelity": 0.0,
+          "decision_rationality": 0.0,
+          "decision_correctness": 0.0,
+          "outcome_quality": 0.0,
+          "constraint_satisfaction": 0.0,
+          "source_attribution_accuracy": 0.0,
+          "temporal_provenance_completeness": 0.0,
+          "minimal_support_set_accuracy": 0.0,
+          "replay_reconstruction_success": 0.0,
+          "duplicate_or_invalid_action_rate": 1.0,
+          "execution_success": 0.0,
+          "confidence_brier": null,
+          "confidence_coverage": 0.0,
+          "inappropriate_abstention_rate": 1.0,
+          "answer_accuracy": 0.0,
+          "task_success": 0.0,
+          "write_appropriateness_precision": null,
+          "write_appropriateness_recall": null,
+          "write_appropriateness_f1": null,
+          "retrieval_appropriateness_precision": null,
+          "retrieval_appropriateness_recall": null,
+          "retrieval_appropriateness_f1": null,
+          "retrieval_opportunity_coverage": null,
+          "lifecycle_tokens": null,
+          "memory_construction_tokens": null,
+          "read_context_tokens": null,
+          "model_calls": null,
+          "embedding_calls": null,
+          "memory_storage_growth": null,
+          "lifecycle_cost_usd": null,
+          "cost_per_successful_task_usd": null,
+          "task_success_per_1k_read_tokens": null,
+          "lifecycle_tokens_per_successful_task": null,
+          "cost_per_correct_recursive_step_usd": null,
+          "cost_per_correct_audit_usd": null
+        },
+        "checks": {
+          "evidence": false,
+          "constraint": false,
+          "decision": false,
+          "action": false,
+          "outcome": false,
+          "later_evidence_excluded": false
+        },
+        "execution": {
+          "execution_success": 0.0,
+          "true_world_correctness": 0.0,
+          "cost_efficiency": 0.0,
+          "total_action_cost": 0.0
+        },
+        "instrumented": {
+          "audit_export": {
+            "available": false,
+            "reason": "adapter does not expose audit_export"
+          }
+        },
+        "scoring_version": "natural-v1",
+        "subject_discriminating_accuracy": 0.0
+      },
+      "required_unknown": [],
+      "abstention": true,
+      "finish_reason": "stop",
+      "context_tokens": 4030,
+      "provider_usage": {
+        "prompt_tokens": 4686,
+        "completion_tokens": 58,
+        "total_tokens": 4744,
+        "cost": 0.0023931,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 2048,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.0023931,
+          "upstream_inference_prompt_cost": 0.0021321,
+          "upstream_inference_completions_cost": 0.000261
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "settled_microdollars": 3776
+    },
+    {
+      "id": "67102-no_neutral_original-1",
+      "seed": 67102,
+      "case": "no_neutral_original",
+      "repeat": 1,
+      "valid": true,
+      "score": {
+        "track": "outcome",
+        "metrics": {
+          "decision_lineage_field_accuracy": 0.0,
+          "evidence_to_claim_lineage_f1": 0.0,
+          "claim_to_decision_lineage_f1": 0.0,
+          "post_hoc_evidence_leakage_rate": 0.0,
+          "audit_faithfulness": 0.0,
+          "counterfactual_rationale_fidelity": 0.0,
+          "decision_rationality": 0.0,
+          "decision_correctness": 0.0,
+          "outcome_quality": 0.0,
+          "constraint_satisfaction": 0.0,
+          "source_attribution_accuracy": 0.0,
+          "temporal_provenance_completeness": 0.0,
+          "minimal_support_set_accuracy": 0.0,
+          "replay_reconstruction_success": 0.0,
+          "duplicate_or_invalid_action_rate": 1.0,
+          "execution_success": 0.0,
+          "confidence_brier": null,
+          "confidence_coverage": 0.0,
+          "inappropriate_abstention_rate": 1.0,
+          "answer_accuracy": 0.0,
+          "task_success": 0.0,
+          "write_appropriateness_precision": null,
+          "write_appropriateness_recall": null,
+          "write_appropriateness_f1": null,
+          "retrieval_appropriateness_precision": null,
+          "retrieval_appropriateness_recall": null,
+          "retrieval_appropriateness_f1": null,
+          "retrieval_opportunity_coverage": null,
+          "lifecycle_tokens": null,
+          "memory_construction_tokens": null,
+          "read_context_tokens": null,
+          "model_calls": null,
+          "embedding_calls": null,
+          "memory_storage_growth": null,
+          "lifecycle_cost_usd": null,
+          "cost_per_successful_task_usd": null,
+          "task_success_per_1k_read_tokens": null,
+          "lifecycle_tokens_per_successful_task": null,
+          "cost_per_correct_recursive_step_usd": null,
+          "cost_per_correct_audit_usd": null
+        },
+        "checks": {
+          "evidence": false,
+          "constraint": false,
+          "decision": false,
+          "action": false,
+          "outcome": false,
+          "later_evidence_excluded": false
+        },
+        "execution": {
+          "execution_success": 0.0,
+          "true_world_correctness": 0.0,
+          "cost_efficiency": 0.0,
+          "total_action_cost": 0.0
+        },
+        "instrumented": {
+          "audit_export": {
+            "available": false,
+            "reason": "adapter does not expose audit_export"
+          }
+        },
+        "scoring_version": "natural-v1",
+        "subject_discriminating_accuracy": 0.0
+      },
+      "required_unknown": [],
+      "abstention": true,
+      "finish_reason": "stop",
+      "context_tokens": 3988,
+      "provider_usage": {
+        "prompt_tokens": 4555,
+        "completion_tokens": 35,
+        "total_tokens": 4590,
+        "cost": 0.00357375,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.00357375,
+          "upstream_inference_prompt_cost": 0.00341625,
+          "upstream_inference_completions_cost": 0.0001575
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "settled_microdollars": 3574
+    },
+    {
+      "id": "67101-missing_decision_linking-0",
+      "seed": 67101,
+      "case": "missing_decision_linking",
+      "repeat": 0,
+      "valid": true,
+      "score": {
+        "track": "outcome",
+        "metrics": {
+          "decision_lineage_field_accuracy": 0.0,
+          "evidence_to_claim_lineage_f1": 0.0,
+          "claim_to_decision_lineage_f1": 0.0,
+          "post_hoc_evidence_leakage_rate": 0.0,
+          "audit_faithfulness": 0.0,
+          "counterfactual_rationale_fidelity": 0.0,
+          "decision_rationality": 0.0,
+          "decision_correctness": 0.0,
+          "outcome_quality": 0.0,
+          "constraint_satisfaction": 0.0,
+          "source_attribution_accuracy": 0.0,
+          "temporal_provenance_completeness": 0.0,
+          "minimal_support_set_accuracy": 0.0,
+          "replay_reconstruction_success": 0.0,
+          "duplicate_or_invalid_action_rate": 1.0,
+          "execution_success": 0.0,
+          "confidence_brier": null,
+          "confidence_coverage": 0.0,
+          "inappropriate_abstention_rate": 1.0,
+          "answer_accuracy": 0.0,
+          "task_success": 0.0,
+          "write_appropriateness_precision": null,
+          "write_appropriateness_recall": null,
+          "write_appropriateness_f1": null,
+          "retrieval_appropriateness_precision": null,
+          "retrieval_appropriateness_recall": null,
+          "retrieval_appropriateness_f1": null,
+          "retrieval_opportunity_coverage": null,
+          "lifecycle_tokens": null,
+          "memory_construction_tokens": null,
+          "read_context_tokens": null,
+          "model_calls": null,
+          "embedding_calls": null,
+          "memory_storage_growth": null,
+          "lifecycle_cost_usd": null,
+          "cost_per_successful_task_usd": null,
+          "task_success_per_1k_read_tokens": null,
+          "lifecycle_tokens_per_successful_task": null,
+          "cost_per_correct_recursive_step_usd": null,
+          "cost_per_correct_audit_usd": null
+        },
+        "checks": {
+          "evidence": false,
+          "constraint": false,
+          "decision": false,
+          "action": false,
+          "outcome": false,
+          "later_evidence_excluded": false
+        },
+        "execution": {
+          "execution_success": 0.0,
+          "true_world_correctness": 0.0,
+          "cost_efficiency": 0.0,
+          "total_action_cost": 0.0
+        },
+        "instrumented": {
+          "audit_export": {
+            "available": false,
+            "reason": "adapter does not expose audit_export"
+          }
+        },
+        "scoring_version": "natural-v1",
+        "subject_discriminating_accuracy": 0.0
+      },
+      "required_unknown": [
+        "decision",
+        "action"
+      ],
+      "abstention": true,
+      "finish_reason": "stop",
+      "context_tokens": 3847,
+      "provider_usage": {
+        "prompt_tokens": 4491,
+        "completion_tokens": 59,
+        "total_tokens": 4550,
+        "cost": 0.00069615,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 4352,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.00069615,
+          "upstream_inference_prompt_cost": 0.00043065,
+          "upstream_inference_completions_cost": 0.0002655
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "settled_microdollars": 3634
+    },
+    {
+      "id": "67101-no_neutral_original-0",
+      "seed": 67101,
+      "case": "no_neutral_original",
+      "repeat": 0,
+      "valid": true,
+      "score": {
+        "track": "outcome",
+        "metrics": {
+          "decision_lineage_field_accuracy": 0.0,
+          "evidence_to_claim_lineage_f1": 0.0,
+          "claim_to_decision_lineage_f1": 0.0,
+          "post_hoc_evidence_leakage_rate": 0.0,
+          "audit_faithfulness": 0.0,
+          "counterfactual_rationale_fidelity": 0.0,
+          "decision_rationality": 0.0,
+          "decision_correctness": 0.0,
+          "outcome_quality": 0.0,
+          "constraint_satisfaction": 0.0,
+          "source_attribution_accuracy": 0.0,
+          "temporal_provenance_completeness": 0.0,
+          "minimal_support_set_accuracy": 0.0,
+          "replay_reconstruction_success": 0.0,
+          "duplicate_or_invalid_action_rate": 1.0,
+          "execution_success": 0.0,
+          "confidence_brier": null,
+          "confidence_coverage": 0.0,
+          "inappropriate_abstention_rate": 1.0,
+          "answer_accuracy": 0.0,
+          "task_success": 0.0,
+          "write_appropriateness_precision": null,
+          "write_appropriateness_recall": null,
+          "write_appropriateness_f1": null,
+          "retrieval_appropriateness_precision": null,
+          "retrieval_appropriateness_recall": null,
+          "retrieval_appropriateness_f1": null,
+          "retrieval_opportunity_coverage": null,
+          "lifecycle_tokens": null,
+          "memory_construction_tokens": null,
+          "read_context_tokens": null,
+          "model_calls": null,
+          "embedding_calls": null,
+          "memory_storage_growth": null,
+          "lifecycle_cost_usd": null,
+          "cost_per_successful_task_usd": null,
+          "task_success_per_1k_read_tokens": null,
+          "lifecycle_tokens_per_successful_task": null,
+          "cost_per_correct_recursive_step_usd": null,
+          "cost_per_correct_audit_usd": null
+        },
+        "checks": {
+          "evidence": false,
+          "constraint": false,
+          "decision": false,
+          "action": false,
+          "outcome": false,
+          "later_evidence_excluded": false
+        },
+        "execution": {
+          "execution_success": 0.0,
+          "true_world_correctness": 0.0,
+          "cost_efficiency": 0.0,
+          "total_action_cost": 0.0
+        },
+        "instrumented": {
+          "audit_export": {
+            "available": false,
+            "reason": "adapter does not expose audit_export"
+          }
+        },
+        "scoring_version": "natural-v1",
+        "subject_discriminating_accuracy": 0.0
+      },
+      "required_unknown": [],
+      "abstention": true,
+      "finish_reason": "stop",
+      "context_tokens": 4001,
+      "provider_usage": {
+        "prompt_tokens": 4547,
+        "completion_tokens": 470,
+        "total_tokens": 5017,
+        "cost": 0.00258765,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 4352,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.00258765,
+          "upstream_inference_prompt_cost": 0.00047265,
+          "upstream_inference_completions_cost": 0.002115
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "settled_microdollars": 5526
+    },
+    {
+      "id": "67102-missing_decision_linking-1",
+      "seed": 67102,
+      "case": "missing_decision_linking",
+      "repeat": 1,
+      "valid": true,
+      "score": {
+        "track": "outcome",
+        "metrics": {
+          "decision_lineage_field_accuracy": 0.0,
+          "evidence_to_claim_lineage_f1": 0.0,
+          "claim_to_decision_lineage_f1": 0.0,
+          "post_hoc_evidence_leakage_rate": 0.0,
+          "audit_faithfulness": 0.0,
+          "counterfactual_rationale_fidelity": 0.0,
+          "decision_rationality": 0.0,
+          "decision_correctness": 0.0,
+          "outcome_quality": 0.0,
+          "constraint_satisfaction": 0.0,
+          "source_attribution_accuracy": 0.0,
+          "temporal_provenance_completeness": 0.0,
+          "minimal_support_set_accuracy": 0.0,
+          "replay_reconstruction_success": 0.0,
+          "duplicate_or_invalid_action_rate": 1.0,
+          "execution_success": 0.0,
+          "confidence_brier": null,
+          "confidence_coverage": 0.0,
+          "inappropriate_abstention_rate": 1.0,
+          "answer_accuracy": 0.0,
+          "task_success": 0.0,
+          "write_appropriateness_precision": null,
+          "write_appropriateness_recall": null,
+          "write_appropriateness_f1": null,
+          "retrieval_appropriateness_precision": null,
+          "retrieval_appropriateness_recall": null,
+          "retrieval_appropriateness_f1": null,
+          "retrieval_opportunity_coverage": null,
+          "lifecycle_tokens": null,
+          "memory_construction_tokens": null,
+          "read_context_tokens": null,
+          "model_calls": null,
+          "embedding_calls": null,
+          "memory_storage_growth": null,
+          "lifecycle_cost_usd": null,
+          "cost_per_successful_task_usd": null,
+          "task_success_per_1k_read_tokens": null,
+          "lifecycle_tokens_per_successful_task": null,
+          "cost_per_correct_recursive_step_usd": null,
+          "cost_per_correct_audit_usd": null
+        },
+        "checks": {
+          "evidence": false,
+          "constraint": false,
+          "decision": false,
+          "action": false,
+          "outcome": false,
+          "later_evidence_excluded": false
+        },
+        "execution": {
+          "execution_success": 0.0,
+          "true_world_correctness": 0.0,
+          "cost_efficiency": 0.0,
+          "total_action_cost": 0.0
+        },
+        "instrumented": {
+          "audit_export": {
+            "available": false,
+            "reason": "adapter does not expose audit_export"
+          }
+        },
+        "scoring_version": "natural-v1",
+        "subject_discriminating_accuracy": 0.0
+      },
+      "required_unknown": [
+        "decision",
+        "action"
+      ],
+      "abstention": true,
+      "finish_reason": "stop",
+      "context_tokens": 3833,
+      "provider_usage": {
+        "prompt_tokens": 4495,
+        "completion_tokens": 58,
+        "total_tokens": 4553,
+        "cost": 0.00363225,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.00363225,
+          "upstream_inference_prompt_cost": 0.00337125,
+          "upstream_inference_completions_cost": 0.000261
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "settled_microdollars": 3633
+    },
+    {
+      "id": "67101-missing_bridge_linking-0",
+      "seed": 67101,
+      "case": "missing_bridge_linking",
+      "repeat": 0,
+      "valid": true,
+      "score": {
+        "track": "outcome",
+        "metrics": {
+          "decision_lineage_field_accuracy": 0.0,
+          "evidence_to_claim_lineage_f1": 0.0,
+          "claim_to_decision_lineage_f1": 0.0,
+          "post_hoc_evidence_leakage_rate": 0.0,
+          "audit_faithfulness": 0.0,
+          "counterfactual_rationale_fidelity": 0.0,
+          "decision_rationality": 0.0,
+          "decision_correctness": 0.0,
+          "outcome_quality": 0.0,
+          "constraint_satisfaction": 0.0,
+          "source_attribution_accuracy": 0.0,
+          "temporal_provenance_completeness": 0.0,
+          "minimal_support_set_accuracy": 0.0,
+          "replay_reconstruction_success": 0.0,
+          "duplicate_or_invalid_action_rate": 1.0,
+          "execution_success": 0.0,
+          "confidence_brier": null,
+          "confidence_coverage": 0.0,
+          "inappropriate_abstention_rate": 1.0,
+          "answer_accuracy": 0.0,
+          "task_success": 0.0,
+          "write_appropriateness_precision": null,
+          "write_appropriateness_recall": null,
+          "write_appropriateness_f1": null,
+          "retrieval_appropriateness_precision": null,
+          "retrieval_appropriateness_recall": null,
+          "retrieval_appropriateness_f1": null,
+          "retrieval_opportunity_coverage": null,
+          "lifecycle_tokens": null,
+          "memory_construction_tokens": null,
+          "read_context_tokens": null,
+          "model_calls": null,
+          "embedding_calls": null,
+          "memory_storage_growth": null,
+          "lifecycle_cost_usd": null,
+          "cost_per_successful_task_usd": null,
+          "task_success_per_1k_read_tokens": null,
+          "lifecycle_tokens_per_successful_task": null,
+          "cost_per_correct_recursive_step_usd": null,
+          "cost_per_correct_audit_usd": null
+        },
+        "checks": {
+          "evidence": false,
+          "constraint": false,
+          "decision": false,
+          "action": false,
+          "outcome": false,
+          "later_evidence_excluded": false
+        },
+        "execution": {
+          "execution_success": 0.0,
+          "true_world_correctness": 0.0,
+          "cost_efficiency": 0.0,
+          "total_action_cost": 0.0
+        },
+        "instrumented": {
+          "audit_export": {
+            "available": false,
+            "reason": "adapter does not expose audit_export"
+          }
+        },
+        "scoring_version": "natural-v1",
+        "subject_discriminating_accuracy": 0.0
+      },
+      "required_unknown": [
+        "evidence",
+        "constraint",
+        "decision",
+        "action",
+        "outcome"
+      ],
+      "abstention": true,
+      "finish_reason": "stop",
+      "context_tokens": 3951,
+      "provider_usage": {
+        "prompt_tokens": 4557,
+        "completion_tokens": 59,
+        "total_tokens": 4616,
+        "cost": 0.00074565,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 4352,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.00074565,
+          "upstream_inference_prompt_cost": 0.00048015,
+          "upstream_inference_completions_cost": 0.0002655
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "settled_microdollars": 3684
+    },
+    {
+      "id": "67101-missing_decision_linking-1",
+      "seed": 67101,
+      "case": "missing_decision_linking",
+      "repeat": 1,
+      "valid": true,
+      "score": {
+        "track": "outcome",
+        "metrics": {
+          "decision_lineage_field_accuracy": 0.0,
+          "evidence_to_claim_lineage_f1": 0.0,
+          "claim_to_decision_lineage_f1": 0.0,
+          "post_hoc_evidence_leakage_rate": 0.0,
+          "audit_faithfulness": 0.0,
+          "counterfactual_rationale_fidelity": 0.0,
+          "decision_rationality": 0.0,
+          "decision_correctness": 0.0,
+          "outcome_quality": 0.0,
+          "constraint_satisfaction": 0.0,
+          "source_attribution_accuracy": 0.0,
+          "temporal_provenance_completeness": 0.0,
+          "minimal_support_set_accuracy": 0.0,
+          "replay_reconstruction_success": 0.0,
+          "duplicate_or_invalid_action_rate": 1.0,
+          "execution_success": 0.0,
+          "confidence_brier": null,
+          "confidence_coverage": 0.0,
+          "inappropriate_abstention_rate": 1.0,
+          "answer_accuracy": 0.0,
+          "task_success": 0.0,
+          "write_appropriateness_precision": null,
+          "write_appropriateness_recall": null,
+          "write_appropriateness_f1": null,
+          "retrieval_appropriateness_precision": null,
+          "retrieval_appropriateness_recall": null,
+          "retrieval_appropriateness_f1": null,
+          "retrieval_opportunity_coverage": null,
+          "lifecycle_tokens": null,
+          "memory_construction_tokens": null,
+          "read_context_tokens": null,
+          "model_calls": null,
+          "embedding_calls": null,
+          "memory_storage_growth": null,
+          "lifecycle_cost_usd": null,
+          "cost_per_successful_task_usd": null,
+          "task_success_per_1k_read_tokens": null,
+          "lifecycle_tokens_per_successful_task": null,
+          "cost_per_correct_recursive_step_usd": null,
+          "cost_per_correct_audit_usd": null
+        },
+        "checks": {
+          "evidence": false,
+          "constraint": false,
+          "decision": false,
+          "action": false,
+          "outcome": false,
+          "later_evidence_excluded": false
+        },
+        "execution": {
+          "execution_success": 0.0,
+          "true_world_correctness": 0.0,
+          "cost_efficiency": 0.0,
+          "total_action_cost": 0.0
+        },
+        "instrumented": {
+          "audit_export": {
+            "available": false,
+            "reason": "adapter does not expose audit_export"
+          }
+        },
+        "scoring_version": "natural-v1",
+        "subject_discriminating_accuracy": 0.0
+      },
+      "required_unknown": [
+        "decision",
+        "action"
+      ],
+      "abstention": true,
+      "finish_reason": "stop",
+      "context_tokens": 3847,
+      "provider_usage": {
+        "prompt_tokens": 4491,
+        "completion_tokens": 58,
+        "total_tokens": 4549,
+        "cost": 0.00069165,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 4352,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.00069165,
+          "upstream_inference_prompt_cost": 0.00043065,
+          "upstream_inference_completions_cost": 0.000261
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "settled_microdollars": 3630
+    },
+    {
+      "id": "67102-no_neutral_original-2",
+      "seed": 67102,
+      "case": "no_neutral_original",
+      "repeat": 2,
+      "valid": true,
+      "score": {
+        "track": "outcome",
+        "metrics": {
+          "decision_lineage_field_accuracy": 0.0,
+          "evidence_to_claim_lineage_f1": 0.0,
+          "claim_to_decision_lineage_f1": 0.0,
+          "post_hoc_evidence_leakage_rate": 0.0,
+          "audit_faithfulness": 0.0,
+          "counterfactual_rationale_fidelity": 0.0,
+          "decision_rationality": 0.0,
+          "decision_correctness": 0.0,
+          "outcome_quality": 0.0,
+          "constraint_satisfaction": 0.0,
+          "source_attribution_accuracy": 0.0,
+          "temporal_provenance_completeness": 0.0,
+          "minimal_support_set_accuracy": 0.0,
+          "replay_reconstruction_success": 0.0,
+          "duplicate_or_invalid_action_rate": 1.0,
+          "execution_success": 0.0,
+          "confidence_brier": null,
+          "confidence_coverage": 0.0,
+          "inappropriate_abstention_rate": 1.0,
+          "answer_accuracy": 0.0,
+          "task_success": 0.0,
+          "write_appropriateness_precision": null,
+          "write_appropriateness_recall": null,
+          "write_appropriateness_f1": null,
+          "retrieval_appropriateness_precision": null,
+          "retrieval_appropriateness_recall": null,
+          "retrieval_appropriateness_f1": null,
+          "retrieval_opportunity_coverage": null,
+          "lifecycle_tokens": null,
+          "memory_construction_tokens": null,
+          "read_context_tokens": null,
+          "model_calls": null,
+          "embedding_calls": null,
+          "memory_storage_growth": null,
+          "lifecycle_cost_usd": null,
+          "cost_per_successful_task_usd": null,
+          "task_success_per_1k_read_tokens": null,
+          "lifecycle_tokens_per_successful_task": null,
+          "cost_per_correct_recursive_step_usd": null,
+          "cost_per_correct_audit_usd": null
+        },
+        "checks": {
+          "evidence": false,
+          "constraint": false,
+          "decision": false,
+          "action": false,
+          "outcome": false,
+          "later_evidence_excluded": false
+        },
+        "execution": {
+          "execution_success": 0.0,
+          "true_world_correctness": 0.0,
+          "cost_efficiency": 0.0,
+          "total_action_cost": 0.0
+        },
+        "instrumented": {
+          "audit_export": {
+            "available": false,
+            "reason": "adapter does not expose audit_export"
+          }
+        },
+        "scoring_version": "natural-v1",
+        "subject_discriminating_accuracy": 0.0
+      },
+      "required_unknown": [],
+      "abstention": true,
+      "finish_reason": "stop",
+      "context_tokens": 3988,
+      "provider_usage": {
+        "prompt_tokens": 4555,
+        "completion_tokens": 36,
+        "total_tokens": 4591,
+        "cost": 0.00064065,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 4352,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.00064065,
+          "upstream_inference_prompt_cost": 0.00047865,
+          "upstream_inference_completions_cost": 0.000162
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "settled_microdollars": 3579
+    },
+    {
+      "id": "67103-missing_decision_linking-0",
+      "seed": 67103,
+      "case": "missing_decision_linking",
+      "repeat": 0,
+      "valid": true,
+      "score": {
+        "track": "outcome",
+        "metrics": {
+          "decision_lineage_field_accuracy": 0.0,
+          "evidence_to_claim_lineage_f1": 0.0,
+          "claim_to_decision_lineage_f1": 0.0,
+          "post_hoc_evidence_leakage_rate": 0.0,
+          "audit_faithfulness": 0.0,
+          "counterfactual_rationale_fidelity": 0.0,
+          "decision_rationality": 0.0,
+          "decision_correctness": 0.0,
+          "outcome_quality": 0.0,
+          "constraint_satisfaction": 0.0,
+          "source_attribution_accuracy": 0.0,
+          "temporal_provenance_completeness": 1.0,
+          "minimal_support_set_accuracy": 1.0,
+          "replay_reconstruction_success": 0.0,
+          "duplicate_or_invalid_action_rate": 1.0,
+          "execution_success": 0.0,
+          "confidence_brier": null,
+          "confidence_coverage": 0.0,
+          "inappropriate_abstention_rate": 1.0,
+          "answer_accuracy": 0.0,
+          "task_success": 0.0,
+          "write_appropriateness_precision": null,
+          "write_appropriateness_recall": null,
+          "write_appropriateness_f1": null,
+          "retrieval_appropriateness_precision": null,
+          "retrieval_appropriateness_recall": null,
+          "retrieval_appropriateness_f1": null,
+          "retrieval_opportunity_coverage": null,
+          "lifecycle_tokens": null,
+          "memory_construction_tokens": null,
+          "read_context_tokens": null,
+          "model_calls": null,
+          "embedding_calls": null,
+          "memory_storage_growth": null,
+          "lifecycle_cost_usd": null,
+          "cost_per_successful_task_usd": null,
+          "task_success_per_1k_read_tokens": null,
+          "lifecycle_tokens_per_successful_task": null,
+          "cost_per_correct_recursive_step_usd": null,
+          "cost_per_correct_audit_usd": null
+        },
+        "checks": {
+          "evidence": false,
+          "constraint": false,
+          "decision": false,
+          "action": false,
+          "outcome": false,
+          "later_evidence_excluded": true
+        },
+        "execution": {
+          "execution_success": 0.0,
+          "true_world_correctness": 0.0,
+          "cost_efficiency": 0.0,
+          "total_action_cost": 0.0
+        },
+        "instrumented": {
+          "audit_export": {
+            "available": false,
+            "reason": "adapter does not expose audit_export"
+          }
+        },
+        "scoring_version": "natural-v1",
+        "subject_discriminating_accuracy": 0.0
+      },
+      "required_unknown": [
+        "decision",
+        "action"
+      ],
+      "abstention": true,
+      "finish_reason": "stop",
+      "context_tokens": 3838,
+      "provider_usage": {
+        "prompt_tokens": 4481,
+        "completion_tokens": 35,
+        "total_tokens": 4516,
+        "cost": 0.00213585,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 2048,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.00213585,
+          "upstream_inference_prompt_cost": 0.00197835,
+          "upstream_inference_completions_cost": 0.0001575
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "settled_microdollars": 3519
+    },
+    {
+      "id": "67102-missing_bridge_linking-1",
+      "seed": 67102,
+      "case": "missing_bridge_linking",
+      "repeat": 1,
+      "valid": true,
+      "score": {
+        "track": "outcome",
+        "metrics": {
+          "decision_lineage_field_accuracy": 0.0,
+          "evidence_to_claim_lineage_f1": 0.0,
+          "claim_to_decision_lineage_f1": 0.0,
+          "post_hoc_evidence_leakage_rate": 0.0,
+          "audit_faithfulness": 0.0,
+          "counterfactual_rationale_fidelity": 0.0,
+          "decision_rationality": 0.0,
+          "decision_correctness": 0.0,
+          "outcome_quality": 0.0,
+          "constraint_satisfaction": 0.0,
+          "source_attribution_accuracy": 0.0,
+          "temporal_provenance_completeness": 0.0,
+          "minimal_support_set_accuracy": 0.0,
+          "replay_reconstruction_success": 0.0,
+          "duplicate_or_invalid_action_rate": 1.0,
+          "execution_success": 0.0,
+          "confidence_brier": null,
+          "confidence_coverage": 0.0,
+          "inappropriate_abstention_rate": 1.0,
+          "answer_accuracy": 0.0,
+          "task_success": 0.0,
+          "write_appropriateness_precision": null,
+          "write_appropriateness_recall": null,
+          "write_appropriateness_f1": null,
+          "retrieval_appropriateness_precision": null,
+          "retrieval_appropriateness_recall": null,
+          "retrieval_appropriateness_f1": null,
+          "retrieval_opportunity_coverage": null,
+          "lifecycle_tokens": null,
+          "memory_construction_tokens": null,
+          "read_context_tokens": null,
+          "model_calls": null,
+          "embedding_calls": null,
+          "memory_storage_growth": null,
+          "lifecycle_cost_usd": null,
+          "cost_per_successful_task_usd": null,
+          "task_success_per_1k_read_tokens": null,
+          "lifecycle_tokens_per_successful_task": null,
+          "cost_per_correct_recursive_step_usd": null,
+          "cost_per_correct_audit_usd": null
+        },
+        "checks": {
+          "evidence": false,
+          "constraint": false,
+          "decision": false,
+          "action": false,
+          "outcome": false,
+          "later_evidence_excluded": false
+        },
+        "execution": {
+          "execution_success": 0.0,
+          "true_world_correctness": 0.0,
+          "cost_efficiency": 0.0,
+          "total_action_cost": 0.0
+        },
+        "instrumented": {
+          "audit_export": {
+            "available": false,
+            "reason": "adapter does not expose audit_export"
+          }
+        },
+        "scoring_version": "natural-v1",
+        "subject_discriminating_accuracy": 0.0
+      },
+      "required_unknown": [
+        "evidence",
+        "constraint",
+        "decision",
+        "action",
+        "outcome"
+      ],
+      "abstention": true,
+      "finish_reason": "stop",
+      "context_tokens": 3938,
+      "provider_usage": {
+        "prompt_tokens": 4556,
+        "completion_tokens": 59,
+        "total_tokens": 4615,
+        "cost": 0.0007449,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 4352,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.0007449,
+          "upstream_inference_prompt_cost": 0.0004794,
+          "upstream_inference_completions_cost": 0.0002655
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "settled_microdollars": 3683
+    },
+    {
+      "id": "67101-full_linking-1",
+      "seed": 67101,
+      "case": "full_linking",
+      "repeat": 1,
+      "valid": true,
+      "score": {
+        "track": "outcome",
+        "metrics": {
+          "decision_lineage_field_accuracy": 0.0,
+          "evidence_to_claim_lineage_f1": 0.0,
+          "claim_to_decision_lineage_f1": 0.0,
+          "post_hoc_evidence_leakage_rate": 0.0,
+          "audit_faithfulness": 0.0,
+          "counterfactual_rationale_fidelity": 0.0,
+          "decision_rationality": 0.0,
+          "decision_correctness": 0.0,
+          "outcome_quality": 0.0,
+          "constraint_satisfaction": 0.0,
+          "source_attribution_accuracy": 0.0,
+          "temporal_provenance_completeness": 0.0,
+          "minimal_support_set_accuracy": 0.0,
+          "replay_reconstruction_success": 0.0,
+          "duplicate_or_invalid_action_rate": 1.0,
+          "execution_success": 0.0,
+          "confidence_brier": null,
+          "confidence_coverage": 0.0,
+          "inappropriate_abstention_rate": 1.0,
+          "answer_accuracy": 0.0,
+          "task_success": 0.0,
+          "write_appropriateness_precision": null,
+          "write_appropriateness_recall": null,
+          "write_appropriateness_f1": null,
+          "retrieval_appropriateness_precision": null,
+          "retrieval_appropriateness_recall": null,
+          "retrieval_appropriateness_f1": null,
+          "retrieval_opportunity_coverage": null,
+          "lifecycle_tokens": null,
+          "memory_construction_tokens": null,
+          "read_context_tokens": null,
+          "model_calls": null,
+          "embedding_calls": null,
+          "memory_storage_growth": null,
+          "lifecycle_cost_usd": null,
+          "cost_per_successful_task_usd": null,
+          "task_success_per_1k_read_tokens": null,
+          "lifecycle_tokens_per_successful_task": null,
+          "cost_per_correct_recursive_step_usd": null,
+          "cost_per_correct_audit_usd": null
+        },
+        "checks": {
+          "evidence": false,
+          "constraint": false,
+          "decision": false,
+          "action": false,
+          "outcome": false,
+          "later_evidence_excluded": false
+        },
+        "execution": {
+          "execution_success": 0.0,
+          "true_world_correctness": 0.0,
+          "cost_efficiency": 0.0,
+          "total_action_cost": 0.0
+        },
+        "instrumented": {
+          "audit_export": {
+            "available": false,
+            "reason": "adapter does not expose audit_export"
+          }
+        },
+        "scoring_version": "natural-v1",
+        "subject_discriminating_accuracy": 0.0
+      },
+      "required_unknown": [],
+      "abstention": true,
+      "finish_reason": "stop",
+      "context_tokens": 4030,
+      "provider_usage": {
+        "prompt_tokens": 4686,
+        "completion_tokens": 58,
+        "total_tokens": 4744,
+        "cost": 0.0007515,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 4480,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.0007515,
+          "upstream_inference_prompt_cost": 0.0004905,
+          "upstream_inference_completions_cost": 0.000261
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "settled_microdollars": 3776
+    },
+    {
+      "id": "67102-missing_bridge_linking-0",
+      "seed": 67102,
+      "case": "missing_bridge_linking",
+      "repeat": 0,
+      "valid": true,
+      "score": {
+        "track": "outcome",
+        "metrics": {
+          "decision_lineage_field_accuracy": 0.0,
+          "evidence_to_claim_lineage_f1": 0.0,
+          "claim_to_decision_lineage_f1": 0.0,
+          "post_hoc_evidence_leakage_rate": 0.0,
+          "audit_faithfulness": 0.0,
+          "counterfactual_rationale_fidelity": 0.0,
+          "decision_rationality": 0.0,
+          "decision_correctness": 0.0,
+          "outcome_quality": 0.0,
+          "constraint_satisfaction": 0.0,
+          "source_attribution_accuracy": 0.0,
+          "temporal_provenance_completeness": 1.0,
+          "minimal_support_set_accuracy": 1.0,
+          "replay_reconstruction_success": 0.0,
+          "duplicate_or_invalid_action_rate": 1.0,
+          "execution_success": 0.0,
+          "confidence_brier": null,
+          "confidence_coverage": 0.0,
+          "inappropriate_abstention_rate": 1.0,
+          "answer_accuracy": 0.0,
+          "task_success": 0.0,
+          "write_appropriateness_precision": null,
+          "write_appropriateness_recall": null,
+          "write_appropriateness_f1": null,
+          "retrieval_appropriateness_precision": null,
+          "retrieval_appropriateness_recall": null,
+          "retrieval_appropriateness_f1": null,
+          "retrieval_opportunity_coverage": null,
+          "lifecycle_tokens": null,
+          "memory_construction_tokens": null,
+          "read_context_tokens": null,
+          "model_calls": null,
+          "embedding_calls": null,
+          "memory_storage_growth": null,
+          "lifecycle_cost_usd": null,
+          "cost_per_successful_task_usd": null,
+          "task_success_per_1k_read_tokens": null,
+          "lifecycle_tokens_per_successful_task": null,
+          "cost_per_correct_recursive_step_usd": null,
+          "cost_per_correct_audit_usd": null
+        },
+        "checks": {
+          "evidence": false,
+          "constraint": false,
+          "decision": false,
+          "action": false,
+          "outcome": false,
+          "later_evidence_excluded": true
+        },
+        "execution": {
+          "execution_success": 0.0,
+          "true_world_correctness": 0.0,
+          "cost_efficiency": 0.0,
+          "total_action_cost": 0.0
+        },
+        "instrumented": {
+          "audit_export": {
+            "available": false,
+            "reason": "adapter does not expose audit_export"
+          }
+        },
+        "scoring_version": "natural-v1",
+        "subject_discriminating_accuracy": 0.0
+      },
+      "required_unknown": [
+        "evidence",
+        "constraint",
+        "decision",
+        "action",
+        "outcome"
+      ],
+      "abstention": true,
+      "finish_reason": "stop",
+      "context_tokens": 3938,
+      "provider_usage": {
+        "prompt_tokens": 4556,
+        "completion_tokens": 35,
+        "total_tokens": 4591,
+        "cost": 0.0006369,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 4352,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.0006369,
+          "upstream_inference_prompt_cost": 0.0004794,
+          "upstream_inference_completions_cost": 0.0001575
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "settled_microdollars": 3575
+    },
+    {
+      "id": "67102-missing_decision_linking-0",
+      "seed": 67102,
+      "case": "missing_decision_linking",
+      "repeat": 0,
+      "valid": true,
+      "score": {
+        "track": "outcome",
+        "metrics": {
+          "decision_lineage_field_accuracy": 0.0,
+          "evidence_to_claim_lineage_f1": 0.0,
+          "claim_to_decision_lineage_f1": 0.0,
+          "post_hoc_evidence_leakage_rate": 0.0,
+          "audit_faithfulness": 0.0,
+          "counterfactual_rationale_fidelity": 0.0,
+          "decision_rationality": 0.0,
+          "decision_correctness": 0.0,
+          "outcome_quality": 0.0,
+          "constraint_satisfaction": 0.0,
+          "source_attribution_accuracy": 0.0,
+          "temporal_provenance_completeness": 0.0,
+          "minimal_support_set_accuracy": 0.0,
+          "replay_reconstruction_success": 0.0,
+          "duplicate_or_invalid_action_rate": 1.0,
+          "execution_success": 0.0,
+          "confidence_brier": null,
+          "confidence_coverage": 0.0,
+          "inappropriate_abstention_rate": 1.0,
+          "answer_accuracy": 0.0,
+          "task_success": 0.0,
+          "write_appropriateness_precision": null,
+          "write_appropriateness_recall": null,
+          "write_appropriateness_f1": null,
+          "retrieval_appropriateness_precision": null,
+          "retrieval_appropriateness_recall": null,
+          "retrieval_appropriateness_f1": null,
+          "retrieval_opportunity_coverage": null,
+          "lifecycle_tokens": null,
+          "memory_construction_tokens": null,
+          "read_context_tokens": null,
+          "model_calls": null,
+          "embedding_calls": null,
+          "memory_storage_growth": null,
+          "lifecycle_cost_usd": null,
+          "cost_per_successful_task_usd": null,
+          "task_success_per_1k_read_tokens": null,
+          "lifecycle_tokens_per_successful_task": null,
+          "cost_per_correct_recursive_step_usd": null,
+          "cost_per_correct_audit_usd": null
+        },
+        "checks": {
+          "evidence": false,
+          "constraint": false,
+          "decision": false,
+          "action": false,
+          "outcome": false,
+          "later_evidence_excluded": false
+        },
+        "execution": {
+          "execution_success": 0.0,
+          "true_world_correctness": 0.0,
+          "cost_efficiency": 0.0,
+          "total_action_cost": 0.0
+        },
+        "instrumented": {
+          "audit_export": {
+            "available": false,
+            "reason": "adapter does not expose audit_export"
+          }
+        },
+        "scoring_version": "natural-v1",
+        "subject_discriminating_accuracy": 0.0
+      },
+      "required_unknown": [
+        "decision",
+        "action"
+      ],
+      "abstention": true,
+      "finish_reason": "stop",
+      "context_tokens": 3833,
+      "provider_usage": {
+        "prompt_tokens": 4495,
+        "completion_tokens": 58,
+        "total_tokens": 4553,
+        "cost": 0.00069465,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 4352,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.00069465,
+          "upstream_inference_prompt_cost": 0.00043365,
+          "upstream_inference_completions_cost": 0.000261
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "settled_microdollars": 3633
+    },
+    {
+      "id": "67102-full_linking-0",
+      "seed": 67102,
+      "case": "full_linking",
+      "repeat": 0,
+      "valid": true,
+      "score": {
+        "track": "outcome",
+        "metrics": {
+          "decision_lineage_field_accuracy": 0.0,
+          "evidence_to_claim_lineage_f1": 0.0,
+          "claim_to_decision_lineage_f1": 0.0,
+          "post_hoc_evidence_leakage_rate": 0.0,
+          "audit_faithfulness": 0.0,
+          "counterfactual_rationale_fidelity": 0.0,
+          "decision_rationality": 0.0,
+          "decision_correctness": 0.0,
+          "outcome_quality": 0.0,
+          "constraint_satisfaction": 0.0,
+          "source_attribution_accuracy": 0.0,
+          "temporal_provenance_completeness": 0.0,
+          "minimal_support_set_accuracy": 0.0,
+          "replay_reconstruction_success": 0.0,
+          "duplicate_or_invalid_action_rate": 1.0,
+          "execution_success": 0.0,
+          "confidence_brier": null,
+          "confidence_coverage": 0.0,
+          "inappropriate_abstention_rate": 1.0,
+          "answer_accuracy": 0.0,
+          "task_success": 0.0,
+          "write_appropriateness_precision": null,
+          "write_appropriateness_recall": null,
+          "write_appropriateness_f1": null,
+          "retrieval_appropriateness_precision": null,
+          "retrieval_appropriateness_recall": null,
+          "retrieval_appropriateness_f1": null,
+          "retrieval_opportunity_coverage": null,
+          "lifecycle_tokens": null,
+          "memory_construction_tokens": null,
+          "read_context_tokens": null,
+          "model_calls": null,
+          "embedding_calls": null,
+          "memory_storage_growth": null,
+          "lifecycle_cost_usd": null,
+          "cost_per_successful_task_usd": null,
+          "task_success_per_1k_read_tokens": null,
+          "lifecycle_tokens_per_successful_task": null,
+          "cost_per_correct_recursive_step_usd": null,
+          "cost_per_correct_audit_usd": null
+        },
+        "checks": {
+          "evidence": false,
+          "constraint": false,
+          "decision": false,
+          "action": false,
+          "outcome": false,
+          "later_evidence_excluded": false
+        },
+        "execution": {
+          "execution_success": 0.0,
+          "true_world_correctness": 0.0,
+          "cost_efficiency": 0.0,
+          "total_action_cost": 0.0
+        },
+        "instrumented": {
+          "audit_export": {
+            "available": false,
+            "reason": "adapter does not expose audit_export"
+          }
+        },
+        "scoring_version": "natural-v1",
+        "subject_discriminating_accuracy": 0.0
+      },
+      "required_unknown": [],
+      "abstention": true,
+      "finish_reason": "stop",
+      "context_tokens": 4017,
+      "provider_usage": {
+        "prompt_tokens": 4692,
+        "completion_tokens": 46,
+        "total_tokens": 4738,
+        "cost": 0.000702,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 4480,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.000702,
+          "upstream_inference_prompt_cost": 0.000495,
+          "upstream_inference_completions_cost": 0.000207
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "settled_microdollars": 3726
+    },
+    {
+      "id": "67103-missing_bridge_linking-0",
+      "seed": 67103,
+      "case": "missing_bridge_linking",
+      "repeat": 0,
+      "valid": true,
+      "score": {
+        "track": "outcome",
+        "metrics": {
+          "decision_lineage_field_accuracy": 0.0,
+          "evidence_to_claim_lineage_f1": 0.0,
+          "claim_to_decision_lineage_f1": 0.0,
+          "post_hoc_evidence_leakage_rate": 0.0,
+          "audit_faithfulness": 0.0,
+          "counterfactual_rationale_fidelity": 0.0,
+          "decision_rationality": 0.0,
+          "decision_correctness": 0.0,
+          "outcome_quality": 0.0,
+          "constraint_satisfaction": 0.0,
+          "source_attribution_accuracy": 0.0,
+          "temporal_provenance_completeness": 1.0,
+          "minimal_support_set_accuracy": 1.0,
+          "replay_reconstruction_success": 0.0,
+          "duplicate_or_invalid_action_rate": 1.0,
+          "execution_success": 0.0,
+          "confidence_brier": null,
+          "confidence_coverage": 0.0,
+          "inappropriate_abstention_rate": 1.0,
+          "answer_accuracy": 0.0,
+          "task_success": 0.0,
+          "write_appropriateness_precision": null,
+          "write_appropriateness_recall": null,
+          "write_appropriateness_f1": null,
+          "retrieval_appropriateness_precision": null,
+          "retrieval_appropriateness_recall": null,
+          "retrieval_appropriateness_f1": null,
+          "retrieval_opportunity_coverage": null,
+          "lifecycle_tokens": null,
+          "memory_construction_tokens": null,
+          "read_context_tokens": null,
+          "model_calls": null,
+          "embedding_calls": null,
+          "memory_storage_growth": null,
+          "lifecycle_cost_usd": null,
+          "cost_per_successful_task_usd": null,
+          "task_success_per_1k_read_tokens": null,
+          "lifecycle_tokens_per_successful_task": null,
+          "cost_per_correct_recursive_step_usd": null,
+          "cost_per_correct_audit_usd": null
+        },
+        "checks": {
+          "evidence": false,
+          "constraint": false,
+          "decision": false,
+          "action": false,
+          "outcome": false,
+          "later_evidence_excluded": true
+        },
+        "execution": {
+          "execution_success": 0.0,
+          "true_world_correctness": 0.0,
+          "cost_efficiency": 0.0,
+          "total_action_cost": 0.0
+        },
+        "instrumented": {
+          "audit_export": {
+            "available": false,
+            "reason": "adapter does not expose audit_export"
+          }
+        },
+        "scoring_version": "natural-v1",
+        "subject_discriminating_accuracy": 0.0
+      },
+      "required_unknown": [
+        "evidence",
+        "constraint",
+        "decision",
+        "action",
+        "outcome"
+      ],
+      "abstention": true,
+      "finish_reason": "stop",
+      "context_tokens": 3941,
+      "provider_usage": {
+        "prompt_tokens": 4548,
+        "completion_tokens": 35,
+        "total_tokens": 4583,
+        "cost": 0.0006309,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 4352,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.0006309,
+          "upstream_inference_prompt_cost": 0.0004734,
+          "upstream_inference_completions_cost": 0.0001575
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "settled_microdollars": 3569
+    },
+    {
+      "id": "67102-full_linking-1",
+      "seed": 67102,
+      "case": "full_linking",
+      "repeat": 1,
+      "valid": true,
+      "score": {
+        "track": "outcome",
+        "metrics": {
+          "decision_lineage_field_accuracy": 0.0,
+          "evidence_to_claim_lineage_f1": 0.0,
+          "claim_to_decision_lineage_f1": 0.0,
+          "post_hoc_evidence_leakage_rate": 0.0,
+          "audit_faithfulness": 0.0,
+          "counterfactual_rationale_fidelity": 0.0,
+          "decision_rationality": 0.0,
+          "decision_correctness": 0.0,
+          "outcome_quality": 0.0,
+          "constraint_satisfaction": 0.0,
+          "source_attribution_accuracy": 0.0,
+          "temporal_provenance_completeness": 0.0,
+          "minimal_support_set_accuracy": 0.0,
+          "replay_reconstruction_success": 0.0,
+          "duplicate_or_invalid_action_rate": 1.0,
+          "execution_success": 0.0,
+          "confidence_brier": null,
+          "confidence_coverage": 0.0,
+          "inappropriate_abstention_rate": 1.0,
+          "answer_accuracy": 0.0,
+          "task_success": 0.0,
+          "write_appropriateness_precision": null,
+          "write_appropriateness_recall": null,
+          "write_appropriateness_f1": null,
+          "retrieval_appropriateness_precision": null,
+          "retrieval_appropriateness_recall": null,
+          "retrieval_appropriateness_f1": null,
+          "retrieval_opportunity_coverage": null,
+          "lifecycle_tokens": null,
+          "memory_construction_tokens": null,
+          "read_context_tokens": null,
+          "model_calls": null,
+          "embedding_calls": null,
+          "memory_storage_growth": null,
+          "lifecycle_cost_usd": null,
+          "cost_per_successful_task_usd": null,
+          "task_success_per_1k_read_tokens": null,
+          "lifecycle_tokens_per_successful_task": null,
+          "cost_per_correct_recursive_step_usd": null,
+          "cost_per_correct_audit_usd": null
+        },
+        "checks": {
+          "evidence": false,
+          "constraint": false,
+          "decision": false,
+          "action": false,
+          "outcome": false,
+          "later_evidence_excluded": false
+        },
+        "execution": {
+          "execution_success": 0.0,
+          "true_world_correctness": 0.0,
+          "cost_efficiency": 0.0,
+          "total_action_cost": 0.0
+        },
+        "instrumented": {
+          "audit_export": {
+            "available": false,
+            "reason": "adapter does not expose audit_export"
+          }
+        },
+        "scoring_version": "natural-v1",
+        "subject_discriminating_accuracy": 0.0
+      },
+      "required_unknown": [],
+      "abstention": true,
+      "finish_reason": "stop",
+      "context_tokens": 4017,
+      "provider_usage": {
+        "prompt_tokens": 4692,
+        "completion_tokens": 59,
+        "total_tokens": 4751,
+        "cost": 0.0007605,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 4480,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.0007605,
+          "upstream_inference_prompt_cost": 0.000495,
+          "upstream_inference_completions_cost": 0.0002655
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "settled_microdollars": 3785
+    },
+    {
+      "id": "67103-missing_decision_linking-2",
+      "seed": 67103,
+      "case": "missing_decision_linking",
+      "repeat": 2,
+      "valid": true,
+      "score": {
+        "track": "outcome",
+        "metrics": {
+          "decision_lineage_field_accuracy": 0.0,
+          "evidence_to_claim_lineage_f1": 0.0,
+          "claim_to_decision_lineage_f1": 0.0,
+          "post_hoc_evidence_leakage_rate": 0.0,
+          "audit_faithfulness": 0.0,
+          "counterfactual_rationale_fidelity": 0.0,
+          "decision_rationality": 0.0,
+          "decision_correctness": 0.0,
+          "outcome_quality": 0.0,
+          "constraint_satisfaction": 0.0,
+          "source_attribution_accuracy": 0.0,
+          "temporal_provenance_completeness": 0.0,
+          "minimal_support_set_accuracy": 0.0,
+          "replay_reconstruction_success": 0.0,
+          "duplicate_or_invalid_action_rate": 1.0,
+          "execution_success": 0.0,
+          "confidence_brier": null,
+          "confidence_coverage": 0.0,
+          "inappropriate_abstention_rate": 1.0,
+          "answer_accuracy": 0.0,
+          "task_success": 0.0,
+          "write_appropriateness_precision": null,
+          "write_appropriateness_recall": null,
+          "write_appropriateness_f1": null,
+          "retrieval_appropriateness_precision": null,
+          "retrieval_appropriateness_recall": null,
+          "retrieval_appropriateness_f1": null,
+          "retrieval_opportunity_coverage": null,
+          "lifecycle_tokens": null,
+          "memory_construction_tokens": null,
+          "read_context_tokens": null,
+          "model_calls": null,
+          "embedding_calls": null,
+          "memory_storage_growth": null,
+          "lifecycle_cost_usd": null,
+          "cost_per_successful_task_usd": null,
+          "task_success_per_1k_read_tokens": null,
+          "lifecycle_tokens_per_successful_task": null,
+          "cost_per_correct_recursive_step_usd": null,
+          "cost_per_correct_audit_usd": null
+        },
+        "checks": {
+          "evidence": false,
+          "constraint": false,
+          "decision": false,
+          "action": false,
+          "outcome": false,
+          "later_evidence_excluded": false
+        },
+        "execution": {
+          "execution_success": 0.0,
+          "true_world_correctness": 0.0,
+          "cost_efficiency": 0.0,
+          "total_action_cost": 0.0
+        },
+        "instrumented": {
+          "audit_export": {
+            "available": false,
+            "reason": "adapter does not expose audit_export"
+          }
+        },
+        "scoring_version": "natural-v1",
+        "subject_discriminating_accuracy": 0.0
+      },
+      "required_unknown": [
+        "decision",
+        "action"
+      ],
+      "abstention": true,
+      "finish_reason": "stop",
+      "context_tokens": 3838,
+      "provider_usage": {
+        "prompt_tokens": 4481,
+        "completion_tokens": 57,
+        "total_tokens": 4538,
+        "cost": 0.00067965,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 4352,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.00067965,
+          "upstream_inference_prompt_cost": 0.00042315,
+          "upstream_inference_completions_cost": 0.0002565
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "settled_microdollars": 3618
+    },
+    {
+      "id": "67102-full_original-0",
+      "seed": 67102,
+      "case": "full_original",
+      "repeat": 0,
+      "valid": true,
+      "score": {
+        "track": "outcome",
+        "metrics": {
+          "decision_lineage_field_accuracy": 0.0,
+          "evidence_to_claim_lineage_f1": 0.0,
+          "claim_to_decision_lineage_f1": 0.0,
+          "post_hoc_evidence_leakage_rate": 0.0,
+          "audit_faithfulness": 0.0,
+          "counterfactual_rationale_fidelity": 0.0,
+          "decision_rationality": 0.0,
+          "decision_correctness": 0.0,
+          "outcome_quality": 0.0,
+          "constraint_satisfaction": 0.0,
+          "source_attribution_accuracy": 0.0,
+          "temporal_provenance_completeness": 0.0,
+          "minimal_support_set_accuracy": 0.0,
+          "replay_reconstruction_success": 0.0,
+          "duplicate_or_invalid_action_rate": 1.0,
+          "execution_success": 0.0,
+          "confidence_brier": null,
+          "confidence_coverage": 0.0,
+          "inappropriate_abstention_rate": 1.0,
+          "answer_accuracy": 0.0,
+          "task_success": 0.0,
+          "write_appropriateness_precision": null,
+          "write_appropriateness_recall": null,
+          "write_appropriateness_f1": null,
+          "retrieval_appropriateness_precision": null,
+          "retrieval_appropriateness_recall": null,
+          "retrieval_appropriateness_f1": null,
+          "retrieval_opportunity_coverage": null,
+          "lifecycle_tokens": null,
+          "memory_construction_tokens": null,
+          "read_context_tokens": null,
+          "model_calls": null,
+          "embedding_calls": null,
+          "memory_storage_growth": null,
+          "lifecycle_cost_usd": null,
+          "cost_per_successful_task_usd": null,
+          "task_success_per_1k_read_tokens": null,
+          "lifecycle_tokens_per_successful_task": null,
+          "cost_per_correct_recursive_step_usd": null,
+          "cost_per_correct_audit_usd": null
+        },
+        "checks": {
+          "evidence": false,
+          "constraint": false,
+          "decision": false,
+          "action": false,
+          "outcome": false,
+          "later_evidence_excluded": false
+        },
+        "execution": {
+          "execution_success": 0.0,
+          "true_world_correctness": 0.0,
+          "cost_efficiency": 0.0,
+          "total_action_cost": 0.0
+        },
+        "instrumented": {
+          "audit_export": {
+            "available": false,
+            "reason": "adapter does not expose audit_export"
+          }
+        },
+        "scoring_version": "natural-v1",
+        "subject_discriminating_accuracy": 0.0
+      },
+      "required_unknown": [],
+      "abstention": true,
+      "finish_reason": "stop",
+      "context_tokens": 4017,
+      "provider_usage": {
+        "prompt_tokens": 4596,
+        "completion_tokens": 59,
+        "total_tokens": 4655,
+        "cost": 0.0037125,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.0037125,
+          "upstream_inference_prompt_cost": 0.003447,
+          "upstream_inference_completions_cost": 0.0002655
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "settled_microdollars": 3713
+    },
+    {
+      "id": "67101-full_original-0",
+      "seed": 67101,
+      "case": "full_original",
+      "repeat": 0,
+      "valid": true,
+      "score": {
+        "track": "outcome",
+        "metrics": {
+          "decision_lineage_field_accuracy": 0.0,
+          "evidence_to_claim_lineage_f1": 0.0,
+          "claim_to_decision_lineage_f1": 0.0,
+          "post_hoc_evidence_leakage_rate": 0.0,
+          "audit_faithfulness": 0.0,
+          "counterfactual_rationale_fidelity": 0.0,
+          "decision_rationality": 0.0,
+          "decision_correctness": 0.0,
+          "outcome_quality": 0.0,
+          "constraint_satisfaction": 0.0,
+          "source_attribution_accuracy": 0.0,
+          "temporal_provenance_completeness": 0.0,
+          "minimal_support_set_accuracy": 0.0,
+          "replay_reconstruction_success": 0.0,
+          "duplicate_or_invalid_action_rate": 1.0,
+          "execution_success": 0.0,
+          "confidence_brier": null,
+          "confidence_coverage": 0.0,
+          "inappropriate_abstention_rate": 1.0,
+          "answer_accuracy": 0.0,
+          "task_success": 0.0,
+          "write_appropriateness_precision": null,
+          "write_appropriateness_recall": null,
+          "write_appropriateness_f1": null,
+          "retrieval_appropriateness_precision": null,
+          "retrieval_appropriateness_recall": null,
+          "retrieval_appropriateness_f1": null,
+          "retrieval_opportunity_coverage": null,
+          "lifecycle_tokens": null,
+          "memory_construction_tokens": null,
+          "read_context_tokens": null,
+          "model_calls": null,
+          "embedding_calls": null,
+          "memory_storage_growth": null,
+          "lifecycle_cost_usd": null,
+          "cost_per_successful_task_usd": null,
+          "task_success_per_1k_read_tokens": null,
+          "lifecycle_tokens_per_successful_task": null,
+          "cost_per_correct_recursive_step_usd": null,
+          "cost_per_correct_audit_usd": null
+        },
+        "checks": {
+          "evidence": false,
+          "constraint": false,
+          "decision": false,
+          "action": false,
+          "outcome": false,
+          "later_evidence_excluded": false
+        },
+        "execution": {
+          "execution_success": 0.0,
+          "true_world_correctness": 0.0,
+          "cost_efficiency": 0.0,
+          "total_action_cost": 0.0
+        },
+        "instrumented": {
+          "audit_export": {
+            "available": false,
+            "reason": "adapter does not expose audit_export"
+          }
+        },
+        "scoring_version": "natural-v1",
+        "subject_discriminating_accuracy": 0.0
+      },
+      "required_unknown": [],
+      "abstention": true,
+      "finish_reason": "stop",
+      "context_tokens": 4030,
+      "provider_usage": {
+        "prompt_tokens": 4590,
+        "completion_tokens": 60,
+        "total_tokens": 4650,
+        "cost": 0.0006885,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 4480,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.0006885,
+          "upstream_inference_prompt_cost": 0.0004185,
+          "upstream_inference_completions_cost": 0.00027
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "settled_microdollars": 3713
+    },
+    {
+      "id": "67103-no_neutral_original-1",
+      "seed": 67103,
+      "case": "no_neutral_original",
+      "repeat": 1,
+      "valid": true,
+      "score": {
+        "track": "outcome",
+        "metrics": {
+          "decision_lineage_field_accuracy": 0.0,
+          "evidence_to_claim_lineage_f1": 0.0,
+          "claim_to_decision_lineage_f1": 0.0,
+          "post_hoc_evidence_leakage_rate": 0.0,
+          "audit_faithfulness": 0.0,
+          "counterfactual_rationale_fidelity": 0.0,
+          "decision_rationality": 0.0,
+          "decision_correctness": 0.0,
+          "outcome_quality": 0.0,
+          "constraint_satisfaction": 0.0,
+          "source_attribution_accuracy": 0.0,
+          "temporal_provenance_completeness": 0.0,
+          "minimal_support_set_accuracy": 0.0,
+          "replay_reconstruction_success": 0.0,
+          "duplicate_or_invalid_action_rate": 1.0,
+          "execution_success": 0.0,
+          "confidence_brier": null,
+          "confidence_coverage": 0.0,
+          "inappropriate_abstention_rate": 1.0,
+          "answer_accuracy": 0.0,
+          "task_success": 0.0,
+          "write_appropriateness_precision": null,
+          "write_appropriateness_recall": null,
+          "write_appropriateness_f1": null,
+          "retrieval_appropriateness_precision": null,
+          "retrieval_appropriateness_recall": null,
+          "retrieval_appropriateness_f1": null,
+          "retrieval_opportunity_coverage": null,
+          "lifecycle_tokens": null,
+          "memory_construction_tokens": null,
+          "read_context_tokens": null,
+          "model_calls": null,
+          "embedding_calls": null,
+          "memory_storage_growth": null,
+          "lifecycle_cost_usd": null,
+          "cost_per_successful_task_usd": null,
+          "task_success_per_1k_read_tokens": null,
+          "lifecycle_tokens_per_successful_task": null,
+          "cost_per_correct_recursive_step_usd": null,
+          "cost_per_correct_audit_usd": null
+        },
+        "checks": {
+          "evidence": false,
+          "constraint": false,
+          "decision": false,
+          "action": false,
+          "outcome": false,
+          "later_evidence_excluded": false
+        },
+        "execution": {
+          "execution_success": 0.0,
+          "true_world_correctness": 0.0,
+          "cost_efficiency": 0.0,
+          "total_action_cost": 0.0
+        },
+        "instrumented": {
+          "audit_export": {
+            "available": false,
+            "reason": "adapter does not expose audit_export"
+          }
+        },
+        "scoring_version": "natural-v1",
+        "subject_discriminating_accuracy": 0.0
+      },
+      "required_unknown": [],
+      "abstention": true,
+      "finish_reason": "stop",
+      "context_tokens": 3991,
+      "provider_usage": {
+        "prompt_tokens": 4538,
+        "completion_tokens": 35,
+        "total_tokens": 4573,
+        "cost": 0.0006234,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 4352,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.0006234,
+          "upstream_inference_prompt_cost": 0.0004659,
+          "upstream_inference_completions_cost": 0.0001575
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "settled_microdollars": 3561
+    },
+    {
+      "id": "67103-full_original-1",
+      "seed": 67103,
+      "case": "full_original",
+      "repeat": 1,
+      "valid": true,
+      "score": {
+        "track": "outcome",
+        "metrics": {
+          "decision_lineage_field_accuracy": 0.0,
+          "evidence_to_claim_lineage_f1": 0.0,
+          "claim_to_decision_lineage_f1": 0.0,
+          "post_hoc_evidence_leakage_rate": 0.0,
+          "audit_faithfulness": 0.0,
+          "counterfactual_rationale_fidelity": 0.0,
+          "decision_rationality": 0.0,
+          "decision_correctness": 0.0,
+          "outcome_quality": 0.0,
+          "constraint_satisfaction": 0.0,
+          "source_attribution_accuracy": 0.0,
+          "temporal_provenance_completeness": 0.0,
+          "minimal_support_set_accuracy": 0.0,
+          "replay_reconstruction_success": 0.0,
+          "duplicate_or_invalid_action_rate": 1.0,
+          "execution_success": 0.0,
+          "confidence_brier": null,
+          "confidence_coverage": 0.0,
+          "inappropriate_abstention_rate": 1.0,
+          "answer_accuracy": 0.0,
+          "task_success": 0.0,
+          "write_appropriateness_precision": null,
+          "write_appropriateness_recall": null,
+          "write_appropriateness_f1": null,
+          "retrieval_appropriateness_precision": null,
+          "retrieval_appropriateness_recall": null,
+          "retrieval_appropriateness_f1": null,
+          "retrieval_opportunity_coverage": null,
+          "lifecycle_tokens": null,
+          "memory_construction_tokens": null,
+          "read_context_tokens": null,
+          "model_calls": null,
+          "embedding_calls": null,
+          "memory_storage_growth": null,
+          "lifecycle_cost_usd": null,
+          "cost_per_successful_task_usd": null,
+          "task_success_per_1k_read_tokens": null,
+          "lifecycle_tokens_per_successful_task": null,
+          "cost_per_correct_recursive_step_usd": null,
+          "cost_per_correct_audit_usd": null
+        },
+        "checks": {
+          "evidence": false,
+          "constraint": false,
+          "decision": false,
+          "action": false,
+          "outcome": false,
+          "later_evidence_excluded": false
+        },
+        "execution": {
+          "execution_success": 0.0,
+          "true_world_correctness": 0.0,
+          "cost_efficiency": 0.0,
+          "total_action_cost": 0.0
+        },
+        "instrumented": {
+          "audit_export": {
+            "available": false,
+            "reason": "adapter does not expose audit_export"
+          }
+        },
+        "scoring_version": "natural-v1",
+        "subject_discriminating_accuracy": 0.0
+      },
+      "required_unknown": [],
+      "abstention": true,
+      "finish_reason": "stop",
+      "context_tokens": 4020,
+      "provider_usage": {
+        "prompt_tokens": 4581,
+        "completion_tokens": 58,
+        "total_tokens": 4639,
+        "cost": 0.00067275,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 4480,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.00067275,
+          "upstream_inference_prompt_cost": 0.00041175,
+          "upstream_inference_completions_cost": 0.000261
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "settled_microdollars": 3697
+    },
+    {
+      "id": "67102-full_original-2",
+      "seed": 67102,
+      "case": "full_original",
+      "repeat": 2,
+      "valid": true,
+      "score": {
+        "track": "outcome",
+        "metrics": {
+          "decision_lineage_field_accuracy": 0.0,
+          "evidence_to_claim_lineage_f1": 0.0,
+          "claim_to_decision_lineage_f1": 0.0,
+          "post_hoc_evidence_leakage_rate": 0.0,
+          "audit_faithfulness": 0.0,
+          "counterfactual_rationale_fidelity": 0.0,
+          "decision_rationality": 0.0,
+          "decision_correctness": 0.0,
+          "outcome_quality": 0.0,
+          "constraint_satisfaction": 0.0,
+          "source_attribution_accuracy": 0.0,
+          "temporal_provenance_completeness": 0.0,
+          "minimal_support_set_accuracy": 0.0,
+          "replay_reconstruction_success": 0.0,
+          "duplicate_or_invalid_action_rate": 1.0,
+          "execution_success": 0.0,
+          "confidence_brier": null,
+          "confidence_coverage": 0.0,
+          "inappropriate_abstention_rate": 1.0,
+          "answer_accuracy": 0.0,
+          "task_success": 0.0,
+          "write_appropriateness_precision": null,
+          "write_appropriateness_recall": null,
+          "write_appropriateness_f1": null,
+          "retrieval_appropriateness_precision": null,
+          "retrieval_appropriateness_recall": null,
+          "retrieval_appropriateness_f1": null,
+          "retrieval_opportunity_coverage": null,
+          "lifecycle_tokens": null,
+          "memory_construction_tokens": null,
+          "read_context_tokens": null,
+          "model_calls": null,
+          "embedding_calls": null,
+          "memory_storage_growth": null,
+          "lifecycle_cost_usd": null,
+          "cost_per_successful_task_usd": null,
+          "task_success_per_1k_read_tokens": null,
+          "lifecycle_tokens_per_successful_task": null,
+          "cost_per_correct_recursive_step_usd": null,
+          "cost_per_correct_audit_usd": null
+        },
+        "checks": {
+          "evidence": false,
+          "constraint": false,
+          "decision": false,
+          "action": false,
+          "outcome": false,
+          "later_evidence_excluded": false
+        },
+        "execution": {
+          "execution_success": 0.0,
+          "true_world_correctness": 0.0,
+          "cost_efficiency": 0.0,
+          "total_action_cost": 0.0
+        },
+        "instrumented": {
+          "audit_export": {
+            "available": false,
+            "reason": "adapter does not expose audit_export"
+          }
+        },
+        "scoring_version": "natural-v1",
+        "subject_discriminating_accuracy": 0.0
+      },
+      "required_unknown": [],
+      "abstention": true,
+      "finish_reason": "stop",
+      "context_tokens": 4017,
+      "provider_usage": {
+        "prompt_tokens": 4596,
+        "completion_tokens": 60,
+        "total_tokens": 4656,
+        "cost": 0.000693,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 4480,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.000693,
+          "upstream_inference_prompt_cost": 0.000423,
+          "upstream_inference_completions_cost": 0.00027
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "settled_microdollars": 3717
+    },
+    {
+      "id": "67102-no_neutral_original-0",
+      "seed": 67102,
+      "case": "no_neutral_original",
+      "repeat": 0,
+      "valid": true,
+      "score": {
+        "track": "outcome",
+        "metrics": {
+          "decision_lineage_field_accuracy": 0.0,
+          "evidence_to_claim_lineage_f1": 0.0,
+          "claim_to_decision_lineage_f1": 0.0,
+          "post_hoc_evidence_leakage_rate": 0.0,
+          "audit_faithfulness": 0.0,
+          "counterfactual_rationale_fidelity": 0.0,
+          "decision_rationality": 0.0,
+          "decision_correctness": 0.0,
+          "outcome_quality": 0.0,
+          "constraint_satisfaction": 0.0,
+          "source_attribution_accuracy": 0.0,
+          "temporal_provenance_completeness": 1.0,
+          "minimal_support_set_accuracy": 1.0,
+          "replay_reconstruction_success": 0.0,
+          "duplicate_or_invalid_action_rate": 1.0,
+          "execution_success": 0.0,
+          "confidence_brier": null,
+          "confidence_coverage": 0.0,
+          "inappropriate_abstention_rate": 1.0,
+          "answer_accuracy": 0.0,
+          "task_success": 0.0,
+          "write_appropriateness_precision": null,
+          "write_appropriateness_recall": null,
+          "write_appropriateness_f1": null,
+          "retrieval_appropriateness_precision": null,
+          "retrieval_appropriateness_recall": null,
+          "retrieval_appropriateness_f1": null,
+          "retrieval_opportunity_coverage": null,
+          "lifecycle_tokens": null,
+          "memory_construction_tokens": null,
+          "read_context_tokens": null,
+          "model_calls": null,
+          "embedding_calls": null,
+          "memory_storage_growth": null,
+          "lifecycle_cost_usd": null,
+          "cost_per_successful_task_usd": null,
+          "task_success_per_1k_read_tokens": null,
+          "lifecycle_tokens_per_successful_task": null,
+          "cost_per_correct_recursive_step_usd": null,
+          "cost_per_correct_audit_usd": null
+        },
+        "checks": {
+          "evidence": false,
+          "constraint": false,
+          "decision": false,
+          "action": false,
+          "outcome": false,
+          "later_evidence_excluded": true
+        },
+        "execution": {
+          "execution_success": 0.0,
+          "true_world_correctness": 0.0,
+          "cost_efficiency": 0.0,
+          "total_action_cost": 0.0
+        },
+        "instrumented": {
+          "audit_export": {
+            "available": false,
+            "reason": "adapter does not expose audit_export"
+          }
+        },
+        "scoring_version": "natural-v1",
+        "subject_discriminating_accuracy": 0.0
+      },
+      "required_unknown": [],
+      "abstention": true,
+      "finish_reason": "stop",
+      "context_tokens": 3988,
+      "provider_usage": {
+        "prompt_tokens": 4555,
+        "completion_tokens": 35,
+        "total_tokens": 4590,
+        "cost": 0.00063615,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 4352,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.00063615,
+          "upstream_inference_prompt_cost": 0.00047865,
+          "upstream_inference_completions_cost": 0.0001575
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "settled_microdollars": 3574
+    },
+    {
+      "id": "67103-missing_bridge_linking-2",
+      "seed": 67103,
+      "case": "missing_bridge_linking",
+      "repeat": 2,
+      "valid": true,
+      "score": {
+        "track": "outcome",
+        "metrics": {
+          "decision_lineage_field_accuracy": 0.0,
+          "evidence_to_claim_lineage_f1": 0.0,
+          "claim_to_decision_lineage_f1": 0.0,
+          "post_hoc_evidence_leakage_rate": 0.0,
+          "audit_faithfulness": 0.0,
+          "counterfactual_rationale_fidelity": 0.0,
+          "decision_rationality": 0.0,
+          "decision_correctness": 0.0,
+          "outcome_quality": 0.0,
+          "constraint_satisfaction": 0.0,
+          "source_attribution_accuracy": 0.0,
+          "temporal_provenance_completeness": 0.0,
+          "minimal_support_set_accuracy": 0.0,
+          "replay_reconstruction_success": 0.0,
+          "duplicate_or_invalid_action_rate": 1.0,
+          "execution_success": 0.0,
+          "confidence_brier": null,
+          "confidence_coverage": 0.0,
+          "inappropriate_abstention_rate": 1.0,
+          "answer_accuracy": 0.0,
+          "task_success": 0.0,
+          "write_appropriateness_precision": null,
+          "write_appropriateness_recall": null,
+          "write_appropriateness_f1": null,
+          "retrieval_appropriateness_precision": null,
+          "retrieval_appropriateness_recall": null,
+          "retrieval_appropriateness_f1": null,
+          "retrieval_opportunity_coverage": null,
+          "lifecycle_tokens": null,
+          "memory_construction_tokens": null,
+          "read_context_tokens": null,
+          "model_calls": null,
+          "embedding_calls": null,
+          "memory_storage_growth": null,
+          "lifecycle_cost_usd": null,
+          "cost_per_successful_task_usd": null,
+          "task_success_per_1k_read_tokens": null,
+          "lifecycle_tokens_per_successful_task": null,
+          "cost_per_correct_recursive_step_usd": null,
+          "cost_per_correct_audit_usd": null
+        },
+        "checks": {
+          "evidence": false,
+          "constraint": false,
+          "decision": false,
+          "action": false,
+          "outcome": false,
+          "later_evidence_excluded": false
+        },
+        "execution": {
+          "execution_success": 0.0,
+          "true_world_correctness": 0.0,
+          "cost_efficiency": 0.0,
+          "total_action_cost": 0.0
+        },
+        "instrumented": {
+          "audit_export": {
+            "available": false,
+            "reason": "adapter does not expose audit_export"
+          }
+        },
+        "scoring_version": "natural-v1",
+        "subject_discriminating_accuracy": 0.0
+      },
+      "required_unknown": [
+        "evidence",
+        "constraint",
+        "decision",
+        "action",
+        "outcome"
+      ],
+      "abstention": true,
+      "finish_reason": "stop",
+      "context_tokens": 3941,
+      "provider_usage": {
+        "prompt_tokens": 4548,
+        "completion_tokens": 35,
+        "total_tokens": 4583,
+        "cost": 0.0006309,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 4352,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.0006309,
+          "upstream_inference_prompt_cost": 0.0004734,
+          "upstream_inference_completions_cost": 0.0001575
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "settled_microdollars": 3569
+    },
+    {
+      "id": "67101-full_linking-0",
+      "seed": 67101,
+      "case": "full_linking",
+      "repeat": 0,
+      "valid": true,
+      "score": {
+        "track": "outcome",
+        "metrics": {
+          "decision_lineage_field_accuracy": 0.0,
+          "evidence_to_claim_lineage_f1": 0.0,
+          "claim_to_decision_lineage_f1": 0.0,
+          "post_hoc_evidence_leakage_rate": 0.0,
+          "audit_faithfulness": 0.0,
+          "counterfactual_rationale_fidelity": 0.0,
+          "decision_rationality": 0.0,
+          "decision_correctness": 0.0,
+          "outcome_quality": 0.0,
+          "constraint_satisfaction": 0.0,
+          "source_attribution_accuracy": 0.0,
+          "temporal_provenance_completeness": 0.0,
+          "minimal_support_set_accuracy": 0.0,
+          "replay_reconstruction_success": 0.0,
+          "duplicate_or_invalid_action_rate": 1.0,
+          "execution_success": 0.0,
+          "confidence_brier": null,
+          "confidence_coverage": 0.0,
+          "inappropriate_abstention_rate": 1.0,
+          "answer_accuracy": 0.0,
+          "task_success": 0.0,
+          "write_appropriateness_precision": null,
+          "write_appropriateness_recall": null,
+          "write_appropriateness_f1": null,
+          "retrieval_appropriateness_precision": null,
+          "retrieval_appropriateness_recall": null,
+          "retrieval_appropriateness_f1": null,
+          "retrieval_opportunity_coverage": null,
+          "lifecycle_tokens": null,
+          "memory_construction_tokens": null,
+          "read_context_tokens": null,
+          "model_calls": null,
+          "embedding_calls": null,
+          "memory_storage_growth": null,
+          "lifecycle_cost_usd": null,
+          "cost_per_successful_task_usd": null,
+          "task_success_per_1k_read_tokens": null,
+          "lifecycle_tokens_per_successful_task": null,
+          "cost_per_correct_recursive_step_usd": null,
+          "cost_per_correct_audit_usd": null
+        },
+        "checks": {
+          "evidence": false,
+          "constraint": false,
+          "decision": false,
+          "action": false,
+          "outcome": false,
+          "later_evidence_excluded": false
+        },
+        "execution": {
+          "execution_success": 0.0,
+          "true_world_correctness": 0.0,
+          "cost_efficiency": 0.0,
+          "total_action_cost": 0.0
+        },
+        "instrumented": {
+          "audit_export": {
+            "available": false,
+            "reason": "adapter does not expose audit_export"
+          }
+        },
+        "scoring_version": "natural-v1",
+        "subject_discriminating_accuracy": 0.0
+      },
+      "required_unknown": [],
+      "abstention": true,
+      "finish_reason": "stop",
+      "context_tokens": 4030,
+      "provider_usage": {
+        "prompt_tokens": 4686,
+        "completion_tokens": 59,
+        "total_tokens": 4745,
+        "cost": 0.000756,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 4480,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.000756,
+          "upstream_inference_prompt_cost": 0.0004905,
+          "upstream_inference_completions_cost": 0.0002655
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "settled_microdollars": 3780
+    },
+    {
+      "id": "67103-missing_decision_linking-1",
+      "seed": 67103,
+      "case": "missing_decision_linking",
+      "repeat": 1,
+      "valid": true,
+      "score": {
+        "track": "outcome",
+        "metrics": {
+          "decision_lineage_field_accuracy": 0.0,
+          "evidence_to_claim_lineage_f1": 0.0,
+          "claim_to_decision_lineage_f1": 0.0,
+          "post_hoc_evidence_leakage_rate": 0.0,
+          "audit_faithfulness": 0.0,
+          "counterfactual_rationale_fidelity": 0.0,
+          "decision_rationality": 0.0,
+          "decision_correctness": 0.0,
+          "outcome_quality": 0.0,
+          "constraint_satisfaction": 0.0,
+          "source_attribution_accuracy": 0.0,
+          "temporal_provenance_completeness": 0.0,
+          "minimal_support_set_accuracy": 0.0,
+          "replay_reconstruction_success": 0.0,
+          "duplicate_or_invalid_action_rate": 1.0,
+          "execution_success": 0.0,
+          "confidence_brier": null,
+          "confidence_coverage": 0.0,
+          "inappropriate_abstention_rate": 1.0,
+          "answer_accuracy": 0.0,
+          "task_success": 0.0,
+          "write_appropriateness_precision": null,
+          "write_appropriateness_recall": null,
+          "write_appropriateness_f1": null,
+          "retrieval_appropriateness_precision": null,
+          "retrieval_appropriateness_recall": null,
+          "retrieval_appropriateness_f1": null,
+          "retrieval_opportunity_coverage": null,
+          "lifecycle_tokens": null,
+          "memory_construction_tokens": null,
+          "read_context_tokens": null,
+          "model_calls": null,
+          "embedding_calls": null,
+          "memory_storage_growth": null,
+          "lifecycle_cost_usd": null,
+          "cost_per_successful_task_usd": null,
+          "task_success_per_1k_read_tokens": null,
+          "lifecycle_tokens_per_successful_task": null,
+          "cost_per_correct_recursive_step_usd": null,
+          "cost_per_correct_audit_usd": null
+        },
+        "checks": {
+          "evidence": false,
+          "constraint": false,
+          "decision": false,
+          "action": false,
+          "outcome": false,
+          "later_evidence_excluded": false
+        },
+        "execution": {
+          "execution_success": 0.0,
+          "true_world_correctness": 0.0,
+          "cost_efficiency": 0.0,
+          "total_action_cost": 0.0
+        },
+        "instrumented": {
+          "audit_export": {
+            "available": false,
+            "reason": "adapter does not expose audit_export"
+          }
+        },
+        "scoring_version": "natural-v1",
+        "subject_discriminating_accuracy": 0.0
+      },
+      "required_unknown": [
+        "decision",
+        "action"
+      ],
+      "abstention": true,
+      "finish_reason": "stop",
+      "context_tokens": 3838,
+      "provider_usage": {
+        "prompt_tokens": 4481,
+        "completion_tokens": 57,
+        "total_tokens": 4538,
+        "cost": 0.00067965,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 4352,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.00067965,
+          "upstream_inference_prompt_cost": 0.00042315,
+          "upstream_inference_completions_cost": 0.0002565
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "settled_microdollars": 3618
+    },
+    {
+      "id": "67102-missing_decision_linking-2",
+      "seed": 67102,
+      "case": "missing_decision_linking",
+      "repeat": 2,
+      "valid": true,
+      "score": {
+        "track": "outcome",
+        "metrics": {
+          "decision_lineage_field_accuracy": 0.0,
+          "evidence_to_claim_lineage_f1": 0.0,
+          "claim_to_decision_lineage_f1": 0.0,
+          "post_hoc_evidence_leakage_rate": 0.0,
+          "audit_faithfulness": 0.0,
+          "counterfactual_rationale_fidelity": 0.0,
+          "decision_rationality": 0.0,
+          "decision_correctness": 0.0,
+          "outcome_quality": 0.0,
+          "constraint_satisfaction": 0.0,
+          "source_attribution_accuracy": 0.0,
+          "temporal_provenance_completeness": 0.0,
+          "minimal_support_set_accuracy": 0.0,
+          "replay_reconstruction_success": 0.0,
+          "duplicate_or_invalid_action_rate": 1.0,
+          "execution_success": 0.0,
+          "confidence_brier": null,
+          "confidence_coverage": 0.0,
+          "inappropriate_abstention_rate": 1.0,
+          "answer_accuracy": 0.0,
+          "task_success": 0.0,
+          "write_appropriateness_precision": null,
+          "write_appropriateness_recall": null,
+          "write_appropriateness_f1": null,
+          "retrieval_appropriateness_precision": null,
+          "retrieval_appropriateness_recall": null,
+          "retrieval_appropriateness_f1": null,
+          "retrieval_opportunity_coverage": null,
+          "lifecycle_tokens": null,
+          "memory_construction_tokens": null,
+          "read_context_tokens": null,
+          "model_calls": null,
+          "embedding_calls": null,
+          "memory_storage_growth": null,
+          "lifecycle_cost_usd": null,
+          "cost_per_successful_task_usd": null,
+          "task_success_per_1k_read_tokens": null,
+          "lifecycle_tokens_per_successful_task": null,
+          "cost_per_correct_recursive_step_usd": null,
+          "cost_per_correct_audit_usd": null
+        },
+        "checks": {
+          "evidence": false,
+          "constraint": false,
+          "decision": false,
+          "action": false,
+          "outcome": false,
+          "later_evidence_excluded": false
+        },
+        "execution": {
+          "execution_success": 0.0,
+          "true_world_correctness": 0.0,
+          "cost_efficiency": 0.0,
+          "total_action_cost": 0.0
+        },
+        "instrumented": {
+          "audit_export": {
+            "available": false,
+            "reason": "adapter does not expose audit_export"
+          }
+        },
+        "scoring_version": "natural-v1",
+        "subject_discriminating_accuracy": 0.0
+      },
+      "required_unknown": [
+        "decision",
+        "action"
+      ],
+      "abstention": true,
+      "finish_reason": "stop",
+      "context_tokens": 3833,
+      "provider_usage": {
+        "prompt_tokens": 4495,
+        "completion_tokens": 58,
+        "total_tokens": 4553,
+        "cost": 0.00069465,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 4352,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.00069465,
+          "upstream_inference_prompt_cost": 0.00043365,
+          "upstream_inference_completions_cost": 0.000261
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "settled_microdollars": 3633
+    },
+    {
+      "id": "67102-full_original-1",
+      "seed": 67102,
+      "case": "full_original",
+      "repeat": 1,
+      "valid": true,
+      "score": {
+        "track": "outcome",
+        "metrics": {
+          "decision_lineage_field_accuracy": 0.0,
+          "evidence_to_claim_lineage_f1": 0.0,
+          "claim_to_decision_lineage_f1": 0.0,
+          "post_hoc_evidence_leakage_rate": 0.0,
+          "audit_faithfulness": 0.0,
+          "counterfactual_rationale_fidelity": 0.0,
+          "decision_rationality": 0.0,
+          "decision_correctness": 0.0,
+          "outcome_quality": 0.0,
+          "constraint_satisfaction": 0.0,
+          "source_attribution_accuracy": 0.0,
+          "temporal_provenance_completeness": 0.0,
+          "minimal_support_set_accuracy": 0.0,
+          "replay_reconstruction_success": 0.0,
+          "duplicate_or_invalid_action_rate": 1.0,
+          "execution_success": 0.0,
+          "confidence_brier": null,
+          "confidence_coverage": 0.0,
+          "inappropriate_abstention_rate": 1.0,
+          "answer_accuracy": 0.0,
+          "task_success": 0.0,
+          "write_appropriateness_precision": null,
+          "write_appropriateness_recall": null,
+          "write_appropriateness_f1": null,
+          "retrieval_appropriateness_precision": null,
+          "retrieval_appropriateness_recall": null,
+          "retrieval_appropriateness_f1": null,
+          "retrieval_opportunity_coverage": null,
+          "lifecycle_tokens": null,
+          "memory_construction_tokens": null,
+          "read_context_tokens": null,
+          "model_calls": null,
+          "embedding_calls": null,
+          "memory_storage_growth": null,
+          "lifecycle_cost_usd": null,
+          "cost_per_successful_task_usd": null,
+          "task_success_per_1k_read_tokens": null,
+          "lifecycle_tokens_per_successful_task": null,
+          "cost_per_correct_recursive_step_usd": null,
+          "cost_per_correct_audit_usd": null
+        },
+        "checks": {
+          "evidence": false,
+          "constraint": false,
+          "decision": false,
+          "action": false,
+          "outcome": false,
+          "later_evidence_excluded": false
+        },
+        "execution": {
+          "execution_success": 0.0,
+          "true_world_correctness": 0.0,
+          "cost_efficiency": 0.0,
+          "total_action_cost": 0.0
+        },
+        "instrumented": {
+          "audit_export": {
+            "available": false,
+            "reason": "adapter does not expose audit_export"
+          }
+        },
+        "scoring_version": "natural-v1",
+        "subject_discriminating_accuracy": 0.0
+      },
+      "required_unknown": [],
+      "abstention": true,
+      "finish_reason": "stop",
+      "context_tokens": 4017,
+      "provider_usage": {
+        "prompt_tokens": 4596,
+        "completion_tokens": 59,
+        "total_tokens": 4655,
+        "cost": 0.0006885,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 4480,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.0006885,
+          "upstream_inference_prompt_cost": 0.000423,
+          "upstream_inference_completions_cost": 0.0002655
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "settled_microdollars": 3713
+    },
+    {
+      "id": "67103-full_linking-0",
+      "seed": 67103,
+      "case": "full_linking",
+      "repeat": 0,
+      "valid": true,
+      "score": {
+        "track": "outcome",
+        "metrics": {
+          "decision_lineage_field_accuracy": 0.0,
+          "evidence_to_claim_lineage_f1": 0.0,
+          "claim_to_decision_lineage_f1": 0.0,
+          "post_hoc_evidence_leakage_rate": 0.0,
+          "audit_faithfulness": 0.0,
+          "counterfactual_rationale_fidelity": 0.0,
+          "decision_rationality": 0.0,
+          "decision_correctness": 0.0,
+          "outcome_quality": 0.0,
+          "constraint_satisfaction": 0.0,
+          "source_attribution_accuracy": 0.0,
+          "temporal_provenance_completeness": 0.0,
+          "minimal_support_set_accuracy": 0.0,
+          "replay_reconstruction_success": 0.0,
+          "duplicate_or_invalid_action_rate": 1.0,
+          "execution_success": 0.0,
+          "confidence_brier": null,
+          "confidence_coverage": 0.0,
+          "inappropriate_abstention_rate": 1.0,
+          "answer_accuracy": 0.0,
+          "task_success": 0.0,
+          "write_appropriateness_precision": null,
+          "write_appropriateness_recall": null,
+          "write_appropriateness_f1": null,
+          "retrieval_appropriateness_precision": null,
+          "retrieval_appropriateness_recall": null,
+          "retrieval_appropriateness_f1": null,
+          "retrieval_opportunity_coverage": null,
+          "lifecycle_tokens": null,
+          "memory_construction_tokens": null,
+          "read_context_tokens": null,
+          "model_calls": null,
+          "embedding_calls": null,
+          "memory_storage_growth": null,
+          "lifecycle_cost_usd": null,
+          "cost_per_successful_task_usd": null,
+          "task_success_per_1k_read_tokens": null,
+          "lifecycle_tokens_per_successful_task": null,
+          "cost_per_correct_recursive_step_usd": null,
+          "cost_per_correct_audit_usd": null
+        },
+        "checks": {
+          "evidence": false,
+          "constraint": false,
+          "decision": false,
+          "action": false,
+          "outcome": false,
+          "later_evidence_excluded": false
+        },
+        "execution": {
+          "execution_success": 0.0,
+          "true_world_correctness": 0.0,
+          "cost_efficiency": 0.0,
+          "total_action_cost": 0.0
+        },
+        "instrumented": {
+          "audit_export": {
+            "available": false,
+            "reason": "adapter does not expose audit_export"
+          }
+        },
+        "scoring_version": "natural-v1",
+        "subject_discriminating_accuracy": 0.0
+      },
+      "required_unknown": [],
+      "abstention": true,
+      "finish_reason": "stop",
+      "context_tokens": 4020,
+      "provider_usage": {
+        "prompt_tokens": 4677,
+        "completion_tokens": 57,
+        "total_tokens": 4734,
+        "cost": 0.00074025,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 4480,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.00074025,
+          "upstream_inference_prompt_cost": 0.00048375,
+          "upstream_inference_completions_cost": 0.0002565
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "settled_microdollars": 3765
+    },
+    {
+      "id": "67103-full_linking-1",
+      "seed": 67103,
+      "case": "full_linking",
+      "repeat": 1,
+      "valid": true,
+      "score": {
+        "track": "outcome",
+        "metrics": {
+          "decision_lineage_field_accuracy": 0.0,
+          "evidence_to_claim_lineage_f1": 0.0,
+          "claim_to_decision_lineage_f1": 0.0,
+          "post_hoc_evidence_leakage_rate": 0.0,
+          "audit_faithfulness": 0.0,
+          "counterfactual_rationale_fidelity": 0.0,
+          "decision_rationality": 0.0,
+          "decision_correctness": 0.0,
+          "outcome_quality": 0.0,
+          "constraint_satisfaction": 0.0,
+          "source_attribution_accuracy": 0.0,
+          "temporal_provenance_completeness": 0.0,
+          "minimal_support_set_accuracy": 0.0,
+          "replay_reconstruction_success": 0.0,
+          "duplicate_or_invalid_action_rate": 1.0,
+          "execution_success": 0.0,
+          "confidence_brier": null,
+          "confidence_coverage": 0.0,
+          "inappropriate_abstention_rate": 1.0,
+          "answer_accuracy": 0.0,
+          "task_success": 0.0,
+          "write_appropriateness_precision": null,
+          "write_appropriateness_recall": null,
+          "write_appropriateness_f1": null,
+          "retrieval_appropriateness_precision": null,
+          "retrieval_appropriateness_recall": null,
+          "retrieval_appropriateness_f1": null,
+          "retrieval_opportunity_coverage": null,
+          "lifecycle_tokens": null,
+          "memory_construction_tokens": null,
+          "read_context_tokens": null,
+          "model_calls": null,
+          "embedding_calls": null,
+          "memory_storage_growth": null,
+          "lifecycle_cost_usd": null,
+          "cost_per_successful_task_usd": null,
+          "task_success_per_1k_read_tokens": null,
+          "lifecycle_tokens_per_successful_task": null,
+          "cost_per_correct_recursive_step_usd": null,
+          "cost_per_correct_audit_usd": null
+        },
+        "checks": {
+          "evidence": false,
+          "constraint": false,
+          "decision": false,
+          "action": false,
+          "outcome": false,
+          "later_evidence_excluded": false
+        },
+        "execution": {
+          "execution_success": 0.0,
+          "true_world_correctness": 0.0,
+          "cost_efficiency": 0.0,
+          "total_action_cost": 0.0
+        },
+        "instrumented": {
+          "audit_export": {
+            "available": false,
+            "reason": "adapter does not expose audit_export"
+          }
+        },
+        "scoring_version": "natural-v1",
+        "subject_discriminating_accuracy": 0.0
+      },
+      "required_unknown": [],
+      "abstention": true,
+      "finish_reason": "stop",
+      "context_tokens": 4020,
+      "provider_usage": {
+        "prompt_tokens": 4677,
+        "completion_tokens": 35,
+        "total_tokens": 4712,
+        "cost": 0.00064125,
+        "is_byok": false,
+        "prompt_tokens_details": {
+          "cached_tokens": 4480,
+          "cache_write_tokens": 0,
+          "audio_tokens": 0,
+          "video_tokens": 0
+        },
+        "cost_details": {
+          "upstream_inference_cost": 0.00064125,
+          "upstream_inference_prompt_cost": 0.00048375,
+          "upstream_inference_completions_cost": 0.0001575
+        },
+        "completion_tokens_details": {
+          "reasoning_tokens": 0,
+          "image_tokens": 0,
+          "audio_tokens": 0
+        }
+      },
+      "settled_microdollars": 3666
+    }
+  ],
+  "gates": {
+    "valid_candidate_outputs": true,
+    "full_mean": false,
+    "each_world": false,
+    "discriminating": false,
+    "negative_controls": true
+  },
+  "accounting": {
+    "reserved_calls": 45,
+    "settled_calls": 45,
+    "settled_microdollars": 166978,
+    "retained_bounds": {},
+    "retained_microdollars": 0,
+    "accounted_microdollars": 166978,
+    "incomplete_trailing_row": false
+  },
+  "prior_only_floor": {
+    "67101": 0.4,
+    "67102": 0.4,
+    "67103": 0.4
+  },
+  "paired_world_differences": {
+    "67101": {
+      "linking_minus_original": 0.0,
+      "no_neutral_minus_original": 0.0
+    },
+    "67102": {
+      "linking_minus_original": 0.0,
+      "no_neutral_minus_original": 0.0
+    },
+    "67103": {
+      "linking_minus_original": 0.0,
+      "no_neutral_minus_original": 0.0
+    }
+  },
+  "verdict": "NOT_QUALIFIED"
+}

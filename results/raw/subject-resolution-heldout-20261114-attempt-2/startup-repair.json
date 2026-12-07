@@ -1,0 +1,12 @@
+{
+  "failure": "Optional extra Cargo lock file absent; positional handoff retained first driver lock",
+  "before_inference": true,
+  "provider_trace_existed": false,
+  "ledger_rows": 2,
+  "new_dispatches": 0,
+  "repair": "Release locks by path identity; retain only optional extra lock if it exists",
+  "verification": "Child-process lock acquisition passed with optional lock absent and present; present extra lock stayed held",
+  "frozen_driver_changed": false,
+  "manifest_changed": false,
+  "launcher_sha256": "3a4824d2afacc1511fd7d4051c998209dd98be5478108384cb8175348a445b83"
+}

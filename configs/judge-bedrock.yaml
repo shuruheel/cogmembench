@@ -1,0 +1,12 @@
+# Opt-in Amazon Bedrock Converse judge configuration kept alongside frozen
+# configs/judge.yaml (which natural-v1 freezes to openai/gpt-5.5 / v1).
+# Use for Bedrock-native evaluations via `python -m cogmembench.evaluators.judged --model bedrock:anthropic/claude-sonnet-5.5`.
+judge:
+  provider: bedrock
+  model: bedrock:anthropic/claude-sonnet-5.5
+  prompt_version: v1
+  region: us-east-1
+  max_output_tokens: 1024
+  input_cost_per_million: 3.0
+  output_cost_per_million: 15.0
+  observed_cost_per_call_usd: 0.0025

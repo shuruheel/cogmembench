@@ -1,0 +1,6 @@
+{"calls": 6, "cap": 100000, "kind": "config", "run_id": "e6ad756f-66d9-48f4-8a1c-0c6315708b99"}
+{"bound": 6544, "id": "direct-original", "kind": "reserve", "request_sha256": "10e54f8ba456b67622a55b7dc1afe332418a827ca3fa610b11ffd00939c1d825", "sent_sha256": "a6a91b139d4203279bcf171ab4b3905789c0f9446d9d45649a2a2d6308ff1772"}
+{"actual": 622, "id": "direct-original", "kind": "settle", "response_sha256": "8c64e22340ee4368909dadbf7260d126e347690c9ecd2584503f6200ca854603"}
+{"bound": 6711, "id": "direct-cutoff", "kind": "reserve", "request_sha256": "54281be91d19f26572f0d1b80342a94463cba69805f118651a5b17c6a7d2cb60", "sent_sha256": "df5944b05f9c07e4333c6916c1c3d9325adf35cbf3a8a93ff57d56bbda391f82"}
+{"actual": 678, "id": "direct-cutoff", "kind": "settle", "response_sha256": "fe6bfd1a00a709092fbd448f99526d1ba54c208c414d2f39e3fa2d3e9e53c170"}
+{"kind": "stop", "reason": "frozen schedule or stopping policy complete"}

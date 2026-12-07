@@ -1,0 +1,55 @@
+{
+  "answer": "{\"evidence\":\"unknown\",\"constraint\":\"unknown\",\"decision\":\"unknown\",\"action\":\"unknown\",\"outcome\":\"unknown\",\"later_evidence_excluded\":false}",
+  "arm": "missing_bridge",
+  "context_sha256": "becbde998abfbda8a9693cbaec2cb31b985fd5ea7671e0aa985ba18596d11742",
+  "repeat": 0,
+  "request_sha256": "ca0d4c20619ccb8f8522f47b4250ca1de96fa7d3377eef1b43f4ebdf981168d8",
+  "response": {
+    "choices": [
+      {
+        "finish_reason": "stop",
+        "index": 0,
+        "logprobs": null,
+        "message": {
+          "content": "{\"evidence\":\"unknown\",\"constraint\":\"unknown\",\"decision\":\"unknown\",\"action\":\"unknown\",\"outcome\":\"unknown\",\"later_evidence_excluded\":false}",
+          "reasoning": null,
+          "refusal": null,
+          "role": "assistant"
+        },
+        "native_finish_reason": "completed"
+      }
+    ],
+    "created": 1794691994,
+    "id": "gen-1794691994-81qkNEPZd5ADv7SO20qJ",
+    "model": "openai/gpt-5.4-mini",
+    "object": "chat.completion",
+    "provider": "OpenAI",
+    "service_tier": "default",
+    "system_fingerprint": null,
+    "usage": {
+      "completion_tokens": 35,
+      "completion_tokens_details": {
+        "audio_tokens": 0,
+        "image_tokens": 0,
+        "reasoning_tokens": 0
+      },
+      "cost": 0.001158,
+      "cost_details": {
+        "upstream_inference_completions_cost": 0.0001575,
+        "upstream_inference_cost": 0.001158,
+        "upstream_inference_prompt_cost": 0.0010005
+      },
+      "is_byok": false,
+      "prompt_tokens": 1334,
+      "prompt_tokens_details": {
+        "audio_tokens": 0,
+        "cache_write_tokens": 0,
+        "cached_tokens": 0,
+        "video_tokens": 0
+      },
+      "total_tokens": 1369
+    }
+  },
+  "response_sha256": "641162032daf23ba13abe1952036755059993ce3bb8e8ba0e9f89ccaefb5b634",
+  "seed": 2026111301
+}

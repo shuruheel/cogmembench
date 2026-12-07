@@ -1,0 +1,51 @@
+{
+  "id": "67101-full_original-2",
+  "request_sha256": "2aad510aa9275715c43075c9a693b03d7fafc4318dca2a98cb44e87f59cc9453",
+  "raw_response_sha256": "5ab0587e4f55b9d5ad913253a5885f869ade1c29cad5faf644a981d95ed9a02a",
+  "response": {
+    "id": "gen-1794763635-zF5zsAWNKNHc9qLCbQOl",
+    "object": "chat.completion",
+    "created": 1794763635,
+    "model": "openai/gpt-5.4-mini",
+    "provider": "OpenAI",
+    "system_fingerprint": null,
+    "service_tier": "default",
+    "choices": [
+      {
+        "index": 0,
+        "logprobs": null,
+        "finish_reason": "stop",
+        "native_finish_reason": "completed",
+        "message": {
+          "role": "assistant",
+          "content": "{\"evidence\":\"unknown\",\"constraint\":\"unknown\",\"decision\":\"unknown\",\"action\":\"unknown\",\"outcome\":\"unknown\",\"later_evidence_excluded\":\"The phrase \\\"Pexnsatcx Weepjfwik\\\" appears in the index without a definition or associated facts.\"}",
+          "refusal": null,
+          "reasoning": null
+        }
+      }
+    ],
+    "usage": {
+      "prompt_tokens": 4590,
+      "completion_tokens": 59,
+      "total_tokens": 4649,
+      "cost": 0.003708,
+      "is_byok": false,
+      "prompt_tokens_details": {
+        "cached_tokens": 0,
+        "cache_write_tokens": 0,
+        "audio_tokens": 0,
+        "video_tokens": 0
+      },
+      "cost_details": {
+        "upstream_inference_cost": 0.003708,
+        "upstream_inference_prompt_cost": 0.0034425,
+        "upstream_inference_completions_cost": 0.0002655
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 0,
+        "image_tokens": 0,
+        "audio_tokens": 0
+      }
+    }
+  }
+}

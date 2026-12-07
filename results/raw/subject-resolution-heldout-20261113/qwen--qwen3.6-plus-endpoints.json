@@ -1,0 +1,85 @@
+{
+  "data": {
+    "architecture": {
+      "input_modalities": [
+        "text",
+        "image",
+        "video"
+      ],
+      "instruct_type": null,
+      "modality": "text+image+video->text",
+      "output_modalities": [
+        "text"
+      ],
+      "tokenizer": "Qwen3"
+    },
+    "created": 1775133557,
+    "description": "Qwen 3.6 Plus builds on a hybrid architecture that combines efficient linear attention with sparse mixture-of-experts routing, enabling strong scalability and high-performance inference. Compared to the 3.5 series, it delivers...",
+    "endpoints": [
+      {
+        "context_length": 1000000,
+        "latency_last_30m": null,
+        "max_completion_tokens": 65536,
+        "max_prompt_tokens": 983616,
+        "model_id": "qwen/qwen3.6-plus",
+        "model_name": "Qwen: Qwen3.6 Plus",
+        "name": "Alibaba | qwen/qwen3.6-plus-04-02",
+        "native_tools": {},
+        "pricing": {
+          "completion": "0.00000195",
+          "discount": 0,
+          "input_cache_write": "0.00000040625",
+          "overrides": [
+            {
+              "completion": "0.0000039",
+              "input_cache_write": "0.000001625",
+              "min_prompt_tokens": 256000,
+              "prompt": "0.0000013"
+            }
+          ],
+          "prompt": "0.000000325"
+        },
+        "provider_name": "Alibaba",
+        "quantization": "unknown",
+        "service_tier": null,
+        "status": 0,
+        "supported_parameters": [
+          "reasoning",
+          "include_reasoning",
+          "max_tokens",
+          "temperature",
+          "top_p",
+          "seed",
+          "presence_penalty",
+          "response_format",
+          "tool_choice",
+          "tools",
+          "structured_outputs",
+          "logprobs",
+          "top_logprobs",
+          "top_k",
+          "frequency_penalty",
+          "stop"
+        ],
+        "supports_diarization": false,
+        "supports_image_reference": false,
+        "supports_implicit_caching": false,
+        "supports_multiple_audio_references": false,
+        "supports_tool_choice": {
+          "auto": true,
+          "function": false,
+          "none": true,
+          "required": false
+        },
+        "supports_voice_cloning": false,
+        "tag": "alibaba",
+        "throughput_last_30m": null,
+        "uptime_last_1d": 100,
+        "uptime_last_30m": 100,
+        "uptime_last_5m": 100
+      }
+    ],
+    "id": "qwen/qwen3.6-plus",
+    "name": "Qwen: Qwen3.6 Plus"
+  }
+}

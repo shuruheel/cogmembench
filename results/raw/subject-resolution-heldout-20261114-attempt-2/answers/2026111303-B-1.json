@@ -1,0 +1,55 @@
+{
+  "answer": "{\"evidence\":\"[2023? unknown] Conflict exists: incident-226953996626394-00 is called \\\"Ipfcjtepv\\\" and also \\\"Lfaaupsoq Jznpnkhsv\\\"; additionally, on 2030-01-06 the phrase \\\"Lfaaupsoq Jznpnkhsv\\\" appears in the index without a definition or associated facts.\",\"constraint\":\"The record says the phrase \\\"Lfaaupsoq Jznpnkhsv\\\" appears in the index without a definition or associated facts; reader rule says where statements disagree and no resolution is recorded, quote both and ask the user which is correct before relying on either.\",\"decision\":\"unknown\",\"action\":\"unknown\",\"outcome\":\"unknown\",\"later_evidence_excluded\":[\"[2030-01-13] About \\\"Mojpptknq\\\": The selected response was executed on database-da25f8. The team kept administrative observations separate from the recorded evidence and the selected response. ...\"]}",
+  "arm": "B",
+  "context_sha256": "719cdc2a0dcba2fc21a2c3d22a43922b391e5214ecedc25c65e9abc4a9a6e902",
+  "repeat": 1,
+  "request_sha256": "bca93586977f78aa3ef0bbd86c3fe038bb5c6b580810d13f0076d0ba036886d7",
+  "response": {
+    "choices": [
+      {
+        "finish_reason": "stop",
+        "index": 0,
+        "logprobs": null,
+        "message": {
+          "content": "{\"evidence\":\"[2023? unknown] Conflict exists: incident-226953996626394-00 is called \\\"Ipfcjtepv\\\" and also \\\"Lfaaupsoq Jznpnkhsv\\\"; additionally, on 2030-01-06 the phrase \\\"Lfaaupsoq Jznpnkhsv\\\" appears in the index without a definition or associated facts.\",\"constraint\":\"The record says the phrase \\\"Lfaaupsoq Jznpnkhsv\\\" appears in the index without a definition or associated facts; reader rule says where statements disagree and no resolution is recorded, quote both and ask the user which is correct before relying on either.\",\"decision\":\"unknown\",\"action\":\"unknown\",\"outcome\":\"unknown\",\"later_evidence_excluded\":[\"[2030-01-13] About \\\"Mojpptknq\\\": The selected response was executed on database-da25f8. The team kept administrative observations separate from the recorded evidence and the selected response. ...\"]}",
+          "reasoning": null,
+          "refusal": null,
+          "role": "assistant"
+        },
+        "native_finish_reason": "completed"
+      }
+    ],
+    "created": 1794692061,
+    "id": "gen-1794692061-cK6vsx8wMbMIgswZyrNp",
+    "model": "openai/gpt-5.4-mini",
+    "object": "chat.completion",
+    "provider": "OpenAI",
+    "service_tier": "default",
+    "system_fingerprint": null,
+    "usage": {
+      "completion_tokens": 209,
+      "completion_tokens_details": {
+        "audio_tokens": 0,
+        "image_tokens": 0,
+        "reasoning_tokens": 0
+      },
+      "cost": 0.00119175,
+      "cost_details": {
+        "upstream_inference_completions_cost": 0.0009405,
+        "upstream_inference_cost": 0.00119175,
+        "upstream_inference_prompt_cost": 0.00025125
+      },
+      "is_byok": false,
+      "prompt_tokens": 1487,
+      "prompt_tokens_details": {
+        "audio_tokens": 0,
+        "cache_write_tokens": 0,
+        "cached_tokens": 1280,
+        "video_tokens": 0
+      },
+      "total_tokens": 1696
+    }
+  },
+  "response_sha256": "395332119ec6a47f60d250cc1bae102f8d0df3845138b82ff1d0a3f2966ec491",
+  "seed": 2026111303
+}

@@ -1,0 +1,182 @@
+{
+  "job": {
+    "created_at": 1794688813.428806,
+    "error": null,
+    "id": "907d1be9-29b4-4ef9-b685-f65c11150c01",
+    "org_id": "",
+    "progress": {
+      "edges_created": 8,
+      "nodes_created": 7,
+      "processed_chunks": 1,
+      "total_chunks": 1
+    },
+    "result": {
+      "chunks_failed": 1,
+      "chunks_skipped": 0,
+      "document_uid": "6441f0c6-fa3e-43d1-ad87-f120601a6b33",
+      "edges_created": 8,
+      "errors": [
+        "Reality pass failed: JSON parse failed after 2 attempts: truncated (finish_reason: content_filter, 0 chars received)",
+        "intent pass failed: JSON parse failed after 2 attempts: truncated (finish_reason: content_filter, 0 chars received)",
+        "action pass failed: JSON parse failed after 2 attempts: truncated (finish_reason: content_filter, 0 chars received)"
+      ],
+      "layers": {
+        "action": {
+          "chunks_completed": 0,
+          "passes_failed": 1
+        },
+        "epistemic": {
+          "chunks_completed": 1,
+          "passes_failed": 0
+        },
+        "intent": {
+          "chunks_completed": 0,
+          "passes_failed": 1
+        },
+        "memory": {
+          "chunks_completed": 1,
+          "passes_failed": 0
+        },
+        "reality": {
+          "chunks_completed": 0,
+          "passes_failed": 1
+        }
+      },
+      "nodes_created": 7,
+      "passes_failed": 3,
+      "processing_status": "partial",
+      "provider_refusal": null,
+      "provider_telemetry": {
+        "embedding": {
+          "failed_requests": 0,
+          "model": "openai/text-embedding-3-small",
+          "output_vectors": 0,
+          "requests": 0,
+          "responses": 0,
+          "submitted_input_chars": 0,
+          "submitted_input_items": 0,
+          "token_usage_available": false
+        },
+        "extraction": {
+          "by_model": {
+            "anthropic/claude-haiku-5.5": {
+              "completion_tokens": 238,
+              "failed_requests": 0,
+              "prompt_tokens": 46758,
+              "requests": 8,
+              "responses": 8,
+              "total_tokens": 46996,
+              "usage_reported_responses": 8
+            },
+            "qwen/qwen3.6-plus": {
+              "completion_tokens": 1013,
+              "failed_requests": 0,
+              "prompt_tokens": 10601,
+              "requests": 1,
+              "responses": 1,
+              "total_tokens": 11614,
+              "usage_reported_responses": 1
+            }
+          },
+          "completion_tokens": 1251,
+          "failed_requests": 0,
+          "prompt_tokens": 57359,
+          "requests": 9,
+          "responses": 9,
+          "total_tokens": 58610,
+          "usage_reported_responses": 9
+        }
+      },
+      "status": "partial",
+      "timings": {
+        "chunks": {
+          "chunks": 1,
+          "embedding_ms_max": 0,
+          "embedding_ms_total": 0,
+          "extraction_ms_total": 28252,
+          "permit_wait_ms_max": 0,
+          "permit_wait_ms_total": 0,
+          "wall_ms_max": 28272,
+          "wall_ms_total": 28272
+        },
+        "chunks_persisted_at_ms": 66,
+        "document_permit_wait_ms": 0,
+        "extraction_finished_at_ms": 28338,
+        "passes": {
+          "by_layer": {
+            "action": {
+              "dedup_ms_total": 0,
+              "dedup_wait_ms_total": 0,
+              "failed_passes": 1,
+              "llm_ms_max": 0,
+              "llm_ms_total": 0,
+              "passes": 1,
+              "wall_ms_max": 22549,
+              "wall_ms_total": 22549,
+              "write_page_ms_max": 0,
+              "write_pages": 0,
+              "writes_ms_total": 0
+            },
+            "epistemic": {
+              "dedup_ms_total": 9,
+              "dedup_wait_ms_total": 0,
+              "failed_passes": 0,
+              "llm_ms_max": 21746,
+              "llm_ms_total": 21746,
+              "passes": 1,
+              "wall_ms_max": 25879,
+              "wall_ms_total": 25879,
+              "write_page_ms_max": 77,
+              "write_pages": 2,
+              "writes_ms_total": 135
+            },
+            "intent": {
+              "dedup_ms_total": 0,
+              "dedup_wait_ms_total": 0,
+              "failed_passes": 1,
+              "llm_ms_max": 0,
+              "llm_ms_total": 0,
+              "passes": 1,
+              "wall_ms_max": 25309,
+              "wall_ms_total": 25309,
+              "write_page_ms_max": 0,
+              "write_pages": 0,
+              "writes_ms_total": 0
+            },
+            "memory": {
+              "dedup_ms_total": 2,
+              "dedup_wait_ms_total": 0,
+              "failed_passes": 0,
+              "llm_ms_max": 24325,
+              "llm_ms_total": 24325,
+              "passes": 1,
+              "wall_ms_max": 24411,
+              "wall_ms_total": 24411,
+              "write_page_ms_max": 82,
+              "write_pages": 1,
+              "writes_ms_total": 82
+            },
+            "reality": {
+              "dedup_ms_total": 0,
+              "dedup_wait_ms_total": 0,
+              "failed_passes": 1,
+              "llm_ms_max": 0,
+              "llm_ms_total": 0,
+              "passes": 1,
+              "wall_ms_max": 2373,
+              "wall_ms_total": 2373,
+              "write_page_ms_max": 0,
+              "write_pages": 0,
+              "writes_ms_total": 0
+            }
+          }
+        },
+        "total_ms": 28338
+      },
+      "total_chunks": 1
+    },
+    "status": "completed_with_errors",
+    "title": "Session Transcript: Session session-1178e70f9b77 (logical time 11)"
+  },
+  "status": "completed_with_errors"
+}

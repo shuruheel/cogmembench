@@ -154,6 +154,10 @@ class ClockOrderError(SubstrateError):
     pass
 
 
+class RetrievalBudgetError(SubstrateError):
+    """Raised when rendered retrieval context exceeds its declared ceiling."""
+
+
 @runtime_checkable
 class SubstrateAdapter(Protocol):
     """Synchronous v2 adapter surface; ``quiesce`` is the ingestion barrier."""

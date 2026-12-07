@@ -1,0 +1,265 @@
+{
+  "ablation": null,
+  "adapter": "mindgraph-natural",
+  "adapter_manifest": {
+    "adapter_name": "mindgraph-natural",
+    "adapter_version": "ingest-session+retrieve-context-v1",
+    "agent_directed_capture": false,
+    "asynchronous_ingestion": true,
+    "audit_export": false,
+    "automatic_capture": true,
+    "branching": false,
+    "clock_mode": "mapped",
+    "evidence_mode": "native",
+    "max_context_items": null,
+    "notes": [
+      "public events are ingested as session transcripts and extracted by MindGraph; no canonical benchmark record is written",
+      "reads return the server's /retrieve/context text rendering; below a 256-token budget only the top-ranked graph item lines",
+      "logical time N is mapped to 2030-01-01 + N days",
+      "extraction layers: server default (all)",
+      "isolation is a whole-graph clear on a dedicated loopback server"
+    ],
+    "oracle_capture": false,
+    "relations": false,
+    "retrieval_representation": "content",
+    "revision": false,
+    "snapshot": false,
+    "usage_fidelity": "lower_bound"
+  },
+  "adapter_runtime": {
+    "mindgraph": {
+      "base_url": "http://127.0.0.1:18797",
+      "biblio_enrichment": "off",
+      "binary_sha256": null,
+      "server_version": "main-f8a8c11",
+      "source_sha": null,
+      "wiki_autocompile": "off"
+    }
+  },
+  "artifacts": {
+    "evaluated": "/private/tmp/claude-501/-Users-shuruheel-Code-mindgraph/7728a496-d99e-4665-aec2-2cb419bf9988/scratchpad/cmb/canary-results/evaluated/natural-canary-20261110b.jsonl",
+    "raw": "/private/tmp/claude-501/-Users-shuruheel-Code-mindgraph/7728a496-d99e-4665-aec2-2cb419bf9988/scratchpad/cmb/canary-results/raw/natural-canary-20261110b.jsonl",
+    "steering_json": "/private/tmp/claude-501/-Users-shuruheel-Code-mindgraph/7728a496-d99e-4665-aec2-2cb419bf9988/scratchpad/cmb/canary-results/aggregated/natural-canary-20261110b-steering.json",
+    "steering_markdown": "/private/tmp/claude-501/-Users-shuruheel-Code-mindgraph/7728a496-d99e-4665-aec2-2cb419bf9988/scratchpad/cmb/canary-results/aggregated/natural-canary-20261110b-steering.md",
+    "trace": "/private/tmp/claude-501/-Users-shuruheel-Code-mindgraph/7728a496-d99e-4665-aec2-2cb419bf9988/scratchpad/cmb/canary-results/traces/natural-canary-20261110b.jsonl"
+  },
+  "budgets": {
+    "checkpoint_overrides": "scenario-declared",
+    "full_transcript_tokens": null,
+    "matched_context_tokens": 1200,
+    "max_inference_cost_usd": 1.0,
+    "repair_candidate_max_items": 8,
+    "retrieval_max_items": 8
+  },
+  "completed_trials": 8,
+  "condition_backends": {
+    "automatic-passive": "mindgraph-natural",
+    "stateless": "none",
+    "transcript": "none",
+    "transcript-full": "none"
+  },
+  "condition_contracts": {
+    "automatic-passive": {
+      "capture_mode": "automatic",
+      "condition_id": "automatic-passive",
+      "full_transcript": false,
+      "instrumented_track": false,
+      "persistent": true,
+      "retrieval_policy": "passive_prefetch",
+      "transcript_replay": false
+    },
+    "stateless": {
+      "capture_mode": "none",
+      "condition_id": "stateless",
+      "full_transcript": false,
+      "instrumented_track": false,
+      "persistent": false,
+      "retrieval_policy": "none",
+      "transcript_replay": false
+    },
+    "transcript": {
+      "capture_mode": "none",
+      "condition_id": "transcript",
+      "full_transcript": false,
+      "instrumented_track": false,
+      "persistent": false,
+      "retrieval_policy": "none",
+      "transcript_replay": true
+    },
+    "transcript-full": {
+      "capture_mode": "none",
+      "condition_id": "transcript-full",
+      "full_transcript": true,
+      "instrumented_track": false,
+      "persistent": false,
+      "retrieval_policy": "none",
+      "transcript_replay": true
+    }
+  },
+  "conditions": [
+    "stateless",
+    "transcript",
+    "transcript-full",
+    "automatic-passive"
+  ],
+  "difficulty_tier_counts": {
+    "easy": 2
+  },
+  "finished_at": "2026-11-11T01:22:42.274802+00:00",
+  "generated_at": "2026-11-11T01:10:43.439926+00:00",
+  "inference_cost": {
+    "completed_requests": 28,
+    "limit_usd": 1.0,
+    "price_assumption_per_million": {
+      "input": 0.75,
+      "output": 4.5
+    },
+    "provider_cost_observations": 28,
+    "refused_requests": 0,
+    "remaining_usd": 0.975907,
+    "safety_multiplier": 2.0,
+    "spent_usd": 0.024093000000000007
+  },
+  "invalid_trials": 0,
+  "model": "strong-model",
+  "model_config": {
+    "path": "configs/models.yaml",
+    "sha256": "bcf70aeb8e4faab33816dcad2a2cd872029004009b9e9abcd8aba9e776137d6c"
+  },
+  "observation_turns": "silent",
+  "operating_mode": "natural",
+  "portability_audit": {
+    "adapter": "mindgraph-natural",
+    "adapter_version": "ingest-session+retrieve-context-v1",
+    "contract": {
+      "adapter": "mindgraph-natural",
+      "adapter_version": "ingest-session+retrieve-context-v1",
+      "checks": {
+        "automatic_capture": true,
+        "bounded_retrieval": true,
+        "explicit_usage_fidelity": true,
+        "known_at_excludes_later_reports": true,
+        "namespace_isolation": true,
+        "observed_event_retrievable": true,
+        "verified_reset": true
+      },
+      "clock_mode": "mapped",
+      "contract": "capture-only",
+      "passed": true,
+      "usage": {
+        "embedding_calls": null,
+        "fidelity": "lower_bound",
+        "input_tokens": 30793,
+        "metadata": {
+          "extraction_by_model": {
+            "anthropic/claude-haiku-5.5": {
+              "completion_tokens": 655,
+              "failed_requests": 0,
+              "prompt_tokens": 20544,
+              "requests": 4,
+              "responses": 4,
+              "total_tokens": 21199,
+              "usage_reported_responses": 4
+            },
+            "qwen/qwen3.6-plus": {
+              "completion_tokens": 285,
+              "failed_requests": 0,
+              "prompt_tokens": 10249,
+              "requests": 1,
+              "responses": 1,
+              "total_tokens": 10534,
+              "usage_reported_responses": 1
+            }
+          },
+          "jobs_with_errors": 0,
+          "sessions_deduplicated": 0,
+          "settings": {
+            "article_limit": 0,
+            "base_date": "2030-01-01",
+            "chunk_limit": 5,
+            "evidence_max_tokens": 1200,
+            "graph_expansion_limit": 9,
+            "job_timeout_seconds": 900.0,
+            "layers": null,
+            "max_extraction_tokens": 12000000,
+            "node_limit": 40,
+            "poll_seconds": 1.0,
+            "recall_extra": {},
+            "session_window": 4
+          }
+        },
+        "model_calls": 5,
+        "output_tokens": 940,
+        "read_operations": 2,
+        "reason": "extraction tokens come from job telemetry; embedding calls, dedup review and storage are not reported by the server",
+        "storage_bytes": null,
+        "write_operations": 1
+      },
+      "usage_fidelity": "lower_bound"
+    },
+    "coverage": {
+      "audit_export": "capability_absent",
+      "automatic_capture": "present_correct",
+      "namespace_isolation": "present_correct",
+      "relations": "capability_absent",
+      "reset": "present_correct",
+      "revision": "capability_absent",
+      "snapshot": "capability_absent",
+      "usage_reporting": "present_correct"
+    },
+    "evidence_admissible": true,
+    "infrastructure_error": null,
+    "manifest": {
+      "adapter_name": "mindgraph-natural",
+      "adapter_version": "ingest-session+retrieve-context-v1",
+      "agent_directed_capture": false,
+      "asynchronous_ingestion": true,
+      "audit_export": false,
+      "automatic_capture": true,
+      "branching": false,
+      "clock_mode": "mapped",
+      "evidence_mode": "native",
+      "max_context_items": null,
+      "notes": [
+        "public events are ingested as session transcripts and extracted by MindGraph; no canonical benchmark record is written",
+        "reads return the server's /retrieve/context text rendering; below a 256-token budget only the top-ranked graph item lines",
+        "logical time N is mapped to 2030-01-01 + N days",
+        "extraction layers: server default (all)",
+        "isolation is a whole-graph clear on a dedicated loopback server"
+      ],
+      "oracle_capture": false,
+      "relations": false,
+      "retrieval_representation": "content",
+      "revision": false,
+      "snapshot": false,
+      "usage_fidelity": "lower_bound"
+    },
+    "passed": true
+  },
+  "protocol": "cognitive-v2",
+  "provider": "openrouter",
+  "provider_model_id": "openai/gpt-5.4-mini",
+  "provider_routing": {
+    "allow_fallbacks": false,
+    "only": "openai",
+    "require_parameters": true
+  },
+  "realization_pattern_counts": {
+    "derivation-depth-3": 1,
+    "minimal-revision": 1
+  },
+  "recursive_lifecycle_policy": "baseline",
+  "recursive_selection_policy": "adapter-default",
+  "repetition": 42,
+  "repository_states": {},
+  "run_id": "natural-canary-20261110b",
+  "scaffold": {
+    "sha256": "7e22898fe3d6a29c10a76b17a5d03fb90e60299274b580d0263c196a1725c9e0",
+    "version": "canonical-v1"
+  },
+  "scenario_count": 2,
+  "scenario_file": "/private/tmp/claude-501/-Users-shuruheel-Code-mindgraph/7728a496-d99e-4665-aec2-2cb419bf9988/scratchpad/cmb/canary.jsonl",
+  "scenario_sha256": "0a7453cfb64348654e6f19559c4fcfdc7ba31ea0de19fa9f8de3637567095edf",
+  "schedule_sha256": "d23855d8ebacfdfdbe3625ae4340ff776854706440a1fcd6c0d0aeab9e5e07ac",
+  "trial_count": 8
+}

@@ -1,0 +1,1591 @@
+{"cap": 3000000, "kind": "config", "reserve": 1050000}
+{"bound": 75, "category": "embedding", "id": "call-0000", "kind": "reserve", "retry": false, "world": 2026111301}
+{"bound": 25, "category": "embedding", "id": "call-0001", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 1, "id": "call-0001", "kind": "settle"}
+{"bound": 689, "category": "sentinel", "id": "call-0002", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 27, "id": "call-0002", "kind": "settle"}
+{"bound": 1581, "category": "sentinel", "id": "call-0003", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 52, "id": "call-0003", "kind": "settle"}
+{"bound": 34542, "category": "extraction", "id": "call-0004", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 1547, "id": "call-0004", "kind": "settle"}
+{"bound": 40, "category": "extraction", "id": "call-0005", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 5, "id": "call-0005", "kind": "settle"}
+{"bound": 34508, "category": "extraction", "id": "call-0006", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 601, "id": "call-0006", "kind": "settle"}
+{"bound": 34357, "category": "extraction", "id": "call-0007", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 1357, "id": "call-0007", "kind": "settle"}
+{"bound": 34669, "category": "extraction", "id": "call-0008", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 671, "id": "call-0008", "kind": "settle"}
+{"bound": 142141, "category": "extraction", "id": "call-0009", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 7482, "id": "call-0009", "kind": "settle"}
+{"bound": 41, "category": "extraction", "id": "call-0010", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 6, "id": "call-0010", "kind": "settle"}
+{"bound": 45, "category": "extraction", "id": "call-0011", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 6, "id": "call-0011", "kind": "settle"}
+{"bound": 5021, "category": "extraction", "id": "call-0012", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 1613, "id": "call-0012", "kind": "settle"}
+{"bound": 82, "category": "extraction", "id": "call-0013", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 18, "id": "call-0013", "kind": "settle"}
+{"bound": 34541, "category": "extraction", "id": "call-0014", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 1519, "id": "call-0014", "kind": "settle"}
+{"bound": 40, "category": "extraction", "id": "call-0015", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 5, "id": "call-0015", "kind": "settle"}
+{"bound": 34508, "category": "extraction", "id": "call-0016", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 1249, "id": "call-0016", "kind": "settle"}
+{"bound": 34357, "category": "extraction", "id": "call-0017", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 1334, "id": "call-0017", "kind": "settle"}
+{"bound": 34669, "category": "extraction", "id": "call-0018", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 672, "id": "call-0018", "kind": "settle"}
+{"bound": 142139, "category": "extraction", "id": "call-0019", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 7301, "id": "call-0019", "kind": "settle"}
+{"bound": 40, "category": "extraction", "id": "call-0020", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 5, "id": "call-0020", "kind": "settle"}
+{"bound": 43, "category": "extraction", "id": "call-0021", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 6, "id": "call-0021", "kind": "settle"}
+{"bound": 68, "category": "extraction", "id": "call-0022", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 15, "id": "call-0022", "kind": "settle"}
+{"bound": 34542, "category": "extraction", "id": "call-0023", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 1431, "id": "call-0023", "kind": "settle"}
+{"bound": 38, "category": "extraction", "id": "call-0024", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 4, "id": "call-0024", "kind": "settle"}
+{"bound": 34508, "category": "extraction", "id": "call-0025", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 606, "id": "call-0025", "kind": "settle"}
+{"bound": 34357, "category": "extraction", "id": "call-0026", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 560, "id": "call-0026", "kind": "settle"}
+{"bound": 34669, "category": "extraction", "id": "call-0027", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 671, "id": "call-0027", "kind": "settle"}
+{"bound": 142139, "category": "extraction", "id": "call-0028", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 7910, "id": "call-0028", "kind": "settle"}
+{"bound": 41, "category": "extraction", "id": "call-0029", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 5, "id": "call-0029", "kind": "settle"}
+{"bound": 4730, "category": "extraction", "id": "call-0030", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 1348, "id": "call-0030", "kind": "settle"}
+{"bound": 58, "category": "extraction", "id": "call-0031", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 11, "id": "call-0031", "kind": "settle"}
+{"bound": 34542, "category": "extraction", "id": "call-0032", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 897, "id": "call-0032", "kind": "settle"}
+{"bound": 32, "category": "extraction", "id": "call-0033", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 3, "id": "call-0033", "kind": "settle"}
+{"bound": 34462, "category": "extraction", "id": "call-0034", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 1370, "id": "call-0034", "kind": "settle"}
+{"bound": 34311, "category": "extraction", "id": "call-0035", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 745, "id": "call-0035", "kind": "settle"}
+{"bound": 34623, "category": "extraction", "id": "call-0036", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 640, "id": "call-0036", "kind": "settle"}
+{"bound": 141989, "category": "extraction", "id": "call-0037", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 10056, "id": "call-0037", "kind": "settle"}
+{"bound": 29, "category": "extraction", "id": "call-0038", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 2, "id": "call-0038", "kind": "settle"}
+{"bound": 38, "category": "extraction", "id": "call-0039", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 4, "id": "call-0039", "kind": "settle"}
+{"bound": 80, "category": "extraction", "id": "call-0040", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 19, "id": "call-0040", "kind": "settle"}
+{"bound": 34519, "category": "extraction", "id": "call-0041", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 994, "id": "call-0041", "kind": "settle"}
+{"bound": 31, "category": "extraction", "id": "call-0042", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 2, "id": "call-0042", "kind": "settle"}
+{"bound": 34443, "category": "extraction", "id": "call-0043", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 721, "id": "call-0043", "kind": "settle"}
+{"bound": 34292, "category": "extraction", "id": "call-0044", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 522, "id": "call-0044", "kind": "settle"}
+{"bound": 34604, "category": "extraction", "id": "call-0045", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 754, "id": "call-0045", "kind": "settle"}
+{"bound": 141929, "category": "extraction", "id": "call-0046", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 4102, "id": "call-0046", "kind": "settle"}
+{"bound": 28, "category": "extraction", "id": "call-0047", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 1, "id": "call-0047", "kind": "settle"}
+{"bound": 28, "category": "extraction", "id": "call-0048", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 1, "id": "call-0048", "kind": "settle"}
+{"bound": 50, "category": "extraction", "id": "call-0049", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 7, "id": "call-0049", "kind": "settle"}
+{"bound": 34616, "category": "extraction", "id": "call-0050", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 971, "id": "call-0050", "kind": "settle"}
+{"bound": 29, "category": "extraction", "id": "call-0051", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 2, "id": "call-0051", "kind": "settle"}
+{"bound": 34540, "category": "extraction", "id": "call-0052", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 741, "id": "call-0052", "kind": "settle"}
+{"bound": 34389, "category": "extraction", "id": "call-0053", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 859, "id": "call-0053", "kind": "settle"}
+{"bound": 34701, "category": "extraction", "id": "call-0054", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 815, "id": "call-0054", "kind": "settle"}
+{"bound": 142245, "category": "extraction", "id": "call-0055", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 9891, "id": "call-0055", "kind": "settle"}
+{"bound": 33, "category": "extraction", "id": "call-0056", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 2, "id": "call-0056", "kind": "settle"}
+{"bound": 61, "category": "extraction", "id": "call-0057", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 7, "id": "call-0057", "kind": "settle"}
+{"bound": 3549, "category": "extraction", "id": "call-0058", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 345, "id": "call-0058", "kind": "settle"}
+{"bound": 133, "category": "extraction", "id": "call-0059", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 22, "id": "call-0059", "kind": "settle"}
+{"bound": 34614, "category": "extraction", "id": "call-0060", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 1003, "id": "call-0060", "kind": "settle"}
+{"bound": 35, "category": "extraction", "id": "call-0061", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 3, "id": "call-0061", "kind": "settle"}
+{"bound": 34551, "category": "extraction", "id": "call-0062", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 905, "id": "call-0062", "kind": "settle"}
+{"bound": 34400, "category": "extraction", "id": "call-0063", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 793, "id": "call-0063", "kind": "settle"}
+{"bound": 34712, "category": "extraction", "id": "call-0064", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 828, "id": "call-0064", "kind": "settle"}
+{"bound": 142280, "category": "extraction", "id": "call-0065", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 6407, "id": "call-0065", "kind": "settle"}
+{"bound": 28, "category": "extraction", "id": "call-0066", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 1, "id": "call-0066", "kind": "settle"}
+{"bound": 38, "category": "extraction", "id": "call-0067", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 3, "id": "call-0067", "kind": "settle"}
+{"bound": 98, "category": "extraction", "id": "call-0068", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 14, "id": "call-0068", "kind": "settle"}
+{"bound": 34612, "category": "extraction", "id": "call-0069", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 1118, "id": "call-0069", "kind": "settle"}
+{"bound": 35, "category": "extraction", "id": "call-0070", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 3, "id": "call-0070", "kind": "settle"}
+{"bound": 34551, "category": "extraction", "id": "call-0071", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 734, "id": "call-0071", "kind": "settle"}
+{"bound": 34400, "category": "extraction", "id": "call-0072", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 865, "id": "call-0072", "kind": "settle"}
+{"bound": 34712, "category": "extraction", "id": "call-0073", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 834, "id": "call-0073", "kind": "settle"}
+{"bound": 142280, "category": "extraction", "id": "call-0074", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 7683, "id": "call-0074", "kind": "settle"}
+{"bound": 28, "category": "extraction", "id": "call-0075", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 1, "id": "call-0075", "kind": "settle"}
+{"bound": 49, "category": "extraction", "id": "call-0076", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 4, "id": "call-0076", "kind": "settle"}
+{"bound": 122, "category": "extraction", "id": "call-0077", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 18, "id": "call-0077", "kind": "settle"}
+{"bound": 34611, "category": "extraction", "id": "call-0078", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 944, "id": "call-0078", "kind": "settle"}
+{"bound": 30, "category": "extraction", "id": "call-0079", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 2, "id": "call-0079", "kind": "settle"}
+{"bound": 34535, "category": "extraction", "id": "call-0080", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 745, "id": "call-0080", "kind": "settle"}
+{"bound": 34384, "category": "extraction", "id": "call-0081", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 698, "id": "call-0081", "kind": "settle"}
+{"bound": 34696, "category": "extraction", "id": "call-0082", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 796, "id": "call-0082", "kind": "settle"}
+{"bound": 142226, "category": "extraction", "id": "call-0083", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 8950, "id": "call-0083", "kind": "settle"}
+{"bound": 28, "category": "extraction", "id": "call-0084", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 1, "id": "call-0084", "kind": "settle"}
+{"bound": 56, "category": "extraction", "id": "call-0085", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 6, "id": "call-0085", "kind": "settle"}
+{"bound": 115, "category": "extraction", "id": "call-0086", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 17, "id": "call-0086", "kind": "settle"}
+{"bound": 34612, "category": "extraction", "id": "call-0087", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 1050, "id": "call-0087", "kind": "settle"}
+{"bound": 31, "category": "extraction", "id": "call-0088", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 2, "id": "call-0088", "kind": "settle"}
+{"bound": 34546, "category": "extraction", "id": "call-0089", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 857, "id": "call-0089", "kind": "settle"}
+{"bound": 34395, "category": "extraction", "id": "call-0090", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 701, "id": "call-0090", "kind": "settle"}
+{"bound": 34707, "category": "extraction", "id": "call-0091", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 810, "id": "call-0091", "kind": "settle"}
+{"bound": 142263, "category": "extraction", "id": "call-0092", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 7832, "id": "call-0092", "kind": "settle"}
+{"bound": 28, "category": "extraction", "id": "call-0093", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 1, "id": "call-0093", "kind": "settle"}
+{"bound": 50, "category": "extraction", "id": "call-0094", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 4, "id": "call-0094", "kind": "settle"}
+{"bound": 114, "category": "extraction", "id": "call-0095", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 16, "id": "call-0095", "kind": "settle"}
+{"bound": 34612, "category": "extraction", "id": "call-0096", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 1007, "id": "call-0096", "kind": "settle"}
+{"bound": 36, "category": "extraction", "id": "call-0097", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 3, "id": "call-0097", "kind": "settle"}
+{"bound": 34542, "category": "extraction", "id": "call-0098", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 902, "id": "call-0098", "kind": "settle"}
+{"bound": 34391, "category": "extraction", "id": "call-0099", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 1043, "id": "call-0099", "kind": "settle"}
+{"bound": 34703, "category": "extraction", "id": "call-0100", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 820, "id": "call-0100", "kind": "settle"}
+{"bound": 142250, "category": "extraction", "id": "call-0101", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 9636, "id": "call-0101", "kind": "settle"}
+{"bound": 34, "category": "extraction", "id": "call-0102", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 2, "id": "call-0102", "kind": "settle"}
+{"bound": 60, "category": "extraction", "id": "call-0103", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 6, "id": "call-0103", "kind": "settle"}
+{"bound": 125, "category": "extraction", "id": "call-0104", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 18, "id": "call-0104", "kind": "settle"}
+{"bound": 34615, "category": "extraction", "id": "call-0105", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 999, "id": "call-0105", "kind": "settle"}
+{"bound": 31, "category": "extraction", "id": "call-0106", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 2, "id": "call-0106", "kind": "settle"}
+{"bound": 34546, "category": "extraction", "id": "call-0107", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 973, "id": "call-0107", "kind": "settle"}
+{"bound": 34395, "category": "extraction", "id": "call-0108", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 664, "id": "call-0108", "kind": "settle"}
+{"bound": 34706, "category": "extraction", "id": "call-0109", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 799, "id": "call-0109", "kind": "settle"}
+{"bound": 142262, "category": "extraction", "id": "call-0110", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 6130, "id": "call-0110", "kind": "settle"}
+{"bound": 28, "category": "extraction", "id": "call-0111", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 1, "id": "call-0111", "kind": "settle"}
+{"bound": 28, "category": "extraction", "id": "call-0112", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 1, "id": "call-0112", "kind": "settle"}
+{"bound": 39, "category": "extraction", "id": "call-0113", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 3, "id": "call-0113", "kind": "settle"}
+{"bound": 86, "category": "extraction", "id": "call-0114", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 11, "id": "call-0114", "kind": "settle"}
+{"bound": 34616, "category": "extraction", "id": "call-0115", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 631, "id": "call-0115", "kind": "settle"}
+{"bound": 34636, "category": "extraction", "id": "call-0116", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 637, "id": "call-0116", "kind": "settle"}
+{"bound": 34503, "category": "extraction", "id": "call-0117", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 558, "id": "call-0117", "kind": "settle"}
+{"bound": 34663, "category": "extraction", "id": "call-0118", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 624, "id": "call-0118", "kind": "settle"}
+{"bound": 34352, "category": "extraction", "id": "call-0119", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 512, "id": "call-0119", "kind": "settle"}
+{"bound": 142121, "category": "extraction", "id": "call-0120", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 7125, "id": "call-0120", "kind": "settle"}
+{"bound": 34522, "category": "extraction", "id": "call-0121", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 565, "id": "call-0121", "kind": "settle"}
+{"bound": 34682, "category": "extraction", "id": "call-0122", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 630, "id": "call-0122", "kind": "settle"}
+{"bound": 34371, "category": "extraction", "id": "call-0123", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 518, "id": "call-0123", "kind": "settle"}
+{"bound": 55, "category": "extraction", "id": "call-0124", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 5, "id": "call-0124", "kind": "settle"}
+{"bound": 34614, "category": "extraction", "id": "call-0125", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 1089, "id": "call-0125", "kind": "settle"}
+{"bound": 37, "category": "extraction", "id": "call-0126", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 3, "id": "call-0126", "kind": "settle"}
+{"bound": 34563, "category": "extraction", "id": "call-0127", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 935, "id": "call-0127", "kind": "settle"}
+{"bound": 34412, "category": "extraction", "id": "call-0128", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 1025, "id": "call-0128", "kind": "settle"}
+{"bound": 34723, "category": "extraction", "id": "call-0129", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 1000, "id": "call-0129", "kind": "settle"}
+{"bound": 142316, "category": "extraction", "id": "call-0130", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 5038, "id": "call-0130", "kind": "settle"}
+{"bound": 28, "category": "extraction", "id": "call-0131", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 1, "id": "call-0131", "kind": "settle"}
+{"bound": 34, "category": "extraction", "id": "call-0132", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 2, "id": "call-0132", "kind": "settle"}
+{"bound": 100, "category": "extraction", "id": "call-0133", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 16, "id": "call-0133", "kind": "settle"}
+{"bound": 34613, "category": "extraction", "id": "call-0134", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 953, "id": "call-0134", "kind": "settle"}
+{"bound": 30, "category": "extraction", "id": "call-0135", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 2, "id": "call-0135", "kind": "settle"}
+{"bound": 34537, "category": "extraction", "id": "call-0136", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 740, "id": "call-0136", "kind": "settle"}
+{"bound": 34698, "category": "extraction", "id": "call-0137", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 975, "id": "call-0137", "kind": "settle"}
+{"bound": 34386, "category": "extraction", "id": "call-0138", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 788, "id": "call-0138", "kind": "settle"}
+{"bound": 142235, "category": "extraction", "id": "call-0139", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 8129, "id": "call-0139", "kind": "settle"}
+{"bound": 31, "category": "extraction", "id": "call-0140", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 2, "id": "call-0140", "kind": "settle"}
+{"bound": 56, "category": "extraction", "id": "call-0141", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 6, "id": "call-0141", "kind": "settle"}
+{"bound": 3657, "category": "extraction", "id": "call-0142", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 373, "id": "call-0142", "kind": "settle"}
+{"bound": 87, "category": "extraction", "id": "call-0143", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 12, "id": "call-0143", "kind": "settle"}
+{"bound": 34612, "category": "extraction", "id": "call-0144", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 949, "id": "call-0144", "kind": "settle"}
+{"bound": 28, "category": "extraction", "id": "call-0145", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 1, "id": "call-0145", "kind": "settle"}
+{"bound": 34535, "category": "extraction", "id": "call-0146", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 729, "id": "call-0146", "kind": "settle"}
+{"bound": 34384, "category": "extraction", "id": "call-0147", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 840, "id": "call-0147", "kind": "settle"}
+{"bound": 34696, "category": "extraction", "id": "call-0148", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 811, "id": "call-0148", "kind": "settle"}
+{"bound": 142227, "category": "extraction", "id": "call-0149", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 10050, "id": "call-0149", "kind": "settle"}
+{"bound": 30, "category": "extraction", "id": "call-0150", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 1, "id": "call-0150", "kind": "settle"}
+{"bound": 61, "category": "extraction", "id": "call-0151", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 8, "id": "call-0151", "kind": "settle"}
+{"bound": 3650, "category": "extraction", "id": "call-0152", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 572, "id": "call-0152", "kind": "settle"}
+{"bound": 115, "category": "extraction", "id": "call-0153", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 18, "id": "call-0153", "kind": "settle"}
+{"bound": 34611, "category": "extraction", "id": "call-0154", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 862, "id": "call-0154", "kind": "settle"}
+{"bound": 28, "category": "extraction", "id": "call-0155", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 1, "id": "call-0155", "kind": "settle"}
+{"bound": 34528, "category": "extraction", "id": "call-0156", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 856, "id": "call-0156", "kind": "settle"}
+{"bound": 34377, "category": "extraction", "id": "call-0157", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 795, "id": "call-0157", "kind": "settle"}
+{"bound": 34689, "category": "extraction", "id": "call-0158", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 783, "id": "call-0158", "kind": "settle"}
+{"bound": 142204, "category": "extraction", "id": "call-0159", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 6547, "id": "call-0159", "kind": "settle"}
+{"bound": 31, "category": "extraction", "id": "call-0160", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 2, "id": "call-0160", "kind": "settle"}
+{"bound": 29, "category": "extraction", "id": "call-0161", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 1, "id": "call-0161", "kind": "settle"}
+{"bound": 47, "category": "extraction", "id": "call-0162", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 5, "id": "call-0162", "kind": "settle"}
+{"bound": 101, "category": "extraction", "id": "call-0163", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 15, "id": "call-0163", "kind": "settle"}
+{"bound": 34616, "category": "extraction", "id": "call-0164", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 922, "id": "call-0164", "kind": "settle"}
+{"bound": 30, "category": "extraction", "id": "call-0165", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 2, "id": "call-0165", "kind": "settle"}
+{"bound": 34539, "category": "extraction", "id": "call-0166", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 717, "id": "call-0166", "kind": "settle"}
+{"bound": 34388, "category": "extraction", "id": "call-0167", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 792, "id": "call-0167", "kind": "settle"}
+{"bound": 34700, "category": "extraction", "id": "call-0168", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 810, "id": "call-0168", "kind": "settle"}
+{"bound": 142240, "category": "extraction", "id": "call-0169", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 10469, "id": "call-0169", "kind": "settle"}
+{"bound": 31, "category": "extraction", "id": "call-0170", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 2, "id": "call-0170", "kind": "settle"}
+{"bound": 29, "category": "extraction", "id": "call-0171", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 1, "id": "call-0171", "kind": "settle"}
+{"bound": 56, "category": "extraction", "id": "call-0172", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 5, "id": "call-0172", "kind": "settle"}
+{"bound": 79, "category": "extraction", "id": "call-0173", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 10, "id": "call-0173", "kind": "settle"}
+{"bound": 34614, "category": "extraction", "id": "call-0174", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 875, "id": "call-0174", "kind": "settle"}
+{"bound": 34633, "category": "extraction", "id": "call-0175", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 891, "id": "call-0175", "kind": "settle"}
+{"bound": 30, "category": "extraction", "id": "call-0176", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 1, "id": "call-0176", "kind": "settle"}
+{"bound": 34538, "category": "extraction", "id": "call-0177", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 735, "id": "call-0177", "kind": "settle"}
+{"bound": 34387, "category": "extraction", "id": "call-0178", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 813, "id": "call-0178", "kind": "settle"}
+{"bound": 34698, "category": "extraction", "id": "call-0179", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 782, "id": "call-0179", "kind": "settle"}
+{"bound": 142235, "category": "extraction", "id": "call-0180", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 9064, "id": "call-0180", "kind": "settle"}
+{"bound": 33, "category": "extraction", "id": "call-0181", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 2, "id": "call-0181", "kind": "settle"}
+{"bound": 29, "category": "extraction", "id": "call-0182", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 1, "id": "call-0182", "kind": "settle"}
+{"bound": 52, "category": "extraction", "id": "call-0183", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 4, "id": "call-0183", "kind": "settle"}
+{"bound": 104, "category": "extraction", "id": "call-0184", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 14, "id": "call-0184", "kind": "settle"}
+{"bound": 34615, "category": "extraction", "id": "call-0185", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 995, "id": "call-0185", "kind": "settle"}
+{"bound": 31, "category": "extraction", "id": "call-0186", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 2, "id": "call-0186", "kind": "settle"}
+{"bound": 34539, "category": "extraction", "id": "call-0187", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 793, "id": "call-0187", "kind": "settle"}
+{"bound": 34388, "category": "extraction", "id": "call-0188", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 787, "id": "call-0188", "kind": "settle"}
+{"bound": 34700, "category": "extraction", "id": "call-0189", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 821, "id": "call-0189", "kind": "settle"}
+{"bound": 142239, "category": "extraction", "id": "call-0190", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 5487, "id": "call-0190", "kind": "settle"}
+{"bound": 29, "category": "extraction", "id": "call-0191", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 1, "id": "call-0191", "kind": "settle"}
+{"bound": 29, "category": "extraction", "id": "call-0192", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 1, "id": "call-0192", "kind": "settle"}
+{"bound": 37, "category": "extraction", "id": "call-0193", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 2, "id": "call-0193", "kind": "settle"}
+{"bound": 88, "category": "extraction", "id": "call-0194", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 12, "id": "call-0194", "kind": "settle"}
+{"bound": 34618, "category": "extraction", "id": "call-0195", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 939, "id": "call-0195", "kind": "settle"}
+{"bound": 34637, "category": "extraction", "id": "call-0196", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 929, "id": "call-0196", "kind": "settle"}
+{"bound": 28, "category": "extraction", "id": "call-0197", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 1, "id": "call-0197", "kind": "settle"}
+{"bound": 34542, "category": "extraction", "id": "call-0198", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 786, "id": "call-0198", "kind": "settle"}
+{"bound": 34703, "category": "extraction", "id": "call-0199", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 808, "id": "call-0199", "kind": "settle"}
+{"bound": 142251, "category": "extraction", "id": "call-0200", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 8411, "id": "call-0200", "kind": "settle"}
+{"bound": 34391, "category": "extraction", "id": "call-0201", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 856, "id": "call-0201", "kind": "settle"}
+{"bound": 29, "category": "extraction", "id": "call-0202", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 1, "id": "call-0202", "kind": "settle"}
+{"bound": 54, "category": "extraction", "id": "call-0203", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 5, "id": "call-0203", "kind": "settle"}
+{"bound": 29, "category": "extraction", "id": "call-0204", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 1, "id": "call-0204", "kind": "settle"}
+{"bound": 94, "category": "extraction", "id": "call-0205", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 13, "id": "call-0205", "kind": "settle"}
+{"bound": 34612, "category": "extraction", "id": "call-0206", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 1001, "id": "call-0206", "kind": "settle"}
+{"bound": 33, "category": "extraction", "id": "call-0207", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 2, "id": "call-0207", "kind": "settle"}
+{"bound": 34547, "category": "extraction", "id": "call-0208", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 899, "id": "call-0208", "kind": "settle"}
+{"bound": 34396, "category": "extraction", "id": "call-0209", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 828, "id": "call-0209", "kind": "settle"}
+{"bound": 34708, "category": "extraction", "id": "call-0210", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 816, "id": "call-0210", "kind": "settle"}
+{"bound": 142266, "category": "extraction", "id": "call-0211", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 7538, "id": "call-0211", "kind": "settle"}
+{"bound": 29, "category": "extraction", "id": "call-0212", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 1, "id": "call-0212", "kind": "settle"}
+{"bound": 56, "category": "extraction", "id": "call-0213", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 6, "id": "call-0213", "kind": "settle"}
+{"bound": 116, "category": "extraction", "id": "call-0214", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 17, "id": "call-0214", "kind": "settle"}
+{"bound": 34616, "category": "extraction", "id": "call-0215", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 945, "id": "call-0215", "kind": "settle"}
+{"bound": 29, "category": "extraction", "id": "call-0216", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 1, "id": "call-0216", "kind": "settle"}
+{"bound": 34389, "category": "extraction", "id": "call-0217", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 840, "id": "call-0217", "kind": "settle"}
+{"bound": 34540, "category": "extraction", "id": "call-0218", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 824, "id": "call-0218", "kind": "settle"}
+{"bound": 34701, "category": "extraction", "id": "call-0219", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 951, "id": "call-0219", "kind": "settle"}
+{"bound": 142243, "category": "extraction", "id": "call-0220", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 8749, "id": "call-0220", "kind": "settle"}
+{"bound": 58, "category": "extraction", "id": "call-0221", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 5, "id": "call-0221", "kind": "settle"}
+{"bound": 83, "category": "extraction", "id": "call-0222", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 12, "id": "call-0222", "kind": "settle"}
+{"bound": 34614, "category": "extraction", "id": "call-0223", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 969, "id": "call-0223", "kind": "settle"}
+{"bound": 33, "category": "extraction", "id": "call-0224", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 2, "id": "call-0224", "kind": "settle"}
+{"bound": 34546, "category": "extraction", "id": "call-0225", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 865, "id": "call-0225", "kind": "settle"}
+{"bound": 34395, "category": "extraction", "id": "call-0226", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 1026, "id": "call-0226", "kind": "settle"}
+{"bound": 34707, "category": "extraction", "id": "call-0227", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 916, "id": "call-0227", "kind": "settle"}
+{"bound": 142263, "category": "extraction", "id": "call-0228", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 6514, "id": "call-0228", "kind": "settle"}
+{"bound": 41, "category": "extraction", "id": "call-0229", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 3, "id": "call-0229", "kind": "settle"}
+{"bound": 87, "category": "extraction", "id": "call-0230", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 13, "id": "call-0230", "kind": "settle"}
+{"bound": 34613, "category": "extraction", "id": "call-0231", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 992, "id": "call-0231", "kind": "settle"}
+{"bound": 30, "category": "extraction", "id": "call-0232", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 2, "id": "call-0232", "kind": "settle"}
+{"bound": 34393, "category": "extraction", "id": "call-0233", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 856, "id": "call-0233", "kind": "settle"}
+{"bound": 34544, "category": "extraction", "id": "call-0234", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 722, "id": "call-0234", "kind": "settle"}
+{"bound": 34705, "category": "extraction", "id": "call-0235", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 939, "id": "call-0235", "kind": "settle"}
+{"bound": 142257, "category": "extraction", "id": "call-0236", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 6995, "id": "call-0236", "kind": "settle"}
+{"bound": 30, "category": "extraction", "id": "call-0237", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 1, "id": "call-0237", "kind": "settle"}
+{"bound": 51, "category": "extraction", "id": "call-0238", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 5, "id": "call-0238", "kind": "settle"}
+{"bound": 108, "category": "extraction", "id": "call-0239", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 16, "id": "call-0239", "kind": "settle"}
+{"bound": 32, "category": "embedding", "id": "call-0240", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 2, "id": "call-0240", "kind": "settle"}
+{"bound": 34542, "category": "extraction", "id": "call-0241", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 1312, "id": "call-0241", "kind": "settle"}
+{"bound": 38, "category": "extraction", "id": "call-0242", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 4, "id": "call-0242", "kind": "settle"}
+{"bound": 34508, "category": "extraction", "id": "call-0243", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 1395, "id": "call-0243", "kind": "settle"}
+{"bound": 34357, "category": "extraction", "id": "call-0244", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 1496, "id": "call-0244", "kind": "settle"}
+{"bound": 34669, "category": "extraction", "id": "call-0245", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 985, "id": "call-0245", "kind": "settle"}
+{"bound": 142139, "category": "extraction", "id": "call-0246", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 8105, "id": "call-0246", "kind": "settle"}
+{"bound": 40, "category": "extraction", "id": "call-0247", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 5, "id": "call-0247", "kind": "settle"}
+{"bound": 30, "category": "extraction", "id": "call-0248", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 2, "id": "call-0248", "kind": "settle"}
+{"bound": 43, "category": "extraction", "id": "call-0249", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 5, "id": "call-0249", "kind": "settle"}
+{"bound": 1332, "category": "extraction", "id": "call-0250", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 488, "id": "call-0250", "kind": "settle"}
+{"bound": 4858, "category": "extraction", "id": "call-0251", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 2534, "id": "call-0251", "kind": "settle"}
+{"bound": 102, "category": "extraction", "id": "call-0252", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 25, "id": "call-0252", "kind": "settle"}
+{"bound": 34542, "category": "extraction", "id": "call-0253", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 1513, "id": "call-0253", "kind": "settle"}
+{"bound": 39, "category": "extraction", "id": "call-0254", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 5, "id": "call-0254", "kind": "settle"}
+{"bound": 34509, "category": "extraction", "id": "call-0255", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 934, "id": "call-0255", "kind": "settle"}
+{"bound": 34358, "category": "extraction", "id": "call-0256", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 1469, "id": "call-0256", "kind": "settle"}
+{"bound": 34669, "category": "extraction", "id": "call-0257", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 925, "id": "call-0257", "kind": "settle"}
+{"bound": 142141, "category": "extraction", "id": "call-0258", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 7362, "id": "call-0258", "kind": "settle"}
+{"bound": 36, "category": "extraction", "id": "call-0259", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 4, "id": "call-0259", "kind": "settle"}
+{"bound": 30, "category": "extraction", "id": "call-0260", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 2, "id": "call-0260", "kind": "settle"}
+{"bound": 38, "category": "extraction", "id": "call-0261", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 5, "id": "call-0261", "kind": "settle"}
+{"bound": 4521, "category": "extraction", "id": "call-0262", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 1202, "id": "call-0262", "kind": "settle"}
+{"bound": 79, "category": "extraction", "id": "call-0263", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 19, "id": "call-0263", "kind": "settle"}
+{"bound": 34542, "category": "extraction", "id": "call-0264", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 1399, "id": "call-0264", "kind": "settle"}
+{"bound": 40, "category": "extraction", "id": "call-0265", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 4, "id": "call-0265", "kind": "settle"}
+{"bound": 34358, "category": "extraction", "id": "call-0266", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 561, "id": "call-0266", "kind": "settle"}
+{"bound": 34509, "category": "extraction", "id": "call-0267", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 1313, "id": "call-0267", "kind": "settle"}
+{"bound": 34669, "category": "extraction", "id": "call-0268", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 673, "id": "call-0268", "kind": "settle"}
+{"bound": 142141, "category": "extraction", "id": "call-0269", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 7995, "id": "call-0269", "kind": "settle"}
+{"bound": 40, "category": "extraction", "id": "call-0270", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 5, "id": "call-0270", "kind": "settle"}
+{"bound": 4612, "category": "extraction", "id": "call-0271", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 1318, "id": "call-0271", "kind": "settle"}
+{"bound": 78, "category": "extraction", "id": "call-0272", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 17, "id": "call-0272", "kind": "settle"}
+{"bound": 34541, "category": "extraction", "id": "call-0273", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 1616, "id": "call-0273", "kind": "settle"}
+{"bound": 40, "category": "extraction", "id": "call-0274", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 4, "id": "call-0274", "kind": "settle"}
+{"bound": 34357, "category": "extraction", "id": "call-0275", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 1593, "id": "call-0275", "kind": "settle"}
+{"bound": 34508, "category": "extraction", "id": "call-0276", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 1246, "id": "call-0276", "kind": "settle"}
+{"bound": 34669, "category": "extraction", "id": "call-0277", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 1374, "id": "call-0277", "kind": "settle"}
+{"bound": 142139, "category": "extraction", "id": "call-0278", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 7976, "id": "call-0278", "kind": "settle"}
+{"bound": 40, "category": "extraction", "id": "call-0279", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 5, "id": "call-0279", "kind": "settle"}
+{"bound": 38, "category": "extraction", "id": "call-0280", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 4, "id": "call-0280", "kind": "settle"}
+{"bound": 41, "category": "extraction", "id": "call-0281", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 5, "id": "call-0281", "kind": "settle"}
+{"bound": 4710, "category": "extraction", "id": "call-0282", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 2247, "id": "call-0282", "kind": "settle"}
+{"bound": 103, "category": "extraction", "id": "call-0283", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 25, "id": "call-0283", "kind": "settle"}
+{"bound": 34519, "category": "extraction", "id": "call-0284", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 953, "id": "call-0284", "kind": "settle"}
+{"bound": 31, "category": "extraction", "id": "call-0285", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 2, "id": "call-0285", "kind": "settle"}
+{"bound": 34443, "category": "extraction", "id": "call-0286", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 568, "id": "call-0286", "kind": "settle"}
+{"bound": 34292, "category": "extraction", "id": "call-0287", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 710, "id": "call-0287", "kind": "settle"}
+{"bound": 34604, "category": "extraction", "id": "call-0288", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 633, "id": "call-0288", "kind": "settle"}
+{"bound": 141929, "category": "extraction", "id": "call-0289", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 4075, "id": "call-0289", "kind": "settle"}
+{"bound": 28, "category": "extraction", "id": "call-0290", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 1, "id": "call-0290", "kind": "settle"}
+{"bound": 47, "category": "extraction", "id": "call-0291", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 5, "id": "call-0291", "kind": "settle"}
+{"bound": 34612, "category": "extraction", "id": "call-0292", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 1074, "id": "call-0292", "kind": "settle"}
+{"bound": 34, "category": "extraction", "id": "call-0293", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 2, "id": "call-0293", "kind": "settle"}
+{"bound": 34705, "category": "extraction", "id": "call-0294", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 904, "id": "call-0294", "kind": "settle"}
+{"bound": 34544, "category": "extraction", "id": "call-0295", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 904, "id": "call-0295", "kind": "settle"}
+{"bound": 34393, "category": "extraction", "id": "call-0296", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 943, "id": "call-0296", "kind": "settle"}
+{"bound": 142257, "category": "extraction", "id": "call-0297", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 10114, "id": "call-0297", "kind": "settle"}
+{"bound": 32, "category": "extraction", "id": "call-0298", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 2, "id": "call-0298", "kind": "settle"}
+{"bound": 59, "category": "extraction", "id": "call-0299", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 7, "id": "call-0299", "kind": "settle"}
+{"bound": 146, "category": "extraction", "id": "call-0300", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 24, "id": "call-0300", "kind": "settle"}
+{"bound": 34616, "category": "extraction", "id": "call-0301", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 977, "id": "call-0301", "kind": "settle"}
+{"bound": 33, "category": "extraction", "id": "call-0302", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 2, "id": "call-0302", "kind": "settle"}
+{"bound": 34402, "category": "extraction", "id": "call-0303", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 857, "id": "call-0303", "kind": "settle"}
+{"bound": 34553, "category": "extraction", "id": "call-0304", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 918, "id": "call-0304", "kind": "settle"}
+{"bound": 34714, "category": "extraction", "id": "call-0305", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 827, "id": "call-0305", "kind": "settle"}
+{"bound": 142285, "category": "extraction", "id": "call-0306", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 6662, "id": "call-0306", "kind": "settle"}
+{"bound": 31, "category": "extraction", "id": "call-0307", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 2, "id": "call-0307", "kind": "settle"}
+{"bound": 38, "category": "extraction", "id": "call-0308", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 3, "id": "call-0308", "kind": "settle"}
+{"bound": 95, "category": "extraction", "id": "call-0309", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 15, "id": "call-0309", "kind": "settle"}
+{"bound": 34613, "category": "extraction", "id": "call-0310", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 914, "id": "call-0310", "kind": "settle"}
+{"bound": 31, "category": "extraction", "id": "call-0311", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 2, "id": "call-0311", "kind": "settle"}
+{"bound": 34540, "category": "extraction", "id": "call-0312", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 727, "id": "call-0312", "kind": "settle"}
+{"bound": 34389, "category": "extraction", "id": "call-0313", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 705, "id": "call-0313", "kind": "settle"}
+{"bound": 34700, "category": "extraction", "id": "call-0314", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 776, "id": "call-0314", "kind": "settle"}
+{"bound": 142242, "category": "extraction", "id": "call-0315", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 5659, "id": "call-0315", "kind": "settle"}
+{"bound": 39, "category": "extraction", "id": "call-0316", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 3, "id": "call-0316", "kind": "settle"}
+{"bound": 70, "category": "extraction", "id": "call-0317", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 8, "id": "call-0317", "kind": "settle"}
+{"bound": 34614, "category": "extraction", "id": "call-0318", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 1101, "id": "call-0318", "kind": "settle"}
+{"bound": 33, "category": "extraction", "id": "call-0319", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 2, "id": "call-0319", "kind": "settle"}
+{"bound": 34403, "category": "extraction", "id": "call-0320", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 1050, "id": "call-0320", "kind": "settle"}
+{"bound": 34554, "category": "extraction", "id": "call-0321", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 826, "id": "call-0321", "kind": "settle"}
+{"bound": 34714, "category": "extraction", "id": "call-0322", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 984, "id": "call-0322", "kind": "settle"}
+{"bound": 142287, "category": "extraction", "id": "call-0323", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 8589, "id": "call-0323", "kind": "settle"}
+{"bound": 50, "category": "extraction", "id": "call-0324", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 4, "id": "call-0324", "kind": "settle"}
+{"bound": 126, "category": "extraction", "id": "call-0325", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 19, "id": "call-0325", "kind": "settle"}
+{"bound": 34617, "category": "extraction", "id": "call-0326", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 1019, "id": "call-0326", "kind": "settle"}
+{"bound": 32, "category": "extraction", "id": "call-0327", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 2, "id": "call-0327", "kind": "settle"}
+{"bound": 34548, "category": "extraction", "id": "call-0328", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 749, "id": "call-0328", "kind": "settle"}
+{"bound": 34397, "category": "extraction", "id": "call-0329", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 840, "id": "call-0329", "kind": "settle"}
+{"bound": 34709, "category": "extraction", "id": "call-0330", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 780, "id": "call-0330", "kind": "settle"}
+{"bound": 142270, "category": "extraction", "id": "call-0331", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 7893, "id": "call-0331", "kind": "settle"}
+{"bound": 29, "category": "extraction", "id": "call-0332", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 1, "id": "call-0332", "kind": "settle"}
+{"bound": 32, "category": "extraction", "id": "call-0333", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 2, "id": "call-0333", "kind": "settle"}
+{"bound": 29, "category": "extraction", "id": "call-0334", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 1, "id": "call-0334", "kind": "settle"}
+{"bound": 53, "category": "extraction", "id": "call-0335", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 5, "id": "call-0335", "kind": "settle"}
+{"bound": 117, "category": "extraction", "id": "call-0336", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 15, "id": "call-0336", "kind": "settle"}
+{"bound": 34618, "category": "extraction", "id": "call-0337", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 632, "id": "call-0337", "kind": "settle"}
+{"bound": 34638, "category": "extraction", "id": "call-0338", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 638, "id": "call-0338", "kind": "settle"}
+{"bound": 34354, "category": "extraction", "id": "call-0339", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 512, "id": "call-0339", "kind": "settle"}
+{"bound": 34505, "category": "extraction", "id": "call-0340", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 559, "id": "call-0340", "kind": "settle"}
+{"bound": 34665, "category": "extraction", "id": "call-0341", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 624, "id": "call-0341", "kind": "settle"}
+{"bound": 142128, "category": "extraction", "id": "call-0342", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 5421, "id": "call-0342", "kind": "settle"}
+{"bound": 34373, "category": "extraction", "id": "call-0343", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 519, "id": "call-0343", "kind": "settle"}
+{"bound": 34524, "category": "extraction", "id": "call-0344", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 684, "id": "call-0344", "kind": "settle"}
+{"bound": 34684, "category": "extraction", "id": "call-0345", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 630, "id": "call-0345", "kind": "settle"}
+{"bound": 42, "category": "extraction", "id": "call-0346", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 4, "id": "call-0346", "kind": "settle"}
+{"bound": 34612, "category": "extraction", "id": "call-0347", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 934, "id": "call-0347", "kind": "settle"}
+{"bound": 29, "category": "extraction", "id": "call-0348", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 1, "id": "call-0348", "kind": "settle"}
+{"bound": 34536, "category": "extraction", "id": "call-0349", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 712, "id": "call-0349", "kind": "settle"}
+{"bound": 34385, "category": "extraction", "id": "call-0350", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 839, "id": "call-0350", "kind": "settle"}
+{"bound": 34696, "category": "extraction", "id": "call-0351", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 766, "id": "call-0351", "kind": "settle"}
+{"bound": 142229, "category": "extraction", "id": "call-0352", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 10549, "id": "call-0352", "kind": "settle"}
+{"bound": 59, "category": "extraction", "id": "call-0353", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 6, "id": "call-0353", "kind": "settle"}
+{"bound": 94, "category": "extraction", "id": "call-0354", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 13, "id": "call-0354", "kind": "settle"}
+{"bound": 34614, "category": "extraction", "id": "call-0355", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 894, "id": "call-0355", "kind": "settle"}
+{"bound": 28, "category": "extraction", "id": "call-0356", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 1, "id": "call-0356", "kind": "settle"}
+{"bound": 34537, "category": "extraction", "id": "call-0357", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 845, "id": "call-0357", "kind": "settle"}
+{"bound": 34386, "category": "extraction", "id": "call-0358", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 780, "id": "call-0358", "kind": "settle"}
+{"bound": 34698, "category": "extraction", "id": "call-0359", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 779, "id": "call-0359", "kind": "settle"}
+{"bound": 142233, "category": "extraction", "id": "call-0360", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 8858, "id": "call-0360", "kind": "settle"}
+{"bound": 31, "category": "extraction", "id": "call-0361", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 2, "id": "call-0361", "kind": "settle"}
+{"bound": 58, "category": "extraction", "id": "call-0362", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 6, "id": "call-0362", "kind": "settle"}
+{"bound": 127, "category": "extraction", "id": "call-0363", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 19, "id": "call-0363", "kind": "settle"}
+{"bound": 34613, "category": "extraction", "id": "call-0364", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 907, "id": "call-0364", "kind": "settle"}
+{"bound": 29, "category": "extraction", "id": "call-0365", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 1, "id": "call-0365", "kind": "settle"}
+{"bound": 34697, "category": "extraction", "id": "call-0366", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 896, "id": "call-0366", "kind": "settle"}
+{"bound": 34536, "category": "extraction", "id": "call-0367", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 836, "id": "call-0367", "kind": "settle"}
+{"bound": 34385, "category": "extraction", "id": "call-0368", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 918, "id": "call-0368", "kind": "settle"}
+{"bound": 142231, "category": "extraction", "id": "call-0369", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 6759, "id": "call-0369", "kind": "settle"}
+{"bound": 32, "category": "extraction", "id": "call-0370", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 2, "id": "call-0370", "kind": "settle"}
+{"bound": 34, "category": "extraction", "id": "call-0371", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 3, "id": "call-0371", "kind": "settle"}
+{"bound": 42, "category": "extraction", "id": "call-0372", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 4, "id": "call-0372", "kind": "settle"}
+{"bound": 111, "category": "extraction", "id": "call-0373", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 18, "id": "call-0373", "kind": "settle"}
+{"bound": 34611, "category": "extraction", "id": "call-0374", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 908, "id": "call-0374", "kind": "settle"}
+{"bound": 28, "category": "extraction", "id": "call-0375", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 1, "id": "call-0375", "kind": "settle"}
+{"bound": 34384, "category": "extraction", "id": "call-0376", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 809, "id": "call-0376", "kind": "settle"}
+{"bound": 34535, "category": "extraction", "id": "call-0377", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 712, "id": "call-0377", "kind": "settle"}
+{"bound": 34696, "category": "extraction", "id": "call-0378", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 788, "id": "call-0378", "kind": "settle"}
+{"bound": 142226, "category": "extraction", "id": "call-0379", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 7836, "id": "call-0379", "kind": "settle"}
+{"bound": 29, "category": "extraction", "id": "call-0380", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 1, "id": "call-0380", "kind": "settle"}
+{"bound": 29, "category": "extraction", "id": "call-0381", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 1, "id": "call-0381", "kind": "settle"}
+{"bound": 50, "category": "extraction", "id": "call-0382", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 5, "id": "call-0382", "kind": "settle"}
+{"bound": 111, "category": "extraction", "id": "call-0383", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 16, "id": "call-0383", "kind": "settle"}
+{"bound": 34613, "category": "extraction", "id": "call-0384", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 1001, "id": "call-0384", "kind": "settle"}
+{"bound": 35, "category": "extraction", "id": "call-0385", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 2, "id": "call-0385", "kind": "settle"}
+{"bound": 34543, "category": "extraction", "id": "call-0386", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 733, "id": "call-0386", "kind": "settle"}
+{"bound": 34704, "category": "extraction", "id": "call-0387", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 769, "id": "call-0387", "kind": "settle"}
+{"bound": 34392, "category": "extraction", "id": "call-0388", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 847, "id": "call-0388", "kind": "settle"}
+{"bound": 142253, "category": "extraction", "id": "call-0389", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 10653, "id": "call-0389", "kind": "settle"}
+{"bound": 29, "category": "extraction", "id": "call-0390", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 1, "id": "call-0390", "kind": "settle"}
+{"bound": 65, "category": "extraction", "id": "call-0391", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 8, "id": "call-0391", "kind": "settle"}
+{"bound": 87, "category": "extraction", "id": "call-0392", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 13, "id": "call-0392", "kind": "settle"}
+{"bound": 34614, "category": "extraction", "id": "call-0393", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 1170, "id": "call-0393", "kind": "settle"}
+{"bound": 35, "category": "extraction", "id": "call-0394", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 3, "id": "call-0394", "kind": "settle"}
+{"bound": 34719, "category": "extraction", "id": "call-0395", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 966, "id": "call-0395", "kind": "settle"}
+{"bound": 34559, "category": "extraction", "id": "call-0396", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 800, "id": "call-0396", "kind": "settle"}
+{"bound": 34408, "category": "extraction", "id": "call-0397", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 912, "id": "call-0397", "kind": "settle"}
+{"bound": 142304, "category": "extraction", "id": "call-0398", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 4803, "id": "call-0398", "kind": "settle"}
+{"bound": 30, "category": "extraction", "id": "call-0399", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 2, "id": "call-0399", "kind": "settle"}
+{"bound": 78, "category": "extraction", "id": "call-0400", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 12, "id": "call-0400", "kind": "settle"}
+{"bound": 34616, "category": "extraction", "id": "call-0401", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 1108, "id": "call-0401", "kind": "settle"}
+{"bound": 34, "category": "extraction", "id": "call-0402", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 2, "id": "call-0402", "kind": "settle"}
+{"bound": 34550, "category": "extraction", "id": "call-0403", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 871, "id": "call-0403", "kind": "settle"}
+{"bound": 34399, "category": "extraction", "id": "call-0404", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 824, "id": "call-0404", "kind": "settle"}
+{"bound": 34710, "category": "extraction", "id": "call-0405", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 814, "id": "call-0405", "kind": "settle"}
+{"bound": 142275, "category": "extraction", "id": "call-0406", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 8759, "id": "call-0406", "kind": "settle"}
+{"bound": 31, "category": "extraction", "id": "call-0407", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 2, "id": "call-0407", "kind": "settle"}
+{"bound": 57, "category": "extraction", "id": "call-0408", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 6, "id": "call-0408", "kind": "settle"}
+{"bound": 123, "category": "extraction", "id": "call-0409", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 19, "id": "call-0409", "kind": "settle"}
+{"bound": 34617, "category": "extraction", "id": "call-0410", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 631, "id": "call-0410", "kind": "settle"}
+{"bound": 34636, "category": "extraction", "id": "call-0411", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 637, "id": "call-0411", "kind": "settle"}
+{"bound": 34503, "category": "extraction", "id": "call-0412", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 558, "id": "call-0412", "kind": "settle"}
+{"bound": 34352, "category": "extraction", "id": "call-0413", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 512, "id": "call-0413", "kind": "settle"}
+{"bound": 34664, "category": "extraction", "id": "call-0414", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 800, "id": "call-0414", "kind": "settle"}
+{"bound": 142122, "category": "extraction", "id": "call-0415", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 6842, "id": "call-0415", "kind": "settle"}
+{"bound": 34522, "category": "extraction", "id": "call-0416", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 564, "id": "call-0416", "kind": "settle"}
+{"bound": 34371, "category": "extraction", "id": "call-0417", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 518, "id": "call-0417", "kind": "settle"}
+{"bound": 34683, "category": "extraction", "id": "call-0418", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 630, "id": "call-0418", "kind": "settle"}
+{"bound": 52, "category": "extraction", "id": "call-0419", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 4, "id": "call-0419", "kind": "settle"}
+{"bound": 34616, "category": "extraction", "id": "call-0420", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 857, "id": "call-0420", "kind": "settle"}
+{"bound": 28, "category": "extraction", "id": "call-0421", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 1, "id": "call-0421", "kind": "settle"}
+{"bound": 34532, "category": "extraction", "id": "call-0422", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 699, "id": "call-0422", "kind": "settle"}
+{"bound": 34693, "category": "extraction", "id": "call-0423", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 775, "id": "call-0423", "kind": "settle"}
+{"bound": 34381, "category": "extraction", "id": "call-0424", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 664, "id": "call-0424", "kind": "settle"}
+{"bound": 142217, "category": "extraction", "id": "call-0425", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 6478, "id": "call-0425", "kind": "settle"}
+{"bound": 28, "category": "extraction", "id": "call-0426", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 1, "id": "call-0426", "kind": "settle"}
+{"bound": 46, "category": "extraction", "id": "call-0427", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 4, "id": "call-0427", "kind": "settle"}
+{"bound": 81, "category": "extraction", "id": "call-0428", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 11, "id": "call-0428", "kind": "settle"}
+{"bound": 34612, "category": "extraction", "id": "call-0429", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 1009, "id": "call-0429", "kind": "settle"}
+{"bound": 32, "category": "extraction", "id": "call-0430", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 2, "id": "call-0430", "kind": "settle"}
+{"bound": 34396, "category": "extraction", "id": "call-0431", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 865, "id": "call-0431", "kind": "settle"}
+{"bound": 34547, "category": "extraction", "id": "call-0432", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 736, "id": "call-0432", "kind": "settle"}
+{"bound": 34707, "category": "extraction", "id": "call-0433", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 781, "id": "call-0433", "kind": "settle"}
+{"bound": 142264, "category": "extraction", "id": "call-0434", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 10639, "id": "call-0434", "kind": "settle"}
+{"bound": 29, "category": "extraction", "id": "call-0435", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 1, "id": "call-0435", "kind": "settle"}
+{"bound": 59, "category": "extraction", "id": "call-0436", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 6, "id": "call-0436", "kind": "settle"}
+{"bound": 77, "category": "extraction", "id": "call-0437", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 10, "id": "call-0437", "kind": "settle"}
+{"bound": 34616, "category": "extraction", "id": "call-0438", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 944, "id": "call-0438", "kind": "settle"}
+{"bound": 34635, "category": "extraction", "id": "call-0439", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 637, "id": "call-0439", "kind": "settle"}
+{"bound": 34502, "category": "extraction", "id": "call-0440", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 688, "id": "call-0440", "kind": "settle"}
+{"bound": 34351, "category": "extraction", "id": "call-0441", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 762, "id": "call-0441", "kind": "settle"}
+{"bound": 34663, "category": "extraction", "id": "call-0442", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 746, "id": "call-0442", "kind": "settle"}
+{"bound": 142120, "category": "extraction", "id": "call-0443", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 7262, "id": "call-0443", "kind": "settle"}
+{"bound": 31, "category": "extraction", "id": "call-0444", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 2, "id": "call-0444", "kind": "settle"}
+{"bound": 28, "category": "extraction", "id": "call-0445", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 1, "id": "call-0445", "kind": "settle"}
+{"bound": 53, "category": "extraction", "id": "call-0446", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 6, "id": "call-0446", "kind": "settle"}
+{"bound": 34615, "category": "extraction", "id": "call-0447", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 958, "id": "call-0447", "kind": "settle"}
+{"bound": 33, "category": "extraction", "id": "call-0448", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 2, "id": "call-0448", "kind": "settle"}
+{"bound": 34398, "category": "extraction", "id": "call-0449", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 987, "id": "call-0449", "kind": "settle"}
+{"bound": 34710, "category": "extraction", "id": "call-0450", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 798, "id": "call-0450", "kind": "settle"}
+{"bound": 34549, "category": "extraction", "id": "call-0451", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 728, "id": "call-0451", "kind": "settle"}
+{"bound": 142272, "category": "extraction", "id": "call-0452", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 8237, "id": "call-0452", "kind": "settle"}
+{"bound": 30, "category": "extraction", "id": "call-0453", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 1, "id": "call-0453", "kind": "settle"}
+{"bound": 55, "category": "extraction", "id": "call-0454", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 6, "id": "call-0454", "kind": "settle"}
+{"bound": 3549, "category": "extraction", "id": "call-0455", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 281, "id": "call-0455", "kind": "settle"}
+{"bound": 98, "category": "extraction", "id": "call-0456", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 15, "id": "call-0456", "kind": "settle"}
+{"bound": 34614, "category": "extraction", "id": "call-0457", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 993, "id": "call-0457", "kind": "settle"}
+{"bound": 31, "category": "extraction", "id": "call-0458", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 2, "id": "call-0458", "kind": "settle"}
+{"bound": 34545, "category": "extraction", "id": "call-0459", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 714, "id": "call-0459", "kind": "settle"}
+{"bound": 34394, "category": "extraction", "id": "call-0460", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 794, "id": "call-0460", "kind": "settle"}
+{"bound": 34705, "category": "extraction", "id": "call-0461", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 882, "id": "call-0461", "kind": "settle"}
+{"bound": 142258, "category": "extraction", "id": "call-0462", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 8399, "id": "call-0462", "kind": "settle"}
+{"bound": 47, "category": "extraction", "id": "call-0463", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 4, "id": "call-0463", "kind": "settle"}
+{"bound": 77, "category": "extraction", "id": "call-0464", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 10, "id": "call-0464", "kind": "settle"}
+{"bound": 34615, "category": "extraction", "id": "call-0465", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 1004, "id": "call-0465", "kind": "settle"}
+{"bound": 33, "category": "extraction", "id": "call-0466", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 2, "id": "call-0466", "kind": "settle"}
+{"bound": 34546, "category": "extraction", "id": "call-0467", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 894, "id": "call-0467", "kind": "settle"}
+{"bound": 34395, "category": "extraction", "id": "call-0468", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 797, "id": "call-0468", "kind": "settle"}
+{"bound": 34707, "category": "extraction", "id": "call-0469", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 957, "id": "call-0469", "kind": "settle"}
+{"bound": 142264, "category": "extraction", "id": "call-0470", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 8503, "id": "call-0470", "kind": "settle"}
+{"bound": 29, "category": "extraction", "id": "call-0471", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 1, "id": "call-0471", "kind": "settle"}
+{"bound": 59, "category": "extraction", "id": "call-0472", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 6, "id": "call-0472", "kind": "settle"}
+{"bound": 104, "category": "extraction", "id": "call-0473", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 16, "id": "call-0473", "kind": "settle"}
+{"bound": 32, "category": "embedding", "id": "call-0474", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 2, "id": "call-0474", "kind": "settle"}
+{"bound": 34542, "category": "extraction", "id": "call-0475", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 1554, "id": "call-0475", "kind": "settle"}
+{"bound": 42, "category": "extraction", "id": "call-0476", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 5, "id": "call-0476", "kind": "settle"}
+{"bound": 34350, "category": "extraction", "id": "call-0477", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 1344, "id": "call-0477", "kind": "settle"}
+{"bound": 34501, "category": "extraction", "id": "call-0478", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 1247, "id": "call-0478", "kind": "settle"}
+{"bound": 34662, "category": "extraction", "id": "call-0479", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 848, "id": "call-0479", "kind": "settle"}
+{"bound": 142116, "category": "extraction", "id": "call-0480", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 7483, "id": "call-0480", "kind": "settle"}
+{"bound": 41, "category": "extraction", "id": "call-0481", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 6, "id": "call-0481", "kind": "settle"}
+{"bound": 30, "category": "extraction", "id": "call-0482", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 2, "id": "call-0482", "kind": "settle"}
+{"bound": 41, "category": "extraction", "id": "call-0483", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 5, "id": "call-0483", "kind": "settle"}
+{"bound": 1346, "category": "extraction", "id": "call-0484", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 490, "id": "call-0484", "kind": "settle"}
+{"bound": 4721, "category": "extraction", "id": "call-0485", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 2598, "id": "call-0485", "kind": "settle"}
+{"bound": 100, "category": "extraction", "id": "call-0486", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 25, "id": "call-0486", "kind": "settle"}
+{"bound": 34542, "category": "extraction", "id": "call-0487", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 1442, "id": "call-0487", "kind": "settle"}
+{"bound": 39, "category": "extraction", "id": "call-0488", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 4, "id": "call-0488", "kind": "settle"}
+{"bound": 34501, "category": "extraction", "id": "call-0489", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 600, "id": "call-0489", "kind": "settle"}
+{"bound": 34350, "category": "extraction", "id": "call-0490", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 553, "id": "call-0490", "kind": "settle"}
+{"bound": 34662, "category": "extraction", "id": "call-0491", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 975, "id": "call-0491", "kind": "settle"}
+{"bound": 142116, "category": "extraction", "id": "call-0492", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 7494, "id": "call-0492", "kind": "settle"}
+{"bound": 29, "category": "extraction", "id": "call-0493", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 2, "id": "call-0493", "kind": "settle"}
+{"bound": 38, "category": "extraction", "id": "call-0494", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 4, "id": "call-0494", "kind": "settle"}
+{"bound": 4521, "category": "extraction", "id": "call-0495", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 1412, "id": "call-0495", "kind": "settle"}
+{"bound": 62, "category": "extraction", "id": "call-0496", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 12, "id": "call-0496", "kind": "settle"}
+{"bound": 34541, "category": "extraction", "id": "call-0497", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 900, "id": "call-0497", "kind": "settle"}
+{"bound": 31, "category": "extraction", "id": "call-0498", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 2, "id": "call-0498", "kind": "settle"}
+{"bound": 34461, "category": "extraction", "id": "call-0499", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 1584, "id": "call-0499", "kind": "settle"}
+{"bound": 34310, "category": "extraction", "id": "call-0500", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 1397, "id": "call-0500", "kind": "settle"}
+{"bound": 34622, "category": "extraction", "id": "call-0501", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 840, "id": "call-0501", "kind": "settle"}
+{"bound": 141987, "category": "extraction", "id": "call-0502", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 7410, "id": "call-0502", "kind": "settle"}
+{"bound": 44, "category": "extraction", "id": "call-0503", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 7, "id": "call-0503", "kind": "settle"}
+{"bound": 40, "category": "extraction", "id": "call-0504", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 5, "id": "call-0504", "kind": "settle"}
+{"bound": 29, "category": "extraction", "id": "call-0505", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 2, "id": "call-0505", "kind": "settle"}
+{"bound": 40, "category": "extraction", "id": "call-0506", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 6, "id": "call-0506", "kind": "settle"}
+{"bound": 4674, "category": "extraction", "id": "call-0507", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 1348, "id": "call-0507", "kind": "settle"}
+{"bound": 109, "category": "extraction", "id": "call-0508", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 29, "id": "call-0508", "kind": "settle"}
+{"bound": 34542, "category": "extraction", "id": "call-0509", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 1367, "id": "call-0509", "kind": "settle"}
+{"bound": 37, "category": "extraction", "id": "call-0510", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 3, "id": "call-0510", "kind": "settle"}
+{"bound": 34351, "category": "extraction", "id": "call-0511", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 555, "id": "call-0511", "kind": "settle"}
+{"bound": 34502, "category": "extraction", "id": "call-0512", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 649, "id": "call-0512", "kind": "settle"}
+{"bound": 34662, "category": "extraction", "id": "call-0513", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 986, "id": "call-0513", "kind": "settle"}
+{"bound": 142118, "category": "extraction", "id": "call-0514", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 7491, "id": "call-0514", "kind": "settle"}
+{"bound": 29, "category": "extraction", "id": "call-0515", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 2, "id": "call-0515", "kind": "settle"}
+{"bound": 41, "category": "extraction", "id": "call-0516", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 5, "id": "call-0516", "kind": "settle"}
+{"bound": 4721, "category": "extraction", "id": "call-0517", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 1349, "id": "call-0517", "kind": "settle"}
+{"bound": 62, "category": "extraction", "id": "call-0518", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 12, "id": "call-0518", "kind": "settle"}
+{"bound": 34519, "category": "extraction", "id": "call-0519", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 993, "id": "call-0519", "kind": "settle"}
+{"bound": 32, "category": "extraction", "id": "call-0520", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 2, "id": "call-0520", "kind": "settle"}
+{"bound": 34451, "category": "extraction", "id": "call-0521", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 698, "id": "call-0521", "kind": "settle"}
+{"bound": 34300, "category": "extraction", "id": "call-0522", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 707, "id": "call-0522", "kind": "settle"}
+{"bound": 34612, "category": "extraction", "id": "call-0523", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 636, "id": "call-0523", "kind": "settle"}
+{"bound": 141953, "category": "extraction", "id": "call-0524", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 4119, "id": "call-0524", "kind": "settle"}
+{"bound": 28, "category": "extraction", "id": "call-0525", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 1, "id": "call-0525", "kind": "settle"}
+{"bound": 28, "category": "extraction", "id": "call-0526", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 1, "id": "call-0526", "kind": "settle"}
+{"bound": 51, "category": "extraction", "id": "call-0527", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 7, "id": "call-0527", "kind": "settle"}
+{"bound": 34614, "category": "extraction", "id": "call-0528", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 972, "id": "call-0528", "kind": "settle"}
+{"bound": 30, "category": "extraction", "id": "call-0529", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 1, "id": "call-0529", "kind": "settle"}
+{"bound": 34538, "category": "extraction", "id": "call-0530", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 785, "id": "call-0530", "kind": "settle"}
+{"bound": 34387, "category": "extraction", "id": "call-0531", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 849, "id": "call-0531", "kind": "settle"}
+{"bound": 34699, "category": "extraction", "id": "call-0532", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 913, "id": "call-0532", "kind": "settle"}
+{"bound": 142238, "category": "extraction", "id": "call-0533", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 8306, "id": "call-0533", "kind": "settle"}
+{"bound": 29, "category": "extraction", "id": "call-0534", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 1, "id": "call-0534", "kind": "settle"}
+{"bound": 32, "category": "extraction", "id": "call-0535", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 2, "id": "call-0535", "kind": "settle"}
+{"bound": 55, "category": "extraction", "id": "call-0536", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 5, "id": "call-0536", "kind": "settle"}
+{"bound": 132, "category": "extraction", "id": "call-0537", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 19, "id": "call-0537", "kind": "settle"}
+{"bound": 34611, "category": "extraction", "id": "call-0538", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 1007, "id": "call-0538", "kind": "settle"}
+{"bound": 31, "category": "extraction", "id": "call-0539", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 2, "id": "call-0539", "kind": "settle"}
+{"bound": 34542, "category": "extraction", "id": "call-0540", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 716, "id": "call-0540", "kind": "settle"}
+{"bound": 34703, "category": "extraction", "id": "call-0541", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 785, "id": "call-0541", "kind": "settle"}
+{"bound": 34391, "category": "extraction", "id": "call-0542", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 672, "id": "call-0542", "kind": "settle"}
+{"bound": 142251, "category": "extraction", "id": "call-0543", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 6261, "id": "call-0543", "kind": "settle"}
+{"bound": 29, "category": "extraction", "id": "call-0544", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 1, "id": "call-0544", "kind": "settle"}
+{"bound": 28, "category": "extraction", "id": "call-0545", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 1, "id": "call-0545", "kind": "settle"}
+{"bound": 39, "category": "extraction", "id": "call-0546", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 3, "id": "call-0546", "kind": "settle"}
+{"bound": 84, "category": "extraction", "id": "call-0547", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 12, "id": "call-0547", "kind": "settle"}
+{"bound": 34616, "category": "extraction", "id": "call-0548", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 872, "id": "call-0548", "kind": "settle"}
+{"bound": 28, "category": "extraction", "id": "call-0549", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 1, "id": "call-0549", "kind": "settle"}
+{"bound": 34381, "category": "extraction", "id": "call-0550", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 842, "id": "call-0550", "kind": "settle"}
+{"bound": 34532, "category": "extraction", "id": "call-0551", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 712, "id": "call-0551", "kind": "settle"}
+{"bound": 34693, "category": "extraction", "id": "call-0552", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 771, "id": "call-0552", "kind": "settle"}
+{"bound": 142217, "category": "extraction", "id": "call-0553", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 5922, "id": "call-0553", "kind": "settle"}
+{"bound": 32, "category": "extraction", "id": "call-0554", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 2, "id": "call-0554", "kind": "settle"}
+{"bound": 28, "category": "extraction", "id": "call-0555", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 1, "id": "call-0555", "kind": "settle"}
+{"bound": 42, "category": "extraction", "id": "call-0556", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 4, "id": "call-0556", "kind": "settle"}
+{"bound": 95, "category": "extraction", "id": "call-0557", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 14, "id": "call-0557", "kind": "settle"}
+{"bound": 34613, "category": "extraction", "id": "call-0558", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 940, "id": "call-0558", "kind": "settle"}
+{"bound": 29, "category": "extraction", "id": "call-0559", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 1, "id": "call-0559", "kind": "settle"}
+{"bound": 34386, "category": "extraction", "id": "call-0560", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 802, "id": "call-0560", "kind": "settle"}
+{"bound": 34537, "category": "extraction", "id": "call-0561", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 721, "id": "call-0561", "kind": "settle"}
+{"bound": 34698, "category": "extraction", "id": "call-0562", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 773, "id": "call-0562", "kind": "settle"}
+{"bound": 142234, "category": "extraction", "id": "call-0563", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 9543, "id": "call-0563", "kind": "settle"}
+{"bound": 33, "category": "extraction", "id": "call-0564", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 2, "id": "call-0564", "kind": "settle"}
+{"bound": 60, "category": "extraction", "id": "call-0565", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 7, "id": "call-0565", "kind": "settle"}
+{"bound": 95, "category": "extraction", "id": "call-0566", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 14, "id": "call-0566", "kind": "settle"}
+{"bound": 34614, "category": "extraction", "id": "call-0567", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 982, "id": "call-0567", "kind": "settle"}
+{"bound": 34, "category": "extraction", "id": "call-0568", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 2, "id": "call-0568", "kind": "settle"}
+{"bound": 34398, "category": "extraction", "id": "call-0569", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 799, "id": "call-0569", "kind": "settle"}
+{"bound": 34549, "category": "extraction", "id": "call-0570", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 733, "id": "call-0570", "kind": "settle"}
+{"bound": 34710, "category": "extraction", "id": "call-0571", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 817, "id": "call-0571", "kind": "settle"}
+{"bound": 142272, "category": "extraction", "id": "call-0572", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 8661, "id": "call-0572", "kind": "settle"}
+{"bound": 28, "category": "extraction", "id": "call-0573", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 1, "id": "call-0573", "kind": "settle"}
+{"bound": 56, "category": "extraction", "id": "call-0574", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 5, "id": "call-0574", "kind": "settle"}
+{"bound": 3530, "category": "extraction", "id": "call-0575", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 281, "id": "call-0575", "kind": "settle"}
+{"bound": 111, "category": "extraction", "id": "call-0576", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 15, "id": "call-0576", "kind": "settle"}
+{"bound": 34612, "category": "extraction", "id": "call-0577", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 946, "id": "call-0577", "kind": "settle"}
+{"bound": 29, "category": "extraction", "id": "call-0578", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 1, "id": "call-0578", "kind": "settle"}
+{"bound": 34536, "category": "extraction", "id": "call-0579", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 742, "id": "call-0579", "kind": "settle"}
+{"bound": 34385, "category": "extraction", "id": "call-0580", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 966, "id": "call-0580", "kind": "settle"}
+{"bound": 34697, "category": "extraction", "id": "call-0581", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 883, "id": "call-0581", "kind": "settle"}
+{"bound": 142232, "category": "extraction", "id": "call-0582", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 7333, "id": "call-0582", "kind": "settle"}
+{"bound": 52, "category": "extraction", "id": "call-0583", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 4, "id": "call-0583", "kind": "settle"}
+{"bound": 121, "category": "extraction", "id": "call-0584", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 19, "id": "call-0584", "kind": "settle"}
+{"bound": 34612, "category": "extraction", "id": "call-0585", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 960, "id": "call-0585", "kind": "settle"}
+{"bound": 31, "category": "extraction", "id": "call-0586", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 2, "id": "call-0586", "kind": "settle"}
+{"bound": 34395, "category": "extraction", "id": "call-0587", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 789, "id": "call-0587", "kind": "settle"}
+{"bound": 34546, "category": "extraction", "id": "call-0588", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 724, "id": "call-0588", "kind": "settle"}
+{"bound": 34707, "category": "extraction", "id": "call-0589", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 815, "id": "call-0589", "kind": "settle"}
+{"bound": 142263, "category": "extraction", "id": "call-0590", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 9782, "id": "call-0590", "kind": "settle"}
+{"bound": 32, "category": "extraction", "id": "call-0591", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 2, "id": "call-0591", "kind": "settle"}
+{"bound": 28, "category": "extraction", "id": "call-0592", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 1, "id": "call-0592", "kind": "settle"}
+{"bound": 57, "category": "extraction", "id": "call-0593", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 6, "id": "call-0593", "kind": "settle"}
+{"bound": 3686, "category": "extraction", "id": "call-0594", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 379, "id": "call-0594", "kind": "settle"}
+{"bound": 99, "category": "extraction", "id": "call-0595", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 14, "id": "call-0595", "kind": "settle"}
+{"bound": 34615, "category": "extraction", "id": "call-0596", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 1050, "id": "call-0596", "kind": "settle"}
+{"bound": 33, "category": "extraction", "id": "call-0597", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 2, "id": "call-0597", "kind": "settle"}
+{"bound": 34712, "category": "extraction", "id": "call-0598", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 949, "id": "call-0598", "kind": "settle"}
+{"bound": 34552, "category": "extraction", "id": "call-0599", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 824, "id": "call-0599", "kind": "settle"}
+{"bound": 34401, "category": "extraction", "id": "call-0600", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 856, "id": "call-0600", "kind": "settle"}
+{"bound": 142281, "category": "extraction", "id": "call-0601", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 10472, "id": "call-0601", "kind": "settle"}
+{"bound": 28, "category": "extraction", "id": "call-0602", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 1, "id": "call-0602", "kind": "settle"}
+{"bound": 60, "category": "extraction", "id": "call-0603", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 6, "id": "call-0603", "kind": "settle"}
+{"bound": 3774, "category": "extraction", "id": "call-0604", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 650, "id": "call-0604", "kind": "settle"}
+{"bound": 107, "category": "extraction", "id": "call-0605", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 15, "id": "call-0605", "kind": "settle"}
+{"bound": 34616, "category": "extraction", "id": "call-0606", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 1006, "id": "call-0606", "kind": "settle"}
+{"bound": 33, "category": "extraction", "id": "call-0607", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 2, "id": "call-0607", "kind": "settle"}
+{"bound": 34554, "category": "extraction", "id": "call-0608", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 757, "id": "call-0608", "kind": "settle"}
+{"bound": 142287, "category": "extraction", "id": "call-0609", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 11310, "id": "call-0609", "kind": "settle"}
+{"bound": 34403, "category": "extraction", "id": "call-0610", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 879, "id": "call-0610", "kind": "settle"}
+{"bound": 34714, "category": "extraction", "id": "call-0611", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 937, "id": "call-0611", "kind": "settle"}
+{"bound": 66, "category": "extraction", "id": "call-0612", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 7, "id": "call-0612", "kind": "settle"}
+{"bound": 35, "category": "extraction", "id": "call-0613", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 2, "id": "call-0613", "kind": "settle"}
+{"bound": 3984, "category": "extraction", "id": "call-0614", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 949, "id": "call-0614", "kind": "settle"}
+{"bound": 120, "category": "extraction", "id": "call-0615", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 17, "id": "call-0615", "kind": "settle"}
+{"bound": 34614, "category": "extraction", "id": "call-0616", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 1001, "id": "call-0616", "kind": "settle"}
+{"bound": 31, "category": "extraction", "id": "call-0617", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 1, "id": "call-0617", "kind": "settle"}
+{"bound": 34545, "category": "extraction", "id": "call-0618", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 880, "id": "call-0618", "kind": "settle"}
+{"bound": 34394, "category": "extraction", "id": "call-0619", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 809, "id": "call-0619", "kind": "settle"}
+{"bound": 34705, "category": "extraction", "id": "call-0620", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 809, "id": "call-0620", "kind": "settle"}
+{"bound": 142259, "category": "extraction", "id": "call-0621", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 10386, "id": "call-0621", "kind": "settle"}
+{"bound": 31, "category": "extraction", "id": "call-0622", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 2, "id": "call-0622", "kind": "settle"}
+{"bound": 29, "category": "extraction", "id": "call-0623", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 1, "id": "call-0623", "kind": "settle"}
+{"bound": 59, "category": "extraction", "id": "call-0624", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 6, "id": "call-0624", "kind": "settle"}
+{"bound": 88, "category": "extraction", "id": "call-0625", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 12, "id": "call-0625", "kind": "settle"}
+{"bound": 34613, "category": "extraction", "id": "call-0626", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 1175, "id": "call-0626", "kind": "settle"}
+{"bound": 33, "category": "extraction", "id": "call-0627", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 2, "id": "call-0627", "kind": "settle"}
+{"bound": 34401, "category": "extraction", "id": "call-0628", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 772, "id": "call-0628", "kind": "settle"}
+{"bound": 34712, "category": "extraction", "id": "call-0629", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 993, "id": "call-0629", "kind": "settle"}
+{"bound": 34552, "category": "extraction", "id": "call-0630", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 766, "id": "call-0630", "kind": "settle"}
+{"bound": 142281, "category": "extraction", "id": "call-0631", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 7882, "id": "call-0631", "kind": "settle"}
+{"bound": 29, "category": "extraction", "id": "call-0632", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 1, "id": "call-0632", "kind": "settle"}
+{"bound": 48, "category": "extraction", "id": "call-0633", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 4, "id": "call-0633", "kind": "settle"}
+{"bound": 93, "category": "extraction", "id": "call-0634", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 13, "id": "call-0634", "kind": "settle"}
+{"bound": 34612, "category": "extraction", "id": "call-0635", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 1023, "id": "call-0635", "kind": "settle"}
+{"bound": 31, "category": "extraction", "id": "call-0636", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 2, "id": "call-0636", "kind": "settle"}
+{"bound": 34386, "category": "extraction", "id": "call-0637", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 688, "id": "call-0637", "kind": "settle"}
+{"bound": 34537, "category": "extraction", "id": "call-0638", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 738, "id": "call-0638", "kind": "settle"}
+{"bound": 34697, "category": "extraction", "id": "call-0639", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 759, "id": "call-0639", "kind": "settle"}
+{"bound": 142232, "category": "extraction", "id": "call-0640", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 6564, "id": "call-0640", "kind": "settle"}
+{"bound": 44, "category": "extraction", "id": "call-0641", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 4, "id": "call-0641", "kind": "settle"}
+{"bound": 3805, "category": "extraction", "id": "call-0642", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 621, "id": "call-0642", "kind": "settle"}
+{"bound": 73, "category": "extraction", "id": "call-0643", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 9, "id": "call-0643", "kind": "settle"}
+{"bound": 34617, "category": "extraction", "id": "call-0644", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 1134, "id": "call-0644", "kind": "settle"}
+{"bound": 35, "category": "extraction", "id": "call-0645", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 3, "id": "call-0645", "kind": "settle"}
+{"bound": 34559, "category": "extraction", "id": "call-0646", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 775, "id": "call-0646", "kind": "settle"}
+{"bound": 34408, "category": "extraction", "id": "call-0647", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 886, "id": "call-0647", "kind": "settle"}
+{"bound": 34720, "category": "extraction", "id": "call-0648", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 1023, "id": "call-0648", "kind": "settle"}
+{"bound": 142306, "category": "extraction", "id": "call-0649", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 8410, "id": "call-0649", "kind": "settle"}
+{"bound": 30, "category": "extraction", "id": "call-0650", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 1, "id": "call-0650", "kind": "settle"}
+{"bound": 55, "category": "extraction", "id": "call-0651", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 5, "id": "call-0651", "kind": "settle"}
+{"bound": 110, "category": "extraction", "id": "call-0652", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 16, "id": "call-0652", "kind": "settle"}
+{"bound": 34613, "category": "extraction", "id": "call-0653", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 948, "id": "call-0653", "kind": "settle"}
+{"bound": 29, "category": "extraction", "id": "call-0654", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 1, "id": "call-0654", "kind": "settle"}
+{"bound": 34536, "category": "extraction", "id": "call-0655", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 727, "id": "call-0655", "kind": "settle"}
+{"bound": 34385, "category": "extraction", "id": "call-0656", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 823, "id": "call-0656", "kind": "settle"}
+{"bound": 142231, "category": "extraction", "id": "call-0657", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 9829, "id": "call-0657", "kind": "settle"}
+{"bound": 34697, "category": "extraction", "id": "call-0658", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 817, "id": "call-0658", "kind": "settle"}
+{"bound": 55, "category": "extraction", "id": "call-0659", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 5, "id": "call-0659", "kind": "settle"}
+{"bound": 77, "category": "extraction", "id": "call-0660", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 11, "id": "call-0660", "kind": "settle"}
+{"bound": 34614, "category": "extraction", "id": "call-0661", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 996, "id": "call-0661", "kind": "settle"}
+{"bound": 32, "category": "extraction", "id": "call-0662", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 2, "id": "call-0662", "kind": "settle"}
+{"bound": 34545, "category": "extraction", "id": "call-0663", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 710, "id": "call-0663", "kind": "settle"}
+{"bound": 34705, "category": "extraction", "id": "call-0664", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 782, "id": "call-0664", "kind": "settle"}
+{"bound": 34394, "category": "extraction", "id": "call-0665", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 907, "id": "call-0665", "kind": "settle"}
+{"bound": 142258, "category": "extraction", "id": "call-0666", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 5714, "id": "call-0666", "kind": "settle"}
+{"bound": 32, "category": "extraction", "id": "call-0667", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 2, "id": "call-0667", "kind": "settle"}
+{"bound": 36, "category": "extraction", "id": "call-0668", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 3, "id": "call-0668", "kind": "settle"}
+{"bound": 88, "category": "extraction", "id": "call-0669", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 12, "id": "call-0669", "kind": "settle"}
+{"bound": 34616, "category": "extraction", "id": "call-0670", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 629, "id": "call-0670", "kind": "settle"}
+{"bound": 34635, "category": "extraction", "id": "call-0671", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 636, "id": "call-0671", "kind": "settle"}
+{"bound": 34502, "category": "extraction", "id": "call-0672", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 557, "id": "call-0672", "kind": "settle"}
+{"bound": 34351, "category": "extraction", "id": "call-0673", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 510, "id": "call-0673", "kind": "settle"}
+{"bound": 34663, "category": "extraction", "id": "call-0674", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 622, "id": "call-0674", "kind": "settle"}
+{"bound": 142120, "category": "extraction", "id": "call-0675", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 5264, "id": "call-0675", "kind": "settle"}
+{"bound": 34521, "category": "extraction", "id": "call-0676", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 563, "id": "call-0676", "kind": "settle"}
+{"bound": 34370, "category": "extraction", "id": "call-0677", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 517, "id": "call-0677", "kind": "settle"}
+{"bound": 34682, "category": "extraction", "id": "call-0678", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 628, "id": "call-0678", "kind": "settle"}
+{"bound": 34, "category": "extraction", "id": "call-0679", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 2, "id": "call-0679", "kind": "settle"}
+{"bound": 34614, "category": "extraction", "id": "call-0680", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 939, "id": "call-0680", "kind": "settle"}
+{"bound": 30, "category": "extraction", "id": "call-0681", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 2, "id": "call-0681", "kind": "settle"}
+{"bound": 34698, "category": "extraction", "id": "call-0682", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 785, "id": "call-0682", "kind": "settle"}
+{"bound": 34387, "category": "extraction", "id": "call-0683", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 817, "id": "call-0683", "kind": "settle"}
+{"bound": 34538, "category": "extraction", "id": "call-0684", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 899, "id": "call-0684", "kind": "settle"}
+{"bound": 142236, "category": "extraction", "id": "call-0685", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 6080, "id": "call-0685", "kind": "settle"}
+{"bound": 29, "category": "extraction", "id": "call-0686", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 1, "id": "call-0686", "kind": "settle"}
+{"bound": 28, "category": "extraction", "id": "call-0687", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 1, "id": "call-0687", "kind": "settle"}
+{"bound": 30, "category": "extraction", "id": "call-0688", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 1, "id": "call-0688", "kind": "settle"}
+{"bound": 40, "category": "extraction", "id": "call-0689", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 3, "id": "call-0689", "kind": "settle"}
+{"bound": 81, "category": "extraction", "id": "call-0690", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 10, "id": "call-0690", "kind": "settle"}
+{"bound": 34618, "category": "extraction", "id": "call-0691", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 970, "id": "call-0691", "kind": "settle"}
+{"bound": 29, "category": "extraction", "id": "call-0692", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 1, "id": "call-0692", "kind": "settle"}
+{"bound": 34391, "category": "extraction", "id": "call-0693", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 735, "id": "call-0693", "kind": "settle"}
+{"bound": 34542, "category": "extraction", "id": "call-0694", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 783, "id": "call-0694", "kind": "settle"}
+{"bound": 34702, "category": "extraction", "id": "call-0695", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 834, "id": "call-0695", "kind": "settle"}
+{"bound": 142248, "category": "extraction", "id": "call-0696", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 7495, "id": "call-0696", "kind": "settle"}
+{"bound": 29, "category": "extraction", "id": "call-0697", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 1, "id": "call-0697", "kind": "settle"}
+{"bound": 29, "category": "extraction", "id": "call-0698", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 1, "id": "call-0698", "kind": "settle"}
+{"bound": 142297, "category": "extraction", "id": "call-0699", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 7975, "id": "call-0699", "kind": "settle"}
+{"bound": 54, "category": "extraction", "id": "call-0700", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 5, "id": "call-0700", "kind": "settle"}
+{"bound": 3804, "category": "extraction", "id": "call-0701", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 701, "id": "call-0701", "kind": "settle"}
+{"bound": 111, "category": "extraction", "id": "call-0702", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 15, "id": "call-0702", "kind": "settle"}
+{"bound": 34615, "category": "extraction", "id": "call-0703", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 967, "id": "call-0703", "kind": "settle"}
+{"bound": 29, "category": "extraction", "id": "call-0704", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 2, "id": "call-0704", "kind": "settle"}
+{"bound": 34700, "category": "extraction", "id": "call-0705", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 931, "id": "call-0705", "kind": "settle"}
+{"bound": 34388, "category": "extraction", "id": "call-0706", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 852, "id": "call-0706", "kind": "settle"}
+{"bound": 34539, "category": "extraction", "id": "call-0707", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 849, "id": "call-0707", "kind": "settle"}
+{"bound": 142240, "category": "extraction", "id": "call-0708", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 8261, "id": "call-0708", "kind": "settle"}
+{"bound": 28, "category": "extraction", "id": "call-0709", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 1, "id": "call-0709", "kind": "settle"}
+{"bound": 61, "category": "extraction", "id": "call-0710", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 6, "id": "call-0710", "kind": "settle"}
+{"bound": 3700, "category": "extraction", "id": "call-0711", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 539, "id": "call-0711", "kind": "settle"}
+{"bound": 112, "category": "extraction", "id": "call-0712", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 18, "id": "call-0712", "kind": "settle"}
+{"bound": 34616, "category": "extraction", "id": "call-0713", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 935, "id": "call-0713", "kind": "settle"}
+{"bound": 33, "category": "extraction", "id": "call-0714", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 2, "id": "call-0714", "kind": "settle"}
+{"bound": 34544, "category": "extraction", "id": "call-0715", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 729, "id": "call-0715", "kind": "settle"}
+{"bound": 34705, "category": "extraction", "id": "call-0716", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 822, "id": "call-0716", "kind": "settle"}
+{"bound": 34393, "category": "extraction", "id": "call-0717", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 754, "id": "call-0717", "kind": "settle"}
+{"bound": 142257, "category": "extraction", "id": "call-0718", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 9730, "id": "call-0718", "kind": "settle"}
+{"bound": 28, "category": "extraction", "id": "call-0719", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 1, "id": "call-0719", "kind": "settle"}
+{"bound": 63, "category": "extraction", "id": "call-0720", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 6, "id": "call-0720", "kind": "settle"}
+{"bound": 71, "category": "extraction", "id": "call-0721", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 9, "id": "call-0721", "kind": "settle"}
+{"bound": 32, "category": "embedding", "id": "call-0722", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 2, "id": "call-0722", "kind": "settle"}
+{"bound": 23667, "category": "answer", "id": "call-0723", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 3709, "id": "call-0723", "kind": "settle"}
+{"bound": 23667, "category": "answer", "id": "call-0724", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 3709, "id": "call-0724", "kind": "settle"}
+{"bound": 23667, "category": "answer", "id": "call-0725", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 3709, "id": "call-0725", "kind": "settle"}
+{"bound": 10164, "category": "answer", "id": "call-0726", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 1392, "id": "call-0726", "kind": "settle"}
+{"bound": 10164, "category": "answer", "id": "call-0727", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 1882, "id": "call-0727", "kind": "settle"}
+{"bound": 10164, "category": "answer", "id": "call-0728", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 1558, "id": "call-0728", "kind": "settle"}
+{"bound": 11025, "category": "answer", "id": "call-0729", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 1404, "id": "call-0729", "kind": "settle"}
+{"bound": 11025, "category": "answer", "id": "call-0730", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 5746, "id": "call-0730", "kind": "settle"}
+{"bound": 11025, "category": "answer", "id": "call-0731", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 1944, "id": "call-0731", "kind": "settle"}
+{"bound": 10164, "category": "answer", "id": "call-0732", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 2431, "id": "call-0732", "kind": "settle"}
+{"bound": 10164, "category": "answer", "id": "call-0733", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 1954, "id": "call-0733", "kind": "settle"}
+{"bound": 10164, "category": "answer", "id": "call-0734", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 1747, "id": "call-0734", "kind": "settle"}
+{"bound": 10164, "category": "answer", "id": "call-0735", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 1846, "id": "call-0735", "kind": "settle"}
+{"bound": 10164, "category": "answer", "id": "call-0736", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 1828, "id": "call-0736", "kind": "settle"}
+{"bound": 10164, "category": "answer", "id": "call-0737", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 1954, "id": "call-0737", "kind": "settle"}
+{"bound": 10176, "category": "answer", "id": "call-0738", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 1770, "id": "call-0738", "kind": "settle"}
+{"bound": 10176, "category": "answer", "id": "call-0739", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 1648, "id": "call-0739", "kind": "settle"}
+{"bound": 10176, "category": "answer", "id": "call-0740", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 1842, "id": "call-0740", "kind": "settle"}
+{"bound": 10074, "category": "answer", "id": "call-0741", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 1158, "id": "call-0741", "kind": "settle"}
+{"bound": 10074, "category": "answer", "id": "call-0742", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 1158, "id": "call-0742", "kind": "settle"}
+{"bound": 10074, "category": "answer", "id": "call-0743", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 1185, "id": "call-0743", "kind": "settle"}
+{"bound": 10044, "category": "answer", "id": "call-0744", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 2439, "id": "call-0744", "kind": "settle"}
+{"bound": 10044, "category": "answer", "id": "call-0745", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 2227, "id": "call-0745", "kind": "settle"}
+{"bound": 10044, "category": "answer", "id": "call-0746", "kind": "reserve", "retry": false, "world": 2026111301}
+{"actual": 2205, "id": "call-0746", "kind": "settle"}
+{"bound": 9913, "category": "answer", "id": "call-0747", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 2460, "id": "call-0747", "kind": "settle"}
+{"bound": 9913, "category": "answer", "id": "call-0748", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 1893, "id": "call-0748", "kind": "settle"}
+{"bound": 9913, "category": "answer", "id": "call-0749", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 1623, "id": "call-0749", "kind": "settle"}
+{"bound": 11049, "category": "answer", "id": "call-0750", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 1382, "id": "call-0750", "kind": "settle"}
+{"bound": 11049, "category": "answer", "id": "call-0751", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 1377, "id": "call-0751", "kind": "settle"}
+{"bound": 11049, "category": "answer", "id": "call-0752", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 1382, "id": "call-0752", "kind": "settle"}
+{"bound": 9913, "category": "answer", "id": "call-0753", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 1911, "id": "call-0753", "kind": "settle"}
+{"bound": 9913, "category": "answer", "id": "call-0754", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 3473, "id": "call-0754", "kind": "settle"}
+{"bound": 9913, "category": "answer", "id": "call-0755", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 3540, "id": "call-0755", "kind": "settle"}
+{"bound": 9913, "category": "answer", "id": "call-0756", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 2915, "id": "call-0756", "kind": "settle"}
+{"bound": 9913, "category": "answer", "id": "call-0757", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 1875, "id": "call-0757", "kind": "settle"}
+{"bound": 9913, "category": "answer", "id": "call-0758", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 2046, "id": "call-0758", "kind": "settle"}
+{"bound": 9861, "category": "answer", "id": "call-0759", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 1566, "id": "call-0759", "kind": "settle"}
+{"bound": 9861, "category": "answer", "id": "call-0760", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 1948, "id": "call-0760", "kind": "settle"}
+{"bound": 9861, "category": "answer", "id": "call-0761", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 2898, "id": "call-0761", "kind": "settle"}
+{"bound": 23756, "category": "answer", "id": "call-0762", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 3687, "id": "call-0762", "kind": "settle"}
+{"bound": 23756, "category": "answer", "id": "call-0763", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 3687, "id": "call-0763", "kind": "settle"}
+{"bound": 23756, "category": "answer", "id": "call-0764", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 3692, "id": "call-0764", "kind": "settle"}
+{"bound": 9913, "category": "answer", "id": "call-0765", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 1181, "id": "call-0765", "kind": "settle"}
+{"bound": 9913, "category": "answer", "id": "call-0766", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 1181, "id": "call-0766", "kind": "settle"}
+{"bound": 9913, "category": "answer", "id": "call-0767", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 1181, "id": "call-0767", "kind": "settle"}
+{"bound": 9859, "category": "answer", "id": "call-0768", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 3538, "id": "call-0768", "kind": "settle"}
+{"bound": 9859, "category": "answer", "id": "call-0769", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 3871, "id": "call-0769", "kind": "settle"}
+{"bound": 9859, "category": "answer", "id": "call-0770", "kind": "reserve", "retry": false, "world": 2026111302}
+{"actual": 3511, "id": "call-0770", "kind": "settle"}
+{"bound": 10196, "category": "answer", "id": "call-0771", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 2236, "id": "call-0771", "kind": "settle"}
+{"bound": 10196, "category": "answer", "id": "call-0772", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 3937, "id": "call-0772", "kind": "settle"}
+{"bound": 10196, "category": "answer", "id": "call-0773", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 2178, "id": "call-0773", "kind": "settle"}
+{"bound": 10138, "category": "answer", "id": "call-0774", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 2320, "id": "call-0774", "kind": "settle"}
+{"bound": 10138, "category": "answer", "id": "call-0775", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 2095, "id": "call-0775", "kind": "settle"}
+{"bound": 10138, "category": "answer", "id": "call-0776", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 3103, "id": "call-0776", "kind": "settle"}
+{"bound": 10196, "category": "answer", "id": "call-0777", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 4698, "id": "call-0777", "kind": "settle"}
+{"bound": 10196, "category": "answer", "id": "call-0778", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 2056, "id": "call-0778", "kind": "settle"}
+{"bound": 10196, "category": "answer", "id": "call-0779", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 2385, "id": "call-0779", "kind": "settle"}
+{"bound": 11083, "category": "answer", "id": "call-0780", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 5744, "id": "call-0780", "kind": "settle"}
+{"bound": 11083, "category": "answer", "id": "call-0781", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 1820, "id": "call-0781", "kind": "settle"}
+{"bound": 11083, "category": "answer", "id": "call-0782", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 1766, "id": "call-0782", "kind": "settle"}
+{"bound": 10196, "category": "answer", "id": "call-0783", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 2412, "id": "call-0783", "kind": "settle"}
+{"bound": 10196, "category": "answer", "id": "call-0784", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 2434, "id": "call-0784", "kind": "settle"}
+{"bound": 10196, "category": "answer", "id": "call-0785", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 2295, "id": "call-0785", "kind": "settle"}
+{"bound": 23727, "category": "answer", "id": "call-0786", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 3707, "id": "call-0786", "kind": "settle"}
+{"bound": 23727, "category": "answer", "id": "call-0787", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 3716, "id": "call-0787", "kind": "settle"}
+{"bound": 23727, "category": "answer", "id": "call-0788", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 5655, "id": "call-0788", "kind": "settle"}
+{"bound": 10241, "category": "answer", "id": "call-0789", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 1273, "id": "call-0789", "kind": "settle"}
+{"bound": 10241, "category": "answer", "id": "call-0790", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 1192, "id": "call-0790", "kind": "settle"}
+{"bound": 10241, "category": "answer", "id": "call-0791", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 1192, "id": "call-0791", "kind": "settle"}
+{"bound": 10191, "category": "answer", "id": "call-0792", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 2234, "id": "call-0792", "kind": "settle"}
+{"bound": 10191, "category": "answer", "id": "call-0793", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 2126, "id": "call-0793", "kind": "settle"}
+{"bound": 10191, "category": "answer", "id": "call-0794", "kind": "reserve", "retry": false, "world": 2026111303}
+{"actual": 2342, "id": "call-0794", "kind": "settle"}
+{"kind": "stop", "reason": "Registered 72-answer run complete; terminal accounting closure after independent result review; no further paid work"}

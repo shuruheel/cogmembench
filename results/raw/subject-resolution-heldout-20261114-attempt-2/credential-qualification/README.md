@@ -1,0 +1,3 @@
+Authentication-only is a description of the first updated-key probe’s outcome: HTTP401 caused exit before any embedding reservation or dispatch. The subsequent owner-authorized probe passed authentication and dispatched exactly one embedding. Both scripts are retained as executed; no keys or key hashes are recorded.
+
+format-check.json and source-locations.json are operator-observed local metadata. The controller parsed only OPENROUTER_API_KEY definitions, counted definitions, checked prefix/whitespace/quotes/comment/variable/non-ASCII flags, and used Path.stat().st_mtime for source modification times. These are not independent provider validations. The actual authentication and embedding responses are separate receipts.

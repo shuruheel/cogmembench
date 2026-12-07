@@ -1,0 +1,52 @@
+{
+  "failures": [],
+  "families": {
+    "recursive_investigation": {
+      "checks": {
+        "causal_world_ratio": true,
+        "causal_worlds": true,
+        "difficulty_strata": true,
+        "scenario_count": true,
+        "structural_templates": true,
+        "template_concentration": true,
+        "unique_public_scenarios": true
+      },
+      "difficulty_tier_counts": {
+        "easy": 1,
+        "hard": 1,
+        "medium": 1
+      },
+      "largest_template_share": 0.3333333333333333,
+      "passed": true,
+      "scenario_count": 3,
+      "template_counts": {
+        "0e2798cb81570eb603d895fa2d05d0c58247ea22a2018ced689fc96e61345714": 1,
+        "5c81ed232f48715383d9fbb7326e7482bda2baa07470eefc88cb1ab2c621bb11": 1,
+        "a54d11e4f23518f5c346a8109c94ff9150632827fc2b04f5605b7c7d2d885912": 1
+      },
+      "unique_causal_world_ratio": 1.0,
+      "unique_causal_worlds": 3,
+      "unique_public_hashes": 3,
+      "unique_structural_templates": 3
+    }
+  },
+  "leakage": {
+    "failures": [],
+    "passed": true
+  },
+  "missing_core_families": [
+    "bitemporal_belief_revision",
+    "decision_lineage"
+  ],
+  "passed": false,
+  "scenario_count": 3,
+  "schema_version": 2,
+  "thresholds": {
+    "max_template_share": 0.34,
+    "min_difficulty_tiers_per_family": 3,
+    "min_scenarios_per_family": 3,
+    "min_templates_per_family": 3,
+    "min_unique_world_ratio": 0.8,
+    "min_worlds_per_family": 3
+  }
+}

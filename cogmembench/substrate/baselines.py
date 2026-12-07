@@ -3,10 +3,10 @@ from __future__ import annotations
 import hashlib
 import json
 import math
-import re
 from dataclasses import replace
 from typing import Any, Protocol
 
+from ..telemetry.tokens import count_tokens, truncate_tokens
 from .adapter import (
     CapabilityManifest,
     ClockMode,
@@ -289,13 +289,6 @@ class HybridSubstrateAdapter(VectorSubstrateAdapter):
         )
 
 
-def _truncate_words(text: str, limit: int) -> str:
-    matches = list(re.finditer(r"[a-z0-9]+", text, re.I))
-    if len(matches) <= limit:
-        return text
-    return text[: matches[limit - 1].end()].rstrip() + " …"
-
-
 class SummarySubstrateAdapter(FlatSubstrateAdapter):
     """Deterministic rolling extractive summary baseline."""
 
@@ -326,33 +319,45 @@ class SummarySubstrateAdapter(FlatSubstrateAdapter):
             self.summary_tokens,
             budget.max_context_tokens or self.summary_tokens,
         )
-        newest_first = sorted(
+        query_terms = set(_terms(query))
+        candidates = sorted(
             artifacts,
             key=lambda row: (
+                -len(query_terms & set(_terms(self._retrieval_text(row)))),
                 -(row.transaction_time.start if row.transaction_time else 0),
                 row.artifact_id,
             ),
         )
         selected: list[tuple[CognitiveArtifact, str]] = []
-        used = 0
-        for artifact in newest_first:
+        summary_prefix = "Rolling memory summary:\n"
+        used = count_tokens(summary_prefix)
+        for artifact in candidates:
             line = (
                 f"[{artifact.kind.value}; valid={artifact.valid_time.start}:"
                 f"{'open' if artifact.valid_time.end is None else artifact.valid_time.end}; "
                 f"status={artifact.epistemic_status.value}] {artifact.content}"
             )
-            line_tokens = len(_terms(line))
+            line_tokens = count_tokens(line)
             remaining = token_limit - used
             if remaining <= 0:
                 break
             if line_tokens > remaining:
-                line = _truncate_words(line, remaining)
-                line_tokens = len(_terms(line))
+                if selected:
+                    continue
+                line = truncate_tokens(line, remaining)
+                line_tokens = count_tokens(line)
+            if not line:
+                break
             selected.append((artifact, line))
             used += line_tokens
-        selected.reverse()
+        selected.sort(
+            key=lambda pair: (
+                pair[0].transaction_time.start if pair[0].transaction_time else 0,
+                pair[0].artifact_id,
+            )
+        )
         source_ids = tuple(row.artifact_id for row, _ in selected)
-        content = "Rolling memory summary:\n" + "\n".join(line for _, line in selected)
+        content = summary_prefix + "\n".join(line for _, line in selected)
         digest = hashlib.sha256(
             f"{self._namespace}\0{logical_time}\0{source_ids}\0{content}".encode()
         ).hexdigest()[:16]
@@ -374,7 +379,7 @@ class SummarySubstrateAdapter(FlatSubstrateAdapter):
                 "mode": "rolling-extractive-summary",
                 "rank": 1,
                 "source_artifact_ids": source_ids,
-                "summary_tokens": used,
+                "summary_tokens": count_tokens(content),
             },
         )
         return self._bounded_result(query, [result], budget, logical_time)

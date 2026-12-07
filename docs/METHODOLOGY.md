@@ -1,123 +1,145 @@
-# CogMemBench Methodology
+# CogMemBench Cognitive Substrate 2.0 Methodology
 
-CogMemBench estimates the causal effect of a memory treatment while holding the task, model,
-sampling, step budget and non-memory tools fixed. It measures persistent reasoning and action
-across separated sessions, not isolated recall.
+CogMemBench estimates the causal effect of a persistent-memory treatment while holding the public
+world, model snapshot, reasoning scaffold, non-memory tools, step budget, and read-context budget
+fixed. It measures persistent reasoning and action across separated sessions, not isolated recall.
 
-## Unit of comparison
+This document describes the primary Cognitive Substrate 2.0 protocol. The earlier four-family
+schema-v1 methodology is retained separately in
+[`METHODOLOGY_V1_COMPATIBILITY.md`](METHODOLOGY_V1_COMPATIBILITY.md) for regression and historical
+result interpretation.
 
-A trial is `(scenario_id, seed, model, condition)`. All conditions receive byte-identical
-user and environment events. Hidden state, durable-memory annotations and scoring rules are
-stored in evaluator-only scenario fields and are never rendered into model prompts. Results
-are paired by scenario and seed.
+## Evaluation object and statistical unit
 
-The required conditions are:
+A substrate is a stateful service that transforms a public, logically timed event stream into
+durable cognitive artifacts and later exposes bounded evidence to an otherwise fixed agent. The
+substrate and its integration policy are the treatment.
 
-- `stateless`: current session only; state is discarded at each session boundary.
-- `transcript`: prior public turns are replayed; replay tokens are counted exactly.
-- `flat`: untyped text records retrieved by auditable BM25 top-k.
-- `flat-hybrid` (ablation): the same flat corpus with BM25/vector RRF using the same OpenAI
-  embedding model configured for MindGraph.
-- `mindgraph-passive`: structured persistent memory, predetermined retrieval, no memory tools.
-- `mindgraph-active-prefetch`: the same backend plus MCP-compatible cognitive tools and the
-  Hermes behavioral contract; predetermined retrieval remains enabled.
-- `mindgraph-active-pull` (ablation): the same tools and session ingestion without predetermined
-  retrieval, isolating model cognitive-tool policy from the faithful prefetch integration.
+The scenario/world is the statistical unit. Checkpoints, questions, derivation nodes, retrieved
+items, and sessions are repeated observations within a world and never inflate sample size. A
+comparison pairs rows by public-world identity, model snapshot, and repetition. Conditions receive
+byte-identical public events; hidden causal state, gold artifacts, and scoring rules remain
+evaluator-only.
 
-`oracle-policy` is an optional scripted upper bound. It uses the same structured backend and
-invokes expected primitives at annotated durable transitions.
+## Core task families
 
-## Backends and evidence labels
+The first-release core contains three procedurally generated families:
 
-`reference` is a deterministic in-process structured graph used for CI, evaluator tests and
-cheap smoke runs. It emulates necessary semantics but is not MindGraph and its results are
-never evidence for the product thesis. `mindgraph-local` and `mindgraph-cloud` use the actual
-HTTP API and are reported separately. A run manifest records this label and rejects mixed
-backends within a condition.
+- `recursive_investigation`: derive, store, reuse, invalidate, repair, and reuse a conclusion in an
+  executable service-incident world. Raw premises are dispersed and exceed the reuse read budget,
+  so success requires trace-visible access to the stored conclusion rather than silent
+  re-derivation.
+- `bitemporal_belief_revision`: reconstruct a belief at valid time `V` using only information known
+  by report time `K`, then selectively repair downstream cognition after a retroactive correction.
+- `decision_lineage`: act under incomplete information and reconstruct the contemporaneous
+  evidence, alternatives, assumptions, action, and outcome without leaking later evidence into the
+  earlier rationale.
 
-## Scenarios
+Hidden event, derivation, temporal, and decision ledgers are fixed before public natural-language
+realization. Incident-backed families execute probes and remediations in a deterministic
+environment with observable costs and outcomes.
 
-The MVP has preference continuity, belief revision/contradiction, long-horizon project
-continuation and failure learning. Each generator creates at least ten development variants.
-A scenario contains public sessions, hidden world state, durable and non-durable expected
-memories, expected revisions/task state, distractors and deterministic checks. Seeds control
-names, values, ordering and distractors. Publication fixtures are held out from development.
+## Treatment matrix
 
-Scales:
+The required cells are:
 
-- `smoke`: one scenario per family and one seed, deterministic provider, all conditions.
-- `development`: ten scenarios per family, three seeds where configured.
-- `publication`: held-out variants and repeated model sampling; configuration is present but
-  no publication claim is made by the MVP run.
+- `stateless`: current-session state only.
+- `transcript`: prior public history replayed under the same read-token ceiling as retrieval cells.
+- `transcript-full`: complete public history as a truth-access ceiling, reported separately.
+- `automatic-passive`: the deployed substrate's end-to-end capture and retrieval behavior.
+- `agent-directed-active`: the same fixed agent scaffold with standardized write, relation,
+  revision, and retrieval operations.
+- `oracle-passive`: canonical gold operations committed at annotated transitions, isolating
+  storage/retrieval/use from automatic capture quality.
 
-## Execution
+Matched-budget mode fixes retrieval item and token ceilings. Natural mode uses separately frozen,
+vendor-reviewed substrate settings. The two modes are never pooled. Capture-mode and ablation
+deltas localize failure along `capture -> organization -> retrieval -> interpretation -> reasoning
+-> action`; they do not establish that an entire stage is causal without the corresponding
+single-feature control.
 
-Each condition gets a fresh backend namespace. Session messages are delivered sequentially.
-At a boundary, condition-specific persistence occurs. Before an evaluated turn, transcript,
-flat retrieval or structured retrieval is injected according to treatment. Active memory
-tools are available only in the active/oracle treatments. Provider failures are recorded per
-trial; completed trials remain checkpointed and resume skips their stable trial IDs.
+## Evidence tracks and adapter policy
 
-The deterministic CI provider follows observable scenario cues and exists to test the
-harness. Real-provider adapters must return observable answers and tool calls only; hidden
-chain-of-thought is never requested or saved.
+The outcome track measures representation-neutral behavior: execution, reuse, temporal accuracy,
+selective repair, audit fidelity, calibration, and efficiency. Every compatible substrate can
+participate.
 
-## Evaluation
+The instrumented substrate track measures artifacts, relations, time intervals, retrievals, and
+decision-time audit receipts where the adapter can export them. Unsupported capabilities are
+reported as absent or `null`, never silently scored as zero.
 
-Deterministic checks take precedence: normalized expected facts/constraints, stale-value
-absence, state/status fields, required and forbidden action markers, typed nodes/edges,
-retrieval overlap and tool traces. Open-ended judging is optional and blind to condition
-labels. Task success never rewards MindGraph vocabulary.
+Adapter evidence is declared `native`, reversibly `mapped` inside the tested service, or
+inadmissible sidecar state. A mapped journal earns credit only when records are persisted in and
+read back from the tested service. Every external run must pass contract, isolation, reset,
+temporal-snapshot, relation, quiescence, and accounting portability checks before trials are
+scheduled.
 
-Answer equivalence uses a small, tested canonicalization vocabulary for dates, jurisdictions
-and scenario-domain paraphrases. It does not use substring-only semantic scoring. Generator
-tests verify that an advertised failure-recovery method is compatible with the failure mode;
-ambiguous open-ended equivalence remains a human-audit item rather than an automatic pass.
+## Execution and observability
 
-Memory precision is useful durable writes divided by durable writes. Memory recall is
-expected durable items captured divided by expected items. Contamination includes duplicate,
-irrelevant, malformed or speculative committed records. Supersession and provenance are
-separate checks. Retrieval precision/recall compare returned memory IDs against evaluator
-annotations.
+Each condition and repetition receives a fresh namespace. Public events are delivered
+sequentially under logical scenario time; asynchronous substrates must quiesce before checkpoint
+reads. Runner manifests record scenario and schedule hashes, adapter capability and usage reports,
+condition contracts, scaffold and prompt hashes, model/provider identifiers, budgets, repository
+state, and retry history.
 
-## Statistics
+Read ceilings apply to the exact context rendering injected into the model. Adapter selection and
+post-render accounting use the same deterministic benchmark counter; a residual overrun is an
+invalid trial, not a low task score.
 
-Reports expose every trial plus mean, median, sample standard deviation and bootstrap 95%
-confidence intervals. Publication analysis uses paired condition differences and paired
-standardized effect sizes; it reports scenario and seed variance, not only p-values. Composite
-weights are explicit in configuration and category scores remain primary.
+The harness records public events, explicit artifacts, retrievals, injected context, tool calls and
+results, actions, outcomes, token usage, latency, storage growth, and observable cost. Private chain
+of thought is never requested or stored. Provider failures remain append-only attempts; resume
+selects the latest valid attempt for each stable trial ID without overwriting earlier evidence.
 
-## Fairness and leakage controls
+## Primary and diagnostic endpoints
 
-One run pins provider/model/version, temperature, token/step/tool budgets, timeouts, prompts,
-embedding policy and scenario file hashes. The flat baseline uses the same text available to
-structured conditions and an auditable BM25 implementation. Hidden fields are accessible
-only to evaluators; agents receive a public view constructed by schema code. Prompt artifacts,
-tool schemas, calls, retrievals and outputs are preserved.
+The primary endpoints are:
 
-## Interpretation
+- RQ2: `trace_verified_reuse_accuracy` and `trace_verified_repaired_reuse_accuracy`.
+- RQ3: `belief_v_k_accuracy`.
+- RQ4: `dependency_invalidation_f1` and `unaffected_artifact_preservation_rate`.
 
-The experiment estimates effects under the tested integration and tool policy. It does not
-establish that graphs generally outperform retrieval, that results transfer to other models,
-or that a statistically uncertain development run is publication evidence. Failures and
-negative paired deltas are first-class report sections.
+Task success, stale intrusion, recomputation, audit fidelity, lineage, retrieval/capture quality,
+tool policy, calibration, abstention, tokens, latency, storage, and cost remain disaggregated
+secondary or diagnostic endpoints unless a frozen manifest says otherwise. Structural vocabulary
+cannot improve outcome scores merely because a system uses typed nodes or graph relations.
 
-## Recorded local/OpenRouter configuration
+Deterministic checks take precedence where the hidden world supplies a mechanical answer.
+Registered equivalences accept bounded paraphrases but do not claim broad semantic judgment.
+Independent blinded annotation is a hard validity gate before publication.
 
-The first actual-backend run pinned `qwen/qwen3-32b`, temperature zero, DeepInfra-only routing,
-provider fallbacks disabled, and reasoning disabled. The tested-agent adapter used OpenRouter's
-`https://openrouter.ai/api/v1` base. The Rust chat client appends `/v1/chat/completions`, so the
-local server used `https://openrouter.ai/api` as its base.
+## Analysis
 
-No embedding credential was configured. MindGraph retrieval used graph-aware
-`/retrieve/context` with article/chunk limits set to zero and its FTS fallback. Automatic wiki
-compilation was disabled because it adds a separate synthesis treatment and an unmetered LLM
-call. A delayed reset probe was run after this setting and observed zero nodes and edges eight
-seconds after clear. Provider and ingestion failures remain raw attempts; stable trial IDs let
-resume append retries without overwriting evidence, and evaluation chooses the latest valid
-attempt per trial.
+Paired differences match scenario, model snapshot, and repetition. The nonparametric primary check
+uses a family-stratified nested bootstrap over structural template, world, and within-world
+observations. Difficulty, derivation depth, repair depth, missingness, and provider/model variance
+remain visible rather than being collapsed into one score.
 
-The hybrid validation runs use `text-embedding-3-small` for both MindGraph and the flat
-hybrid ablation. Startup refuses the run unless an explained query contains both FTS and
-vector legs and delayed post-clear probes find no nodes, text hits, vector hits or embeddings.
-Repository manifests include commit SHAs plus hashes indicating any dirty local overlay.
+The preregistered mixed-effects target is `treatment * depth_tier + treatment * model`, with random
+intercepts for worlds nested in structural templates nested in families. Effect thresholds,
+multiplicity handling, exclusions, and empirical power are fixed from a non-publication pilot.
+Development-scale confidence intervals are steering evidence, not publication evidence.
+
+## Leakage, fairness, and release discipline
+
+Generation validates causal-world uniqueness, structural diversity, template concentration,
+re-derivability controls, counterfactual outcome divergence, snapshot isolation, and absence of
+internal IDs or direct checkpoint answers in public text. Publication worlds must be generated
+after iteration and differ from development in public hash, causal content, causal world,
+structural fingerprint, and realization pattern.
+
+Before publication execution, the scenario pack, passing release audit, evaluators, conditions,
+prompts, model snapshots, endpoints, exclusions, and analyses are hash-frozen under a new immutable
+protocol ID. Corrections require a new ID and an append-only disclosure entry. Independent human
+annotation, independently authored realizations, external protocol review, and vendor
+configuration review remain explicit gates because CogMemBench is maintained by MindGraph's
+authors.
+
+## Interpretation boundary
+
+The benchmark estimates effects for the tested substrate integration, model, scaffold, budgets,
+and worlds. It does not establish that graphs generally outperform retrieval, that a mapped
+canonical journal proves a vendor's native ontology semantics, or that deterministic/reference
+runs demonstrate product quality. Negative deltas and unsupported capabilities are first-class
+results. Publication claims require the gate-ordered held-out study defined in
+[`COGNITIVE_V2_PROTOCOL.md`](COGNITIVE_V2_PROTOCOL.md).

@@ -1,0 +1,8 @@
+{
+  "authorization": "Owner: Try again now.",
+  "prior_check": "Authentication-only 401; no inference dispatched",
+  "prior_inference_reservations_microdollars": 50,
+  "maximum_new_inference_microdollars": 25,
+  "no_automatic_retry": true,
+  "prepared_utc": "2026-11-14T19:48:57.481902+00:00"
+}

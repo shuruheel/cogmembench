@@ -1,0 +1,51 @@
+{
+  "id": "67102-missing_decision_linking-2",
+  "request_sha256": "9c07352b3c9e563d17c48692622c43000ad36a6206e0c2ab459318637e207a20",
+  "raw_response_sha256": "14bff0541eeb43079b0e1166989856aa3b8d035aaae97fe71260575b2c9245b5",
+  "response": {
+    "id": "gen-1794763681-VmdJDUXXVLXoSarnVQTZ",
+    "object": "chat.completion",
+    "created": 1794763681,
+    "model": "openai/gpt-5.4-mini",
+    "provider": "OpenAI",
+    "system_fingerprint": null,
+    "service_tier": "default",
+    "choices": [
+      {
+        "index": 0,
+        "logprobs": null,
+        "finish_reason": "stop",
+        "native_finish_reason": "completed",
+        "message": {
+          "role": "assistant",
+          "content": "{\"evidence\":\"The phrase \\\"Jfuewjbza Thijkfqav\\\" appears in the index without a definition or associated facts.\",\"constraint\":\"unknown\",\"decision\":\"unknown\",\"action\":\"unknown\",\"outcome\":\"unknown\",\"later_evidence_excluded\":\"unknown\"}",
+          "refusal": null,
+          "reasoning": null
+        }
+      }
+    ],
+    "usage": {
+      "prompt_tokens": 4495,
+      "completion_tokens": 58,
+      "total_tokens": 4553,
+      "cost": 0.00069465,
+      "is_byok": false,
+      "prompt_tokens_details": {
+        "cached_tokens": 4352,
+        "cache_write_tokens": 0,
+        "audio_tokens": 0,
+        "video_tokens": 0
+      },
+      "cost_details": {
+        "upstream_inference_cost": 0.00069465,
+        "upstream_inference_prompt_cost": 0.00043365,
+        "upstream_inference_completions_cost": 0.000261
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 0,
+        "image_tokens": 0,
+        "audio_tokens": 0
+      }
+    }
+  }
+}

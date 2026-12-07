@@ -1,0 +1,20 @@
+{
+  "archives": [
+    {
+      "original": "/private/tmp/subject-resolution-closure-fixes/artifacts/mindgraph-server",
+      "archive": "/private/tmp/subject-resolution-closure-fixes/artifacts/mindgraph-server.gz",
+      "original_sha256": "cc3bef01172814f7e8b57ce030f9b9e10374be61d2d11500afff504b5798ea2f",
+      "bytes": 173609456,
+      "compressed_bytes": 37807070
+    },
+    {
+      "original": "/private/tmp/subject-resolution-closure-fixes/artifacts/subject_snapshot",
+      "archive": "/private/tmp/subject-resolution-closure-fixes/artifacts/subject_snapshot.gz",
+      "original_sha256": "801c6a4e7eef4c2c653dde6605b8135dac713a3df73f47c859ded0a86388f785",
+      "bytes": 63240112,
+      "compressed_bytes": 16314398
+    }
+  ],
+  "free_after": 1028157440,
+  "current_candidate_unchanged": true
+}

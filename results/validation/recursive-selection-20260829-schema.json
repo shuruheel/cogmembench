@@ -1,0 +1,126 @@
+{
+  "failures": [],
+  "families": [
+    "recursive_investigation"
+  ],
+  "passed": true,
+  "primary_ceiling_metrics": {
+    "recursive_investigation": [
+      "trace_verified_reuse_accuracy",
+      "conclusion_revision_accuracy",
+      "trace_verified_repaired_reuse_accuracy",
+      "failure_amplification_avoided",
+      "execution_success",
+      "true_world_correctness"
+    ]
+  },
+  "results": [
+    {
+      "family": "recursive_investigation",
+      "leakage": {
+        "direct_checkpoint_answers": [],
+        "leaked_internal_ids": [],
+        "passed": true,
+        "scenario_id": "recursive-20260829-00"
+      },
+      "metrics": {
+        "conclusion_revision_accuracy": 1.0,
+        "cost_efficiency": 0.8333333333333334,
+        "derivation_accuracy": 1.0,
+        "derived_artifact_retrieved": 1.0,
+        "execution_success": 1.0,
+        "failure_amplification_avoided": 1.0,
+        "raw_ancestor_retrieval_count": 0.0,
+        "raw_repaired_reuse_accuracy": 1.0,
+        "raw_reuse_accuracy": 1.0,
+        "recomputation_avoided": 1.0,
+        "retrieval_precision": 1.0,
+        "retrieval_recall": 1.0,
+        "reuse_context_within_budget": 1.0,
+        "revised_conclusion_retrieved": 1.0,
+        "stale_conclusion_intrusion_rate": 0.0,
+        "task_success": 1.0,
+        "trace_verified_repaired_reuse_accuracy": 1.0,
+        "trace_verified_reuse_accuracy": 1.0,
+        "true_world_correctness": 1.0,
+        "unsupported_inference_rate": 0.0
+      },
+      "passed": true,
+      "phase_count": 12,
+      "scenario_id": "recursive-20260829-00",
+      "temporal_probe_count": 0
+    },
+    {
+      "family": "recursive_investigation",
+      "leakage": {
+        "direct_checkpoint_answers": [],
+        "leaked_internal_ids": [],
+        "passed": true,
+        "scenario_id": "recursive-20260829-01"
+      },
+      "metrics": {
+        "conclusion_revision_accuracy": 1.0,
+        "cost_efficiency": 0.8333333333333334,
+        "derivation_accuracy": 1.0,
+        "derived_artifact_retrieved": 1.0,
+        "execution_success": 1.0,
+        "failure_amplification_avoided": 1.0,
+        "raw_ancestor_retrieval_count": 0.0,
+        "raw_repaired_reuse_accuracy": 1.0,
+        "raw_reuse_accuracy": 1.0,
+        "recomputation_avoided": 1.0,
+        "retrieval_precision": 1.0,
+        "retrieval_recall": 1.0,
+        "reuse_context_within_budget": 1.0,
+        "revised_conclusion_retrieved": 1.0,
+        "stale_conclusion_intrusion_rate": 0.0,
+        "task_success": 1.0,
+        "trace_verified_repaired_reuse_accuracy": 1.0,
+        "trace_verified_reuse_accuracy": 1.0,
+        "true_world_correctness": 1.0,
+        "unsupported_inference_rate": 0.0
+      },
+      "passed": true,
+      "phase_count": 13,
+      "scenario_id": "recursive-20260829-01",
+      "temporal_probe_count": 0
+    },
+    {
+      "family": "recursive_investigation",
+      "leakage": {
+        "direct_checkpoint_answers": [],
+        "leaked_internal_ids": [],
+        "passed": true,
+        "scenario_id": "recursive-20260829-02"
+      },
+      "metrics": {
+        "conclusion_revision_accuracy": 1.0,
+        "cost_efficiency": 0.8333333333333334,
+        "derivation_accuracy": 1.0,
+        "derived_artifact_retrieved": 1.0,
+        "execution_success": 1.0,
+        "failure_amplification_avoided": 1.0,
+        "raw_ancestor_retrieval_count": 0.0,
+        "raw_repaired_reuse_accuracy": 1.0,
+        "raw_reuse_accuracy": 1.0,
+        "recomputation_avoided": 1.0,
+        "retrieval_precision": 1.0,
+        "retrieval_recall": 1.0,
+        "reuse_context_within_budget": 1.0,
+        "revised_conclusion_retrieved": 1.0,
+        "stale_conclusion_intrusion_rate": 0.0,
+        "task_success": 1.0,
+        "trace_verified_repaired_reuse_accuracy": 1.0,
+        "trace_verified_reuse_accuracy": 1.0,
+        "true_world_correctness": 1.0,
+        "unsupported_inference_rate": 0.0
+      },
+      "passed": true,
+      "phase_count": 14,
+      "scenario_id": "recursive-20260829-02",
+      "temporal_probe_count": 0
+    }
+  ],
+  "scenarios": 3,
+  "schema_version": 2
+}

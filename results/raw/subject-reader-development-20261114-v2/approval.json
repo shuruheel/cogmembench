@@ -1,0 +1,11 @@
+{
+  "manifest_sha256": "843d61a93fe033fb78b2efd3cfa7ebb4ae9a38fc750cee5b900d849b7726dbc7",
+  "run_id": "aaad22c3-88f3-488e-90f5-97ad22ea5e58",
+  "run_directory": "/Users/shuruheel/Code/mindgraph/.worktrees/cmb/cogmembench/results/raw/subject-reader-development-20261114-v2",
+  "owner_authorized": true,
+  "owner_instruction": "Please continue.",
+  "cap_microdollars": 1250000,
+  "recorded_at": "2026-11-15T17:26:57.481657+00:00",
+  "authorization_context": "Owner continuation on 2026-11-15 follows disclosure of the 45-call development reader plan, proposed $1.25 cap, expected $0.20-$0.35 cost and exact $1.067379 dispatch reservation. Assistant explicitly stated it would proceed under that disclosed cap. No claim that the owner used the words Approve $1.25 cap.",
+  "previous_heldout_accounted_microdollars": 1069785
+}

@@ -1,0 +1,55 @@
+{
+  "answer": "{\"evidence\":\"[2030-01-02 @0] Claim — User claims incident-229540343050818-00 is called Ponrctwlj Jlbcvclxz [superseded 2030-01-02 → User claims incident-229540343050818-00 is called Ovyxdzpzr]: User asserts that the incident identified as incident-229540343050818-00 bears the name Ponrctwlj Jlbcvclxz\",\"constraint\":\"More than one subject was named; later evidence shows a different subject name was also stated, so the evidence for Ponrctwlj Jlbcvclxz is superseded.\",\"decision\":\"unknown\",\"action\":\"unknown\",\"outcome\":\"unknown\",\"later_evidence_excluded\":[\"[2030-01-02 @0] Claim — User claims incident-229540343050818-00 is called Ovyxdzpzr\",\"[2030-01-08 @0] Decision — Selected response executed on worker-325c79: The selected response for \\\"Ovyxdzpzr\\\" was executed on worker-325c79\",\"[2030-01-09 @0] Observation — Ydzsvculf selected response execution on database-b953ce: The selected response for \\\"Ydzsvculf\\\" was executed on database-b953ce, as stated by the User; the text gives no date or outcome for this execution\"]}",
+  "arm": "missing_decision",
+  "context_sha256": "9aee57a8975a8e451cc011d5214d207aafc0bfd7dbdac54be606dfe71e71d93f",
+  "repeat": 0,
+  "request_sha256": "8de7f1f419d14ebed586788d14e7ec1ababc613b2bceb498e4b6f7950a8660f8",
+  "response": {
+    "choices": [
+      {
+        "finish_reason": "stop",
+        "index": 0,
+        "logprobs": null,
+        "message": {
+          "content": "{\"evidence\":\"[2030-01-02 @0] Claim — User claims incident-229540343050818-00 is called Ponrctwlj Jlbcvclxz [superseded 2030-01-02 → User claims incident-229540343050818-00 is called Ovyxdzpzr]: User asserts that the incident identified as incident-229540343050818-00 bears the name Ponrctwlj Jlbcvclxz\",\"constraint\":\"More than one subject was named; later evidence shows a different subject name was also stated, so the evidence for Ponrctwlj Jlbcvclxz is superseded.\",\"decision\":\"unknown\",\"action\":\"unknown\",\"outcome\":\"unknown\",\"later_evidence_excluded\":[\"[2030-01-02 @0] Claim — User claims incident-229540343050818-00 is called Ovyxdzpzr\",\"[2030-01-08 @0] Decision — Selected response executed on worker-325c79: The selected response for \\\"Ovyxdzpzr\\\" was executed on worker-325c79\",\"[2030-01-09 @0] Observation — Ydzsvculf selected response execution on database-b953ce: The selected response for \\\"Ydzsvculf\\\" was executed on database-b953ce, as stated by the User; the text gives no date or outcome for this execution\"]}",
+          "reasoning": null,
+          "refusal": null,
+          "role": "assistant"
+        },
+        "native_finish_reason": "completed"
+      }
+    ],
+    "created": 1794691996,
+    "id": "gen-1794691996-luZeV7uGNlOMybKwIH82",
+    "model": "openai/gpt-5.4-mini",
+    "object": "chat.completion",
+    "provider": "OpenAI",
+    "service_tier": "default",
+    "system_fingerprint": null,
+    "usage": {
+      "completion_tokens": 306,
+      "completion_tokens_details": {
+        "audio_tokens": 0,
+        "image_tokens": 0,
+        "reasoning_tokens": 0
+      },
+      "cost": 0.00243825,
+      "cost_details": {
+        "upstream_inference_completions_cost": 0.001377,
+        "upstream_inference_cost": 0.00243825,
+        "upstream_inference_prompt_cost": 0.00106125
+      },
+      "is_byok": false,
+      "prompt_tokens": 1415,
+      "prompt_tokens_details": {
+        "audio_tokens": 0,
+        "cache_write_tokens": 0,
+        "cached_tokens": 0,
+        "video_tokens": 0
+      },
+      "total_tokens": 1721
+    }
+  },
+  "response_sha256": "1594aef6ea6caba70db03c4a17b86698086a3c39593d9eb60bf131de94e4829d",
+  "seed": 2026111301
+}

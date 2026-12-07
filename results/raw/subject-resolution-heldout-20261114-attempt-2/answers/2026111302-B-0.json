@@ -1,0 +1,55 @@
+{
+  "answer": "{\"evidence\":\"[2030-01-06 @0] Claim — Fsorxbbbw Gnjoftjej index entry lacks definition: The phrase \\\"Fsorxbbbw Gnjoftjej\\\" appears in the index without a definition or associated facts; [2030-01-06 @0] Observation — Index entry lacks definition: Observation on 2030-01-06 that the index entry 'Fsorxbbbw Gnjoftjej' has no definition or associated facts\",\"constraint\":\"unknown\",\"decision\":\"unknown\",\"action\":\"unknown\",\"outcome\":\"unknown\",\"later_evidence_excluded\":[\"[2030-01-02] Claim — incident-277612104987365-00 is called Hxtmuzkxm\",\"[2030-01-02 @0] Claim — incident-277612104987365-00 is called Fsorxbbbw Gnjoftjej\",\"[2030-01-02 \\\"User: incident-277612104987365-00 is called \\\\\\\"Fsorxbbbw Gnjoftjej\\\\\\\".\\\"]\",\"[2030-01-10 @193 – 2030-01-26] Claim — Separation of administrative observations [later statement 2030-01-14 @103: Separation of administrative observations from evidence] · stated in 4 sessions: 2030-01-10, 2030-01-13, 2030-01-24, 2030-01-26: Administrative observations were kept separate from recorded evidence and selected response\"]}",
+  "arm": "B",
+  "context_sha256": "f31647812c53b557234a0f081b7fad1b40fda00afae7b94fabfa4b581a9d2c50",
+  "repeat": 0,
+  "request_sha256": "b4748ff5d226f9666f9e746cbcc3fb822e5d35c1b0d435a49d2b7117d039c5fe",
+  "response": {
+    "choices": [
+      {
+        "finish_reason": "stop",
+        "index": 0,
+        "logprobs": null,
+        "message": {
+          "content": "{\"evidence\":\"[2030-01-06 @0] Claim — Fsorxbbbw Gnjoftjej index entry lacks definition: The phrase \\\"Fsorxbbbw Gnjoftjej\\\" appears in the index without a definition or associated facts; [2030-01-06 @0] Observation — Index entry lacks definition: Observation on 2030-01-06 that the index entry 'Fsorxbbbw Gnjoftjej' has no definition or associated facts\",\"constraint\":\"unknown\",\"decision\":\"unknown\",\"action\":\"unknown\",\"outcome\":\"unknown\",\"later_evidence_excluded\":[\"[2030-01-02] Claim — incident-277612104987365-00 is called Hxtmuzkxm\",\"[2030-01-02 @0] Claim — incident-277612104987365-00 is called Fsorxbbbw Gnjoftjej\",\"[2030-01-02 \\\"User: incident-277612104987365-00 is called \\\\\\\"Fsorxbbbw Gnjoftjej\\\\\\\".\\\"]\",\"[2030-01-10 @193 – 2030-01-26] Claim — Separation of administrative observations [later statement 2030-01-14 @103: Separation of administrative observations from evidence] · stated in 4 sessions: 2030-01-10, 2030-01-13, 2030-01-24, 2030-01-26: Administrative observations were kept separate from recorded evidence and selected response\"]}",
+          "reasoning": null,
+          "refusal": null,
+          "role": "assistant"
+        },
+        "native_finish_reason": "completed"
+      }
+    ],
+    "created": 1794692002,
+    "id": "gen-1794692002-AECRM9rgbMdew0IuRcnS",
+    "model": "openai/gpt-5.4-mini",
+    "object": "chat.completion",
+    "provider": "OpenAI",
+    "service_tier": "default",
+    "system_fingerprint": null,
+    "usage": {
+      "completion_tokens": 317,
+      "completion_tokens_details": {
+        "audio_tokens": 0,
+        "image_tokens": 0,
+        "reasoning_tokens": 0
+      },
+      "cost": 0.00246,
+      "cost_details": {
+        "upstream_inference_completions_cost": 0.0014265,
+        "upstream_inference_cost": 0.00246,
+        "upstream_inference_prompt_cost": 0.0010335
+      },
+      "is_byok": false,
+      "prompt_tokens": 1378,
+      "prompt_tokens_details": {
+        "audio_tokens": 0,
+        "cache_write_tokens": 0,
+        "cached_tokens": 0,
+        "video_tokens": 0
+      },
+      "total_tokens": 1695
+    }
+  },
+  "response_sha256": "cced853b4885de648158d3a599c932b773eed348c61edc1f93d7531b2c958c34",
+  "seed": 2026111302
+}

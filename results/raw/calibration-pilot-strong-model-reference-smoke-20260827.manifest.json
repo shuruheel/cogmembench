@@ -1,0 +1,123 @@
+{
+  "ablation": null,
+  "adapter": "reference",
+  "adapter_manifest": {
+    "adapter_name": "reference",
+    "adapter_version": "2.0.0",
+    "agent_directed_capture": true,
+    "asynchronous_ingestion": false,
+    "audit_export": true,
+    "automatic_capture": true,
+    "branching": false,
+    "clock_mode": "native",
+    "evidence_mode": "native",
+    "max_context_items": null,
+    "notes": [],
+    "oracle_capture": true,
+    "relations": true,
+    "retrieval_representation": "content",
+    "revision": true,
+    "snapshot": true,
+    "usage_fidelity": "complete"
+  },
+  "adapter_runtime": {
+    "mindgraph": null
+  },
+  "artifacts": {
+    "evaluated": "/Users/shuruheel/Code/mindgraph/cogmembench/results/evaluated/calibration-pilot-strong-model-reference-smoke-20260827.jsonl",
+    "raw": "/Users/shuruheel/Code/mindgraph/cogmembench/results/raw/calibration-pilot-strong-model-reference-smoke-20260827.jsonl",
+    "steering_json": "/Users/shuruheel/Code/mindgraph/cogmembench/results/aggregated/calibration-pilot-strong-model-reference-smoke-20260827-steering.json",
+    "steering_markdown": "/Users/shuruheel/Code/mindgraph/cogmembench/results/aggregated/calibration-pilot-strong-model-reference-smoke-20260827-steering.md",
+    "trace": "/Users/shuruheel/Code/mindgraph/cogmembench/results/traces/calibration-pilot-strong-model-reference-smoke-20260827.jsonl"
+  },
+  "budgets": {
+    "checkpoint_overrides": "scenario-declared",
+    "full_transcript_tokens": null,
+    "matched_context_tokens": 1200,
+    "max_inference_cost_usd": 3.0,
+    "retrieval_max_items": 8
+  },
+  "completed_trials": 6,
+  "condition_backends": {
+    "automatic-passive": "reference",
+    "stateless": "none"
+  },
+  "condition_contracts": {
+    "automatic-passive": {
+      "capture_mode": "automatic",
+      "condition_id": "automatic-passive",
+      "full_transcript": false,
+      "instrumented_track": false,
+      "persistent": true,
+      "retrieval_policy": "passive_prefetch",
+      "transcript_replay": false
+    },
+    "stateless": {
+      "capture_mode": "none",
+      "condition_id": "stateless",
+      "full_transcript": false,
+      "instrumented_track": false,
+      "persistent": false,
+      "retrieval_policy": "none",
+      "transcript_replay": false
+    }
+  },
+  "conditions": [
+    "stateless",
+    "automatic-passive"
+  ],
+  "difficulty_tier_counts": {
+    "easy": 3
+  },
+  "finished_at": "2026-08-27T20:27:01.413886+00:00",
+  "generated_at": "2026-08-27T20:25:59.709245+00:00",
+  "inference_cost": {
+    "completed_requests": 50,
+    "limit_usd": 3.0,
+    "price_assumption_per_million": {
+      "input": 0.75,
+      "output": 4.5
+    },
+    "provider_cost_observations": 50,
+    "refused_requests": 0,
+    "remaining_usd": 2.97766575,
+    "safety_multiplier": 2.0,
+    "spent_usd": 0.022334249999999993
+  },
+  "invalid_trials": 0,
+  "model": "strong-model",
+  "operating_mode": "matched-budget",
+  "portability_audit": null,
+  "protocol": "cognitive-v2",
+  "provider": "openrouter",
+  "provider_model_id": "openai/gpt-5.4-mini",
+  "provider_routing": {
+    "allow_fallbacks": false,
+    "only": "openai",
+    "require_parameters": true
+  },
+  "realization_pattern_counts": {
+    "decision-context-2": 1,
+    "derivation-depth-3": 1,
+    "minimal-revision": 1
+  },
+  "repetition": 42,
+  "repository_states": {
+    "benchmark": {
+      "diff_sha256": "64830a8485adb5ea6bb9b10778873c8753cf56a4856619b5ff8fbb94a3958557",
+      "dirty": true,
+      "sha": "c23cd7591933211224bcb73a311da2c1fb943c75",
+      "status_sha256": "c7fa00f488dc3a58e9483a92294ab09b53bc05a2a8c6d4bc30efa08b69e67e5d"
+    }
+  },
+  "run_id": "calibration-pilot-strong-model-reference-smoke-20260827",
+  "scaffold": {
+    "sha256": "7e22898fe3d6a29c10a76b17a5d03fb90e60299274b580d0263c196a1725c9e0",
+    "version": "canonical-v1"
+  },
+  "scenario_count": 3,
+  "scenario_file": "/Users/shuruheel/Code/mindgraph/cogmembench/scenarios/fixtures/cognitive-v2-smoke-42.jsonl",
+  "scenario_sha256": "108e93acf85f40244fb30092a4896129787f09bd51333c82e7fb6b948ba50ebd",
+  "schedule_sha256": "44313dc957ba14eacc85abd89d7ddea69bb35235b9cba0ff9e55fa9f84d000c5",
+  "trial_count": 6
+}

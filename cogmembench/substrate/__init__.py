@@ -9,11 +9,12 @@ from .ablations import (
 )
 from .adapter import (
     CapabilityManifest,
-    ClockOrderError,
     ClockMode,
+    ClockOrderError,
     EvidenceMode,
     IsolationError,
     RetrievalBudget,
+    RetrievalBudgetError,
     RetrievalRepresentation,
     RetrievalResult,
     RetrievedArtifact,
@@ -31,17 +32,19 @@ from .baselines import (
     SummarySubstrateAdapter,
     VectorSubstrateAdapter,
 )
-from .flat import FlatSubstrateAdapter
-from .external import ExternalRecord, ExternalRecordStore, MappedJournalSubstrateAdapter
 from .conditions import (
     COGNITIVE_V2_CONDITIONS,
+    DIAGNOSTIC_CONDITIONS,
     CaptureMode,
     CognitiveCondition,
     RetrievalPolicy,
 )
+from .external import ExternalRecord, ExternalRecordStore, MappedJournalSubstrateAdapter
+from .flat import ContentSearchAdapter, FlatSubstrateAdapter
+from .mem0_natural import Mem0NaturalAdapter, Mem0NaturalSettings
+from .mindgraph_natural import MindGraphNaturalAdapter, NaturalSettings
 from .reference import ReferenceSubstrateAdapter
-from .vendors import CogneeRecordStore, Mem0OSSRecordStore, MindGraphRecordStore, ZepCloudRecordStore
-from .rendering import render_canonical_artifact
+from .rendering import render_canonical_artifact, render_retrieved_artifact
 from .schema import (
     ArtifactKind,
     AuditReceipt,
@@ -52,38 +55,56 @@ from .schema import (
     TimeInterval,
     Visibility,
 )
+from .supermemory_natural import SupermemoryNaturalAdapter, SupermemoryNaturalSettings
+from .vendors import (
+    CogneeRecordStore,
+    Mem0OSSRecordStore,
+    MindGraphNativeSearchRecordStore,
+    MindGraphRecordStore,
+    ZepCloudRecordStore,
+)
+from .zep_natural import ZepNaturalAdapter, ZepNaturalSettings
 
 __all__ = [
     "ABLATION_SPECS",
+    "COGNITIVE_V2_CONDITIONS",
+    "DIAGNOSTIC_CONDITIONS",
     "AblatedSubstrateAdapter",
     "AblationFeature",
     "AblationSpec",
     "ArtifactKind",
+    "MindGraphNaturalAdapter",
+    "NaturalSettings",
     "AuditReceipt",
     "CapabilityManifest",
-    "COGNITIVE_V2_CONDITIONS",
-    "CogneeRecordStore",
     "CaptureMode",
-    "ClockOrderError",
     "ClockMode",
+    "ClockOrderError",
+    "CogneeRecordStore",
     "CognitiveArtifact",
     "CognitiveCondition",
     "CognitiveRelation",
+    "DeterministicHashEmbeddingProvider",
+    "EmbeddingProvider",
     "EpistemicStatus",
     "EvidenceMode",
-    "EmbeddingProvider",
     "ExternalRecord",
     "ExternalRecordStore",
+    "ContentSearchAdapter",
     "FlatSubstrateAdapter",
     "HybridSubstrateAdapter",
     "IsolationError",
     "MappedJournalSubstrateAdapter",
+    "Mem0NaturalAdapter",
+    "Mem0NaturalSettings",
     "Mem0OSSRecordStore",
+    "MindGraphNativeSearchRecordStore",
     "MindGraphRecordStore",
     "ReferenceSubstrateAdapter",
     "RelationKind",
-    "RetrievalPolicy",
     "RetrievalBudget",
+    "RetrievalBudgetError",
+    "RetrievalPolicy",
     "RetrievalRepresentation",
     "RetrievalResult",
     "RetrievedArtifact",
@@ -91,14 +112,18 @@ __all__ = [
     "SubstrateAdapter",
     "SubstrateError",
     "SummarySubstrateAdapter",
+    "SupermemoryNaturalAdapter",
+    "SupermemoryNaturalSettings",
     "TimeInterval",
+    "UnsupportedCapabilityError",
     "UsageFidelity",
     "UsageReport",
-    "UnsupportedCapabilityError",
-    "Visibility",
     "VectorSubstrateAdapter",
+    "Visibility",
     "ZepCloudRecordStore",
-    "DeterministicHashEmbeddingProvider",
-    "render_canonical_artifact",
+    "ZepNaturalAdapter",
+    "ZepNaturalSettings",
     "ablation_manifest",
+    "render_canonical_artifact",
+    "render_retrieved_artifact",
 ]

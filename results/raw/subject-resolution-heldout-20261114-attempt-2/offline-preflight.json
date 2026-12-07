@@ -1,0 +1,30 @@
+{
+  "original_checked_manifest": "passed",
+  "new_artifact_hashes": "passed",
+  "driver_python_syntax": "passed",
+  "unchanged_candidate_runtime_protocol_inputs": "passed",
+  "stopped_run_hashes": "passed",
+  "artifact_names": [
+    "binary",
+    "candidate",
+    "closure_report",
+    "development_audit",
+    "execution_driver",
+    "extraction_headroom",
+    "gateway",
+    "generator",
+    "harness",
+    "incident_generator",
+    "independent_review",
+    "prior_causal_signatures",
+    "prior_scratch_archive",
+    "protocol",
+    "renderer_audit",
+    "review_report",
+    "scorer",
+    "sentinels",
+    "snapshot_binary",
+    "tokenizer",
+    "attempt_addendum"
+  ]
+}

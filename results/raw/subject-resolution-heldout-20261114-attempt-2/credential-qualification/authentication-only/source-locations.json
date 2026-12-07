@@ -1,0 +1,22 @@
+[
+  {
+    "path": "/Users/shuruheel/Code/mindgraph/.env",
+    "exists": true,
+    "modified_utc": "2026-06-14T20:44:54.260533+00:00",
+    "openrouter_definitions": 0
+  },
+  {
+    "path": "/Users/shuruheel/Code/mindgraph/cogmembench/.env",
+    "exists": true,
+    "modified_utc": "2026-11-14T19:42:53.700912+00:00",
+    "openrouter_definitions": 1
+  },
+  {
+    "path": "/Users/shuruheel/Code/mindgraph/.worktrees/cmb/.env",
+    "exists": false
+  },
+  {
+    "path": "/Users/shuruheel/Code/mindgraph/.worktrees/cmb/cogmembench/.env",
+    "exists": false
+  }
+]

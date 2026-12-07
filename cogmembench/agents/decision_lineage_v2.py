@@ -30,7 +30,9 @@ class DecisionLineageOracleExecutor:
         adapter.reset(scenario.public.scenario_id)
         decision_context_ids = set(hidden["decision_context_ids"])
         trace_ids: list[str] = []
-        trace_time = 11
+        # Retrieve one tick before the decision is committed (11 for generated worlds, whose
+        # decision_time is 12), so a relabelled clock keeps the trace inside the world's order.
+        trace_time = int(hidden["decision_time"]) - 1
         for entry in ledger.entries:
             if entry.operation is LedgerOperation.COMMIT:
                 if entry.artifact is None:

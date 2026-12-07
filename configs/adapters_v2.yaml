@@ -42,6 +42,64 @@ adapters:
     api_key_env: MINDGRAPH_API_KEY
     default_base_url: http://127.0.0.1:18790
     api_surface: public-http-v2
+    retrieval: canonical-lexical-over-agent-scoped-remote-journal
+  mindgraph-native-v2:
+    evidence_mode: mapped
+    clock_mode: mapped
+    base_url_env: MINDGRAPH_BASE_URL
+    api_key_env: MINDGRAPH_API_KEY
+    default_base_url: http://127.0.0.1:18790
+    api_surface: public-http-v2-agent-search
+    retrieval: mindgraph-native-bm25-agent-scoped
+    representation: mapped-canonical-journal
+  mindgraph-natural:
+    evidence_mode: native
+    clock_mode: mapped
+    base_url_env: MINDGRAPH_BASE_URL
+    api_key_env: MINDGRAPH_API_KEY
+    default_base_url: http://127.0.0.1:18790
+    api_surface: ingest-session+retrieve-context-v1
+    retrieval: mindgraph-retrieve-context-text
+    representation: extracted-typed-graph
+    dedicated_server_env: COGMEMBENCH_MINDGRAPH_DEDICATED
+    settings_env: COGMEMBENCH_MINDGRAPH_NATURAL
+    supported_conditions: ["automatic-passive"]
+  supermemory-natural:
+    evidence_mode: native
+    clock_mode: mapped
+    base_url_env: SUPERMEMORY_BASE_URL
+    api_key_env: SUPERMEMORY_API_KEY
+    default_base_url: https://api.supermemory.ai
+    api_surface: v5-document+search-v1
+    retrieval: supermemory-search-hybrid
+    representation: extracted-memories-and-source-chunks
+    settings_env: COGMEMBENCH_SUPERMEMORY_NATURAL
+    supported_conditions: ["automatic-passive"]
+    live_validation: none-as-of-2026-11-11
+  mem0-natural:
+    evidence_mode: native
+    clock_mode: mapped
+    base_url_env: MEM0_PLATFORM_BASE_URL
+    api_key_env: MEM0_API_KEY
+    default_base_url: https://api.mem0.ai
+    api_surface: platform-v3-add+search-v1
+    retrieval: mem0-search
+    representation: extracted-memories
+    settings_env: COGMEMBENCH_MEM0_NATURAL
+    supported_conditions: ["automatic-passive"]
+    live_validation: none-as-of-2026-11-17
+  zep-natural:
+    evidence_mode: native
+    clock_mode: mapped
+    base_url_env: ZEP_API_URL
+    api_key_env: ZEP_API_KEY
+    default_base_url: https://api.getzep.com
+    api_surface: v4-threads+graph-context-v1
+    retrieval: zep-graph-context-block
+    representation: extracted-temporal-graph
+    settings_env: COGMEMBENCH_ZEP_NATURAL
+    supported_conditions: ["automatic-passive"]
+    live_validation: none-as-of-2026-11-17
   mem0-oss:
     evidence_mode: mapped
     clock_mode: mapped

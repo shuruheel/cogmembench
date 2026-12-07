@@ -13,3 +13,6 @@ __pycache__/
 build/
 dist/
 results/locks/
+/artifacts/
+scenarios/held-out/*.jsonl
+split.private.json

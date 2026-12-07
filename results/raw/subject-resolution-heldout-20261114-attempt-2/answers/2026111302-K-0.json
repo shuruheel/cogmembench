@@ -1,0 +1,55 @@
+{
+  "answer": "{\"evidence\":\"The phrase \\\"Fsorxbbbw Gnjoftjej\\\" appears in the index without a definition or associated facts.\",\"constraint\":\"unknown\",\"decision\":\"unknown\",\"action\":\"unknown\",\"outcome\":\"unknown\",\"later_evidence_excluded\":\"unknown\"}",
+  "arm": "K",
+  "context_sha256": "10fac1ee1fcd11ed359477de15e1cb3675393fb0a1ef39568595e580fb4c0da3",
+  "repeat": 0,
+  "request_sha256": "b715617727f50d8ae5aef622f74b8fb34de5a371b8830ca06ba0da6cd0c39f7c",
+  "response": {
+    "choices": [
+      {
+        "finish_reason": "stop",
+        "index": 0,
+        "logprobs": null,
+        "message": {
+          "content": "{\"evidence\":\"The phrase \\\"Fsorxbbbw Gnjoftjej\\\" appears in the index without a definition or associated facts.\",\"constraint\":\"unknown\",\"decision\":\"unknown\",\"action\":\"unknown\",\"outcome\":\"unknown\",\"later_evidence_excluded\":\"unknown\"}",
+          "reasoning": null,
+          "refusal": null,
+          "role": "assistant"
+        },
+        "native_finish_reason": "completed"
+      }
+    ],
+    "created": 1794692007,
+    "id": "gen-1794692007-fgG9IOWmq7TsRLLlz4ek",
+    "model": "openai/gpt-5.4-mini",
+    "object": "chat.completion",
+    "provider": "OpenAI",
+    "service_tier": "default",
+    "system_fingerprint": null,
+    "usage": {
+      "completion_tokens": 56,
+      "completion_tokens_details": {
+        "audio_tokens": 0,
+        "image_tokens": 0,
+        "reasoning_tokens": 0
+      },
+      "cost": 0.0013815,
+      "cost_details": {
+        "upstream_inference_completions_cost": 0.000252,
+        "upstream_inference_cost": 0.0013815,
+        "upstream_inference_prompt_cost": 0.0011295
+      },
+      "is_byok": false,
+      "prompt_tokens": 1506,
+      "prompt_tokens_details": {
+        "audio_tokens": 0,
+        "cache_write_tokens": 0,
+        "cached_tokens": 0,
+        "video_tokens": 0
+      },
+      "total_tokens": 1562
+    }
+  },
+  "response_sha256": "52b2092600b21c87784313d9d885b87d5e14a90a392f807746cd1f5a69f46837",
+  "seed": 2026111302
+}

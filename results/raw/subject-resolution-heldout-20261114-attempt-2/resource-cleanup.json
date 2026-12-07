@@ -1,0 +1,19 @@
+{
+  "reason": "Remove inactive regenerable copies of preserved frozen binary under debug Cargo lock",
+  "removed": [
+    {
+      "path": "/Users/shuruheel/Code/mindgraph/mindgraph-rs/target/debug/mindgraph-server",
+      "sha256": "b30ce604aad2e0782bc23acdaf31fd8b75132c07828bf5e9d1e72be35f4d3523",
+      "bytes": 173587168
+    },
+    {
+      "path": "/Users/shuruheel/Code/mindgraph/mindgraph-rs/target/debug/deps/mindgraph_server-7ac5aa645bcd92c4",
+      "sha256": "b30ce604aad2e0782bc23acdaf31fd8b75132c07828bf5e9d1e72be35f4d3523",
+      "bytes": 173587168
+    }
+  ],
+  "preserved": "/private/tmp/subject-resolution-final-qualified/artifacts/mindgraph-server",
+  "preserved_sha256": "b30ce604aad2e0782bc23acdaf31fd8b75132c07828bf5e9d1e72be35f4d3523",
+  "free_before": 851333120,
+  "free_after": 850538496
+}

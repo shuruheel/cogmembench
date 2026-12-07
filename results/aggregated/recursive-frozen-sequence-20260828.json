@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "preregistration_id": "recursive-residual-v1-20260827",
+  "evaluation_suite": {
+    "path": "scenarios/diagnostic/recursive-ablation-20260828.jsonl",
+    "sha256": "a4d9bb1021ea0d4ed29cd4b8ff6a6194673942537b5a4a74fe0b670b88b9415c",
+    "worlds": 3,
+    "tiers": ["easy", "medium", "hard"],
+    "public_hash_overlap": 0,
+    "causal_world_id_overlap": 0
+  },
+  "C1_typed_conclusion_capture": {
+    "status": "stop",
+    "all_admissible_rows_valid": true,
+    "all_contexts_within_100_tokens": true,
+    "used_hidden_truth": false,
+    "backends": {
+      "reference": {
+        "control_run": "recursive-c1-reference-control-20260828-r1",
+        "intervention_run": "recursive-c1-reference-typed-20260828-r1",
+        "semantic_inclusion": {"control": 0, "intervention": 0, "total": 3},
+        "paired_verified_reuse_gains": 0,
+        "paired_verified_reuse_losses": 0
+      },
+      "mindgraph_mapped": {
+        "control_run": "recursive-c1-mapped-control-20260828-r2",
+        "intervention_run": "recursive-c1-mapped-typed-20260828-r1",
+        "semantic_inclusion": {"control": 0, "intervention": 3, "total": 3},
+        "paired_verified_reuse_gains": 3,
+        "paired_verified_reuse_losses": 0
+      },
+      "mindgraph_native": {
+        "control_run": "recursive-c1-native-control-20260828-r2",
+        "intervention_run": "recursive-c1-native-typed-20260828-r2",
+        "semantic_inclusion": {"control": 3, "intervention": 2, "total": 3},
+        "paired_verified_reuse_gains": 0,
+        "paired_verified_reuse_losses": 1
+      }
+    },
+    "decision": "The mechanism is beneficial in the mapped adapter but does not satisfy the frozen cross-backend gate. Stop the dependent C2 and R1 branch."
+  },
+  "C2_revision_aware_supersession": {
+    "status": "not_run",
+    "reason": "C1 did not pass the frozen cross-backend gate."
+  },
+  "R1_candidate_window": {
+    "status": "not_run",
+    "reason": "C1 did not pass, so the typed-target prerequisite for the dependent retrieval branch was not established across backends."
+  },
+  "S1_schema_check_sentence": {
+    "status": "stop_nondiscriminative_control",
+    "adapter": "reference",
+    "model": "openai/gpt-5.4-mini",
+    "provider_route": "OpenAI through OpenRouter; fallbacks disabled",
+    "control_run": "recursive-s1-strong-reference-canonical-20260828",
+    "intervention_run": "recursive-s1-strong-reference-schema-explicit-20260828",
+    "valid_rows": {"control": 3, "intervention": 3},
+    "schema_valid_responses": {"control": 12, "intervention": 12, "per_arm_total": 12},
+    "semantic_fields_correct": {"control": 19, "intervention": 18, "per_arm_total": 36},
+    "max_context_tokens": {"control": 100, "intervention": 100, "checkpoint_budget": 100},
+    "provider_reported_spend_usd": {"control": 0.02932575, "intervention": 0.03387675, "aggregate": 0.0632025, "aggregate_cap": 1.0},
+    "provider_cost_observations": 78,
+    "refused_requests": 0,
+    "decision": "The control had no schema violation to repair; reject the sentence as nondiscriminative on this canary."
+  },
+  "invalid_attempts_preserved": [
+    {
+      "run_ids": [
+        "recursive-c1-reference-control-20260828",
+        "recursive-c1-reference-typed-20260828"
+      ],
+      "reason": "The CLI was given model label deterministic instead of deterministic-v1, causing six provider HTTP 400 rows."
+    },
+    {
+      "run_ids": [
+        "recursive-c1-mapped-control-20260828-r1",
+        "recursive-c1-native-control-20260828-r1",
+        "recursive-c1-native-typed-20260828-r1"
+      ],
+      "reason": "Concurrent adapter-contract resets contended on /nodes/delete and returned HTTP 500; the failed cells were rerun sequentially under new run IDs."
+    }
+  ],
+  "claim_boundary": "Three paired development worlds identify adapter-specific mechanisms and stop/go outcomes only. They do not establish model, substrate, or product efficacy."
+}

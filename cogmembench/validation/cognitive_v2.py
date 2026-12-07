@@ -14,7 +14,10 @@ from ..evaluators import (
 )
 from ..scenarios.schema import Scenario
 from .generator_validity import validate_scenario_leakage
+from .transcript_oracle import validate_apply_world
 
+APPLY_CEILING_KEY = "recursive_investigation:apply"
+APPLY_CEILING_METRICS = ("answer_accuracy",)
 PRIMARY_CEILING_METRICS = (
     "belief_v_k_accuracy",
     "dependency_invalidation_f1",
@@ -58,6 +61,17 @@ def validate_cognitive_v2_scenarios(scenarios: list[Scenario]) -> dict[str, Any]
     rows = []
     failures = []
     for scenario in scenarios:
+        if scenario.hidden_world.get("recursive_variant") == "apply":
+            # Apply worlds have no oracle executor; the transcript oracle checks them.
+            row = {
+                **validate_apply_world(scenario),
+                "phase_count": len(scenario.public.events),
+                "temporal_probe_count": 0,
+            }
+            rows.append(row)
+            if not row["passed"]:
+                failures.append({"scenario_id": scenario.public.scenario_id, "oracle": row})
+            continue
         if scenario.public.family not in FAMILY_VALIDATORS:
             raise ValueError(f"unsupported cognitive-v2 family: {scenario.public.family}")
         executor_type, evaluator, primary_metrics = FAMILY_VALIDATORS[scenario.public.family]
@@ -93,9 +107,27 @@ def validate_cognitive_v2_scenarios(scenarios: list[Scenario]) -> dict[str, Any]
         "scenarios": len(scenarios),
         "families": sorted({scenario.public.family for scenario in scenarios}),
         "passed": not failures,
+        # Apply worlds are gated on the transcript oracle's answer accuracy, the
+        # single-session check and the stale trap, not on the classic trace metrics.
         "primary_ceiling_metrics": {
-            family: list(FAMILY_VALIDATORS[family][2])
-            for family in sorted({scenario.public.family for scenario in scenarios})
+            **{
+                family: list(FAMILY_VALIDATORS[family][2])
+                for family in sorted(
+                    {
+                        scenario.public.family
+                        for scenario in scenarios
+                        if scenario.hidden_world.get("recursive_variant") != "apply"
+                    }
+                )
+            },
+            **(
+                {APPLY_CEILING_KEY: list(APPLY_CEILING_METRICS)}
+                if any(
+                    scenario.hidden_world.get("recursive_variant") == "apply"
+                    for scenario in scenarios
+                )
+                else {}
+            ),
         },
         "failures": failures,
         "results": rows,

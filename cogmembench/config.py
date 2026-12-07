@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import json
 import os
 from pathlib import Path
 from typing import Any
@@ -46,20 +45,44 @@ def load_config(name: str) -> dict[str, Any]:
         return _minimal_yaml(path.read_text())
 
 
+def _strip_comment(value: str) -> str:
+    """Drop a trailing ` # comment` that sits outside quotes."""
+    quote = ""
+    for i, ch in enumerate(value):
+        if quote:
+            if ch == quote:
+                quote = ""
+        elif ch in "'\"":
+            quote = ch
+        elif ch == "#" and (i == 0 or value[i - 1].isspace()):
+            return value[:i]
+    return value
+
+
 def _scalar(value: str) -> Any:
-    value = value.strip()
+    value = _strip_comment(value).strip()
     if not value:
         return {}
     if value in {"true", "false"}:
         return value == "true"
     if value in {"null", "none"}:
         return None
-    if value.startswith("["):
-        return json.loads(value.replace("'", '"'))
+    if value.startswith("[") and value.endswith("]"):
+        inner = value[1:-1].strip()
+        if not inner:
+            return []
+        # Flow lists may hold bare strings (`[openai/flex, openai/fast]`), which JSON rejects.
+        return [_flow_item(item.strip()) for item in inner.split(",")]
     try:
         return float(value) if "." in value else int(value)
     except ValueError:
         return value
+
+
+def _flow_item(item: str) -> Any:
+    if len(item) >= 2 and item[0] == item[-1] and item[0] in "'\"":
+        return item[1:-1]
+    return _scalar(item)
 
 
 def _minimal_yaml(text: str) -> dict[str, Any]:

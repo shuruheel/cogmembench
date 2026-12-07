@@ -1,0 +1,41 @@
+930 882.4537804
+2026-11-16T02:39:20Z
+[2026-11-16T02:39:20Z] load before recursive-20261112-00: 0.09 0.10 0.26; tmux: replay 
+[2026-11-16T02:39:20Z] replay recursive-20261112-00 port 18811 model strong-model
+{"agent_cost": {"completed_requests": 36, "limit_usd": 0.15, "price_assumption_per_million": {"input": 0.75, "output": 4.5}, "provider_cost_observations": 36, "refused_requests": 0, "remaining_usd": 0.12977295, "safety_multiplier": 2.0, "spent_usd": 0.02022705}, "scores": {"five": [0.41666666666666663, 0.41666666666666663, 0.41666666666666663], "omitted": [0.41666666666666663, 0.41666666666666663, 0.41666666666666663], "zero": [0.41666666666666663, 0.41666666666666663, 0.35416666666666663]}, "world": "recursive-20261112-00"}
+[2026-11-16T02:40:54Z] replay exit 0 for recursive-20261112-00
+[2026-11-16T02:40:55Z] load before recursive-20261112-03: 0.35 0.18 0.27; tmux: replay 
+[2026-11-16T02:40:55Z] replay recursive-20261112-03 port 18811 model strong-model
+{"agent_cost": {"completed_requests": 36, "limit_usd": 0.15, "price_assumption_per_million": {"input": 0.75, "output": 4.5}, "provider_cost_observations": 36, "refused_requests": 0, "remaining_usd": 0.128661, "safety_multiplier": 2.0, "spent_usd": 0.021338999999999997}, "scores": {"five": [0.5, 0.5, 0.5], "omitted": [0.5, 0.5, 0.5], "zero": [0.5, 0.5, 0.5]}, "world": "recursive-20261112-03"}
+[2026-11-16T02:42:22Z] replay exit 0 for recursive-20261112-03
+[2026-11-16T02:42:23Z] load before recursive-20261112-06: 0.39 0.26 0.29; tmux: replay 
+[2026-11-16T02:42:23Z] replay recursive-20261112-06 port 18811 model strong-model
+{"agent_cost": {"completed_requests": 36, "limit_usd": 0.15, "price_assumption_per_million": {"input": 0.75, "output": 4.5}, "provider_cost_observations": 36, "refused_requests": 0, "remaining_usd": 0.12735405, "safety_multiplier": 2.0, "spent_usd": 0.02264595000000001}, "scores": {"five": [0.1875, 0.1875, 0.1875], "omitted": [0.1875, 0.35416666666666663, 0.1875], "zero": [0.2708333333333333, 0.2708333333333333, 0.2708333333333333]}, "world": "recursive-20261112-06"}
+[2026-11-16T02:43:52Z] replay exit 0 for recursive-20261112-06
+[2026-11-16T02:43:53Z] load before bitemporal-20261112-00: 0.33 0.25 0.28; tmux: replay 
+[2026-11-16T02:43:53Z] replay bitemporal-20261112-00 port 18811 model strong-model
+{"agent_cost": {"completed_requests": 27, "limit_usd": 0.15, "price_assumption_per_million": {"input": 0.75, "output": 4.5}, "provider_cost_observations": 27, "refused_requests": 0, "remaining_usd": 0.12944445, "safety_multiplier": 2.0, "spent_usd": 0.020555549999999995}, "scores": {"five": [1.0, 0.9166666666666666, 0.9166666666666666], "omitted": [0.9166666666666666, 0.9166666666666666, 0.9166666666666666], "zero": [1.0, 0.9166666666666666, 1.0]}, "world": "bitemporal-20261112-00"}
+[2026-11-16T02:44:44Z] replay exit 0 for bitemporal-20261112-00
+[2026-11-16T02:44:45Z] load before bitemporal-20261112-03: 0.54 0.29 0.29; tmux: replay 
+[2026-11-16T02:44:45Z] replay bitemporal-20261112-03 port 18811 model strong-model
+{"agent_cost": {"completed_requests": 27, "limit_usd": 0.15, "price_assumption_per_million": {"input": 0.75, "output": 4.5}, "provider_cost_observations": 27, "refused_requests": 0, "remaining_usd": 0.1322223, "safety_multiplier": 2.0, "spent_usd": 0.017777700000000004}, "scores": {"five": [1.0, 0.9166666666666666, 1.0], "omitted": [1.0, 1.0, 1.0], "zero": [1.0, 1.0, 1.0]}, "world": "bitemporal-20261112-03"}
+[2026-11-16T02:45:35Z] replay exit 0 for bitemporal-20261112-03
+[2026-11-16T02:45:36Z] load before bitemporal-20261112-06: 0.43 0.30 0.29; tmux: replay 
+[2026-11-16T02:45:36Z] replay bitemporal-20261112-06 port 18811 model strong-model
+{"agent_cost": {"completed_requests": 27, "limit_usd": 0.15, "price_assumption_per_million": {"input": 0.75, "output": 4.5}, "provider_cost_observations": 27, "refused_requests": 0, "remaining_usd": 0.13334954999999998, "safety_multiplier": 2.0, "spent_usd": 0.01665045}, "scores": {"five": [0.8333333333333333, 0.8333333333333333, 0.8333333333333333], "omitted": [0.8333333333333333, 0.8333333333333333, 0.8333333333333333], "zero": [0.9166666666666666, 1.0, 1.0]}, "world": "bitemporal-20261112-06"}
+[2026-11-16T02:46:28Z] replay exit 0 for bitemporal-20261112-06
+[2026-11-16T02:46:29Z] load before decision-lineage-20261112-00: 0.46 0.32 0.29; tmux: replay 
+[2026-11-16T02:46:29Z] replay decision-lineage-20261112-00 port 18811 model strong-model
+{"agent_cost": {"completed_requests": 9, "limit_usd": 0.15, "price_assumption_per_million": {"input": 0.75, "output": 4.5}, "provider_cost_observations": 9, "refused_requests": 0, "remaining_usd": 0.14107065, "safety_multiplier": 2.0, "spent_usd": 0.008929349999999999}, "scores": {"five": [0.6, 0.6, 0.6], "omitted": [0.6, 0.6, 0.6], "zero": [0.4, 0.4, 0.4]}, "world": "decision-lineage-20261112-00"}
+[2026-11-16T02:46:51Z] replay exit 0 for decision-lineage-20261112-00
+[2026-11-16T02:46:52Z] load before decision-lineage-20261112-03: 0.36 0.31 0.29; tmux: replay 
+[2026-11-16T02:46:52Z] replay decision-lineage-20261112-03 port 18811 model strong-model
+{"agent_cost": {"completed_requests": 9, "limit_usd": 0.15, "price_assumption_per_million": {"input": 0.75, "output": 4.5}, "provider_cost_observations": 9, "refused_requests": 0, "remaining_usd": 0.14075025, "safety_multiplier": 2.0, "spent_usd": 0.00924975}, "scores": {"five": [1.0, 1.0, 1.0], "omitted": [1.0, 1.0, 1.0], "zero": [0.6, 0.8, 0.6]}, "world": "decision-lineage-20261112-03"}
+[2026-11-16T02:47:14Z] replay exit 0 for decision-lineage-20261112-03
+[2026-11-16T02:47:15Z] load before decision-lineage-20261112-06: 0.33 0.30 0.29; tmux: replay 
+[2026-11-16T02:47:15Z] replay decision-lineage-20261112-06 port 18811 model strong-model
+{"agent_cost": {"completed_requests": 9, "limit_usd": 0.15, "price_assumption_per_million": {"input": 0.75, "output": 4.5}, "provider_cost_observations": 9, "refused_requests": 0, "remaining_usd": 0.13970535, "safety_multiplier": 2.0, "spent_usd": 0.010294649999999999}, "scores": {"five": [1.0, 1.0, 1.0], "omitted": [1.0, 0.8, 1.0], "zero": [0.4, 0.4, 0.4]}, "world": "decision-lineage-20261112-06"}
+[2026-11-16T02:47:36Z] replay exit 0 for decision-lineage-20261112-06
+930 882.58664995
+2026-11-16T02:47:37Z
+REPLAY ALL DONE 2026-11-16T02:47:37Z

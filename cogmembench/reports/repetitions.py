@@ -48,11 +48,64 @@ def _relative(value: float, baseline: float) -> float | None:
     return (value - baseline) / baseline if baseline else None
 
 
+def _world_clustered_contrast(
+    model_runs: list[tuple[dict[str, Any], list[dict[str, Any]]]],
+    condition: str,
+    baseline: str,
+    *,
+    metric: str = "task_success",
+) -> dict[str, Any]:
+    """World-paired contrast pooled over repetitions: each repetition is one replicate."""
+    from .world_paired import (
+        Observation,
+        sign_flip_test,
+        world_bootstrap_ci,
+        world_differences,
+    )
+
+    def observations(arm: str) -> list[Observation]:
+        return [
+            Observation(
+                str(row.get("family", "unspecified")),
+                str(row["scenario_id"]),
+                arm,
+                str(manifest["run_id"]),
+                0,
+                float(row["evaluation"]["metrics"][metric]),
+                row.get("scenario_public_hash"),
+            )
+            for manifest, rows in model_runs
+            for row in rows
+            if row["condition"] == arm
+            and row.get("evaluation", {}).get("metrics", {}).get(metric) is not None
+        ]
+
+    paired = world_differences(observations(condition), observations(baseline))
+    ci = world_bootstrap_ci(paired.differences, paired.families)
+    return {
+        "metric": metric,
+        "worlds": len(paired.differences),
+        "mean_difference": (
+            sum(paired.differences) / len(paired.differences) if paired.differences else None
+        ),
+        "ci95": list(ci) if ci else None,
+        "sign_flip_p": sign_flip_test(paired.differences)["p_value"],
+        "warnings": paired.warnings,
+    }
+
+
 def compare_repetitions(
     runs: list[tuple[dict[str, Any], list[dict[str, Any]]]],
     composite_weights: dict[str, float],
+    *,
+    world_clustered: bool = False,
 ) -> dict[str, Any]:
-    """Aggregate matched repetitions without treating reruns as new scenarios."""
+    """Aggregate matched repetitions without treating reruns as new scenarios.
+
+    With ``world_clustered`` each model also gets a ``world_clustered`` section: for each
+    contrast, the world-paired mean difference, a world bootstrap CI and a sign-flip p. That
+    interval treats the world as the unit; the per-repetition CI does not.
+    """
     by_model: dict[str, list[tuple[dict[str, Any], list[dict[str, Any]]]]] = defaultdict(list)
     for manifest, rows in runs:
         invalid = [row for row in rows if not row.get("valid")]
@@ -145,6 +198,11 @@ def compare_repetitions(
             "conditions": conditions,
             "contrasts": contrasts,
         }
+        if world_clustered:
+            models[model]["world_clustered"] = {
+                name: _world_clustered_contrast(model_runs, *name.split("_minus_", 1))
+                for name in contrasts
+            }
 
     interaction: dict[str, Any] = {}
     model_names = sorted(models)

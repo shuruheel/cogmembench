@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "preregistration_id": "recursive-selection-v2-20260828",
+  "treatment_id": "C1b_conclusion_aware_context_selection",
+  "status": "go",
+  "evaluation_suite": {
+    "path": "scenarios/diagnostic/recursive-selection-20260829.jsonl",
+    "sha256": "f8a9c190ae9df03f0b0f93c3220a4f88b7e669815ea36125de5d5ac48648d9ed",
+    "worlds": 3,
+    "tiers": ["easy", "medium", "hard"],
+    "structural_templates": 3,
+    "schema_oracle_passed": 3,
+    "counterfactual_worlds_passed": 6,
+    "public_hash_overlap": 0,
+    "causal_world_id_overlap": 0
+  },
+  "fixed_settings": {
+    "model": "deterministic-v1",
+    "condition": "automatic-passive",
+    "lifecycle_policy": "typed-conclusion-capture",
+    "retrieval_k": 8,
+    "reuse_context_budget_tokens": 100,
+    "scaffold": "canonical-v1"
+  },
+  "aggregate": {
+    "valid_rows": 18,
+    "total_rows": 18,
+    "intervention_target_in_top_eight_candidates": 9,
+    "intervention_target_candidate_total": 9,
+    "intervention_semantic_inclusion": 9,
+    "intervention_verified_reuse": 9,
+    "intervention_worlds": 9,
+    "intervention_context_tokens": {"minimum": 68, "maximum": 71, "ceiling": 100},
+    "exact_generic_duplicates_removed": 9,
+    "lifecycle_capture_events": 9,
+    "used_hidden_truth": false
+  },
+  "backends": {
+    "reference": {
+      "control_run": "recursive-c1b-reference-control-20260829",
+      "intervention_run": "recursive-c1b-reference-conclusion-aware-20260829",
+      "semantic_inclusion": {"control": 0, "intervention": 3, "total": 3},
+      "verified_reuse": {"control": 0, "intervention": 3, "total": 3},
+      "paired_gains": 3,
+      "paired_losses": 0
+    },
+    "mindgraph_mapped": {
+      "control_run": "recursive-c1b-mapped-control-20260829",
+      "intervention_run": "recursive-c1b-mapped-conclusion-aware-20260829",
+      "semantic_inclusion": {"control": 3, "intervention": 3, "total": 3},
+      "verified_reuse": {"control": 3, "intervention": 3, "total": 3},
+      "paired_gains": 0,
+      "paired_losses": 0
+    },
+    "mindgraph_native": {
+      "control_run": "recursive-c1b-native-control-20260829",
+      "intervention_run": "recursive-c1b-native-conclusion-aware-20260829",
+      "semantic_inclusion": {"control": 0, "intervention": 3, "total": 3},
+      "verified_reuse": {"control": 0, "intervention": 3, "total": 3},
+      "paired_gains": 3,
+      "paired_losses": 0
+    }
+  },
+  "mindgraph_runtime": {
+    "adapter_source_repository_sha": "df13e8d945602ea4268577c1ede4428489640b2d",
+    "server_binary_sha256": "e3ce19c715a060f2fef0e10158522e5080f551c8d40202643b3f51f921ebeee4",
+    "server_binary_source_relationship": "not established; the existing release binary was not rebuilt for this run"
+  },
+  "decision": "C1b passes its complete cross-backend go rule. A superseding revision-aware C2 may now be preregistered on a fresh seed; no C2 result is implied by this initial-reuse mechanism test.",
+  "claim_boundary": "Three paired deterministic development worlds establish only that typed-aware candidate-to-context selection caused verified initial reuse in these cells without a paired loss. They do not establish model, substrate, or product efficacy."
+}

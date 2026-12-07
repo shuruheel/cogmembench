@@ -2,11 +2,11 @@ from __future__ import annotations
 
 import hashlib
 import json
-import re
 from dataclasses import asdict, dataclass, replace
 from typing import Any, Protocol
 
 from ..scenarios.schema import Event
+from ..telemetry.tokens import count_tokens
 from .adapter import (
     CapabilityManifest,
     ClockMode,
@@ -33,9 +33,6 @@ from .schema import (
 
 JOURNAL_SCHEMA = "cogmembench.external-journal.v2"
 NATIVE_EVENT_SCHEMA = "cogmembench.native-event.v2"
-WORD = re.compile(r"[a-z0-9]+")
-
-
 @dataclass(frozen=True)
 class ExternalRecord:
     record_id: str
@@ -542,7 +539,7 @@ class MappedJournalSubstrateAdapter:
         for item in ranked:
             content = item.artifact.content
             next_chars = chars + len(content)
-            next_tokens = tokens + len(WORD.findall(content.lower()))
+            next_tokens = tokens + count_tokens(content)
             if len(selected) >= budget.max_items:
                 break
             if budget.max_context_chars is not None and next_chars > budget.max_context_chars:
@@ -679,6 +676,11 @@ class MappedJournalSubstrateAdapter:
                 "canonical operations are persisted as a remote append-only journal",
                 "logical time is adapter-mapped; vendor-native temporal semantics are reported separately",
                 "no harness-only state is used for evaluation",
+                *(
+                    (str(note),)
+                    if (note := getattr(self.store, "retrieval_note", None)) is not None
+                    else ()
+                ),
             ),
             evidence_mode=EvidenceMode.MAPPED,
             automatic_capture=self.native_automatic_capture,

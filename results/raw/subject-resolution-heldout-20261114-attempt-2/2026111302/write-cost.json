@@ -1,0 +1,8 @@
+{
+  "ledger_sha256": "58e30097c214b0c8a74464fefb2d5273dcd333bb1b361f70a889569e42d30711",
+  "totals_microdollars": {
+    "answers_embeddings_sentinels": 157,
+    "extraction:2026111301": 289696,
+    "extraction:2026111302": 298058
+  }
+}

@@ -1,0 +1,350 @@
+{
+  "arms": [
+    {
+      "arm": "stateless",
+      "kind": "control",
+      "label": "Stateless",
+      "notes": [],
+      "scientific": true,
+      "world_set_sha256": "24e8536bde2a9621b51e3ae93e59af086d9371bf7f07111ead8203797efec8f2"
+    },
+    {
+      "arm": "bm25-content",
+      "kind": "control",
+      "label": "Keyword search over session text (bm25-content)",
+      "notes": [],
+      "scientific": true,
+      "world_set_sha256": "24e8536bde2a9621b51e3ae93e59af086d9371bf7f07111ead8203797efec8f2"
+    },
+    {
+      "arm": "dense-content",
+      "kind": "control",
+      "label": "Dense search over session text (dense-content, unknown)",
+      "notes": [],
+      "scientific": true,
+      "world_set_sha256": "24e8536bde2a9621b51e3ae93e59af086d9371bf7f07111ead8203797efec8f2"
+    },
+    {
+      "arm": "transcript-full",
+      "kind": "control",
+      "label": "Full transcript",
+      "notes": [],
+      "scientific": true,
+      "world_set_sha256": "24e8536bde2a9621b51e3ae93e59af086d9371bf7f07111ead8203797efec8f2"
+    },
+    {
+      "arm": "supermemory-natural",
+      "kind": "system",
+      "label": "supermemory-natural",
+      "notes": [],
+      "scientific": true,
+      "world_set_sha256": "24e8536bde2a9621b51e3ae93e59af086d9371bf7f07111ead8203797efec8f2"
+    }
+  ],
+  "by_budget": {
+    "bm25-content": {
+      "1200": {
+        "checkpoints": 2,
+        "mean": 0.5
+      }
+    },
+    "dense-content": {
+      "1200": {
+        "checkpoints": 2,
+        "mean": 0.5
+      }
+    },
+    "stateless": {
+      "1200": {
+        "checkpoints": 2,
+        "mean": 0.0
+      }
+    },
+    "supermemory-natural": {
+      "1200": {
+        "checkpoints": 2,
+        "mean": 0.9
+      }
+    },
+    "transcript-full": {
+      "1200": {
+        "checkpoints": 2,
+        "mean": 1.0
+      }
+    }
+  },
+  "by_family": {
+    "bm25-content": {
+      "all": {
+        "mean": 0.5,
+        "status": "ok",
+        "trials": 2,
+        "worlds": 2
+      },
+      "decision_lineage": {
+        "mean": 0.5,
+        "status": "ok",
+        "trials": 2,
+        "worlds": 2
+      }
+    },
+    "dense-content": {
+      "all": {
+        "mean": 0.5,
+        "status": "ok",
+        "trials": 2,
+        "worlds": 2
+      },
+      "decision_lineage": {
+        "mean": 0.5,
+        "status": "ok",
+        "trials": 2,
+        "worlds": 2
+      }
+    },
+    "stateless": {
+      "all": {
+        "mean": 0.0,
+        "status": "ok",
+        "trials": 2,
+        "worlds": 2
+      },
+      "decision_lineage": {
+        "mean": 0.0,
+        "status": "ok",
+        "trials": 2,
+        "worlds": 2
+      }
+    },
+    "supermemory-natural": {
+      "all": {
+        "mean": 0.9,
+        "status": "ok",
+        "trials": 2,
+        "worlds": 2
+      },
+      "decision_lineage": {
+        "mean": 0.9,
+        "status": "ok",
+        "trials": 2,
+        "worlds": 2
+      }
+    },
+    "transcript-full": {
+      "all": {
+        "mean": 1.0,
+        "status": "ok",
+        "trials": 2,
+        "worlds": 2
+      },
+      "decision_lineage": {
+        "mean": 1.0,
+        "status": "ok",
+        "trials": 2,
+        "worlds": 2
+      }
+    }
+  },
+  "by_family_budget": {
+    "bm25-content": {
+      "decision_lineage": {
+        "1200": {
+          "checkpoints": 2,
+          "mean": 0.5
+        }
+      }
+    },
+    "dense-content": {
+      "decision_lineage": {
+        "1200": {
+          "checkpoints": 2,
+          "mean": 0.5
+        }
+      }
+    },
+    "stateless": {
+      "decision_lineage": {
+        "1200": {
+          "checkpoints": 2,
+          "mean": 0.0
+        }
+      }
+    },
+    "supermemory-natural": {
+      "decision_lineage": {
+        "1200": {
+          "checkpoints": 2,
+          "mean": 0.9
+        }
+      }
+    },
+    "transcript-full": {
+      "decision_lineage": {
+        "1200": {
+          "checkpoints": 2,
+          "mean": 1.0
+        }
+      }
+    }
+  },
+  "by_stratum": {},
+  "capture": {
+    "bm25-content": {
+      "censored": 0,
+      "measured": 0,
+      "read_wait_s_per_world": null,
+      "ready_max_s": null,
+      "ready_p50_s": null,
+      "ready_p50_upper_bound_s": null,
+      "ready_p90_s": null,
+      "server_observations": 0,
+      "server_p50_s": null,
+      "server_p90_s": null,
+      "status": "not recorded",
+      "synchronous": null,
+      "trials_not_recorded": 2,
+      "trials_recorded": 0
+    },
+    "dense-content": {
+      "censored": 0,
+      "measured": 0,
+      "read_wait_s_per_world": null,
+      "ready_max_s": null,
+      "ready_p50_s": null,
+      "ready_p50_upper_bound_s": null,
+      "ready_p90_s": null,
+      "server_observations": 0,
+      "server_p50_s": null,
+      "server_p90_s": null,
+      "status": "not recorded",
+      "synchronous": null,
+      "trials_not_recorded": 2,
+      "trials_recorded": 0
+    },
+    "stateless": {
+      "status": "n/a",
+      "synchronous": null
+    },
+    "supermemory-natural": {
+      "censored": 0,
+      "measured": 0,
+      "read_wait_s_per_world": null,
+      "ready_max_s": null,
+      "ready_p50_s": null,
+      "ready_p50_upper_bound_s": null,
+      "ready_p90_s": null,
+      "server_observations": 0,
+      "server_p50_s": null,
+      "server_p90_s": null,
+      "status": "not recorded",
+      "synchronous": null,
+      "trials_not_recorded": 2,
+      "trials_recorded": 0
+    },
+    "transcript-full": {
+      "status": "n/a",
+      "synchronous": null
+    }
+  },
+  "conditions": {
+    "differences": [],
+    "matched": true
+  },
+  "controls": {
+    "complete": true,
+    "dense_embedding_model": null,
+    "missing": [],
+    "scientific": true
+  },
+  "cost": {
+    "bm25-content": {
+      "agent_cost_status": "known",
+      "agent_usd_per_world": 0.002,
+      "memory_cost_status": "local",
+      "memory_usd_per_world": 0.0,
+      "source": "bm25-content: runs locally"
+    },
+    "dense-content": {
+      "agent_cost_status": "known",
+      "agent_usd_per_world": 0.002,
+      "memory_cost_status": "unknown",
+      "memory_usd_per_world": null,
+      "source": "dense-content: embedding cost not recorded"
+    },
+    "stateless": {
+      "agent_cost_status": "known",
+      "agent_usd_per_world": 0.001,
+      "memory_cost_status": "none",
+      "memory_usd_per_world": null,
+      "source": "no memory"
+    },
+    "supermemory-natural": {
+      "agent_cost_status": "known",
+      "agent_usd_per_world": 0.002,
+      "memory_cost_status": "lower_bound",
+      "memory_usd_per_world": 0.02,
+      "source": "supermemory-natural: $0.005 per 1k submitted tokens (https://supermemory.ai/docs/overview/billing, read 2026-11-12); lower bound"
+    },
+    "transcript-full": {
+      "agent_cost_status": "known",
+      "agent_usd_per_world": 0.03,
+      "memory_cost_status": "none",
+      "memory_usd_per_world": null,
+      "source": "no memory"
+    }
+  },
+  "families": [
+    "decision_lineage"
+  ],
+  "headroom": {
+    "reason": "worlds not given",
+    "status": "not checked"
+  },
+  "inputs": [
+    {
+      "role": "controls",
+      "rows": 8,
+      "source": "<dir>/controls.jsonl"
+    },
+    {
+      "role": "system",
+      "rows": 2,
+      "source": "<dir>/system.jsonl"
+    }
+  ],
+  "invalid_trials": {
+    "bm25-content": 0,
+    "dense-content": 0,
+    "stateless": 0,
+    "supermemory-natural": 0,
+    "transcript-full": 0
+  },
+  "kind": "cogmembench-comparison",
+  "metric": "answer_accuracy",
+  "not_broken_down": {
+    "bm25-content": 0,
+    "dense-content": 0,
+    "stateless": 0,
+    "supermemory-natural": 0,
+    "transcript-full": 0
+  },
+  "paired": {},
+  "schema_version": 1,
+  "scoring_version": "natural-v1",
+  "system_minus_best_control": {
+    "supermemory-natural": {
+      "ci95": [
+        -0.09999999999999998,
+        -0.09999999999999998
+      ],
+      "control": "transcript-full",
+      "mean_difference": -0.09999999999999998,
+      "sign_flip_p": 0.5,
+      "worlds": 2
+    }
+  },
+  "warnings": [
+    "worlds not given (--worlds): recipe strata and the headroom gate are not checked; a family mixing recipes (classic and apply recursive worlds) is one cell"
+  ],
+  "worlds": 2
+}

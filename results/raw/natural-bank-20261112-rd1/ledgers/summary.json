@@ -1,0 +1,122 @@
+{
+ "lines_per_file": {
+  "bitemporal-20261112-00/llm-usage.jsonl": 648,
+  "bitemporal-20261112-03/llm-usage.jsonl": 660,
+  "bitemporal-20261112-06/llm-usage.jsonl": 656,
+  "decision-lineage-20261112-00/llm-usage.jsonl": 577,
+  "decision-lineage-20261112-03/llm-usage.jsonl": 579,
+  "decision-lineage-20261112-06/llm-usage.jsonl": 571,
+  "recursive-20261112-00/llm-usage.jsonl": 483,
+  "recursive-20261112-03/llm-usage.jsonl": 489,
+  "recursive-20261112-06/llm-usage.jsonl": 485
+ },
+ "unparseable": 0,
+ "groups": {
+  "all=all": {
+   "requests": 5148.0,
+   "prompt_tokens": 18162036.0,
+   "completion_tokens": 2348594.0,
+   "cached_prompt_tokens": 0.0,
+   "provider_cost_usd": 5.178957
+  },
+  "fallback=openai/gpt-5.5": {
+   "requests": 2.0
+  },
+  "kind=claim_review": {
+   "requests": 94.0,
+   "prompt_tokens": 94989.0,
+   "completion_tokens": 14255.0,
+   "cached_prompt_tokens": 0.0,
+   "provider_cost_usd": 0.058669
+  },
+  "kind=embedding": {
+   "requests": 2412.0
+  },
+  "kind=extraction_pass": {
+   "requests": 2642.0,
+   "prompt_tokens": 18067047.0,
+   "completion_tokens": 2334339.0,
+   "cached_prompt_tokens": 0.0,
+   "provider_cost_usd": 5.120289
+  },
+  "layer=(n/a:claim_review)": {
+   "requests": 94.0,
+   "prompt_tokens": 94989.0,
+   "completion_tokens": 14255.0,
+   "cached_prompt_tokens": 0.0,
+   "provider_cost_usd": 0.058669
+  },
+  "layer=(n/a:embedding)": {
+   "requests": 2412.0
+  },
+  "layer=action": {
+   "requests": 525.0,
+   "prompt_tokens": 2749547.0,
+   "completion_tokens": 469808.0,
+   "cached_prompt_tokens": 0.0,
+   "provider_cost_usd": 0.509859
+  },
+  "layer=epistemic": {
+   "requests": 526.0,
+   "prompt_tokens": 5686968.0,
+   "completion_tokens": 517130.0,
+   "cached_prompt_tokens": 0.0,
+   "provider_cost_usd": 2.848224
+  },
+  "layer=intent": {
+   "requests": 527.0,
+   "prompt_tokens": 3348534.0,
+   "completion_tokens": 408024.0,
+   "cached_prompt_tokens": 0.0,
+   "provider_cost_usd": 0.538865
+  },
+  "layer=memory": {
+   "requests": 529.0,
+   "prompt_tokens": 3015734.0,
+   "completion_tokens": 360065.0,
+   "cached_prompt_tokens": 0.0,
+   "provider_cost_usd": 0.481606
+  },
+  "layer=reality": {
+   "requests": 535.0,
+   "prompt_tokens": 3266264.0,
+   "completion_tokens": 579312.0,
+   "cached_prompt_tokens": 0.0,
+   "provider_cost_usd": 0.741734
+  },
+  "model=anthropic/claude-haiku-5.5": {
+   "requests": 2114.0,
+   "prompt_tokens": 12372014.0,
+   "completion_tokens": 1814296.0,
+   "cached_prompt_tokens": 0.0,
+   "provider_cost_usd": 2.144349
+  },
+  "model=openai/gpt-5.5": {
+   "requests": 2.0,
+   "prompt_tokens": 8065.0,
+   "completion_tokens": 2913.0,
+   "cached_prompt_tokens": 0.0,
+   "provider_cost_usd": 0.127715
+  },
+  "model=qwen/qwen3.6-plus": {
+   "requests": 620.0,
+   "prompt_tokens": 5781957.0,
+   "completion_tokens": 531385.0,
+   "cached_prompt_tokens": 0.0,
+   "provider_cost_usd": 2.906893
+  },
+  "model=text-embedding-3-small": {
+   "requests": 2412.0
+  },
+  "ok=True": {
+   "requests": 5148.0,
+   "prompt_tokens": 18162036.0,
+   "completion_tokens": 2348594.0,
+   "cached_prompt_tokens": 0.0,
+   "provider_cost_usd": 5.178957
+  },
+  "usage_unreported=embedding": {
+   "requests": 2412.0
+  }
+ }
+}

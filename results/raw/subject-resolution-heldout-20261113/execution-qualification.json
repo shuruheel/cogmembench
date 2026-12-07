@@ -1,0 +1,16 @@
+{
+  "verdict": "READY",
+  "scope": "Execution qualification under approved $3.00 cap; not efficacy or production acceptance",
+  "candidate_sha": "1dfc90d949a92982e63ac80a838e6feac53068d6",
+  "runtime_tree_sha256": "110a801437346909f4ea7980caedc94a743f1a5a498b39a0701a8bb030f011d9",
+  "protocol_sha": "646a9ddcae7cc6cb3e61e25bfb7d5bf7b4a21a1b5fa8f57d836f01ff40ff0d65",
+  "independent_review": {
+    "path": "/Users/shuruheel/Code/mindgraph/.worktrees/cmb/cogmembench/results/raw/subject-resolution-heldout-20261113/closure.md",
+    "sha256": "4a332758a0e84221c04b8e7ff93952094d42550c23ef4572496e6d02f4532b8e",
+    "workflow": "See closure-manifest.md"
+  },
+  "prior_qualification": "docs/evidence/subject-resolution-2026-11-13/qualification/qualification-receipt.json",
+  "runtime_gates": "59 Python tests plus actual-binary fake-provider fixture; 19 targeted tests after ignore allowlist change",
+  "cost_gate": "Approved3.00; protected1.05; per-world.65; forecast.45 plus.147296 reservation headroom; zero retries",
+  "remaining_gate": "Exactly three frozen sentinels before generation; independent post-extraction seal before72answers"
+}

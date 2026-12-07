@@ -1,0 +1,52 @@
+# Cognitive-v2 Steering Report
+
+## bitemporal_belief_revision
+
+| Condition | Task success |
+|---|---:|
+| agent-directed-active | 1.000 |
+| automatic-passive | 1.000 |
+| oracle-passive | 1.000 |
+| stateless | 0.000 |
+| transcript | 1.000 |
+| transcript-full | 1.000 |
+
+Primary localization: `longitudinal_context` (gap 1.000).
+
+Task success by difficulty:
+
+- easy: agent-directed-active=1.000, automatic-passive=1.000, oracle-passive=1.000, stateless=0.000, transcript=1.000, transcript-full=1.000
+
+## decision_lineage
+
+| Condition | Task success |
+|---|---:|
+| agent-directed-active | 1.000 |
+| automatic-passive | 0.900 |
+| oracle-passive | 1.000 |
+| stateless | 0.000 |
+| transcript | 1.000 |
+| transcript-full | 1.000 |
+
+Primary localization: `longitudinal_context` (gap 1.000).
+
+Task success by difficulty:
+
+- easy: agent-directed-active=1.000, automatic-passive=0.900, oracle-passive=1.000, stateless=0.000, transcript=1.000, transcript-full=1.000
+
+## recursive_investigation
+
+| Condition | Task success |
+|---|---:|
+| agent-directed-active | 0.333 |
+| automatic-passive | 0.000 |
+| oracle-passive | 1.000 |
+| stateless | 0.000 |
+| transcript | 0.333 |
+| transcript-full | 0.333 |
+
+Primary localization: `automatic_capture_or_organization` (gap 1.000).
+
+Task success by difficulty:
+
+- easy: agent-directed-active=0.333, automatic-passive=0.000, oracle-passive=1.000, stateless=0.000, transcript=0.333, transcript-full=0.333

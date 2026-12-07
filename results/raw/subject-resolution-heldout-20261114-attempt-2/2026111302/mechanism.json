@@ -1,0 +1,430 @@
+{
+  "Lstar_complete": false,
+  "contrasts": {
+    "missing_bridge": {
+      "errors": [],
+      "passed": true
+    },
+    "missing_decision": {
+      "errors": [],
+      "passed": true
+    }
+  },
+  "coverage": {
+    "B": {
+      "complete_anchor_coverage": 0.0,
+      "complete_sources": [],
+      "required": [
+        "session-1178e70f9b77",
+        "session-28b206004845",
+        "session-2ab8354ce7b9",
+        "session-9722e5acc3cf",
+        "session-a9efedc18271"
+      ],
+      "shown_sources": [
+        "session-d2320299c2a0",
+        "session-f554c9ab8c9a",
+        "session-ff4b6b03d511"
+      ],
+      "source_recall": 0.0,
+      "wrong_subject_sources": [
+        "session-ff4b6b03d511"
+      ]
+    },
+    "G": {
+      "complete_anchor_coverage": 0.0,
+      "complete_sources": [],
+      "required": [
+        "session-1178e70f9b77",
+        "session-28b206004845",
+        "session-2ab8354ce7b9",
+        "session-9722e5acc3cf",
+        "session-a9efedc18271"
+      ],
+      "shown_sources": [
+        "session-d2320299c2a0",
+        "session-f554c9ab8c9a",
+        "session-ff4b6b03d511"
+      ],
+      "source_recall": 0.0,
+      "wrong_subject_sources": [
+        "session-ff4b6b03d511"
+      ]
+    },
+    "L": {
+      "complete_anchor_coverage": 0.0,
+      "complete_sources": [],
+      "required": [
+        "session-1178e70f9b77",
+        "session-28b206004845",
+        "session-2ab8354ce7b9",
+        "session-9722e5acc3cf",
+        "session-a9efedc18271"
+      ],
+      "shown_sources": [
+        "session-d2320299c2a0",
+        "session-f554c9ab8c9a",
+        "session-ff4b6b03d511"
+      ],
+      "source_recall": 0.0,
+      "wrong_subject_sources": [
+        "session-ff4b6b03d511"
+      ]
+    },
+    "L*": {
+      "complete_anchor_coverage": 0.0,
+      "complete_sources": [],
+      "required": [
+        "session-1178e70f9b77",
+        "session-28b206004845",
+        "session-2ab8354ce7b9",
+        "session-9722e5acc3cf",
+        "session-a9efedc18271"
+      ],
+      "shown_sources": [
+        "session-d2320299c2a0",
+        "session-f554c9ab8c9a",
+        "session-ff4b6b03d511"
+      ],
+      "source_recall": 0.0,
+      "wrong_subject_sources": [
+        "session-ff4b6b03d511"
+      ]
+    }
+  },
+  "duplicate_subject_nodes": 1,
+  "identity_violations": [],
+  "naming_health": [
+    {
+      "active_rows": 1,
+      "admitted_rows": 1,
+      "capped": false,
+      "complete": true,
+      "name_key": "apdrgtqkf",
+      "stale_unretired_rows": 0
+    },
+    {
+      "active_rows": 1,
+      "admitted_rows": 1,
+      "capped": false,
+      "complete": true,
+      "name_key": "backup wozhrmoyw",
+      "stale_unretired_rows": 0
+    },
+    {
+      "active_rows": 1,
+      "admitted_rows": 1,
+      "capped": false,
+      "complete": true,
+      "name_key": "balancing plan qxgyynqnf",
+      "stale_unretired_rows": 0
+    },
+    {
+      "active_rows": 1,
+      "admitted_rows": 1,
+      "capped": false,
+      "complete": true,
+      "name_key": "buvxgljit",
+      "stale_unretired_rows": 0
+    },
+    {
+      "active_rows": 1,
+      "admitted_rows": 1,
+      "capped": false,
+      "complete": true,
+      "name_key": "ceioenlry",
+      "stale_unretired_rows": 0
+    },
+    {
+      "active_rows": 2,
+      "admitted_rows": 2,
+      "capped": false,
+      "complete": true,
+      "name_key": "database 73e27b",
+      "stale_unretired_rows": 0
+    },
+    {
+      "active_rows": 2,
+      "admitted_rows": 2,
+      "capped": false,
+      "complete": true,
+      "name_key": "database 9d85d9",
+      "stale_unretired_rows": 0
+    },
+    {
+      "active_rows": 1,
+      "admitted_rows": 1,
+      "capped": false,
+      "complete": true,
+      "name_key": "erelwrhlo",
+      "stale_unretired_rows": 0
+    },
+    {
+      "active_rows": 2,
+      "admitted_rows": 2,
+      "capped": false,
+      "complete": true,
+      "name_key": "fsorxbbbw gnjoftjej",
+      "stale_unretired_rows": 0
+    },
+    {
+      "active_rows": 1,
+      "admitted_rows": 1,
+      "capped": false,
+      "complete": true,
+      "name_key": "hembrijtg",
+      "stale_unretired_rows": 0
+    },
+    {
+      "active_rows": 1,
+      "admitted_rows": 1,
+      "capped": false,
+      "complete": true,
+      "name_key": "hhdqbpuqo",
+      "stale_unretired_rows": 0
+    },
+    {
+      "active_rows": 2,
+      "admitted_rows": 2,
+      "capped": false,
+      "complete": true,
+      "name_key": "hqehmvbul",
+      "stale_unretired_rows": 0
+    },
+    {
+      "active_rows": 1,
+      "admitted_rows": 1,
+      "capped": false,
+      "complete": true,
+      "name_key": "hxtmuzkxm",
+      "stale_unretired_rows": 0
+    },
+    {
+      "active_rows": 1,
+      "admitted_rows": 1,
+      "capped": false,
+      "complete": true,
+      "name_key": "ikylrulzh",
+      "stale_unretired_rows": 0
+    },
+    {
+      "active_rows": 1,
+      "admitted_rows": 1,
+      "capped": false,
+      "complete": true,
+      "name_key": "iluixdrvo dacenjndc",
+      "stale_unretired_rows": 0
+    },
+    {
+      "active_rows": 2,
+      "admitted_rows": 2,
+      "capped": false,
+      "complete": true,
+      "name_key": "incident 139384179605405 00",
+      "stale_unretired_rows": 0
+    },
+    {
+      "active_rows": 2,
+      "admitted_rows": 2,
+      "capped": false,
+      "complete": true,
+      "name_key": "incident 184327503860960 00",
+      "stale_unretired_rows": 0
+    },
+    {
+      "active_rows": 2,
+      "admitted_rows": 2,
+      "capped": false,
+      "complete": true,
+      "name_key": "incident 277612104987365 00",
+      "stale_unretired_rows": 0
+    },
+    {
+      "active_rows": 2,
+      "admitted_rows": 2,
+      "capped": false,
+      "complete": true,
+      "name_key": "incident 29089726057648 00",
+      "stale_unretired_rows": 0
+    },
+    {
+      "active_rows": 1,
+      "admitted_rows": 1,
+      "capped": false,
+      "complete": true,
+      "name_key": "kbpjzcrnf",
+      "stale_unretired_rows": 0
+    },
+    {
+      "active_rows": 1,
+      "admitted_rows": 1,
+      "capped": false,
+      "complete": true,
+      "name_key": "keekuiyqp",
+      "stale_unretired_rows": 0
+    },
+    {
+      "active_rows": 1,
+      "admitted_rows": 1,
+      "capped": false,
+      "complete": true,
+      "name_key": "kjstnizvx",
+      "stale_unretired_rows": 0
+    },
+    {
+      "active_rows": 2,
+      "admitted_rows": 2,
+      "capped": false,
+      "complete": true,
+      "name_key": "lpsvhrauf",
+      "stale_unretired_rows": 0
+    },
+    {
+      "active_rows": 2,
+      "admitted_rows": 2,
+      "capped": false,
+      "complete": true,
+      "name_key": "lsneermtz",
+      "stale_unretired_rows": 0
+    },
+    {
+      "active_rows": 1,
+      "admitted_rows": 1,
+      "capped": false,
+      "complete": true,
+      "name_key": "minimize user impact",
+      "stale_unretired_rows": 0
+    },
+    {
+      "active_rows": 1,
+      "admitted_rows": 1,
+      "capped": false,
+      "complete": true,
+      "name_key": "niwwkwpfl",
+      "stale_unretired_rows": 0
+    },
+    {
+      "active_rows": 2,
+      "admitted_rows": 2,
+      "capped": false,
+      "complete": true,
+      "name_key": "oharudbru",
+      "stale_unretired_rows": 0
+    },
+    {
+      "active_rows": 1,
+      "admitted_rows": 1,
+      "capped": false,
+      "complete": true,
+      "name_key": "ondiywzbu",
+      "stale_unretired_rows": 0
+    },
+    {
+      "active_rows": 1,
+      "admitted_rows": 1,
+      "capped": false,
+      "complete": true,
+      "name_key": "pskafxemh vdsjprolo",
+      "stale_unretired_rows": 0
+    },
+    {
+      "active_rows": 1,
+      "admitted_rows": 1,
+      "capped": false,
+      "complete": true,
+      "name_key": "qerapilon",
+      "stale_unretired_rows": 0
+    },
+    {
+      "active_rows": 1,
+      "admitted_rows": 1,
+      "capped": false,
+      "complete": true,
+      "name_key": "tpwhvvkee",
+      "stale_unretired_rows": 0
+    },
+    {
+      "active_rows": 1,
+      "admitted_rows": 1,
+      "capped": false,
+      "complete": true,
+      "name_key": "user",
+      "stale_unretired_rows": 0
+    },
+    {
+      "active_rows": 2,
+      "admitted_rows": 2,
+      "capped": false,
+      "complete": true,
+      "name_key": "worker 93562d",
+      "stale_unretired_rows": 0
+    },
+    {
+      "active_rows": 1,
+      "admitted_rows": 1,
+      "capped": false,
+      "complete": true,
+      "name_key": "xbbydmggz xmdvnsxyb",
+      "stale_unretired_rows": 0
+    },
+    {
+      "active_rows": 1,
+      "admitted_rows": 1,
+      "capped": false,
+      "complete": true,
+      "name_key": "zauvvcrfv",
+      "stale_unretired_rows": 0
+    },
+    {
+      "active_rows": 1,
+      "admitted_rows": 1,
+      "capped": false,
+      "complete": true,
+      "name_key": "zvqjwxbgc",
+      "stale_unretired_rows": 0
+    }
+  ],
+  "oracle_reachability": [
+    {
+      "required_fraction": 0.8,
+      "sources": [
+        "session-28b206004845",
+        "session-2ab8354ce7b9",
+        "session-9722e5acc3cf",
+        "session-a9efedc18271"
+      ],
+      "uid": "50856d7b-fb84-460e-908e-b0337951d617"
+    }
+  ],
+  "resolution": {
+    "B": {
+      "candidate_set_complete": false,
+      "reason": "unavailable",
+      "route": "none",
+      "status": "unresolved"
+    },
+    "G": {
+      "candidate_set_complete": false,
+      "reason": "unavailable",
+      "route": "none",
+      "status": "unresolved"
+    },
+    "L": {
+      "candidate_set_complete": false,
+      "reason": "unavailable",
+      "route": "none",
+      "status": "unresolved"
+    },
+    "L*": {
+      "candidate_set_complete": false,
+      "reason": "unavailable",
+      "route": "none",
+      "status": "unresolved"
+    }
+  },
+  "resolver_reachability": {
+    "required_fraction": 0,
+    "sources": [],
+    "uid": null
+  }
+}

@@ -4,20 +4,34 @@ import argparse
 import json
 import os
 import sys
+from collections.abc import Callable, Mapping
 from pathlib import Path
 from types import SimpleNamespace
 
-from .agents import CONDITIONS, CORE_CONDITIONS
+from . import budget_sweep_cli, cli_judge, comparison_cli, efficiency_cli
+from .agents import (
+    CONDITIONS,
+    CORE_CONDITIONS,
+    OBSERVATION_TURNS,
+    RECURSIVE_LIFECYCLE_POLICIES,
+    RECURSIVE_SELECTION_POLICIES,
+    SYSTEM_PROMPTS,
+)
 from .config import ROOT, load_config
 from .evaluators import evaluate_trial, evaluate_trial_v2
+from .headroom_cli import add_release_arguments as add_release_headroom_arguments
+from .headroom_cli import register as register_headroom
+from .headroom_cli import release_headroom_kwargs
+from .leaderboard_cli import register_leaderboard_commands
 from .memory import OpenAIEmbeddingProvider
+from .protocol_v2 import freeze_protocol, verify_protocol_freeze
 from .reports import (
     aggregate_results,
     build_calibration_analysis,
+    build_failure_analysis,
     build_hierarchical_analysis,
     build_power_analysis,
     build_run_cost_model,
-    build_failure_analysis,
     build_steering_report,
     compare_repetitions,
     load_evaluated_runs,
@@ -27,33 +41,63 @@ from .reports import (
     render_steering_markdown,
 )
 from .reports.plots import write_task_success_svg
-from .protocol_v2 import freeze_protocol, verify_protocol_freeze
+from .reports.world_paired_cli import add_paired_worlds_parser, int_tuple
 from .runners import BenchmarkRunner, CognitiveV2Runner
+from .runners.campaign_cli import add_campaign_parser
+from .runners.cognitive_v2 import COGNITIVE_V2_ADAPTERS
+from .savedgraph_cli import (
+    add_saved_graph_arguments,
+    graph_saver_from_args,
+    register_saved_graph_commands,
+)
+from .scenarios import transforms as world_transforms
+from .scenarios.answer_schema import add_generate_argument, apply_answer_schema_all
 from .scenarios.generators import (
     generate_bitemporal_belief_revision,
     generate_decision_lineage,
     generate_development_v2,
     generate_recursive_investigation,
     generate_suite,
+    generate_working_session,
 )
-from .scenarios.schema import load_jsonl, save_jsonl
-from .scenarios.release import prepare_release
+from .scenarios.generators.recursive_apply import (
+    add_generate_arguments as add_recursive_variant_arguments,
+)
+from .scenarios.generators.recursive_apply import (
+    background_donor_generator,
+    recursive_generator_from_args,
+)
+from .scenarios.history import (
+    DEFAULT_PRESSURE,
+    PRESSURE_FAMILIES,
+    add_background_history,
+    history_pressure_report,
+    observed_tokens,
+)
 from .scenarios.realization import apply_publication_holdout_v1
+from .scenarios.release import prepare_release
+from .scenarios.schema import Scenario, load_jsonl, save_jsonl
+from .split_cli import register_split_commands
 from .substrate import (
-    DeterministicHashEmbeddingProvider,
     AblationFeature,
     CogneeRecordStore,
+    ContentSearchAdapter,
+    DeterministicHashEmbeddingProvider,
     FlatSubstrateAdapter,
     HybridSubstrateAdapter,
     MappedJournalSubstrateAdapter,
     Mem0OSSRecordStore,
+    MindGraphNativeSearchRecordStore,
     MindGraphRecordStore,
     ReferenceSubstrateAdapter,
     SummarySubstrateAdapter,
+    SupermemoryNaturalAdapter,
     VectorSubstrateAdapter,
     ZepCloudRecordStore,
 )
 from .substrate.conditions import COGNITIVE_V2_CONDITIONS
+from .substrate.dense_content import build_dense_content_adapter
+from .substrate.natural_vendors import NATURAL_VENDOR_ADAPTERS, build_validation_adapter
 from .trajectory import export_trajectories
 from .validation import (
     audit_adapter_portability,
@@ -65,6 +109,13 @@ from .validation import (
     validate_evaluator_adversarial_corpus,
     validate_generator_validity,
 )
+from .validation.reader_qualification import (
+    ReaderQualificationError,
+    add_qualify_reader_parser,
+    add_run_arguments,
+    run_kwargs,
+)
+from .validation.transcript_oracle import add_parser as add_check_transcript_oracle_parser
 
 
 def _latest(run_id: str) -> str:
@@ -103,8 +154,69 @@ def cmd_inspect(_: argparse.Namespace) -> int:
     return 0
 
 
+_BACKGROUND_DONOR_SEED_OFFSET = 1_000_003
+_BACKGROUND_GENERATORS = {
+    "bitemporal_belief_revision": generate_bitemporal_belief_revision,
+    "decision_lineage": generate_decision_lineage,
+    "recursive_investigation": generate_recursive_investigation,
+}
+
+
+def _with_background_history(
+    scenarios: list[Scenario],
+    *,
+    seed: int,
+    max_agent_steps: int,
+    read_budget_tokens: int,
+    publication: bool,
+    generators: Mapping[str, Callable[..., list[Scenario]]] | None = None,
+    lexical_traps: bool = False,
+) -> list[Scenario]:
+    """Lengthen the families whose worlds otherwise fit inside the read budget.
+
+    ``generators`` replaces a family's donor generator (apply worlds take apply donors).
+    """
+    donors: dict[str, list[Scenario]] = {}
+    result = []
+    for scenario in scenarios:
+        family = scenario.public.family
+        if family not in PRESSURE_FAMILIES:
+            result.append(scenario)
+            continue
+        tier = str(scenario.hidden_world.get("difficulty_tier", "easy"))
+        target = int(DEFAULT_PRESSURE[tier] * read_budget_tokens)
+        key = world_transforms.background_pool_key(scenario, lexical_traps=lexical_traps)
+        if key not in donors:
+            smallest = min(
+                observed_tokens(row) for row in scenarios if row.public.family == family
+            )
+            needed = int(max(DEFAULT_PRESSURE.values()) * read_budget_tokens / smallest) + 8
+            donors[key] = world_transforms.background_donors(
+                scenario,
+                lexical_traps=lexical_traps,
+                family_generator={**_BACKGROUND_GENERATORS, **(generators or {})}[family],
+                seed=seed + _BACKGROUND_DONOR_SEED_OFFSET,
+                max_agent_steps=max_agent_steps,
+                count=needed,
+                publication=publication,
+            )
+        pool = donors[key]
+        start = scenario.public.variant % len(pool)
+        result.append(
+            add_background_history(
+                scenario,
+                pool[start:] + pool[:start],
+                target_tokens=target,
+                repair_gap_tokens=read_budget_tokens,
+            )
+        )
+    return result
+
+
 def cmd_generate(args: argparse.Namespace) -> int:
     generator_version = getattr(args, "generator_version", None)
+    world_options = world_transforms.options_from_args(args)
+    recursive = recursive_generator_from_args(args)
     if generator_version == "cognitive-v2":
         cognitive_config = load_config("cognitive_v2.yaml")
         profiles = cognitive_config["profiles"]
@@ -134,26 +246,42 @@ def cmd_generate(args: argparse.Namespace) -> int:
             int(getattr(args, "v2_variants", None) or 10),
         )
     elif generator_version == "cognitive-v2":
-        variants = int(
-            getattr(args, "v2_variants", None) or config["variants_per_family"]
-        )
+        variants = int(getattr(args, "v2_variants", None) or config["variants_per_family"])
         family = getattr(args, "family", "all") or "all"
+        explicit_subjects = getattr(args, "history_pressure", "none") == "tiered"
         scenarios = []
         if family in {"all", "bitemporal_belief_revision"}:
             scenarios.extend(
                 generate_bitemporal_belief_revision(
-                    args.seed, int(config["max_agent_steps"]), variants
+                    args.seed, int(config["max_agent_steps"]), variants, explicit_subjects
                 )
             )
         if family in {"all", "recursive_investigation"}:
             scenarios.extend(
-                generate_recursive_investigation(
-                    args.seed, int(config["max_agent_steps"]), variants
-                )
+                recursive(args.seed, int(config["max_agent_steps"]), variants, explicit_subjects)
             )
         if family in {"all", "decision_lineage"}:
             scenarios.extend(
-                generate_decision_lineage(args.seed, int(config["max_agent_steps"]), variants)
+                generate_decision_lineage(
+                    args.seed, int(config["max_agent_steps"]), variants, explicit_subjects
+                )
+            )
+        if family == "working_session":
+            if explicit_subjects:
+                raise SystemExit(
+                    "--history-pressure does not apply to working_session; "
+                    "use --working-session-services"
+                )
+            scenarios.extend(
+                generate_working_session(
+                    args.seed,
+                    int(config["max_agent_steps"]),
+                    variants,
+                    services=int(getattr(args, "working_session_services", None) or 8),
+                    turn_read_budget=int(getattr(args, "turn_read_budget", None) or 400),
+                    script=str(getattr(args, "working_session_script", None) or "session"),
+                    long_turns=bool(getattr(args, "working_session_long_turns", False)),
+                )
             )
     else:
         scenarios = generate_suite(
@@ -165,6 +293,18 @@ def cmd_generate(args: argparse.Namespace) -> int:
         )
     if generator_version == "cognitive-v2" and args.scale == "publication":
         scenarios = [apply_publication_holdout_v1(scenario) for scenario in scenarios]
+    if generator_version == "cognitive-v2" and getattr(args, "history_pressure", "none") == "tiered":
+        scenarios = _with_background_history(
+            scenarios,
+            seed=args.seed,
+            max_agent_steps=int(config["max_agent_steps"]),
+            read_budget_tokens=int(cognitive_config["retrieval"]["default_context_tokens"]),
+            publication=args.scale == "publication",
+            generators={"recursive_investigation": background_donor_generator(recursive)},
+            lexical_traps=world_options.lexical_traps,
+        )
+    scenarios = world_transforms.apply_world_transforms(scenarios, world_options)
+    scenarios = apply_answer_schema_all(scenarios, getattr(args, "answer_schema", 1))
     path = Path(args.output) if args.output else _scenario_path(args.scale, args.seed)
     save_jsonl(path, scenarios)
     print(
@@ -310,7 +450,11 @@ def cmd_report(args: argparse.Namespace) -> int:
 def cmd_compare(args: argparse.Namespace) -> int:
     run_ids = [item.strip() for item in args.run_ids.split(",") if item.strip()]
     runs = load_evaluated_runs(ROOT, run_ids)
-    comparison = compare_repetitions(runs, load_config("metrics.yaml")["composite"])
+    comparison = compare_repetitions(
+        runs,
+        load_config("metrics.yaml")["composite"],
+        world_clustered=getattr(args, "world_clustered", False),
+    )
     out_json = ROOT / "results" / "aggregated" / f"{args.output_id}.json"
     out_json.parent.mkdir(parents=True, exist_ok=True)
     out_json.write_text(json.dumps(comparison, indent=2, sort_keys=True, allow_nan=False))
@@ -350,6 +494,10 @@ def cmd_export(args: argparse.Namespace) -> int:
 def cmd_validate_cognitive_v2(args: argparse.Namespace) -> int:
     scenarios = load_jsonl(Path(args.scenarios))
     result = validate_cognitive_v2_scenarios(scenarios)
+    budget = int(load_config("cognitive_v2.yaml")["retrieval"]["default_context_tokens"])
+    result["history_pressure"] = history_pressure_report(scenarios, budget)
+    if getattr(args, "require_history_pressure", False):
+        result["passed"] = result["passed"] and result["history_pressure"]["passed"]
     if args.output:
         output = Path(args.output)
         output.parent.mkdir(parents=True, exist_ok=True)
@@ -365,9 +513,7 @@ def cmd_validate_generators_v2(args: argparse.Namespace) -> int:
         min_scenarios_per_family=args.min_scenarios_per_family,
         min_templates_per_family=args.min_templates_per_family,
         min_worlds_per_family=args.min_worlds_per_family,
-        min_difficulty_tiers_per_family=getattr(
-            args, "min_difficulty_tiers_per_family", 3
-        ),
+        min_difficulty_tiers_per_family=getattr(args, "min_difficulty_tiers_per_family", 3),
         min_unique_world_ratio=args.min_unique_world_ratio,
         max_template_share=args.max_template_share,
     )
@@ -405,8 +551,16 @@ def cmd_validate_adapter_v2(args: argparse.Namespace) -> int:
         adapter = ReferenceSubstrateAdapter()
     elif args.adapter == "flat":
         adapter = FlatSubstrateAdapter()
+    elif args.adapter == "bm25-content":
+        adapter = ContentSearchAdapter()
     elif args.adapter == "summary":
         adapter = SummarySubstrateAdapter()
+    elif args.adapter == "dense-content":
+        adapter = build_dense_content_adapter(
+            "deterministic-v1"
+            if getattr(args, "embedding_provider", "deterministic") == "deterministic"
+            else "real-embedding"
+        )
     elif args.adapter in {"vector", "hybrid"}:
         provider_name = getattr(args, "embedding_provider", "deterministic")
         if provider_name == "openai":
@@ -431,9 +585,14 @@ def cmd_validate_adapter_v2(args: argparse.Namespace) -> int:
             if args.adapter == "vector"
             else HybridSubstrateAdapter(embedding_provider)
         )
-    elif args.adapter == "mindgraph-v2":
+    elif args.adapter in {"mindgraph-v2", "mindgraph-native-v2"}:
+        store_type = (
+            MindGraphNativeSearchRecordStore
+            if args.adapter == "mindgraph-native-v2"
+            else MindGraphRecordStore
+        )
         adapter = MappedJournalSubstrateAdapter(
-            MindGraphRecordStore(
+            store_type(
                 base_url or os.getenv("MINDGRAPH_BASE_URL", "http://127.0.0.1:18790"),
                 api_key=os.getenv("MINDGRAPH_API_KEY"),
             )
@@ -452,6 +611,12 @@ def cmd_validate_adapter_v2(args: argparse.Namespace) -> int:
                 api_key=os.getenv("COGNEE_API_KEY"),
             )
         )
+    elif args.adapter == "supermemory-natural":
+        if not os.getenv("SUPERMEMORY_API_KEY", "").strip():
+            raise SystemExit("supermemory-natural validation requires SUPERMEMORY_API_KEY")
+        adapter = SupermemoryNaturalAdapter.from_env(base_url)
+    elif args.adapter in NATURAL_VENDOR_ADAPTERS:
+        adapter = build_validation_adapter(args.adapter, base_url, live=args.live)
     else:
         api_key = os.getenv("ZEP_API_KEY")
         if not api_key:
@@ -472,6 +637,7 @@ def cmd_validate_adapter_v2(args: argparse.Namespace) -> int:
 
 
 def cmd_run_cognitive_v2(args: argparse.Namespace) -> int:
+    cli_judge.preflight_run(args)
     conditions = [item.strip() for item in args.conditions.split(",") if item.strip()]
     runner = CognitiveV2Runner(
         model=args.model,
@@ -485,9 +651,22 @@ def cmd_run_cognitive_v2(args: argparse.Namespace) -> int:
         retrieval_tokens=args.retrieval_tokens,
         operating_mode=args.operating_mode,
         scaffold_version=args.scaffold,
+        recursive_lifecycle_policy=getattr(args, "recursive_lifecycle_policy", "baseline"),
+        recursive_selection_policy=getattr(args, "recursive_selection_policy", "adapter-default"),
+        observation_turns=getattr(args, "observation_turns", "silent"),
         ablation=getattr(args, "ablation", None),
+        max_inference_cost_usd=getattr(args, "max_inference_cost_usd", None),
+        model_config=getattr(args, "model_config", "models.yaml"),
+        **run_kwargs(args),
+        graph_saver=graph_saver_from_args(args),
     )
-    manifest = runner.run(Path(args.scenarios))
+    try:
+        manifest = runner.run(Path(args.scenarios))
+    except ReaderQualificationError as exc:
+        print(f"refused: {exc}", file=sys.stderr)
+        return 2
+    if getattr(args, "judge_budget_usd", None) is not None:
+        manifest = cli_judge.judge_after_run(args, manifest)
     print(json.dumps(manifest, indent=2, sort_keys=True))
     return 1 if manifest["invalid_trials"] else 0
 
@@ -531,10 +710,7 @@ def cmd_report_cognitive_v2(args: argparse.Namespace) -> int:
 def cmd_analyze_cognitive_v2(args: argparse.Namespace) -> int:
     paths = [Path(value.strip()) for value in args.evaluated.split(",") if value.strip()]
     rows = [
-        json.loads(line)
-        for path in paths
-        for line in path.read_text().splitlines()
-        if line.strip()
+        json.loads(line) for path in paths for line in path.read_text().splitlines() if line.strip()
     ]
     result = build_hierarchical_analysis(
         rows,
@@ -595,6 +771,11 @@ def cmd_power_cognitive_v2(args: argparse.Namespace) -> int:
         assumed_sd=args.assumed_sd,
         frozen_pilot=args.frozen_pilot,
         minimum_pilot_pairs=args.minimum_pilot_pairs,
+        design_extractions=getattr(args, "design_extractions", None),
+        design_agent_trials=getattr(args, "design_agent_trials", None) or (1,),
+        contrast=getattr(args, "contrast", None) or "one-extracted",
+        extraction_variance=getattr(args, "extraction_variance", None),
+        agent_variance=getattr(args, "agent_variance", None),
     )
     if args.output:
         output = Path(args.output)
@@ -628,6 +809,7 @@ def cmd_prepare_release_v2(args: argparse.Namespace) -> int:
         references=references,
         canary_guid=args.canary_guid,
         ngram_size=args.ngram_size,
+        **release_headroom_kwargs(args),
     )
     print(json.dumps(result, indent=2, sort_keys=True))
     return 0
@@ -658,6 +840,8 @@ def cmd_freeze_protocol_v2(args: argparse.Namespace) -> int:
 
 
 def cmd_export_annotations_v2(args: argparse.Namespace) -> int:
+    if getattr(args, "task_type", "relation-vocabulary") == "answer-equivalence":
+        return cli_judge.cmd_export_equivalence_packets(args)
     packet, key = build_blinded_annotation_packet(
         load_jsonl(Path(args.scenarios)), sample_size=args.sample_size, seed=args.seed
     )
@@ -672,10 +856,10 @@ def cmd_export_annotations_v2(args: argparse.Namespace) -> int:
 
 
 def cmd_agreement_v2(args: argparse.Namespace) -> int:
+    if getattr(args, "task_type", "relation-vocabulary") == "answer-equivalence":
+        return cli_judge.cmd_equivalence_agreement(args)
     annotations = [
-        json.loads(line)
-        for line in Path(args.annotations).read_text().splitlines()
-        if line.strip()
+        json.loads(line) for line in Path(args.annotations).read_text().splitlines() if line.strip()
     ]
     answer_key = (
         json.loads(Path(args.answer_key).read_text())["answers"] if args.answer_key else None
@@ -719,10 +903,47 @@ def build_parser() -> argparse.ArgumentParser:
             "bitemporal_belief_revision",
             "recursive_investigation",
             "decision_lineage",
+            # Diagnostic; generated only when named, never part of "all".
+            "working_session",
         ],
         default="all",
         help="cognitive-v2 family selection; ignored by compatibility generators",
     )
+    generate.add_argument(
+        "--working-session-services",
+        type=int,
+        help="working_session only: services in the history (6 to 20, default 8); more "
+        "services make the history compete harder",
+    )
+    generate.add_argument(
+        "--working-session-script",
+        choices=["session", "switch"],
+        help="working_session only: the session's turns over the same history. session "
+        "(default): ten turns on one subject and its neighbours. switch: the session moves "
+        "between three named services",
+    )
+    generate.add_argument(
+        "--working-session-long-turns",
+        action="store_true",
+        help="working_session switch script only: append pasted text to every turn that "
+        "names a subject",
+    )
+    generate.add_argument(
+        "--turn-read-budget",
+        type=int,
+        help="working_session only: read budget of each scored turn in tokens (default 400)",
+    )
+    generate.add_argument(
+        "--history-pressure",
+        choices=["none", "tiered"],
+        default="none",
+        help="tiered: insert confusable sibling-world events so bitemporal and decision-lineage "
+        "histories exceed the matched read budget (1.5x easy, 3x medium, 6x hard); "
+        "none reproduces the committed fixtures",
+    )
+    add_generate_argument(generate)
+    add_recursive_variant_arguments(generate)
+    world_transforms.add_arguments(generate)
     generate.set_defaults(func=cmd_generate)
     run = sub.add_parser("run")
     run.add_argument("--scale", default="smoke")
@@ -749,6 +970,7 @@ def build_parser() -> argparse.ArgumentParser:
     compare = sub.add_parser("compare")
     compare.add_argument("--run-ids", required=True)
     compare.add_argument("--output-id", required=True)
+    compare.add_argument("--world-clustered", action="store_true")
     compare.set_defaults(func=cmd_compare)
     replay = sub.add_parser("replay")
     replay.add_argument("--scenario", required=True)
@@ -765,6 +987,12 @@ def build_parser() -> argparse.ArgumentParser:
     validate_cognitive = sub.add_parser("validate-cognitive-v2")
     validate_cognitive.add_argument("--scenarios", required=True)
     validate_cognitive.add_argument("--output")
+    validate_cognitive.add_argument(
+        "--require-history-pressure",
+        action="store_true",
+        help="fail when any world's observed history fits inside its read budget, "
+        "because budget-matched transcript replay is then the full history",
+    )
     validate_cognitive.set_defaults(func=cmd_validate_cognitive_v2)
     validate_generators = sub.add_parser("validate-generators-v2")
     validate_generators.add_argument("--scenarios", required=True)
@@ -789,10 +1017,16 @@ def build_parser() -> argparse.ArgumentParser:
         choices=[
             "reference",
             "flat",
+            "bm25-content",
+            "dense-content",
             "summary",
             "vector",
             "hybrid",
             "mindgraph-v2",
+            "mindgraph-native-v2",
+            "supermemory-natural",
+            "mem0-natural",
+            "zep-natural",
             "mem0-oss",
             "zep-cloud",
             "cognee",
@@ -806,6 +1040,11 @@ def build_parser() -> argparse.ArgumentParser:
         default="deterministic",
     )
     validate_adapter.add_argument("--portability-audit", action="store_true")
+    validate_adapter.add_argument(
+        "--live",
+        action="store_true",
+        help="allow mem0-natural and zep-natural validation to call the hosted service",
+    )
     validate_adapter.set_defaults(func=cmd_validate_adapter_v2)
     run_cognitive = sub.add_parser("run-cognitive-v2")
     run_cognitive.add_argument("--scenarios", required=True)
@@ -816,29 +1055,29 @@ def build_parser() -> argparse.ArgumentParser:
     )
     run_cognitive.add_argument(
         "--scaffold",
-        choices=["canonical-v1", "minimal-v1"],
+        choices=sorted(SYSTEM_PROMPTS),
         default="canonical-v1",
         help="versioned reasoning scaffold for the preregistered robustness subsample",
     )
     run_cognitive.add_argument(
         "--adapter",
-        choices=[
-            "reference",
-            "flat",
-            "summary",
-            "vector",
-            "hybrid",
-            "mindgraph-v2",
-            "mem0-oss",
-            "zep-cloud",
-            "cognee",
-        ],
+        choices=list(COGNITIVE_V2_ADAPTERS),
         default="reference",
     )
     run_cognitive.add_argument("--seed", type=int, default=42)
     run_cognitive.add_argument("--run-id")
     run_cognitive.add_argument("--results-root")
     run_cognitive.add_argument("--provider-base-url")
+    run_cognitive.add_argument(
+        "--model-config",
+        default="models.yaml",
+        help="model catalog path relative to configs/; its hash is recorded in the manifest",
+    )
+    run_cognitive.add_argument(
+        "--max-inference-cost-usd",
+        type=float,
+        help="refuse a real-model request before its conservative cost bound crosses this run cap",
+    )
     run_cognitive.add_argument("--retrieval-k", type=int, default=8)
     run_cognitive.add_argument("--retrieval-tokens", type=int, default=1200)
     run_cognitive.add_argument(
@@ -851,10 +1090,32 @@ def build_parser() -> argparse.ArgumentParser:
         ),
     )
     run_cognitive.add_argument(
+        "--recursive-lifecycle-policy",
+        choices=RECURSIVE_LIFECYCLE_POLICIES,
+        default="baseline",
+        help="frozen recursive capture/repair policy for residual micro-ablations",
+    )
+    run_cognitive.add_argument(
+        "--recursive-selection-policy",
+        choices=RECURSIVE_SELECTION_POLICIES,
+        default="adapter-default",
+        help="frozen recursive candidate-to-context selection treatment",
+    )
+    run_cognitive.add_argument(
+        "--observation-turns",
+        choices=OBSERVATION_TURNS,
+        default="silent",
+        help="silent (default): call the model only at checkpoints and on active-pull turns; "
+        "respond: call it on every event, as runs before 2026-11 did",
+    )
+    run_cognitive.add_argument(
         "--ablation",
         choices=[feature.value for feature in AblationFeature],
         help="remove exactly one substrate or policy feature for a causal ablation run",
     )
+    add_run_arguments(run_cognitive)
+    cli_judge.add_run_options(run_cognitive)
+    add_saved_graph_arguments(run_cognitive)
     run_cognitive.set_defaults(func=cmd_run_cognitive_v2)
     report_cognitive = sub.add_parser("report-cognitive-v2")
     report_cognitive.add_argument("--run-id", required=True)
@@ -897,12 +1158,21 @@ def build_parser() -> argparse.ArgumentParser:
     power_cognitive.add_argument("--assumed-sd", type=float)
     power_cognitive.add_argument("--minimum-pilot-pairs", type=int, default=12)
     power_cognitive.add_argument("--frozen-pilot", action="store_true")
+    power_cognitive.add_argument("--design-extractions", type=int_tuple)
+    power_cognitive.add_argument("--design-agent-trials", type=int_tuple)
+    power_cognitive.add_argument(
+        "--contrast", choices=("one-extracted", "both-extracted", "same-graph")
+    )
+    power_cognitive.add_argument("--extraction-variance", type=float)
+    power_cognitive.add_argument("--agent-variance", type=float)
     power_cognitive.add_argument("--output")
     power_cognitive.set_defaults(func=cmd_power_cognitive_v2)
     failures_cognitive = sub.add_parser("failures-cognitive-v2")
     failures_cognitive.add_argument("--evaluated", required=True)
     failures_cognitive.add_argument("--output")
     failures_cognitive.set_defaults(func=cmd_failures_cognitive_v2)
+    add_campaign_parser(sub)
+    add_paired_worlds_parser(sub)
     prepare_release_v2 = sub.add_parser("prepare-cognitive-v2-release")
     prepare_release_v2.add_argument("--scenarios", required=True)
     prepare_release_v2.add_argument(
@@ -914,6 +1184,7 @@ def build_parser() -> argparse.ArgumentParser:
     prepare_release_v2.add_argument("--canary-guid")
     prepare_release_v2.add_argument("--ngram-size", type=int, default=8)
     prepare_release_v2.add_argument("--output", required=True)
+    add_release_headroom_arguments(prepare_release_v2)
     prepare_release_v2.set_defaults(func=cmd_prepare_release_v2)
     freeze_v2 = sub.add_parser("freeze-cognitive-v2-protocol")
     freeze_mode = freeze_v2.add_mutually_exclusive_group(required=True)
@@ -935,6 +1206,17 @@ def build_parser() -> argparse.ArgumentParser:
     agreement_v2.add_argument("--gold-accuracy-threshold", type=float, default=0.9)
     agreement_v2.add_argument("--output")
     agreement_v2.set_defaults(func=cmd_agreement_v2)
+    cli_judge.add_annotation_options(annotations_v2, agreement_v2)
+    add_qualify_reader_parser(sub)
+    add_check_transcript_oracle_parser(sub)
+    cli_judge.register(sub)
+    register_headroom(sub)
+    comparison_cli.register(sub)
+    efficiency_cli.register(sub)
+    budget_sweep_cli.register(sub)
+    register_saved_graph_commands(sub)
+    register_split_commands(sub)
+    register_leaderboard_commands(sub)
     return parser
 
 

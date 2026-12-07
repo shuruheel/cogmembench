@@ -1,0 +1,230 @@
+{
+  "ablation_estimate": {
+    "observations": 0,
+    "projected_known_cost_usd": null,
+    "projected_trials": 405
+  },
+  "condition_estimates": {
+    "agent-directed-active": {
+      "mean_known_cost_usd": 0,
+      "observations": 60,
+      "projected_known_cost_usd": 0,
+      "projected_trials": 360,
+      "resources_per_trial": {
+        "input_tokens": 3431.0,
+        "latency_ms": 1.2267955559461068,
+        "lifecycle_tokens": null,
+        "memory_construction_tokens": null,
+        "memory_storage_growth": null,
+        "memory_tool_calls": 8.966666666666667,
+        "model_calls": 17.933333333333334,
+        "output_tokens": 965.9166666666666,
+        "read_context_tokens": null,
+        "reasoning_tokens": 0.0
+      },
+      "unknown_components": [
+        "substrate_server_inference_and_embedding",
+        "tested_agent_inference"
+      ]
+    },
+    "automatic-passive": {
+      "mean_known_cost_usd": 0,
+      "observations": 60,
+      "projected_known_cost_usd": 0,
+      "projected_trials": 360,
+      "resources_per_trial": {
+        "input_tokens": 1639.2333333333333,
+        "latency_ms": 0.6150613674738755,
+        "lifecycle_tokens": null,
+        "memory_construction_tokens": null,
+        "memory_storage_growth": null,
+        "memory_tool_calls": 0.0,
+        "model_calls": 8.966666666666667,
+        "output_tokens": 176.63333333333333,
+        "read_context_tokens": null,
+        "reasoning_tokens": 0.0
+      },
+      "unknown_components": [
+        "substrate_server_inference_and_embedding",
+        "tested_agent_inference"
+      ]
+    },
+    "oracle-passive": {
+      "mean_known_cost_usd": 0,
+      "observations": 60,
+      "projected_known_cost_usd": 0,
+      "projected_trials": 360,
+      "resources_per_trial": {
+        "input_tokens": null,
+        "latency_ms": null,
+        "lifecycle_tokens": null,
+        "memory_construction_tokens": null,
+        "memory_storage_growth": null,
+        "memory_tool_calls": null,
+        "model_calls": null,
+        "output_tokens": null,
+        "read_context_tokens": null,
+        "reasoning_tokens": null
+      },
+      "unknown_components": [
+        "substrate_server_inference_and_embedding",
+        "tested_agent_inference"
+      ]
+    },
+    "stateless": {
+      "mean_known_cost_usd": 0.0,
+      "observations": 60,
+      "projected_known_cost_usd": 0.0,
+      "projected_trials": 360,
+      "resources_per_trial": {
+        "input_tokens": 928.9166666666666,
+        "latency_ms": 0.28801677205289405,
+        "lifecycle_tokens": null,
+        "memory_construction_tokens": null,
+        "memory_storage_growth": null,
+        "memory_tool_calls": 0.0,
+        "model_calls": 8.966666666666667,
+        "output_tokens": 144.76666666666668,
+        "read_context_tokens": null,
+        "reasoning_tokens": 0.0
+      },
+      "unknown_components": [
+        "tested_agent_inference"
+      ]
+    },
+    "transcript": {
+      "mean_known_cost_usd": 0.0,
+      "observations": 60,
+      "projected_known_cost_usd": 0.0,
+      "projected_trials": 360,
+      "resources_per_trial": {
+        "input_tokens": 3500.1,
+        "latency_ms": 0.8338678987153495,
+        "lifecycle_tokens": null,
+        "memory_construction_tokens": null,
+        "memory_storage_growth": null,
+        "memory_tool_calls": 0.0,
+        "model_calls": 8.966666666666667,
+        "output_tokens": 200.63333333333333,
+        "read_context_tokens": null,
+        "reasoning_tokens": 0.0
+      },
+      "unknown_components": [
+        "tested_agent_inference"
+      ]
+    },
+    "transcript-full": {
+      "mean_known_cost_usd": 0.0,
+      "observations": 60,
+      "projected_known_cost_usd": 0.0,
+      "projected_trials": 360,
+      "resources_per_trial": {
+        "input_tokens": 4096.533333333334,
+        "latency_ms": 1.0109549834548186,
+        "lifecycle_tokens": null,
+        "memory_construction_tokens": null,
+        "memory_storage_growth": null,
+        "memory_tool_calls": 0.0,
+        "model_calls": 8.966666666666667,
+        "output_tokens": 200.63333333333333,
+        "read_context_tokens": null,
+        "reasoning_tokens": 0.0
+      },
+      "unknown_components": [
+        "tested_agent_inference"
+      ]
+    }
+  },
+  "interpretation": "Lower bound only: budget compliance cannot be asserted until every listed component and matrix cell is priced.",
+  "matrix": {
+    "ablation_features": 9,
+    "ablation_trials": 405,
+    "ablation_worlds_per_feature": 15,
+    "base_trials": 2160,
+    "conditions": [
+      "stateless",
+      "transcript",
+      "transcript-full",
+      "automatic-passive",
+      "agent-directed-active",
+      "oracle-passive"
+    ],
+    "models": 3,
+    "repetitions": 1,
+    "worlds": 120
+  },
+  "observations": 360,
+  "profile": "iteration",
+  "projection": {
+    "budget_status": "indeterminate_lower_bound",
+    "budget_usd": 2500.0,
+    "cost_complete": false,
+    "known_cost_lower_bound_usd": null,
+    "unknown_components": [
+      "agent-directed-active:substrate_server_inference_and_embedding",
+      "agent-directed-active:tested_agent_inference",
+      "automatic-passive:substrate_server_inference_and_embedding",
+      "automatic-passive:tested_agent_inference",
+      "oracle-passive:substrate_server_inference_and_embedding",
+      "oracle-passive:tested_agent_inference",
+      "stateless:tested_agent_inference",
+      "transcript-full:tested_agent_inference",
+      "transcript:tested_agent_inference",
+      "unobserved_ablation_cells"
+    ]
+  },
+  "resource_totals_observed": {
+    "input_tokens": {
+      "mean": 2719.1566666666668,
+      "observations": 300,
+      "total": 815747.0
+    },
+    "latency_ms": {
+      "mean": 0.7949393155286089,
+      "observations": 300,
+      "total": 238.48179465858266
+    },
+    "lifecycle_tokens": {
+      "mean": null,
+      "observations": 0,
+      "total": null
+    },
+    "memory_construction_tokens": {
+      "mean": null,
+      "observations": 0,
+      "total": null
+    },
+    "memory_storage_growth": {
+      "mean": null,
+      "observations": 0,
+      "total": null
+    },
+    "memory_tool_calls": {
+      "mean": 1.7933333333333332,
+      "observations": 300,
+      "total": 538.0
+    },
+    "model_calls": {
+      "mean": 10.76,
+      "observations": 300,
+      "total": 3228.0
+    },
+    "output_tokens": {
+      "mean": 337.71666666666664,
+      "observations": 300,
+      "total": 101315.0
+    },
+    "read_context_tokens": {
+      "mean": null,
+      "observations": 0,
+      "total": null
+    },
+    "reasoning_tokens": {
+      "mean": 0.0,
+      "observations": 300,
+      "total": 0.0
+    }
+  },
+  "schema_version": 1,
+  "statistical_unit": "scenario/world; costs measured per complete trial lifecycle"
+}

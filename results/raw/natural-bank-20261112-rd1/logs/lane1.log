@@ -1,0 +1,9 @@
+[2026-11-16T01:45:54Z] start bitemporal-20261112-00 port 18802 max_extraction_tokens 3200000
+[2026-11-16T01:52:56Z] cogmembench exit 0 for bitemporal-20261112-00
+[2026-11-16T01:52:57Z] done bitemporal-20261112-00
+[2026-11-16T01:52:57Z] start decision-lineage-20261112-00 port 18802 max_extraction_tokens 3000000
+[2026-11-16T01:59:50Z] cogmembench exit 0 for decision-lineage-20261112-00
+[2026-11-16T01:59:51Z] done decision-lineage-20261112-00
+[2026-11-16T01:59:51Z] start recursive-20261112-03 port 18802 max_extraction_tokens 2300000
+[2026-11-16T02:09:42Z] cogmembench exit 0 for recursive-20261112-03
+[2026-11-16T02:09:43Z] done recursive-20261112-03

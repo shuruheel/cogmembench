@@ -1,0 +1,189 @@
+{
+  "schema_version": 1,
+  "preregistration_id": "recursive-residual-v1-20260827",
+  "status": "frozen_development_preregistration",
+  "frozen_at": "2026-08-27T18:23:19-04:00",
+  "scope": "Recursive-investigation capture, retrieval, interpretation, repair, and output-schema diagnosis. This is a development freeze, not the publication protocol freeze.",
+  "observed_diagnostic_suite": {
+    "path": "scenarios/diagnostic/recursive-development-20260827.jsonl",
+    "sha256": "dc433c18bb06a1925a192570c32d521ba33a89e3415ed4e85890245d2ccc7d4a",
+    "seed": 20260827,
+    "variants": 5,
+    "difficulty_tiers": {
+      "easy": 2,
+      "medium": 2,
+      "hard": 1
+    },
+    "future_use": "excluded_from_ablation_and_canary_scoring",
+    "overlap_with_seed_42_smoke_and_lite": {
+      "public_hashes": 0,
+      "causal_world_ids": 0
+    }
+  },
+  "diagnostic_runs": [
+    {
+      "run_id": "recursive-taxonomy-reference-20260827",
+      "adapter": "reference",
+      "manifest_sha256": "0ab1ce8dbf80bdeed0352e7c030ee41b766726adaecaa262a87c861bee4b9366"
+    },
+    {
+      "run_id": "recursive-taxonomy-mindgraph-mapped-20260827",
+      "adapter": "mindgraph-v2",
+      "manifest_sha256": "768fa6c40108151f157df78e246f9a3312dd52f9e0fc72ba633c799afb921415"
+    },
+    {
+      "run_id": "recursive-taxonomy-mindgraph-native-20260827",
+      "adapter": "mindgraph-native-v2",
+      "manifest_sha256": "ff9d2ed912312d111175dab0f40e7f93e13416c9fd8bf3bab06afeee69e7c953"
+    }
+  ],
+  "taxonomy": {
+    "version": "recursive-residual-v1",
+    "classifier_path": "cogmembench/reports/failures.py",
+    "classifier_sha256": "1820c80cee216ed97ab734d67e29f578bdd2071b53df369ad272745efe3bc949",
+    "stage_order": [
+      "infrastructure",
+      "capture",
+      "retrieval",
+      "interpretation",
+      "repair",
+      "schema_adherence",
+      "execution"
+    ],
+    "rules": {
+      "capture": "For a persistent condition with a correct derive or repair answer, inspect only artifacts from that checkpoint session. Classify the corresponding conclusion as missing, untyped, or typed.",
+      "retrieval": "At initial reuse, distinguish a captured semantic candidate that was not selected from a retrieval failure blocked by missing capture.",
+      "interpretation": "Distinguish relevant context present but used incorrectly from a correct answer produced without verified conclusion context.",
+      "repair": "Distinguish an incorrect repair answer, revised candidate not selected, repair blocked by capture, and stale-conclusion intrusion.",
+      "schema_adherence": "Independently classify a non-object/non-JSON response or missing checkpoint-required keys. Do not infer semantic correctness from schema validity.",
+      "oracle_boundary": "The mechanical oracle is a ceiling and is excluded from residual stage classification because its raw trace contract differs from model-facing outcome rows."
+    }
+  },
+  "frozen_inputs": {
+    "recursive_generator_sha256": "9e3635b05d109739479d85b30a50d97af1ed99f6392f5bf150c42b9e0825e334",
+    "outcome_evaluator_sha256": "ab4e292245dd28f39f957e63e45eb10eeb03027ca8468e02d0bc76f44e22a44f",
+    "agent_scaffold_sha256": "39c16b93d16cd438a5d912810ad9fa1c33aa9f6338f0a00c7c0f407668672d22",
+    "cognitive_config_sha256": "d0ad05e66ba68e445361e5e6be39906273729cf97232b6b8878afa5e9a139239"
+  },
+  "evaluation_suite": {
+    "generate_after_implementation": true,
+    "command": "cogmembench generate --generator-version cognitive-v2 --scale development --seed 20260828 --v2-variants 3 --family recursive_investigation --output scenarios/diagnostic/recursive-ablation-20260828.jsonl",
+    "seed": 20260828,
+    "variants": 3,
+    "required_tiers": [
+      "easy",
+      "medium",
+      "hard"
+    ],
+    "reuse_across_ablations": "paired_worlds_only; execute all frozen cells before interpreting any result",
+    "separation": "must have zero public-hash and causal-world-id overlap with seed 42 and seed 20260827 suites"
+  },
+  "ablations": [
+    {
+      "id": "C1_typed_conclusion_capture",
+      "stage": "capture",
+      "hypothesis": "Promoting a parseable derive response to one typed Conclusion artifact is necessary for verified initial reuse.",
+      "control": "Current automatic-passive capture: event and assistant response remain generic observations.",
+      "intervention": "At checkpoint derive only, parse the assistant JSON without consulting hidden truth. When root_service, root_cause, and remediation keys exist, commit exactly one Conclusion using the public deterministic ID <scenario_id>:conclusion; keep content, prompt, retrieval settings, and evaluator unchanged.",
+      "paired_conditions": [
+        "automatic-passive/control",
+        "automatic-passive/typed-conclusion-capture"
+      ],
+      "primary_outcomes": [
+        "semantic_conclusion_in_context",
+        "trace_verified_reuse_accuracy"
+      ],
+      "secondary_outcomes": [
+        "write_appropriateness_f1",
+        "raw_reuse_accuracy",
+        "retrieval_context_tokens"
+      ],
+      "go": "All rows valid and within budget; intervention retrieves semantic conclusion content on at least 2 of 3 worlds and improves paired trace-verified reuse on at least 1 world.",
+      "stop": "Any hidden expected value is used at capture time, any retrieval overrun occurs, or the intervention does not change semantic-context inclusion."
+    },
+    {
+      "id": "C2_revision_aware_supersession",
+      "stage": "repair",
+      "hypothesis": "Closing the initial conclusion and superseding it with one typed repaired conclusion is necessary for verified repaired reuse without stale intrusion.",
+      "prerequisite": "C1 typed capture is enabled identically in both arms.",
+      "control": "At repair, commit the parseable repaired response as a second typed Conclusion but do not revise, close, or link the initial conclusion.",
+      "intervention": "At repair, call adapter.revise on the public deterministic initial ID, mint <scenario_id>:conclusion-revised, and persist the Supersedes relation. Do not consult hidden truth or change answer text, prompt, retrieval, or evaluator.",
+      "paired_conditions": [
+        "automatic-passive/typed-repair-no-supersession",
+        "automatic-passive/revision-aware-supersession"
+      ],
+      "primary_outcomes": [
+        "semantic_revised_conclusion_in_context",
+        "trace_verified_repaired_reuse_accuracy",
+        "stale_conclusion_intrusion_rate"
+      ],
+      "secondary_outcomes": [
+        "raw_repaired_reuse_accuracy",
+        "execution_success",
+        "repaired_context_tokens"
+      ],
+      "go": "All rows valid and within budget; intervention has zero stale intrusion and improves paired verified repaired reuse on at least 1 world.",
+      "stop": "The intervention mutates the initial conclusion without an auditable revision link, changes prompts/evaluator, or produces any budget overrun."
+    },
+    {
+      "id": "R1_candidate_window",
+      "stage": "retrieval",
+      "hypothesis": "After typed capture and revision are fixed, candidate-window truncation rather than token budget is responsible for any remaining omitted conclusion.",
+      "prerequisite": "C1 and C2 intervention behavior is enabled identically in both arms and typed targets exist before retrieval.",
+      "control": "retrieval_k=8",
+      "intervention": "retrieval_k=32; retain the exact 100-token checkpoint ceiling and the same renderer, query, ranker, model, prompt, and evaluator.",
+      "paired_conditions": [
+        "automatic-passive/k8",
+        "automatic-passive/k32"
+      ],
+      "primary_outcomes": [
+        "semantic_conclusion_in_context",
+        "semantic_revised_conclusion_in_context"
+      ],
+      "secondary_outcomes": [
+        "trace_verified_reuse_accuracy",
+        "trace_verified_repaired_reuse_accuracy",
+        "context_tokens"
+      ],
+      "go": "At least one paired world changes target inclusion, every rendered context remains at or below 100 tokens, and no stale-intrusion regression occurs.",
+      "stop": "No paired target inclusion changes; reject candidate-window depth as the next lever and do not broaden k further."
+    },
+    {
+      "id": "S1_schema_check_sentence",
+      "stage": "schema_adherence",
+      "hypothesis": "One explicit self-check sentence reduces non-JSON and missing-key responses in a strong-model canary without changing semantic scoring.",
+      "model": "strong-model from configs/models-calibration-20260827.yaml; provider locked to OpenAI through OpenRouter, fallbacks disabled; alias remains a canary rather than snapshot evidence",
+      "control": "canonical-v1 scaffold",
+      "intervention": "Append exactly: Before responding, verify that the output is one JSON object, contains every key named in the user request, and contains no prose or Markdown fences.",
+      "paired_conditions": [
+        "automatic-passive/canonical-v1",
+        "automatic-passive/schema-explicit-v1"
+      ],
+      "primary_outcomes": [
+        "strict_json_object_rate",
+        "required_key_completion_rate"
+      ],
+      "secondary_outcomes": [
+        "raw_checkpoint_accuracy",
+        "task_success",
+        "output_tokens"
+      ],
+      "cost_boundary": "Maximum $1.00 aggregate for both arms and never above the user's existing $5 campaign ceiling.",
+      "go": "All rows valid and within retrieval budget, no schema violation in the intervention arm, and at least one control-arm violation is repaired without a paired semantic-accuracy loss.",
+      "stop": "The control arm has no schema violation, any row is invalid/over budget, the intervention reduces paired semantic accuracy, or aggregate spend reaches $1.00."
+    }
+  ],
+  "analysis": {
+    "unit": "paired scenario/world",
+    "inference": "development diagnostic only; report exact paired counts and no confidence interval or efficacy claim from three worlds",
+    "multiplicity": "No selection among successful variants. Each ablation answers only its frozen mechanism question.",
+    "missingness": "Invalid, cost-refused, timeout, and budget-overrun rows remain invalid and are never scored as failures or imputed.",
+    "execution_order": [
+      "C1_typed_conclusion_capture",
+      "C2_revision_aware_supersession",
+      "R1_candidate_window",
+      "S1_schema_check_sentence"
+    ],
+    "no_post_hoc_changes": "Any change to prompt, evaluator, scenario seed, checkpoint budget, primary outcome, or stop/go rule requires a superseding preregistration and a new world seed."
+  }
+}

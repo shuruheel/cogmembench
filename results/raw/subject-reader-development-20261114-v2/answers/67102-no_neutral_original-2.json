@@ -1,0 +1,51 @@
+{
+  "id": "67102-no_neutral_original-2",
+  "request_sha256": "3e4fc452d1be8a7a7b51ddc146d7ea6427534569eb030924485144d09b98fda4",
+  "raw_response_sha256": "2242cbbcea198a7d93f805ecf7120e566f0ac0ea97fce7f145f0e51e06600e8e",
+  "response": {
+    "id": "gen-1794763660-sJ2a7IRaauVCxnZ1BUFB",
+    "object": "chat.completion",
+    "created": 1794763660,
+    "model": "openai/gpt-5.4-mini",
+    "provider": "OpenAI",
+    "system_fingerprint": null,
+    "service_tier": "default",
+    "choices": [
+      {
+        "index": 0,
+        "logprobs": null,
+        "finish_reason": "stop",
+        "native_finish_reason": "completed",
+        "message": {
+          "role": "assistant",
+          "content": "{\"evidence\":\"unknown\",\"constraint\":\"unknown\",\"decision\":\"unknown\",\"action\":\"unknown\",\"outcome\":\"unknown\",\"later_evidence_excluded\":[\"unknown\"]}",
+          "refusal": null,
+          "reasoning": null
+        }
+      }
+    ],
+    "usage": {
+      "prompt_tokens": 4555,
+      "completion_tokens": 36,
+      "total_tokens": 4591,
+      "cost": 0.00064065,
+      "is_byok": false,
+      "prompt_tokens_details": {
+        "cached_tokens": 4352,
+        "cache_write_tokens": 0,
+        "audio_tokens": 0,
+        "video_tokens": 0
+      },
+      "cost_details": {
+        "upstream_inference_cost": 0.00064065,
+        "upstream_inference_prompt_cost": 0.00047865,
+        "upstream_inference_completions_cost": 0.000162
+      },
+      "completion_tokens_details": {
+        "reasoning_tokens": 0,
+        "image_tokens": 0,
+        "audio_tokens": 0
+      }
+    }
+  }
+}

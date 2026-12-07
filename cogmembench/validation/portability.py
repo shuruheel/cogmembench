@@ -4,14 +4,22 @@ from dataclasses import asdict
 from typing import Any
 
 from ..substrate import EvidenceMode, SubstrateAdapter
-from .adapter_contract import validate_adapter_contract
+from .adapter_contract import (
+    canonical_writes_supported,
+    validate_adapter_contract,
+    validate_capture_only_contract,
+)
 
 
 def audit_adapter_portability(adapter: SubstrateAdapter) -> dict[str, Any]:
     """Compare declared v2 capabilities with mechanically observed behavior."""
     manifest = adapter.capability_manifest()
     try:
-        contract = validate_adapter_contract(adapter)
+        contract = (
+            validate_adapter_contract(adapter)
+            if canonical_writes_supported(adapter)
+            else validate_capture_only_contract(adapter)
+        )
         infrastructure_error = None
     except Exception as exc:
         contract = {"passed": False, "checks": {}}
