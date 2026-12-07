@@ -176,6 +176,16 @@ instrument for improving MindGraph. That is a real conflict of interest, not a c
 independence. All systems receive byte-identical public streams, and MindGraph uses the same
 adapter contract as every other system.
 
+**Developed in the open.** From 2026-12-07 every change to CogMemBench is made in this
+repository through a public pull request. The history before that date was written in the
+maintainers' private workspace and imported here whole: every commit from the first one
+(2026-07-15), with files outside the benchmark removed and nothing else changed. Pull request
+numbers in those commit messages refer to the private workspace, not to this repository. Each
+scoring version, gate rule and owner ruling can be traced to the commit that made it and dated
+against the results it was made after. The only things kept private are API keys and the seeds
+of held-out worlds until they are revealed; their sha256 commitments are committed when the
+split is made ([held-out worlds](docs/HELD_OUT.md)).
+
 Issues, external adapters, adversarial scenarios, evaluator challenges and independent
 replications are welcome. Changes that affect benchmark meaning should include tests and an entry
 in the append-only [iteration log](docs/ITERATION_LOG.md).
