@@ -13,10 +13,14 @@ byte from a public command.
 - **Against pasting the whole transcript, MindGraph loses on accuracy.** The transcript scores
   0.94–0.96; MindGraph's best is 0.66. The transcript is 48,000 tokens, 20 to 160 times the read
   budgets, and fits easily in the reader's 400,000-token window.
-- **Pasting is also cheaper per correct answer for most usage.** That holds until a history has
-  been read about 3,200–3,600 times (1,200-token budget). In this benchmark a history is read a
-  few dozen times, which makes MindGraph about 200 times more expensive per correct answer than
-  the transcript.
+- **Pasting can also be cheaper per correct answer, depending on the reader and on caching.**
+  Per question, MindGraph's read is the cheaper one: $0.0017 against $0.049 for the whole
+  transcript at full price with this run's reader. The difference is MindGraph's ingestion cost,
+  which reads have to pay back. As run, the reader was a cheap model (`gpt-5.4-mini`) and its
+  provider cached the repeated transcript on 11 of every 12 reads. Under those conditions
+  MindGraph breaks even only after about 3,200–3,600 reads per history. At full price it breaks
+  even after about 500 reads, and with a frontier reader after about 90–190
+  ([what the break-even depends on](#what-the-break-even-depends-on)).
 - **Ingestion is expensive and slow.** Ingesting one history cost MindGraph $16.26–$16.36 and
   about three hours. Supermemory cost at least $0.26, a lower bound because its API does not
   report processing cost, and was ready in about 18–25 minutes (median wait for processing on `g00` and `g02`).
@@ -149,9 +153,47 @@ Answering it needs longer histories, not larger budgets on these.
 | MindGraph reads per history before it beats the whole transcript per correct answer (1,200 tokens) | 3,576 | 3,207 | 3,597 |
 
 The reader costs about $0.0017 per question at 1,200 tokens for either system, and about
-$0.0096 per correct answer with the whole transcript. At 300 tokens MindGraph never breaks
-even. The per-group reports have the full table, including cost per correct answer at every
-budget.
+$0.0096 per correct answer with the whole transcript as run. At 300 tokens MindGraph never
+breaks even. The per-group reports have the full table, including cost per correct answer at
+every budget.
+
+### What the break-even depends on
+
+*Added 2026-12-07 after publication: the first version gave only the "as run" figure.*
+
+The break-even is the number of reads per history at which MindGraph's cost per correct answer
+falls below the whole transcript's. MindGraph pays its ingestion once, then about 1,300 reader
+tokens per question. The whole transcript pays nothing up front, then about 64,500 reader tokens
+per question (the provider's count for the 48,288-token history). Two things decide the
+break-even:
+
+- **Reader price.** A more expensive reader makes each transcript read cost more, so MindGraph
+  pays back sooner.
+- **Prompt caching of the transcript.** Every read in a group repeats the same history, so the
+  provider bills it at about a tenth of the input price after the first read. That makes the
+  transcript nearly free to re-read, but only while reads arrive within the cache's lifetime
+  (minutes to an hour). Reads spread over days pay full price, or a cache-write premium.
+
+At 1,200 tokens (MindGraph 0.662, transcript 0.946, ingestion $16.31):
+
+| Reader | MindGraph per read | Transcript per read, full price | Transcript per read, cached | Break-even, full price | Break-even, every read cached |
+|---|---:|---:|---:|---:|---:|
+| `openai/gpt-5.4-mini` (this run) | $0.0017 | $0.0490 | $0.0054 | 500 reads | 7,700 reads |
+| Claude Sonnet 5.5 | $0.0041 | $0.1303 | $0.0077 | 190 reads | 13,100 reads |
+| Claude Opus 5.5 | $0.0082 | $0.2607 | $0.0153 | 90 reads | 6,600 reads |
+
+As run, the first read of each group paid full price and the other 11 were cached, which gives
+the 3,200–3,600 above.
+
+How the table is built:
+
+- **Prices:** list prices per million tokens (input / output / cached input): `gpt-5.4-mini`
+  $0.75 / $4.50 / $0.075, Sonnet 5.5 $2 / $10 / $0.10, Opus 5.5 $4 / $20 / $0.20.
+- **Token counts:** the Claude rows reuse the OpenAI provider's token counts. Claude's tokenizer
+  counts differently, so those rows are approximate.
+- **Ingestion cost:** every row uses this run's MindGraph ingestion with prompt caching off.
+  Production turned caching on on 2026-12-07; a lower ingestion cost lowers every break-even in
+  proportion.
 
 ## Data
 
