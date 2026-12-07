@@ -49,8 +49,10 @@ worlds, read budgets of 300 to 2,400 tokens
   search's 0.19.
 - **MindGraph leads from 600 tokens up.** It scores 0.66 against 0.24 at 1,200 tokens, ahead in
   all three groups.
-- **Pasting the whole 48,000-token transcript beats both** (0.94–0.96). Below about 3,200–3,600
-  reads per history it is also cheaper per correct answer than MindGraph.
+- **Pasting the whole 48,000-token transcript beats both on accuracy** (0.94–0.96). Per
+  question, MindGraph's read is cheaper, but it has its ingestion to pay back. That takes about
+  90 to 500 reads per history at full reader prices, and thousands when the provider caches the
+  repeated transcript, as it did in this run.
 - **MindGraph's ingestion costs far more.** About $16 and three hours per history, against at
   least $0.26 and about 20 minutes for Supermemory.
 
