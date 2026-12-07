@@ -100,8 +100,35 @@ def difficulty_tier(scenario: Scenario) -> str:
     return str(hidden.get("difficulty_tier") or incident.get("difficulty_tier") or "unspecified")
 
 
-def _world_entry(scenario: Scenario) -> dict[str, Any]:
+def _group_id(scenario: Scenario) -> str | None:
+    """The efficiency history group of a world, or None. It embeds the seed: never publish it."""
+    history = (scenario.hidden_world or {}).get("efficiency_history") or {}
+    group = history.get("group_id")
+    return str(group) if group else None
+
+
+def history_group_keys(worlds: Sequence[Scenario]) -> dict[str, str]:
+    """A seed-free key per efficiency history group: sha256 over its members' world hashes.
+
+    Members of a group share one history, so a run is clustered by group; the group id names
+    the seed and cannot be committed. Worlds outside the efficiency tier get no key.
+    """
+    members: dict[str, list[str]] = {}
+    for world in worlds:
+        group = _group_id(world)
+        if group is not None:
+            members.setdefault(group, []).append(world_sha256(world))
     return {
+        group: hashlib.sha256("\n".join(sorted(hashes)).encode()).hexdigest()
+        for group, hashes in members.items()
+    }
+
+
+def _world_entry(scenario: Scenario, groups: dict[str, str] | None = None) -> dict[str, Any]:
+    group = _group_id(scenario)
+    extra = {"history_group": groups[group]} if groups and group in groups else {}
+    return {
+        **extra,
         "family": scenario.public.family,
         "difficulty_tier": difficulty_tier(scenario),
         # The headroom gate's stratum and recipe (p1's ``transforms``), so a held-out set can be
@@ -125,14 +152,23 @@ def build_commitment(
     held_out_fraction: float,
     created_at: str,
     tiers: Sequence[str] | None = None,
+    generator_command: str = "generate",
 ) -> dict[str, Any]:
-    """The public commitment. ``tiers`` records a tier filter applied after generation."""
-    worlds = sorted((_world_entry(s) for s in held_out), key=lambda row: row["world_sha256"])
+    """The public commitment. ``tiers`` records a tier filter applied after generation.
+
+    Efficiency worlds carry ``history_group``, a seed-free key shared by a group's members
+    (``history_group_keys``), never the group id, which names the seed.
+    """
+    groups = history_group_keys(held_out)
+    worlds = sorted(
+        (_world_entry(s, groups) for s in held_out), key=lambda row: row["world_sha256"]
+    )
     return {
         "schema": COMMITMENT_SCHEMA,
         "split_version": SPLIT_VERSION,
         "name": name,
         "created_at": created_at,
+        "generator_command": generator_command,
         "recipe_argv": list(recipe_argv),
         "generator": dict(generator_state),
         "held_out_fraction": held_out_fraction,
@@ -178,13 +214,30 @@ def verify_commitment(
         hashlib.sha256("\n".join(sorted(committed)).encode()).hexdigest()
         == commitment["held_out_set_sha256"]
     )
+    # Efficiency worlds: each committed world's history group must be the key its given
+    # group-mates make. None when the commitment records no groups.
+    recorded = {
+        row["world_sha256"]: row["history_group"]
+        for row in commitment["held_out_worlds"]
+        if "history_group" in row
+    }
+    groups_ok = None
+    if recorded:
+        keys = history_group_keys(scenarios)
+        made = {world_sha256(s): keys.get(_group_id(s) or "") for s in scenarios}
+        groups_ok = all(made.get(sha) == group for sha, group in recorded.items())
     return {
-        "passed": not missing and not unexpected and set_ok and seed_ok is not False,
+        "passed": not missing
+        and not unexpected
+        and set_ok
+        and seed_ok is not False
+        and groups_ok is not False,
         "count": len(committed),
         "missing": missing,
         "unexpected": unexpected,
         "set_hash_ok": set_ok,
         "seed_commitment_ok": seed_ok,
+        "history_groups_ok": groups_ok,
     }
 
 

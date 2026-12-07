@@ -2,6 +2,11 @@
 
 Held-out worlds and their seeds go to the private artifacts root, never into the repository.
 Only the commitment file (hashes, no seed, no world text) is written under ``scenarios/``.
+
+``--generator generate-efficiency`` splits the efficiency tier. One seed makes whole history
+groups (K worlds sharing one history), so splitting on the seed keeps every group on one side.
+Its worlds are about 650 KB each and never committed: open worlds go to the artifacts root
+too, and anyone can make them again from the open seeds and the recipe in the commitment.
 """
 
 from __future__ import annotations
@@ -37,6 +42,12 @@ from .scenarios.split import (
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 GENERATOR_PATHS = ("cogmembench", "configs")
 FORBIDDEN_RECIPE_FLAGS = ("--seed", "--output")
+# The generator commands a split can drive. A commitment without ``generator_command`` was
+# made with ``generate``.
+GENERATOR_COMMANDS = ("generate", "generate-efficiency")
+DEFAULT_GENERATOR = "generate"
+# Generators whose worlds are never committed, open ones included.
+UNCOMMITTED_GENERATORS = frozenset({"generate-efficiency"})
 
 
 def _now() -> str:
@@ -69,19 +80,23 @@ def parse_recipe(recipe: str) -> list[str]:
     return argv
 
 
-def generate_worlds(recipe_argv: list[str], seed: int) -> list[Scenario]:
-    """The worlds ``cogmembench generate <recipe> --seed <seed>`` writes, byte for byte."""
+def generate_worlds(
+    recipe_argv: list[str], seed: int, command: str = DEFAULT_GENERATOR
+) -> list[Scenario]:
+    """The worlds ``cogmembench <command> <recipe> --seed <seed>`` writes, byte for byte."""
     from .cli import build_parser  # cli imports this module
 
+    if command not in GENERATOR_COMMANDS:
+        raise ValueError(f"unknown generator {command!r}; choose from {GENERATOR_COMMANDS}")
     with tempfile.TemporaryDirectory(prefix="cogmembench-split-") as tmp:
         output = Path(tmp) / "worlds.jsonl"
         args = build_parser().parse_args(
-            ["generate", *recipe_argv, "--seed", str(seed), "--output", str(output)]
+            [command, *recipe_argv, "--seed", str(seed), "--output", str(output)]
         )
         with contextlib.redirect_stdout(io.StringIO()):
             code = int(args.func(args))
         if code != 0:
-            raise RuntimeError(f"generate exited {code} for seed {seed}")
+            raise RuntimeError(f"{command} exited {code} for seed {seed}")
         return load_jsonl(output)
 
 
@@ -110,9 +125,18 @@ def split_worlds(
     state: dict[str, Any],
     created_at: str,
     rng: Any = None,
+    command: str = DEFAULT_GENERATOR,
+    project_root: Path = PROJECT_ROOT,
 ) -> dict[str, Any]:
     if not name or "/" in name or name.startswith("."):
         raise ValueError(f"bad split name {name!r}")
+    if command not in GENERATOR_COMMANDS:
+        raise ValueError(f"unknown generator {command!r}; choose from {GENERATOR_COMMANDS}")
+    if command in UNCOMMITTED_GENERATORS and _inside(open_dir, project_root):
+        raise ValueError(
+            f"{command} worlds are never committed; give an --open-dir outside the repository "
+            "(the default is the artifacts root)"
+        )
     if len(set(public_seeds)) != len(public_seeds):
         raise ValueError("duplicate --seed")
     if draw < 1:
@@ -132,7 +156,7 @@ def split_worlds(
     sides = assign_seeds(
         seeds, name=name, held_out_fraction=held_out_fraction, public=public_seeds
     )
-    by_seed = {seed: _keep(generate_worlds(recipe_argv, seed), tiers) for seed in seeds}
+    by_seed = {seed: _keep(generate_worlds(recipe_argv, seed, command), tiers) for seed in seeds}
     held_seeds = [seed for seed in seeds if sides[seed] == "held-out"]
     open_seeds = [seed for seed in seeds if sides[seed] == "open"]
     held = [world for seed in held_seeds for world in by_seed[seed]]
@@ -156,6 +180,7 @@ def split_worlds(
         held_out_fraction=held_out_fraction,
         created_at=created_at,
         tiers=tiers,
+        generator_command=command,
     )
     held_files = []
     private_dir.mkdir(parents=True)
@@ -172,6 +197,7 @@ def split_worlds(
         "seeds": [{"seed": seed, "side": sides[seed]} for seed in seeds],
         "nonce": nonce,
         "recipe_argv": recipe_argv,
+        "generator_command": command,
         "tiers": sorted(tiers) if tiers else None,
         "generator": state,
         "held_out_fraction": held_out_fraction,
@@ -184,8 +210,12 @@ def split_worlds(
     _write_json(commitment_path, commitment)
     return {
         "name": name,
+        "generator_command": command,
         "open_worlds": len(opened),
         "held_out_worlds": len(held),
+        "held_out_history_groups": len(
+            {row["history_group"] for row in commitment["held_out_worlds"] if "history_group" in row}
+        ),
         "open_seeds": open_seeds,
         "held_out_seed_count": len(held_seeds),
         "open_dir": str(open_dir),
@@ -193,6 +223,14 @@ def split_worlds(
         "commitment": str(commitment_path),
         "commitment_sha256": private["commitment_sha256"],
     }
+
+
+def _inside(path: Path, root: Path) -> bool:
+    try:
+        path.resolve().relative_to(root.resolve())
+    except ValueError:
+        return False
+    return True
 
 
 def _load_worlds(target: Path) -> list[Scenario]:
@@ -224,7 +262,13 @@ def cmd_split_worlds(args: argparse.Namespace) -> int:
             file=sys.stderr,
         )
         return 2
-    open_dir = Path(args.open_dir or PROJECT_ROOT / "scenarios" / "open" / args.name)
+    command = args.generator
+    default_open = (
+        root / "open" / args.name
+        if command in UNCOMMITTED_GENERATORS
+        else PROJECT_ROOT / "scenarios" / "open" / args.name
+    )
+    open_dir = Path(args.open_dir) if args.open_dir else default_open
     commitment = Path(
         args.commitment
         or PROJECT_ROOT / "scenarios" / "held-out" / f"{args.name}.commitment.json"
@@ -242,6 +286,7 @@ def cmd_split_worlds(args: argparse.Namespace) -> int:
             commitment_path=commitment,
             state=state,
             created_at=args.created_at or _now(),
+            command=command,
         )
     except (ValueError, FileExistsError) as error:
         print(str(error), file=sys.stderr)
@@ -271,8 +316,14 @@ def verify_held_out(
         made = [
             world
             for seed in seeds
-            for world in _keep(generate_worlds(list(commitment["recipe_argv"]), seed),
-                               commitment.get("tiers"))
+            for world in _keep(
+                generate_worlds(
+                    list(commitment["recipe_argv"]),
+                    seed,
+                    commitment.get("generator_command", DEFAULT_GENERATOR),
+                ),
+                commitment.get("tiers"),
+            )
         ]
         again = verify_commitment(commitment, made, seeds=seeds, nonce_hex=nonce)
         report["regenerated"] = {
@@ -334,10 +385,17 @@ def register_split_commands(sub: Any) -> None:
     )
     split.add_argument("--name", required=True)
     split.add_argument(
+        "--generator",
+        choices=GENERATOR_COMMANDS,
+        default=DEFAULT_GENERATOR,
+        help="the command the recipe is passed to; generate-efficiency splits whole history "
+        "groups and writes no world into the repository",
+    )
+    split.add_argument(
         "--recipe",
         required=True,
-        help='generate arguments, e.g. "--generator-version cognitive-v2 --scale development '
-        '--history-pressure tiered"; no --seed or --output',
+        help='arguments of --generator, e.g. "--generator-version cognitive-v2 --scale '
+        'development --history-pressure tiered"; no --seed or --output',
     )
     split.add_argument(
         "--seed", type=int, action="append", help="public seed, always open; repeatable"

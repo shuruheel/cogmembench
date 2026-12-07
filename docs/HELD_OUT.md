@@ -67,5 +67,32 @@ cogmembench verify-held-out --commitment ... --worlds PRIVATE_DIR \
 It fails if any text file names a held-out seed or scenario id. A held-out run may commit only
 aggregates that name no held-out world: the leaderboard row and its world-set hash.
 
+## The efficiency tier
+
+The published system comparison runs on the efficiency tier: history groups of K worlds that
+share one long history (`generate-efficiency`, `docs/RUNNING.md`). `--generator
+generate-efficiency` passes the recipe to that command instead of `generate`:
+
+```
+cogmembench split-worlds --name efficiency-dl-<date> --generator generate-efficiency \
+  --recipe="--family decision_lineage --groups 1" \
+  --seed 20261112 --draw 4 --held-out-fraction 0.5 [--tier medium --tier hard]
+```
+
+- One seed makes `--groups` whole history groups, so splitting on the seed never puts members
+  of one group on both sides. `--groups 1` makes the seed and the group the same unit.
+- Efficiency worlds are about 650 KB each and are never committed, open ones included. Open
+  worlds go to `<artifacts root>/open/<name>/` by default; an `--open-dir` inside the
+  repository is refused. The commitment's open seeds and recipe make them again.
+- Each committed held-out world also carries `history_group`: sha256 over the world hashes of
+  its group's members (after any tier filter). It is the same for every member of a group and
+  names no seed; the group id (`efficiency-<family>-<seed>-gNN`) is never committed.
+  `verify-held-out` recomputes it from the given worlds and reports `history_groups_ok`.
+- The commitment and the private manifest record `generator_command`. A commitment without
+  it was made with `generate`.
+- `--tier` keeps only members of the named tiers, but the history is unchanged: dropped
+  members' events are still in the shared history, as in an unfiltered run.
+
 No held-out set has been made yet. Where the private manifest is kept long term is an owner
-decision.
+decision: by default it is `~/.local/share/cogmembench/held-out/<name>/` on one machine, and
+losing it loses the seeds that prove the held-out worlds were fixed in advance.

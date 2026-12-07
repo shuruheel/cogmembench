@@ -251,3 +251,108 @@ def test_split_with_drawn_seeds_keeps_them_out_of_the_commitment(durable):
 def test_split_refuses_public_seeds_only(durable):
     with pytest.raises(ValueError, match="--draw"):
         _split(durable, public_seeds=[11, 12], draw=0)
+
+
+# The efficiency tier: whole history groups per seed, never committed
+
+
+EFFICIENCY_RECIPE = ["--family", "decision_lineage", "--groups", "2", "--group-size", "2",
+                     "--ratio", "4", "--ratio-budget", "300"]
+
+
+def _efficiency_split(tmp_path, **overrides):
+    kwargs = {
+        "recipe_argv": EFFICIENCY_RECIPE, "command": "generate-efficiency",
+        "open_dir": tmp_path / "private" / "open" / "t1", "held_out_fraction": 0.5,
+        "project_root": tmp_path / "repo",
+    }
+    return _split(tmp_path, **{**kwargs, **overrides})
+
+
+def _group(world):
+    return world.hidden_world["efficiency_history"]["group_id"]
+
+
+def test_an_efficiency_split_keeps_whole_history_groups_on_one_side(durable):
+    summary = _efficiency_split(durable)
+    private_dir = durable / "private" / "held-out" / "t1"
+    private = json.loads((private_dir / "split.private.json").read_text())
+    commitment = json.loads((durable / "repo" / "t1.json").read_text())
+    held_seeds = [r["seed"] for r in private["seeds"] if r["side"] == "held-out"]
+    held = split_cli._load_worlds(private_dir)
+    opened = split_cli._load_worlds(durable / "private" / "open" / "t1")
+    assert commitment["generator_command"] == private["generator_command"] == "generate-efficiency"
+    # Each seed makes 2 groups of 2; a group's members are all on the side of their seed.
+    assert len(held) == 4 * len(held_seeds) and summary["held_out_history_groups"] == 2 * len(held_seeds)
+    assert not {_group(w) for w in held} & {_group(w) for w in opened}
+    for world in held:
+        assert any(f"-{seed}-g" in _group(world) for seed in held_seeds)
+    # Members of one group share a seed-free key; different groups do not.
+    by_group: dict[str, set[str]] = {}
+    keys = {row["world_sha256"]: row["history_group"] for row in commitment["held_out_worlds"]}
+    for world in held:
+        by_group.setdefault(_group(world), set()).add(keys[world_sha256(world)])
+    assert all(len(found) == 1 for found in by_group.values())
+    assert len({next(iter(found)) for found in by_group.values()}) == len(by_group)
+    # The commitment names no held-out seed, scenario id or group id.
+    text = (durable / "repo" / "t1.json").read_text()
+    for token in held_out_secret_tokens(private, held) + sorted({_group(w) for w in held}):
+        assert token not in text
+    # Nothing was written into the repository but the commitment.
+    assert [p.name for p in (durable / "repo").rglob("*") if p.is_file()] == ["t1.json"]
+    report = split_cli.verify_held_out(
+        commitment, held, private=private, regenerate=True, current_sha=STATE["sha"]
+    )
+    assert report["passed"] and report["history_groups_ok"] is True
+    assert report["regenerated"]["passed"] and report["regenerated"]["same_worlds_as_given"]
+
+
+def test_a_wrong_history_group_fails_verification(durable):
+    _efficiency_split(durable)
+    held = split_cli._load_worlds(durable / "private" / "held-out" / "t1")
+    commitment = json.loads((durable / "repo" / "t1.json").read_text())
+    rows = commitment["held_out_worlds"]
+    rows[0] = {**rows[0], "history_group": "0" * 64}
+    report = verify_commitment(commitment, held)
+    assert report["history_groups_ok"] is False and report["passed"] is False
+
+
+def test_efficiency_worlds_are_never_written_into_the_repository(durable):
+    with pytest.raises(ValueError, match="never committed"):
+        _efficiency_split(durable, open_dir=durable / "repo" / "scenarios" / "open" / "t1")
+    assert not (durable / "private" / "held-out" / "t1").exists()
+
+
+def test_split_worlds_command_puts_open_efficiency_worlds_under_the_artifacts_root(durable, capsys):
+    from cogmembench.cli import main
+
+    code = main(
+        ["split-worlds", "--name", "eff-t", "--generator", "generate-efficiency",
+         "--recipe", " ".join(EFFICIENCY_RECIPE), "--seed", "11", "--draw", "1",
+         "--artifacts-dir", str(durable / "artifacts"),
+         "--commitment", str(durable / "eff-t.commitment.json"), "--allow-dirty"]
+    )
+    assert code == 0
+    summary = json.loads(capsys.readouterr().out)
+    assert summary["open_dir"] == str(durable / "artifacts" / "open" / "eff-t")
+    assert summary["open_worlds"] == 4 and summary["held_out_worlds"] == 4
+    commitment = json.loads((durable / "eff-t.commitment.json").read_text())
+    assert commitment["open_seeds"] == [11]
+    assert main(
+        ["verify-held-out", "--commitment", str(durable / "eff-t.commitment.json"),
+         "--worlds", str(durable / "artifacts" / "held-out" / "eff-t"),
+         "--private", str(durable / "artifacts" / "held-out" / "eff-t" / "split.private.json"),
+         "--regenerate"]
+    ) == 0
+
+
+def test_a_commitment_without_a_generator_command_regenerates_with_generate(durable):
+    _split(durable)
+    commitment = json.loads((durable / "repo" / "t1.json").read_text())
+    private_dir = durable / "private" / "held-out" / "t1"
+    assert commitment.pop("generator_command") == "generate"
+    report = split_cli.verify_held_out(
+        commitment, split_cli._load_worlds(private_dir),
+        private=json.loads((private_dir / "split.private.json").read_text()), regenerate=True,
+    )
+    assert report["regenerated"]["passed"] and report["history_groups_ok"] is None
