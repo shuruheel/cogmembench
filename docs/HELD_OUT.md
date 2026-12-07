@@ -93,6 +93,13 @@ cogmembench split-worlds --name efficiency-dl-<date> --generator generate-effici
 - `--tier` keeps only members of the named tiers, but the history is unchanged: dropped
   members' events are still in the shared history, as in an unfiltered run.
 
-No held-out set has been made yet. Where the private manifest is kept long term is an owner
-decision: by default it is `~/.local/share/cogmembench/held-out/<name>/` on one machine, and
-losing it loses the seeds that prove the held-out worlds were fixed in advance.
+## Sets drawn
+
+| Name | Drawn | Generator | Held out | Open seeds | Commitment |
+|---|---|---|---|---|---|
+| `efficiency-dl-20261207` | 2026-12-07 at `cbc27a1` | `generate-efficiency --family decision_lineage --groups 1` | 2 history groups, 24 worlds (easy, medium and hard; no tier filter) | 20261112 and two drawn seeds | `scenarios/held-out/efficiency-dl-20261207.commitment.json` |
+
+Drawn before any result on these worlds. `verify-held-out --private … --regenerate --scan-repo .`
+passed on the day: every held-out world regenerated from the private seeds, the seed hash and
+history-group keys matched, and no file names a held-out world. The private manifest is kept
+by the owner outside this repository, in two places; it is published only at reveal.
