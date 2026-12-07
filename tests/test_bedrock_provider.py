@@ -6,7 +6,6 @@ import hashlib
 import io
 import json
 import urllib.error
-from pathlib import Path
 from typing import Any
 
 import pytest

@@ -149,7 +149,7 @@ def test_actual_server_write_and_read_use_metered_gateway(tmp_path, monkeypatch)
             )
             adapter.observe(event, 1)
             adapter.close_session(event.session_id, 1)
-            diagnostics = adapter.usage_report()
+            adapter.usage_report()
         assert any(path.endswith("/chat/completions") for path, _ in requests)
         assert any(path.endswith("/embeddings") for path, _ in requests)
         assert not gateway.stopped

@@ -1229,14 +1229,14 @@ def _node_date_tag(node: dict[str, Any] | None) -> str:
     first = node.get("first_stated_at")
     last = node.get("last_stated_at")
     if isinstance(first, str) and first.strip():
-        f = first.strip()
-        l = last.strip() if isinstance(last, str) and last.strip() else f
-        return f"[{f}]" if f == l else f"[{f}..{l}]"
+        start = first.strip()
+        end = last.strip() if isinstance(last, str) and last.strip() else start
+        return f"[{start}]" if start == end else f"[{start}..{end}]"
     stated = node.get("stated_at")
     if isinstance(stated, list) and stated and isinstance(stated[0], str) and stated[0].strip():
-        f = stated[0].strip()
-        l = stated[-1].strip() if isinstance(stated[-1], str) and stated[-1].strip() else f
-        return f"[{f}]" if f == l else f"[{f}..{l}]"
+        start = stated[0].strip()
+        end = stated[-1].strip() if isinstance(stated[-1], str) and stated[-1].strip() else start
+        return f"[{start}]" if start == end else f"[{start}..{end}]"
     return ""
 
 

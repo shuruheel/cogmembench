@@ -1,5 +1,4 @@
 import json
-from pathlib import Path
 import pytest
 from cogmembench.experiments.subject_resolution import (
     HELDOUT_SEEDS,
@@ -137,7 +136,7 @@ def test_provider_rates_cannot_cancel_negative_price_and_call_caps_persist(tmp_p
 
 def test_padding_guarantees_five_source_envelope_without_rejecting_world_seeds():
     import random
-    from cogmembench.experiments.subject_resolution import _pad, count_tokens
+    from cogmembench.experiments.subject_resolution import _pad
 
     for seed in range(200):
         passage = _pad('About "Fixture": the recorded issue was resolved.', random.Random(seed))

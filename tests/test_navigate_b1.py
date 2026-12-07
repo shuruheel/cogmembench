@@ -15,7 +15,6 @@ from cogmembench.providers import ProviderResponse
 from cogmembench.providers.base import ToolCall
 from cogmembench.savedgraph.replay import RecordingTransport, parse_arm, replay_trials
 from cogmembench.scenarios.generators import generate_working_session
-from cogmembench.scenarios.schema import Event
 from cogmembench.substrate import (
     DIAGNOSTIC_CONDITIONS,
     MindGraphNaturalAdapter,
