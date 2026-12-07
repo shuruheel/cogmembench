@@ -243,8 +243,7 @@ def test_gold_answers_score_one_and_the_field_rules_apply() -> None:
 
 def test_apply_scoring_keeps_the_frozen_version() -> None:
     result = _score(WORLD, _gold_answers(WORLD))
-    assert SCORING_VERSION == "natural-v2"
-    assert result["scoring_version"] == "natural-v2"
+    assert result["scoring_version"] == SCORING_VERSION
     assert result["world_variant"] == "apply"
     assert result["checkpoint_kinds"] == {
         "derive": "derive",
@@ -256,7 +255,7 @@ def test_apply_scoring_keeps_the_frozen_version() -> None:
     classic = generate_recursive_investigation(SEED, variants=1)[0]
     assert "world_variant" not in evaluate_outcome_v2({"answers": {}}, classic)
     golden = json.loads(GOLDEN.read_text())
-    assert committed_scores() == golden["trials"]
+    assert committed_scores("natural-v1") == golden["trials"]
 
 
 def test_apply_worlds_are_scored_after_natural_v2_canonicalisation() -> None:

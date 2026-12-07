@@ -11,6 +11,7 @@ import pytest
 from cogmembench import cli
 from cogmembench.environments import IncidentWorld
 from cogmembench.evaluators.judged import JUDGE_MODEL
+from cogmembench.evaluators.outcome_v2 import SCORING_VERSION
 from cogmembench.providers import DeterministicProvider, ProviderResponse
 from cogmembench.runners import CognitiveV2Runner
 from cogmembench.scenarios.generators import generate_decision_lineage
@@ -240,14 +241,15 @@ class _Judge:
 
 
 def _reworded(ladder: dict[str, list[Scenario]]) -> _OracleReader:
-    """Correct on every rung, but L3's decision is worded so the deterministic rule refuses
-    it (an article before the remediation): only the judge can accept it."""
+    """Correct on every rung, but L3's decision is worded so no rule accepts it (the
+    remediation's identifier moved to the front): only the judge can accept it."""
     reader = _OracleReader(ladder)
     for world in ladder["L3"]:
         question = world.public.events[-1].content
         incident = IncidentWorld.from_dict(world.hidden_world["incident_world"])
         body = dict(reader.answers[question])
-        body["decision"] = "Apply the " + incident.correct_remediation.replace(" ", " the ", 1)
+        words = incident.correct_remediation.split()
+        body["decision"] = f"{words[-1]}: {' '.join(words[:-1])}"
         reader.answers[question] = body
     return reader
 
@@ -574,7 +576,7 @@ def test_require_stops_a_run_before_the_provider_exists(tmp_path: Path, monkeypa
 
 def test_warn_is_the_default_and_still_runs(tmp_path: Path, monkeypatch, capsys) -> None:
     runner = _runner(tmp_path, monkeypatch)
-    assert runner.reader_qualification == "warn" and runner.scoring_version == "natural-v2"
+    assert runner.reader_qualification == "warn" and runner.scoring_version == SCORING_VERSION
     with pytest.raises(_Spent):
         runner.run(_suite(tmp_path))
     assert "reader qualification missing" in capsys.readouterr().err
@@ -599,7 +601,7 @@ def test_natural_manifest_records_the_check(tmp_path: Path) -> None:
     matched = CognitiveV2Runner(
         conditions=["transcript-full"], run_id="matched", results_root=tmp_path
     ).run(_suite(tmp_path))
-    assert matched["scoring_version"] == "natural-v2"
+    assert matched["scoring_version"] == SCORING_VERSION
     assert "reader_qualification" not in matched and "reader_qualified" not in matched
     with pytest.raises(ValueError):
         CognitiveV2Runner(scoring_version="natural-v9")
@@ -672,9 +674,9 @@ def test_execute_with_the_deterministic_provider_writes_a_record(tmp_path: Path,
     assert set(record["rungs"]) == set(rq.RUNGS)
     assert (directory / "traces" / f"{Path(out['record']).stem}.jsonl").exists()
     # The record is what the run gate finds for this reader.
-    found = rq.find_record(directory, record["reader_config_sha256"], "natural-v2", 2)
+    found = rq.find_record(directory, record["reader_config_sha256"], SCORING_VERSION, 2)
     assert found is not None and found[1]["record_id"] == record["record_id"]
-    assert rq.find_record(directory, record["reader_config_sha256"], "natural-v2", 1) is None
+    assert rq.find_record(directory, record["reader_config_sha256"], SCORING_VERSION, 1) is None
 
 
 def test_run_cognitive_v2_refuses_with_exit_code_2(tmp_path: Path, monkeypatch, capsys) -> None:

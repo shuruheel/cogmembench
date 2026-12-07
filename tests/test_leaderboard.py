@@ -8,6 +8,7 @@ import types
 import pytest
 
 from cogmembench.evaluators import trial_io
+from cogmembench.evaluators.outcome_v2 import SCORING_VERSION
 from cogmembench.reports import leaderboard as lb
 from cogmembench.scenarios.split import world_set_sha256
 
@@ -262,7 +263,7 @@ def test_rescoring_uses_worlds_by_public_hash(monkeypatch):
     assert row["scores"]["judged"]["status"] == "complete"
     row = _row(raw, scenarios=worlds, judge="cached-without-verdict")
     assert row["scores"]["judged"]["status"] == "incomplete"
-    assert versions == {"natural-v2"}
+    assert versions == {SCORING_VERSION}
     with pytest.raises(ValueError, match="unknown world"):
         _row(raw, scenarios=worlds[:1])
     # A known id with another hash is the shared contract's HashMismatch.
@@ -421,7 +422,7 @@ def _bank_gate(passed=True, kind=None):
         cell["scenario_public_hashes"].append(world.public_hash())
     first = min(strata)
     strata[first]["passed"] = passed
-    report = {"kind": kind or GATE_KIND, "thresholds": thresholds(), "scoring_version": "natural-v2",
+    report = {"kind": kind or GATE_KIND, "thresholds": thresholds(), "scoring_version": SCORING_VERSION,
               "metric": "answer_accuracy", "strata": strata}
     return worlds, report, first
 

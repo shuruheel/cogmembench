@@ -41,6 +41,7 @@ from pathlib import Path
 from typing import Any, TextIO
 
 from ..artifacts import graphs_root
+from ..evaluators.outcome_v2 import SCORING_VERSION
 from ..scenarios.schema import Event, Scenario
 from ..substrate.adapter import IsolationError
 from ..substrate.mindgraph_natural import (
@@ -1097,7 +1098,7 @@ def replay_namespace_snapshot(
     results_root: Path,
     model_config: str = "models.yaml",
     provider_base_url: str | None = None,
-    scoring_version: str = "natural-v2",
+    scoring_version: str = SCORING_VERSION,
     reader_qualification: str = "warn",
     max_inference_cost_usd: float | None = 0.25,
     settings_override: Mapping[str, Any] | None = None,

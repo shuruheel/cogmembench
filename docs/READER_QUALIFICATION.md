@@ -135,7 +135,7 @@ never overwrites one. Fields:
   parse result (`strict`, `recovered` or `invalid`) and token counts;
 - `first_failed_rung`, `parse_counts` and `passed`.
 
-`parse_counts` shows how many answers natural-v2 (the default) recovers. A reader that wraps
+`parse_counts` shows how many answers natural-v2 and later (the default) recover. A reader that wraps
 its JSON in fences fails under `--scoring-version natural-v1` and is visible as `recovered`.
 
 ## The run gate
@@ -289,6 +289,7 @@ under `natural-v3` qualifies only runs scored under `natural-v3`.
 That run passed every rung. Its 14 verdicts accepted paraphrases of the evidence, the action
 and the decision ("Restarting the deadlocked queue consumer consumer-42 was the best-supported
 choice …", "Certificate rotation was performed for edge-3230 on gateway-954cbe") and refused
-three actions that left out the service, as the rule requires. What it does not cover: runs
-under `natural-v2` (the default) find no matching record and still warn, and other reader
+three actions that left out the service, as the rule requires. `natural-v3` became the default on
+2026-12-07, so a default natural run with `strong-model` finds this record. What it does not
+cover: runs under `natural-v2` find no passing record and still warn, and other reader
 profiles are not qualified.

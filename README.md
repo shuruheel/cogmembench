@@ -18,11 +18,13 @@ answers are known.
 - **Natural mode.** The memory system receives the session transcripts, as a deployed agent
   would give them, and is read through its own read path (`--operating-mode natural`). Nothing
   benchmark-specific is written into it.
-- **Scoring.** `natural-v2` is the default from 2026-11-18 (owner ruling;
+- **Scoring.** `natural-v3` is the default from 2026-12-07 (owner ruling;
   [scoring](docs/SCORING.md)). It is the frozen `natural-v1` plus recovery of a JSON object
-  inside Markdown fences or prose. All 301 committed answers score the same under both, so
-  every committed natural-v1 number is also its natural-v2 number. `natural-v1` stays
-  selectable with `--scoring-version natural-v1`. Every report refuses rows scored under two
+  inside Markdown fences or prose (`natural-v2`, the default from 2026-11-18) plus a judged
+  decision-lineage `decision` compared with the remediation alone. All 301 committed answers
+  score the same deterministically under all three. Under natural-v3 five committed MindGraph
+  trials wait for a new `decision` verdict ([scoring](docs/SCORING.md), "natural-v3").
+  `natural-v1` and `natural-v2` stay selectable with `--scoring-version`. Every report refuses rows scored under two
   versions. Each
   answer gets a deterministic score and a judged score. The judge (`openai/gpt-5.5`, prompt `v1`) agreed with
   20 of 20 hand-labelled pairs before use.
@@ -155,7 +157,7 @@ To add a system, see the [external adapter kit](docs/EXTERNAL_ADAPTER_KIT.md).
 
 | Document | What it covers |
 | --- | --- |
-| [SCORING](docs/SCORING.md) | How an answer becomes a score; `natural-v2` (default) and the `natural-v1` freeze |
+| [SCORING](docs/SCORING.md) | How an answer becomes a score; `natural-v3` (default), `natural-v2` and the `natural-v1` freeze |
 | [RUNNING](docs/RUNNING.md) | Commands, servers, keys and artifacts |
 | [LIMITATIONS](docs/LIMITATIONS.md) | Known threats to every result above |
 | [FAIRNESS](docs/FAIRNESS.md) | Isolation, reset, leakage and invalid-trial rules |

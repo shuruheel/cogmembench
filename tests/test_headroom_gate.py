@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 
 from cogmembench.cli import main
+from cogmembench.evaluators.outcome_v2 import SCORING_VERSION
 from cogmembench.reports.world_paired import world_bootstrap_ci
 from cogmembench.scenarios.release import prepare_release
 from cogmembench.scenarios.schema import load_jsonl
@@ -159,7 +160,7 @@ def test_recipe_names_every_option_and_ignores_the_release_key() -> None:
 def test_gate_on_the_nickname_decision_lineage_controls() -> None:
     report = headroom_gate(load_scenarios([NICKNAME]), nickname_controls())
     assert report["kind"] == GATE_KIND
-    assert report["scoring_version"] == "natural-v2"
+    assert report["scoring_version"] == SCORING_VERSION
     assert report["thresholds"] == headroom.thresholds()
     row = report["strata"][NICKNAME_DL]
     assert row["trials"] == {
@@ -261,7 +262,7 @@ def _judged(trials: list[dict], scores: dict[str, list[float]]) -> list[dict]:
             {
                 **row,
                 "evaluation": {
-                    "scoring_version": "natural-v2",
+                    "scoring_version": SCORING_VERSION,
                     "metrics": {"answer_accuracy_judged": value},
                 },
             }
@@ -548,7 +549,7 @@ def test_judged_metric_is_read_never_computed() -> None:
         {**row, "evaluation": {"metrics": {"answer_accuracy_judged": 0.5}}} for row in trials
     ]
     # A row that records no version was judged under natural-v1, never the default.
-    with pytest.raises(ValueError, match="judged under natural-v1, not natural-v2"):
+    with pytest.raises(ValueError, match=f"judged under natural-v1, not {SCORING_VERSION}"):
         headroom_gate(nickname_dl_worlds(), unversioned, metric="answer_accuracy_judged")
     v1 = headroom_gate(
         nickname_dl_worlds(),
@@ -558,7 +559,7 @@ def test_judged_metric_is_read_never_computed() -> None:
     )
     assert keyword(v1) == 0.5
     judged = [
-        {**row, "evaluation": {**row["evaluation"], "scoring_version": "natural-v2"}}
+        {**row, "evaluation": {**row["evaluation"], "scoring_version": SCORING_VERSION}}
         for row in unversioned
     ]
     report = headroom_gate(nickname_dl_worlds(), judged, metric="answer_accuracy_judged")
@@ -633,7 +634,7 @@ def test_release_check_on_a_passing_stratum() -> None:
     worlds = nickname_dl_worlds()
     check = release_headroom_check(worlds, passing_report())
     assert check["releasable"] is True
-    assert check["scoring_version"] == "natural-v2"
+    assert check["scoring_version"] == SCORING_VERSION
     assert check["thresholds"] == headroom.thresholds()
     assert check["strata"] == {
         NICKNAME_DL: {

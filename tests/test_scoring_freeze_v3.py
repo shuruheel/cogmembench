@@ -101,6 +101,6 @@ def test_a_remediation_without_its_service_needs_no_judge_under_natural_v3() -> 
     assert result_v2["metrics"]["answer_accuracy"] == result_v3["metrics"]["answer_accuracy"] == 0.8
 
 
-def test_the_default_scoring_version_is_unchanged() -> None:
-    # Moving the default to natural-v3 is an owner ruling (docs/SCORING.md, "Changing a rule").
-    assert SCORING_VERSION == "natural-v2"
+def test_natural_v3_is_the_default() -> None:
+    # Owner ruling 2026-12-07 (docs/SCORING.md, "Changing a rule").
+    assert SCORING_VERSION == "natural-v3"

@@ -553,9 +553,9 @@ before the scores.
 
 ## Score natural-mode answers
 
-The scoring rules are written down in [SCORING.md](SCORING.md). The default is `natural-v2`
-(from 2026-11-18); `natural-v1` is frozen and stays selectable with `--scoring-version
-natural-v1`. Every result carries `scoring_version`. A row that records none is natural-v1.
+The scoring rules are written down in [SCORING.md](SCORING.md). The default is `natural-v3`
+(from 2026-12-07); `natural-v1` and `natural-v2` are frozen and stay selectable with
+`--scoring-version`. Every result carries `scoring_version`. A row that records none is natural-v1.
 
 ```bash
 python -m cogmembench.evaluators.freeze --scoring-version natural-v1   # 54 committed scores, no model calls
@@ -778,7 +778,7 @@ and headroom were not checked.
 The report also has a table by read budget (see SCORING.md, "Views by read budget") and a
 capture and cost table. To compare committed raw rows that were never evaluated, pass them with
 the worlds they ran on; they are scored here without a judge, under `--scoring-version`
-(natural-v2 by default). Rows are matched to worlds by id and public hash, so a row from another
+(natural-v3 by default). Rows are matched to worlds by id and public hash, so a row from another
 world with the same id is refused:
 
 ```bash

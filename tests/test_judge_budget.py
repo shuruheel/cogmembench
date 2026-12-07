@@ -84,7 +84,9 @@ def _pending(bank):
     trials, scenarios = bank
     seen: dict[str, object] = {}
     for trial, scenario in match_scenarios(trials, scenarios):
-        for request in judge_requests(trial, scenario):
+        # The committed record was judged under natural-v2; natural-v3 asks five more pairs
+        # (docs/SCORING.md, "natural-v3").
+        for request in judge_requests(trial, scenario, scoring_version="natural-v2"):
             seen.setdefault(request.key, request)
     return list(seen.values())
 
@@ -127,6 +129,7 @@ def test_recorded_pairs_cost_nothing(bank, config, tmp_path) -> None:
         provider=NoCalls(),
         cache_path=tmp_path / "verdicts.jsonl",
         config=config,
+        scoring_version="natural-v2",
     )
     assert ledger.calls == 0
     assert ledger.cached == 59
@@ -325,7 +328,8 @@ def test_judge_command_from_records_is_free_and_complete(tmp_path, capsys) -> No
     scenarios = f"{WORLDS},{NICKNAME_WORLDS}"
     code = cli.main(
         ["judge-cognitive-v2", "--trials", trials, "--scenarios", scenarios,
-         "--budget-usd", "0", "--verdicts", str(VERDICTS), "--output", str(output)]
+         "--budget-usd", "0", "--verdicts", str(VERDICTS), "--output", str(output),
+         "--scoring-version", "natural-v2"]
     )
     assert code == 0
     document = json.loads(output.read_text())
@@ -336,7 +340,7 @@ def test_judge_command_from_records_is_free_and_complete(tmp_path, capsys) -> No
     # The committed verdicts in results/judged are reused without --verdicts.
     code = cli.main(
         ["judge-cognitive-v2", "--trials", trials, "--scenarios", scenarios,
-         "--budget-usd", "0", "--output", str(output)]
+         "--budget-usd", "0", "--output", str(output), "--scoring-version", "natural-v2"]
     )
     assert code == 0
     ledger = json.loads(output.read_text())["ledger"]
@@ -427,7 +431,10 @@ def test_natural_v2_asks_the_same_questions_on_the_committed_bank(bank) -> None:
     # judge is asked exactly the same questions.
     trials, scenarios = bank
     for trial, scenario in match_scenarios(trials, scenarios):
-        v1 = [request.key for request in judge_requests(trial, scenario)]
+        v1 = [
+            request.key
+            for request in judge_requests(trial, scenario, scoring_version="natural-v1")
+        ]
         v2 = [
             request.key
             for request in judge_requests(trial, scenario, scoring_version="natural-v2")

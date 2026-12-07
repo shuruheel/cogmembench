@@ -14,10 +14,10 @@ from cogmembench.runners.cognitive_v2 import COGNITIVE_V2_ADAPTERS
 from cogmembench.scenarios.generators import generate_recursive_investigation
 
 
-def test_the_default_scoring_version_is_natural_v2() -> None:
-    # Owner ruling 2026-11-18; natural-v1 stays selectable and frozen. natural-v3 (2026-12-06)
-    # is selectable; moving the default to it is an owner ruling.
-    assert SCORING_VERSION == "natural-v2"
+def test_the_default_scoring_version_is_natural_v3() -> None:
+    # Owner rulings: natural-v2 on 2026-11-18, natural-v3 on 2026-12-07; natural-v1 and
+    # natural-v2 stay selectable and frozen.
+    assert SCORING_VERSION == "natural-v3"
     assert SCORING_VERSIONS == ("natural-v1", "natural-v2", "natural-v3")
 
 
@@ -25,9 +25,9 @@ def test_an_explicit_known_version_scores_like_the_default() -> None:
     scenario = generate_recursive_investigation(42, variants=1)[0]
     trial = {"answers": {}, "metrics": {}}
 
-    explicit = evaluate_outcome_v2(trial, scenario, scoring_version="natural-v2")
+    explicit = evaluate_outcome_v2(trial, scenario, scoring_version="natural-v3")
     assert explicit == evaluate_outcome_v2(trial, scenario)
-    assert explicit["scoring_version"] == "natural-v2"
+    assert explicit["scoring_version"] == "natural-v3"
     assert evaluate_outcome_v2(trial, scenario, scoring_version="natural-v1")[
         "scoring_version"
     ] == "natural-v1"

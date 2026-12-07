@@ -103,7 +103,7 @@ every stratum passes. Rules:
 
 - Each row is matched to a world by id and public hash. A row whose id is known but whose hash
   differs stops the gate: a report is about these exact worlds.
-- `answer_accuracy` is rescored with the default scorer (natural-v2). `answer_accuracy_judged`
+- `answer_accuracy` is rescored with the default scorer (natural-v3 from 2026-12-07). `answer_accuracy_judged`
   is read from judged rows; a row without it stops the gate. A judged row that records no
   scoring version is natural-v1. No judge is called.
 - Invalid rows, rows of other arms and rows on other worlds are counted and not scored.
@@ -187,7 +187,8 @@ experimental.
 
 The check refuses a proxy report (`kind: headroom-proxy`), a report with other thresholds (so
 any report made under the old keyword-only, 3-world rule), and a report scored under a scoring
-version other than the current default (natural-v2). Without a report the
+version other than the current default (natural-v3 from 2026-12-07; a natural-v2 report
+must be made again, which for `answer_accuracy` changes no number). Without a report the
 manifest records `{"status": "unchecked", "releasable": false}`.
 
 ## World transforms: subject references

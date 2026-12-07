@@ -21,6 +21,7 @@ from cogmembench import cli
 from cogmembench.agents import CognitiveAgentTrialExecutor
 from cogmembench.evaluators import evaluate_outcome_v2
 from cogmembench.evaluators.freeze import committed_scores
+from cogmembench.evaluators.outcome_v2 import SCORING_VERSION
 from cogmembench.providers import DeterministicProvider
 from cogmembench.runners.cognitive_v2 import CognitiveV2Runner
 from cogmembench.scenarios.generators.recursive_apply import (
@@ -380,7 +381,7 @@ def test_the_aggregate_enters_the_mean_and_is_reported_alone() -> None:
     assert metrics["task_success"] == metrics["answer_accuracy"]
     result = evaluate_outcome_v2({"answers": _gold_answers(WORLD)}, WORLD)
     assert result["checkpoint_kinds"]["aggregate"] == "aggregate"
-    assert result["scoring_version"] == "natural-v2"
+    assert result["scoring_version"] == SCORING_VERSION
 
 
 def test_aggregation_leaves_the_frozen_scores_unchanged() -> None:

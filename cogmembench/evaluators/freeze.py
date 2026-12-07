@@ -47,7 +47,11 @@ def committed_scores(scoring_version: str = SCORING_VERSION) -> list[dict[str, A
         for line in path.read_text(encoding="utf-8").splitlines():
             trial = json.loads(line)
             if scoring_version == "natural-v1":
-                metrics = evaluate_outcome_v2(trial, scenario, cached)["metrics"]
+                # Pass the version: the default moved on (natural-v3, 2026-12-07), and the
+                # natural-v1 golden must be scored under natural-v1's own rules.
+                metrics = evaluate_outcome_v2(
+                    trial, scenario, cached, scoring_version="natural-v1"
+                )["metrics"]
                 missing: list[dict[str, str]] = []
             else:
                 judge = LedgerJudge(recorded, assume=False)

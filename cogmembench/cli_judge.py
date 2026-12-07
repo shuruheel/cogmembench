@@ -31,7 +31,7 @@ from .evaluators.judge_budget import (
 )
 from .evaluators.judge_ledger import load_scenarios, load_trials, load_verdicts
 from .evaluators.judged import JUDGE_MODEL, PROMPT_VERSION
-from .evaluators.outcome_v2 import SCORING_VERSION, UNVERSIONED_SCORING_VERSION
+from .evaluators.outcome_v2 import SCORING_VERSION, SCORING_VERSIONS, UNVERSIONED_SCORING_VERSION
 from .providers.base import ModelProvider
 from .reports import build_steering_report, render_steering_markdown
 
@@ -258,6 +258,20 @@ def judge_after_run(
     return manifest
 
 
+def _trials_version(trials: list[dict[str, Any]], requested: str | None) -> str:
+    """The version to judge ``--trials`` under. Evaluated rows keep their own version; a
+    request for another is refused rather than mixing versions in one judged document."""
+    recorded = recorded_scoring_version(trials)
+    evaluated = any(row.get("evaluation") is not None for row in trials)
+    if requested is None:
+        return recorded
+    if evaluated and requested != recorded:
+        raise SystemExit(
+            f"the rows were scored under {recorded}; --scoring-version {requested} would mix versions"
+        )
+    return requested
+
+
 def _paths(values: list[str] | None) -> list[Path]:
     return [
         Path(item.strip())
@@ -309,8 +323,8 @@ def cmd_judge_cognitive_v2(
             verdict_paths=verdict_paths,
             cache_path=cache,
             provider=provider,
-            # The rows' own version; raw trials are scored under the default.
-            scoring_version=recorded_scoring_version(trials),
+            # The rows' own version; raw trials take --scoring-version, else the default.
+            scoring_version=_trials_version(trials, getattr(args, "scoring_version", None)),
         )
         document = {
             "ledger": ledger,
@@ -377,6 +391,12 @@ def add_annotation_options(
     )
     export_parser.add_argument(
         "--annotators", default="a,b", help="answer-equivalence: two annotator ids"
+    )
+    export_parser.add_argument(
+        "--scoring-version",
+        choices=SCORING_VERSIONS,
+        help="answer-equivalence: the version whose judge questions are sampled (default: the "
+        "default version)",
     )
     export_parser.add_argument(
         "--target-pairs",
@@ -455,7 +475,10 @@ def cmd_export_equivalence_packets(args: argparse.Namespace) -> int:
     trials = load_trials(_paths([args.trials]), with_source=True)
     pairs = match_scenarios(trials, load_scenarios(_paths([args.scenarios])))
     candidates = equivalence_candidates(
-        pairs, rows, include_verdict_file_only=bool(getattr(args, "include_verdict_only_pairs", False))
+        pairs,
+        rows,
+        include_verdict_file_only=bool(getattr(args, "include_verdict_only_pairs", False)),
+        scoring_version=getattr(args, "scoring_version", None) or SCORING_VERSION,
     )
     packets, key, manifest = build_equivalence_packets(
         candidates,
@@ -590,6 +613,12 @@ def register(sub: Any) -> None:
     judge.add_argument("--results-root")
     judge.add_argument("--trials", help="comma-separated trial JSONL files or directories")
     judge.add_argument("--scenarios", help="comma-separated world JSONL files or directories")
+    judge.add_argument(
+        "--scoring-version",
+        choices=SCORING_VERSIONS,
+        help="with --trials: the version to score raw trials under (default: the rows' own "
+        "version, else the default); refused when evaluated rows record another",
+    )
     judge.add_argument(
         "--budget-usd",
         type=float,

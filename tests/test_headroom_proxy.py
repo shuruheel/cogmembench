@@ -69,7 +69,7 @@ def test_decision_fields_are_the_scorer_references(scenario) -> None:
 
     fields = proxy.gold_fields(scenario)["audit"]
     answer = json.dumps({name: "zebra quartz" for name in fields})
-    evaluate_outcome_v2({"answers": {"audit": answer}}, scenario, judge)
+    evaluate_outcome_v2({"answers": {"audit": answer}}, scenario, judge, scoring_version="natural-v2")
     assert seen == fields
 
 

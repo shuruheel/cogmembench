@@ -110,7 +110,7 @@ def test_v1_scores_a_fenced_answer_zero_and_v2_scores_it_right() -> None:
     assert v1["metrics"]["answer_accuracy"] == 0.0
     assert "answer_parse" not in v1
     assert v2["metrics"]["answer_accuracy"] == 1.0
-    assert v2["scoring_version"] == "natural-v2"
+    assert v2["scoring_version"] == SCORING_VERSION
     assert v2["answer_parse"] == {"audit": "recovered"}
     # The trial passed in is not modified.
     assert fenced["answers"]["audit"].startswith("```json")
@@ -123,7 +123,7 @@ def test_v2_leaves_a_strict_answer_as_written() -> None:
 
 
 def test_scoring_versions_and_default() -> None:
-    assert SCORING_VERSION == "natural-v2"
+    assert SCORING_VERSION == "natural-v3"
     assert SCORING_VERSIONS == ("natural-v1", "natural-v2", "natural-v3")
     assert LATEST_SCORING_VERSION == "natural-v3"
 

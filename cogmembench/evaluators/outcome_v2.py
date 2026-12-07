@@ -28,8 +28,9 @@ from .working_session import evaluate_working_session
 # a change that moves any score in tests/fixtures/scoring-natural-v1-golden.json needs a new
 # version here, a new golden file, and the old numbers restated. See docs/SCORING.md.
 # ``SCORING_VERSION`` is the default. Changing the default is an owner decision: natural-v2
-# became the default on 2026-11-18 (owner ruling); natural-v1 stays selectable and frozen.
-SCORING_VERSION = "natural-v2"
+# became the default on 2026-11-18 and natural-v3 on 2026-12-07 (owner rulings); natural-v1
+# and natural-v2 stay selectable and frozen.
+SCORING_VERSION = "natural-v3"
 # Every version ``evaluate_outcome_v2`` can score under; ``SCORING_VERSION`` is the default.
 # natural-v2 = natural-v1 plus one step: a JSON object inside Markdown fences or prose is
 # recovered before the family evaluator reads the answer (``canonical_answer``).

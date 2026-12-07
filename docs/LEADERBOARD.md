@@ -6,7 +6,7 @@ A row that lacks one is rejected, and every reason is listed.
 | Field | Rule |
 |---|---|
 | `system` | name, adapter, version, and `settings_sha256` of the adapter settings |
-| `scoring_version` | a known version (`natural-v1` or `natural-v2`): `--scoring-version` (default `natural-v2`) when `--scenarios` rescores the trials, else the one version every trial was evaluated under; mixed or missing versions are rejected |
+| `scoring_version` | a known version (`natural-v1`, `natural-v2` or `natural-v3`): `--scoring-version` (default `natural-v3`) when `--scenarios` rescores the trials, else the one version every trial was evaluated under; mixed or missing versions are rejected |
 | `read_budget_tokens` | int > 0; rows of different budgets are never ranked together |
 | `agent_model`, `conditions` | one agent model across the system trials; per arm, the agent models, applied ablations and the read budgets the trials recorded. Every control uses the same model, no arm has an applied ablation, and every recorded budget equals `read_budget_tokens` (the world-set `reuse` budgets are not compared) |
 | `invalid_trials` | 0 for the system and each control; invalid trials are counted, never dropped |

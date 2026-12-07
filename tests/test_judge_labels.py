@@ -68,7 +68,8 @@ def _verdict_rows() -> list[dict]:
 def committed_candidates() -> list[EquivalenceCandidate]:
     trials = load_trials([RUNS], with_source=True)
     pairs = match_scenarios(trials, load_scenarios([WORLDS, NICKNAME_WORLDS]))
-    return equivalence_candidates(pairs, _verdict_rows())
+    # The committed verdict record was made under natural-v2 (docs/SCORING.md, "natural-v3").
+    return equivalence_candidates(pairs, _verdict_rows(), scoring_version="natural-v2")
 
 
 @pytest.fixture(scope="module")
@@ -95,7 +96,9 @@ def test_verdict_file_only_pairs_join_only_on_request() -> None:
     # 13 verdict rows have no trial behind them; 7 are hand-written fixture pairs.
     trials = load_trials([RUNS], with_source=True)
     pairs = match_scenarios(trials, load_scenarios([WORLDS, NICKNAME_WORLDS]))
-    widened = equivalence_candidates(pairs, _verdict_rows(), include_verdict_file_only=True)
+    widened = equivalence_candidates(
+        pairs, _verdict_rows(), include_verdict_file_only=True, scoring_version="natural-v2"
+    )
     assert len(widened) == 72
     extra = [c for c in widened if not any("trial_id" in p for p in c.provenance)]
     assert len(extra) == 13
@@ -382,6 +385,8 @@ def test_export_and_agreement_commands_round_trip(tmp_path) -> None:
             str(out),
             "--answer-key",
             str(answer_key),
+            "--scoring-version",
+            "natural-v2",
         ]
     )
     assert code == 0
@@ -443,7 +448,7 @@ def _export_args(tmp_path: Path, *extra: str) -> list[str]:
         "export-cognitive-v2-annotations", "--task-type", "answer-equivalence",
         "--scenarios", f"{WORLDS},{NICKNAME_WORLDS}", "--trials", str(RUNS),
         "--verdicts", str(VERDICTS), "--output", str(tmp_path / "out"),
-        "--answer-key", str(tmp_path / "key.json"), *extra,
+        "--answer-key", str(tmp_path / "key.json"), "--scoring-version", "natural-v2", *extra,
     ]
 
 

@@ -35,7 +35,7 @@ def test_recorded_verdicts_reproduce_the_golden_judged_scores() -> None:
     }
     assert len(pairs) == 54
     for trial, scenario in pairs:
-        score = judged_score(trial, scenario, verdicts)
+        score = judged_score(trial, scenario, verdicts, scoring_version="natural-v2")
         run, world = Path(trial["_source"]).stem.split("-", 1)
         assert score.complete
         assert round(score.answer_accuracy_judged, 4) == expected[(run, world, trial["condition"])]

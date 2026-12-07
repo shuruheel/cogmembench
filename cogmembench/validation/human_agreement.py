@@ -20,6 +20,7 @@ from ..evaluators.judge_ledger import (
     judge_requests,
 )
 from ..evaluators.judged import JUDGE_MODEL, PROMPT_VERSION
+from ..evaluators.outcome_v2 import SCORING_VERSION
 from ..scenarios.schema import Scenario
 from ..scenarios.world import LedgerOperation, WorldLedger
 
@@ -296,6 +297,7 @@ def equivalence_candidates(
     verdict_rows: list[dict[str, Any]],
     *,
     include_verdict_file_only: bool = False,
+    scoring_version: str = SCORING_VERSION,
 ) -> list[EquivalenceCandidate]:
     """Distinct by verdict key: every question the trials ask.
 
@@ -314,7 +316,7 @@ def equivalence_candidates(
     provenance: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for trial, scenario in trials_with_scenarios:
         source = _display(trial.get("_source"))
-        for request in judge_requests(trial, scenario):
+        for request in judge_requests(trial, scenario, scoring_version=scoring_version):
             requests.setdefault(request.key, request)
             families.setdefault(request.key, str(trial.get("family") or scenario.public.family))
             provenance[request.key].append(

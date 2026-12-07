@@ -89,7 +89,7 @@ cogmembench saved-graphs verify <artifact_id> --open --server-binary target/rele
 `/clear` is never called; the transport refuses both. It generalizes `scripts/rd1-replay.py`,
 which stays as the script the 2026-11-15 record cites. Trials are scored under the scoring
 version the graph's run used (the manifest's `run.scoring_version`; natural-v1 when the
-manifest records none; the default, natural-v2, for a bare database), so replay arms are comparable with that run's rows. `--scoring-version` overrides
+manifest records none; the default, natural-v3, for a bare database), so replay arms are comparable with that run's rows. `--scoring-version` overrides
 it; the output records both `scoring_version` and `captured_scoring_version`.
 
 ```bash

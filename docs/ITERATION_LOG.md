@@ -276,3 +276,21 @@ the control's mean is at least keyword search's 0.68 to 0.94.
 
 Offline suite: 1,253 passed, 8 skipped. Freeze tests (natural-v1 and natural-v2) and default
 generation: 19 passed.
+
+## 2026-12-07 — owner ruling: natural-v3 is the default
+
+Scoring. `natural-v3` (2026-12-06: a judged decision-lineage `decision` is compared with the
+remediation alone) is the default. No committed deterministic score moves; five committed
+MindGraph decision-lineage trials have no recorded verdict for their new `decision` pair, so
+their judged score is withheld under the default. `strong-model` is qualified under natural-v3
+(`reader-90bd428948cc-20261206T225547Z`), so default natural runs with it find a passing record.
+
+Tests that describe the committed verdict record (59 pairs, all recorded; the label export's
+candidates) now pin natural-v2, the version it was judged under. `judge-cognitive-v2 --trials`
+and `export-cognitive-v2-annotations` take `--scoring-version` for that. The flip exposed one
+bug: `freeze.committed_scores("natural-v1")` scored the frozen golden under the default; it now
+passes natural-v1. Headroom reports made under natural-v2 (the 2026-11-18 efficiency gate) are
+refused by the release check until made again under natural-v3; `answer_accuracy` is the same
+under both, so the numbers will not move.
+
+Offline suite: 1,364 passed, 8 skipped.

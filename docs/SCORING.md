@@ -1,8 +1,9 @@
 # Scoring, natural mode
 
-Versions: `natural-v2` (added 2026-11-17, the default from 2026-11-18 by owner ruling),
-`natural-v1` (frozen 2026-11-12, still selectable with `--scoring-version natural-v1`) and
-`natural-v3` (added 2026-12-06, selectable, not the default). Unless a section says otherwise,
+Versions: `natural-v3` (added 2026-12-06, the default from 2026-12-07 by owner ruling),
+`natural-v2` (added 2026-11-17, the default from 2026-11-18 to 2026-12-06, frozen) and
+`natural-v1` (frozen 2026-11-12). Both older versions stay selectable with
+`--scoring-version`. Unless a section says otherwise,
 the rules below are natural-v1's. natural-v2 adds one rule, described in "natural-v2";
 natural-v3 adds one judge rule to natural-v2, described in "natural-v3".
 
@@ -315,7 +316,9 @@ A change that moves any committed score is a new version:
 1. Add the version to `SCORING_VERSIONS` in `evaluators/outcome_v2.py`. `SCORING_VERSION`
    names the default; change it only by an owner decision, with the old version's golden test
    kept and pinned to the old version. The default moved from natural-v1 to natural-v2 on
-   2026-11-18 this way.
+   2026-11-18 and to natural-v3 on 2026-12-07 this way. Tests that describe the committed
+   verdict record (59 judge pairs, all recorded) pin natural-v2, the version it was judged
+   under; `judge-cognitive-v2 --trials … --scoring-version natural-v2` reproduces it.
 2. Regenerate the golden file under a new name
    (`python -m cogmembench.evaluators.freeze --scoring-version <version> --write
    tests/fixtures/scoring-<version>-golden.json`) and add a test for it.
@@ -342,7 +345,7 @@ the record (`results/aggregated/natural-bank-20261112.md`) gives the numbers bef
 
 These checkpoints exist only in worlds generated with new options. They use the natural-v1
 field rules above, which natural-v2 keeps, and report the version they were scored under
-(`natural-v2` by default). None of them is in a committed
+(the default version). None of them is in a committed
 run, so no published score moves, and `tests/test_scoring_freeze.py` still passes on the
 unchanged golden file. Code: `evaluators/recursive_apply.py`, reached from
 `evaluate_outcome_v2` only when `hidden_world["recursive_variant"] == "apply"`.
