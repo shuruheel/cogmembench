@@ -131,6 +131,15 @@ EMPTINESS_PROBE = "any stored content"
 RATE_LIMIT_ATTEMPTS = 5
 # A request that stalls (a timeout or a dropped connection) is tried this many times.
 STALL_ATTEMPTS = 8
+# A transient server error (HTTP 500, 502, 503 or 504) is tried this many times. On 2026-12-07
+# one benchmark ingestion ended on a 500 from a namespace delete and the next on a 503 from a
+# document add; the third attempt, unchanged, completed.
+SERVER_ERROR_ATTEMPTS = 6
+_SERVER_ERROR = re.compile(r"HTTP (?:500|502|503|504)\b")
+
+
+class TransientServerError(RuntimeError):
+    """A document add answered with a transient server error: it may or may not have arrived."""
 
 
 @dataclass(frozen=True)
@@ -292,6 +301,7 @@ class SupermemoryNaturalAdapter:
         self._dropped_undated = 0
         self._latest_submitted = 0
         self._stalled_requests = 0
+        self._server_errors = 0
         self._profile_reads = 0
         self._profile_entries = {"static": 0, "dynamic": 0}
         self._profile_dropped_later = 0
@@ -337,15 +347,25 @@ class SupermemoryNaturalAdapter:
         A request that changes nothing (a status poll, a search, a profile read, a listing,
         a delete of what is already gone) is repeated when the connection times out or drops:
         on the first live call, 2026-11-12, one status poll hung for over a minute and the
-        next answered in 0.2 s. Adding a document is not repeated here; ``_add_document``
+        next answered in 0.2 s. A transient server error (500, 502, 503, 504) is repeated the
+        same way, with a longer wait. Adding a document is not repeated here; ``_add_document``
         checks whether it arrived first.
         """
         repeatable = method in {"GET", "DELETE"} or not path.endswith("/document")
-        limited = stalled = 0
+        limited = stalled = failed = 0
         while True:
             try:
                 return self.http.request(method, path, body, allow_not_found=allow_not_found)
             except RuntimeError as exc:
+                if _SERVER_ERROR.search(str(exc)):
+                    if not repeatable:
+                        raise TransientServerError(str(exc)) from exc
+                    failed += 1
+                    if failed >= SERVER_ERROR_ATTEMPTS:
+                        raise
+                    self._server_errors += 1
+                    self._sleep(min(60.0, max(self.settings.poll_seconds, 1.0) * 2**failed))
+                    continue
                 limited += 1
                 if "HTTP 429" not in str(exc) or limited >= RATE_LIMIT_ATTEMPTS:
                     raise
@@ -525,11 +545,14 @@ class SupermemoryNaturalAdapter:
             try:
                 result = self._request("POST", f"/ns/{tag}/document", body)
                 break
-            except (TimeoutError, urllib.error.URLError, ConnectionError):
+            except (TimeoutError, urllib.error.URLError, ConnectionError, TransientServerError) as exc:
                 # The request may or may not have been accepted. A second add under the same
                 # id would append to the first, so look before sending it again. On the first
                 # live run, 2026-11-12, two worlds were lost to an add that stalled twice.
-                self._stalled_requests += 1
+                if isinstance(exc, TransientServerError):
+                    self._server_errors += 1
+                else:
+                    self._stalled_requests += 1
                 if attempt == STALL_ATTEMPTS - 1:
                     raise
                 self._sleep(max(self.settings.poll_seconds, 1.0) * (attempt + 1))
@@ -842,6 +865,7 @@ class SupermemoryNaturalAdapter:
                 "results_dropped_after_as_of": self._dropped_after_as_of,
                 "results_dropped_undated": self._dropped_undated,
                 "stalled_requests_repeated": self._stalled_requests,
+                "server_errors_repeated": self._server_errors,
                 "profile_reads": self._profile_reads,
                 "profile_entries_shown_or_offered": dict(self._profile_entries),
                 "profile_entries_dropped_as_later": self._profile_dropped_later,
