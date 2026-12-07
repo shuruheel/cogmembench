@@ -28,6 +28,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 from collections.abc import Callable, Iterable, Mapping
+from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 from statistics import fmean
 from typing import Any
@@ -436,7 +437,10 @@ def _usd_range(value: Mapping[str, Any]) -> str:
 
 
 def _n(value: float) -> str:
-    return f"{value:,.1f}"
+    # Round half up from 12 significant digits, so a computed 62.85 (62.8499...) prints 62.9
+    # whatever float noise the division left.
+    rounded = Decimal(f"{value:.12g}").quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)
+    return f"{rounded:,.1f}"
 
 
 def format_break_even(value: Mapping[str, Any]) -> str:
