@@ -58,6 +58,8 @@ Paired by world, against the run-to-run noise:
   tokens but its make-up changed: 20 windows instead of 5, 52 items instead of 40. It scored
   0.59 against 0.68 (4–8–0, p 0.27). A rule of one window per 240 budget tokens may give windows
   too large a share of a mid-sized budget. That is the next thing to check, not a finding.
+  *Follow-up, same day:* a [five-trial reader replay](efficiency-long-history-replay-20261208.md)
+  put the 4,800 difference at −0.03 (noise) and the 9,600 gain at +0.10 (p 0.033).
 - **At 2,400 tokens nothing changed beyond noise.** The read stayed the same size, with windows
   taking items' place (9.8 windows and 24 items instead of 5 and 32).
 
