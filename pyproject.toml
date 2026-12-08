@@ -15,7 +15,9 @@ dependencies = []
 [project.optional-dependencies]
 plots = ["matplotlib>=3.8"]
 yaml = ["pyyaml>=6.0"]
-dev = ["pytest>=8.0", "ruff>=0.6"]
+# The o200k budget counter (cogmembench.telemetry.tokens).
+o200k = ["tiktoken>=0.7"]
+dev = ["pytest>=8.0", "ruff>=0.6", "tiktoken>=0.7"]
 
 [project.scripts]
 cogmembench = "cogmembench.cli:main"

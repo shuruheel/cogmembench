@@ -20,7 +20,13 @@ from ..substrate import (
 )
 from ..substrate.conditions import CaptureMode, CognitiveCondition, RetrievalPolicy
 from ..telemetry.events import EventLog, TraceEvent
-from ..telemetry.tokens import count_messages, count_tokens
+from ..telemetry.tokens import (
+    DEFAULT_COUNTER,
+    active_counter,
+    count_messages,
+    count_tokens,
+    count_words,
+)
 from .cognitive_tools import (
     COGNITIVE_TOOLS,
     CognitiveOperationContext,
@@ -241,6 +247,11 @@ class CognitiveAgentTrialExecutor:
             self.metrics.update(
                 {"read_agent_forced_answers": 0, "read_agent_budget_exhausted": 0}
             )
+        # Under a budget counter other than the word counter, what the agent was shown is also
+        # counted in words, so a result can be set beside the earlier ones.
+        self._also_words = active_counter() != DEFAULT_COUNTER
+        if self._also_words:
+            self.metrics.update({"historical_context_words": 0, "retrieved_context_words": 0})
         if agent_trials > 1:
             # Replicate answers are counted apart, so the primary trial's efficiency metrics
             # (model calls, tokens, cost, latency) stay comparable with agent_trials=1.
@@ -399,6 +410,8 @@ class CognitiveAgentTrialExecutor:
                 f"{tokens} > {budget_tokens}"
             )
         self.metrics["retrieved_context_tokens"] += tokens
+        if self._also_words:
+            self.metrics["retrieved_context_words"] += count_words(context)
         self.metrics["selection_duplicate_candidates_removed"] += len(duplicate_ids)
         selection = {
             "policy": self.recursive_selection_policy,
@@ -479,6 +492,10 @@ class CognitiveAgentTrialExecutor:
                 replay_text = "\n".join(str(row.get("content", "")) for row in replay)
                 replay_tokens = sum(count_tokens(str(row.get("content", ""))) for row in replay)
                 self.metrics["historical_context_tokens"] += replay_tokens
+                if self._also_words:
+                    self.metrics["historical_context_words"] += sum(
+                        count_words(str(row.get("content", ""))) for row in replay
+                    )
                 self._last_replay = (replay_text, replay_tokens)
                 messages.extend(replay)
         memory = (

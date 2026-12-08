@@ -44,6 +44,7 @@ from .comparison import (
     load_evaluated,
     row_metric,
 )
+from ..telemetry.tokens import DEFAULT_COUNTER, counter_label
 from .world_paired import sign_flip_test, world_bootstrap_ci
 
 REPORT_KIND = "cogmembench-budget-sweep-report"
@@ -117,6 +118,22 @@ def _tokens_read(rows: list[dict[str, Any]]) -> float | None:
         tokens += int(metrics.get("historical_context_tokens") or 0)
         checkpoints += len(row.get("retrievals") or {}) or 1
     return tokens / checkpoints if checkpoints else None
+
+
+def _words_read(rows: list[dict[str, Any]]) -> float | None:
+    """Mean tokens read per checkpoint by the word counter, for a run under another budget
+    counter (its rows carry the word counts); ``None`` for a run counted in words."""
+    words = checkpoints = 0
+    for row in rows:
+        if not row.get("valid"):
+            continue
+        metrics = row.get("metrics") or {}
+        if "retrieved_context_words" not in metrics:
+            return None
+        words += int(metrics.get("retrieved_context_words") or 0)
+        words += int(metrics.get("historical_context_words") or 0)
+        checkpoints += len(row.get("retrievals") or {}) or 1
+    return words / checkpoints if checkpoints else None
 
 
 def _world_means(rows: list[dict[str, Any]], metric: str) -> dict[str, float]:
@@ -238,7 +255,17 @@ def build_budget_sweep_report(
         for arm in arms:
             cell = _combine(report["by_budget"].get(arm, {}))
             accuracy[arm][key] = (
-                {**cell, "tokens_read": _tokens_read(rows.get(arm, []))} if cell else None
+                {
+                    **cell,
+                    "tokens_read": _tokens_read(rows.get(arm, [])),
+                    **(
+                        {"tokens_read_words": words}
+                        if (words := _words_read(rows.get(arm, []))) is not None
+                        else {}
+                    ),
+                }
+                if cell
+                else None
             )
             for family, cells in (report["by_family_budget"].get(arm) or {}).items():
                 by_family[family][arm][key] = _combine(cells)
@@ -293,6 +320,12 @@ def build_budget_sweep_report(
         "budgets": budgets,
         "k_policy": sweep.get("k_policy"),
         "k_by_budget": sweep.get("k_by_budget"),
+        # The budget counter, when it is not the word counter (as for agent trials below).
+        **(
+            {"budget_counter": counter}
+            if (counter := str(sweep.get("budget_counter") or DEFAULT_COUNTER)) != DEFAULT_COUNTER
+            else {}
+        ),
         # Given only for a sweep with several agent trials, so one-trial reports are unchanged.
         **(
             {"agent_trials": trials}
@@ -346,7 +379,11 @@ def _cell(cell: Mapping[str, Any] | None) -> str:
     if not cell:
         return "not run"
     tokens = cell.get("tokens_read")
-    return f"{cell['mean']:.2f}" + ("" if tokens is None else f" ({tokens:,.0f} tok)")
+    words = cell.get("tokens_read_words")
+    read = "" if tokens is None else f"{tokens:,.0f} tok"
+    if tokens is not None and words is not None:
+        read += f"; {words:,.0f} in words"
+    return f"{cell['mean']:.2f}" + (f" ({read})" if read else "")
 
 
 def _table(header: list[str], body: list[list[str]]) -> list[str]:
@@ -372,6 +409,12 @@ def render_budget_sweep_markdown(report: Mapping[str, Any]) -> str:
         + (
             f" {trials} agent trials per read: a world's score is the mean over them."
             if (trials := int(report.get("agent_trials") or 1)) > 1
+            else ""
+        )
+        + (
+            f" Read budgets and tokens read are counted in {counter_label(counter)}, every arm "
+            "alike; world sizes and the tier's ratio rule stay in words."
+            if (counter := report.get("budget_counter"))
             else ""
         ),
         "",

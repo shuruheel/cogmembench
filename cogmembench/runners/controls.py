@@ -38,7 +38,7 @@ from ..substrate.dense_content import (
     build_dense_content_adapter,
     is_scientific,
 )
-from ..telemetry.tokens import count_tokens
+from ..telemetry.tokens import count_words
 from ..validation.reader_qualification import DEFAULT_POLICY, DETERMINISTIC_MODEL
 from .campaign_cost import cents_up, estimate_agent_calls, load_rates, worst_fidelity
 from .cognitive_v2 import CognitiveV2Runner, call_headroom_usd
@@ -161,7 +161,7 @@ def estimate_controls(
     ]
     dense = any(adapter == "dense-content" for adapter, _ in plan)
     tokens = (
-        sum(count_tokens(event.content) for world in worlds for event in world.public.events)
+        sum(count_words(event.content) for world in worlds for event in world.public.events)
         if dense
         else 0
     )

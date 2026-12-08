@@ -22,7 +22,7 @@ from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
 from ..scenarios.schema import Event
-from ..telemetry.tokens import count_tokens, truncate_tokens
+from ..telemetry.tokens import count_tokens, count_words, truncate_tokens
 from .adapter import (
     ClockOrderError,
     IsolationError,
@@ -308,7 +308,7 @@ class NaturalVendorBase:
         self._check_ingest_budget()
         logical_time = int(events[0].report_time or self._last_logical_time)
         part = self._next_part(session_id)
-        tokens = sum(count_tokens(event.content) for event in events)
+        tokens = sum(count_words(event.content) for event in events)
         self._submit(session_id, part, events, logical_time)
         self._parts_submitted += 1
         self._tokens_submitted += tokens

@@ -36,7 +36,7 @@ from ..scenarios.efficiency import checkpoint_leaks, history_sha256, name_tokens
 from ..scenarios.history import _identity_terms, observed_tokens
 from ..scenarios.schema import Scenario
 from ..scenarios.transforms import recipe_label
-from ..telemetry.tokens import count_tokens
+from ..telemetry.tokens import count_words
 from .cognitive_v2 import validate_cognitive_v2_scenarios
 from .generator_validity import validate_generator_validity
 from .headroom_proxy import (
@@ -111,7 +111,7 @@ def window_report(world: Scenario, budget: int) -> dict[str, Any]:
     own = [str(message["event_id"]) for message in window if _own(world, message["event_id"])]
     leaks = dict(window_leaks(_history(world), {world.public.scenario_id}, budget))
     questions = [
-        count_tokens(event.content)
+        count_words(event.content)
         for event in sorted(world.public.events, key=lambda e: int(e.report_time or 0))
         if event.evaluate
     ]

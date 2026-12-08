@@ -841,6 +841,35 @@ def test_reads_stay_inside_the_benchmark_token_budget() -> None:
     assert len(roomy.items) == 6 and not roomy.truncated
 
 
+def test_reads_fill_the_budget_by_the_runs_budget_counter() -> None:
+    pytest.importorskip("tiktoken")
+    from cogmembench.telemetry import tokens
+
+    def read() -> str:
+        server = FakeSupermemory()
+        adapter = _adapter(server, search_mode="memories", search_extra={"threshold": 0})
+        adapter.reset("world")
+        for index in range(6):
+            text = f"metric {index} gateway-d7b0cb on 2030-01-{index + 10} " + "normal " * 10
+            adapter.observe(_event(f"s{index}", index + 1, text), index + 1)
+            adapter.close_session(f"s{index}", index + 1)
+        return "\n".join(_texts(adapter.retrieve("metric", RetrievalBudget(8, 40), 20)))
+
+    try:
+        o200k = tokens.COUNTERS["o200k"].count
+        o200k("ready")
+    except Exception as exc:  # noqa: BLE001 - the encoding is fetched once; skip when offline
+        pytest.skip(f"o200k_base encoding not available: {exc}")
+    by_words = read()
+    with tokens.using_counter("o200k"):
+        by_o200k = read()
+    # Filled to the word budget, the read passes it in o200k; under o200k it does not.
+    assert tokens.count_words(by_words) == 40 and o200k(by_words) > 40
+    assert 36 <= o200k(by_o200k) <= 40 and by_words.startswith(by_o200k)
+    # What was sent for ingestion is counted in words under either counter.
+    assert tokens.active_counter() == "words"
+
+
 def test_reads_stay_inside_the_item_budget_and_the_default_token_budget() -> None:
     server = FakeSupermemory()
     adapter = _adapter(

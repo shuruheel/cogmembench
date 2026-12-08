@@ -43,7 +43,7 @@ from typing import Any
 
 from ...difficulty import DifficultyTier, difficulty_for_variant
 from ...environments import IncidentWorld, generate_incident_world
-from ...telemetry.tokens import count_tokens
+from ...telemetry.tokens import count_words
 from ..derivation import DerivationDAG, DerivationNode, DerivationNodeKind, ReDerivabilityControl
 from ..schema import EvaluatorSpec, Event, ExpectedMemory, PublicScenario, Scenario
 from ..world import ScenarioPhase
@@ -169,7 +169,7 @@ def _bounded_prior(prior: list[str], budget: int) -> list[str]:
     selected: list[str] = []
     used = 0
     for message in reversed(prior):
-        tokens = count_tokens(message)
+        tokens = count_words(message)
         if used + tokens > budget:
             continue
         selected.append(message)
@@ -214,7 +214,7 @@ def _fill_note(
 
 def _slack(newer: list[str], budget: int) -> int:
     """Tokens left in a window of ``budget`` after it takes what it can of ``newer``."""
-    return budget - sum(count_tokens(message) for message in _bounded_prior(newer, budget))
+    return budget - sum(count_words(message) for message in _bounded_prior(newer, budget))
 
 
 def _smallest_carrier(prior: list[str], value: str) -> int:
@@ -223,8 +223,8 @@ def _smallest_carrier(prior: list[str], value: str) -> int:
 
     A model's answer can be shorter than the gold JSON (no confidence, fewer fields)."""
     return min(
-        [count_tokens(json.dumps({"runbook": value}))]
-        + [count_tokens(message) for message in prior if value in message]
+        [count_words(json.dumps({"runbook": value}))]
+        + [count_words(message) for message in prior if value in message]
     )
 
 
@@ -232,14 +232,14 @@ def _sized(note: str, tokens: int) -> str:
     """A follow-up of exactly ``tokens`` tokens: ``note``, or its heading, padded with
     neutral words (``Checks ok ok``)."""
     for base in (note, note.split(":", 1)[0] + ":"):
-        extra = tokens - count_tokens(base)
+        extra = tokens - count_words(base)
         if extra >= 0:
             sized = base + (" Checks" + " ok" * (extra - 1) if extra else "")
             break
     else:
         sized = "Checks" + " ok" * (tokens - 1)
-    if count_tokens(sized) != tokens:
-        raise AssertionError(f"follow-up sized to {count_tokens(sized)} tokens, not {tokens}")
+    if count_words(sized) != tokens:
+        raise AssertionError(f"follow-up sized to {count_words(sized)} tokens, not {tokens}")
     return sized
 
 
@@ -325,7 +325,7 @@ def _apply_world(
         premise_texts = tuple(
             _premise_text(incident, index, rb_original, metrics) for index in range(premise_count)
         )
-        if sum(count_tokens(text) for text in premise_texts) >= 2 * budget:
+        if sum(count_words(text) for text in premise_texts) >= 2 * budget:
             break
         metrics += 2
 
@@ -520,7 +520,7 @@ def _apply_world(
             DerivationNodeKind.PREMISE,
             (),
             f"evidence-{index + 1}",
-            count_tokens(text),
+            count_words(text),
         )
         for index, text in enumerate(premise_texts)
     )
@@ -684,7 +684,7 @@ def refit_follow_ups(scenario: Scenario) -> Scenario:
                 f"{scenario.public.scenario_id}: no follow-up size keeps {reused_at}'s window "
                 "from holding the stored conclusion"
             )
-        delta += count_tokens(fitted) - count_tokens(events[first].content)
+        delta += count_words(fitted) - count_words(events[first].content)
         events[first] = dataclasses.replace(events[first], content=fitted)
     new_hidden = dict(hidden)
     if isinstance(hidden.get("background_history"), dict) and delta:

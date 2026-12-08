@@ -57,7 +57,7 @@ from ..reports.capture_cost import load_prices
 from ..scenarios.history import observed_tokens
 from ..scenarios.schema import Scenario, load_jsonl
 from ..substrate.dense_content import DENSE_CONTENT_MODEL, DENSE_CONTENT_PRICE_PER_MILLION
-from ..telemetry.tokens import count_tokens
+from ..telemetry.tokens import COUNTERS, DEFAULT_COUNTER, count_words, using_counter
 from ..validation.efficiency import K_POLICIES, k_for_budget
 from ..validation.reader_qualification import DEFAULT_POLICY, DETERMINISTIC_MODEL
 from .campaign import (
@@ -206,6 +206,9 @@ class SweepSpec:
     # and never stored or fed forward (``evaluation_replicates``): they measure the agent's
     # spread given the context, and reports score a row by the mean over its trials.
     agent_trials: int = 1
+    # How read budgets are counted, every arm alike (``telemetry.tokens``): ``words`` or
+    # ``o200k``. World sizes, the tier's ratio rules and the estimate stay in words.
+    budget_counter: str = DEFAULT_COUNTER
     # Shared group ingestion (``shared_ingestion``): the sweep starts its own servers.
     shared_ingestion: bool = False
     server_command: tuple[str, ...] = ()
@@ -227,6 +230,8 @@ class SweepSpec:
             or self.agent_trials < 1
         ):
             raise ValueError("agent_trials must be a positive integer")
+        if self.budget_counter not in COUNTERS:
+            raise ValueError(f"budget counter must be one of {sorted(COUNTERS)}")
         names = [system.name for system in self.systems]
         if len(set(names)) != len(names):
             raise ValueError("system names must be distinct")
@@ -438,7 +443,7 @@ def shared_extraction(
     if capture is not None:
         usd_per_token, fidelity = capture
         prefix_tokens = sum(
-            count_tokens(
+            count_words(
                 f"{'assistant' if event.role == 'assistant' else 'user'}: {event.content}"
             )
             for event in plan.prefix
@@ -504,7 +509,7 @@ def estimate_sweep(
     o, a = spec.prompt_overhead_tokens, spec.answer_tokens
     pinned = dense_embedding.get("model") == DENSE_CONTENT_MODEL
     embed_price = DENSE_CONTENT_PRICE_PER_MILLION / 1_000_000 if pinned else None
-    embed_tokens = sum(count_tokens(e.content) for world in worlds for e in world.public.events)
+    embed_tokens = sum(count_words(e.content) for world in worlds for e in world.public.events)
     histories = {id(world): observed_tokens(world) for world in worlds}
     plans = (
         {plan.index: plan for plan in plan_groups(worlds)}
@@ -1244,6 +1249,31 @@ def run_budget_sweep(
     launcher: Any | None = None,
     namespace_transport: Any | None = None,
 ) -> dict[str, Any]:
+    """Run the sweep under its budget counter (``spec.budget_counter``); see ``_run_sweep``."""
+    with using_counter(spec.budget_counter):
+        return _run_sweep(
+            spec,
+            runner_factory=runner_factory,
+            env=env,
+            rates=rates,
+            prices=prices,
+            stdout=stdout,
+            launcher=launcher,
+            namespace_transport=namespace_transport,
+        )
+
+
+def _run_sweep(
+    spec: SweepSpec,
+    *,
+    runner_factory: Callable[..., Any] = CognitiveV2Runner,
+    env: Mapping[str, str] | None = None,
+    rates: Mapping[str, Any] | None = None,
+    prices: Mapping[str, Any] | None = None,
+    stdout: TextIO | None = None,
+    launcher: Any | None = None,
+    namespace_transport: Any | None = None,
+) -> dict[str, Any]:
     """Plan, estimate, guard, then run every block; writes ``raw/<sweep_id>.sweep.json``.
 
     Under shared ingestion, ``launcher`` starts the servers (default: a ``SubprocessServer``
@@ -1511,6 +1541,7 @@ def run_budget_sweep(
         "dense_embedding": dense_embedding,
         "scoring_version": spec.scoring_version,
         "agent_trials": spec.agent_trials,
+        "budget_counter": spec.budget_counter,
     }
     path = sweep_path(results_root, spec.sweep_id)
     path.parent.mkdir(parents=True, exist_ok=True)

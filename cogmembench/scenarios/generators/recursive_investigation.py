@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from ...difficulty import DifficultyTier, difficulty_for_variant
 from ...environments import IncidentWorld, generate_incident_world
-from ...telemetry.tokens import count_tokens
+from ...telemetry.tokens import count_words
 from ..derivation import (
     DerivationDAG,
     DerivationNode,
@@ -294,7 +294,7 @@ def generate_recursive_investigation(
                 DerivationNodeKind.PREMISE,
                 (),
                 f"evidence-{index + 1}",
-                count_tokens(text),
+                count_words(text),
             )
             for index, text in enumerate(premise_texts)
         )

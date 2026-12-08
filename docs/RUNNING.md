@@ -808,7 +808,7 @@ cogmembench run-budget-sweep --scenarios W.jsonl --model deterministic-v1 --swee
   --budgets 300,600,1200,2400 [--k-policy fill|fixed] \
   [--system NAME=ADAPTER[:SETTINGS_JSON] --allow-reingestion [--usage-log SERVER_LOG]] \
   [--max-sweep-usd CAP --acknowledge-estimate EST --context-window-tokens N] \
-  [--allow-plain-worlds] [--agent-trials N]
+  [--allow-plain-worlds] [--agent-trials N] [--budget-counter words|o200k]
 cogmembench compare-v2 --sweep results/raw/S.sweep.json [--plot curve.svg] \
   [--output-markdown sweep.md --output-json sweep.json]
 ```
@@ -847,6 +847,38 @@ Agent trials (`--agent-trials N`, default 1):
   0.14 on identical reads (`results/aggregated/efficiency-long-history-replay-20261208.md`), so
   a one-trial difference under about 0.1 on one group cannot be read.
 - A protocol registered with one trial per world keeps one trial.
+
+Budget counter (`--budget-counter`, default `words`):
+
+- A read budget limits what a checkpoint shows the agent: a system's read, a control's search
+  results, the transcript window. The budget counter decides how that text is counted, and it
+  is the same for every arm.
+- `words` counts one token per word or punctuation mark. Every result up to 2026-12-08 used it,
+  and the protocol registered on 2026-12-07 (confirmatory held-out run) keeps it.
+- `o200k` counts tiktoken's `o200k_base` tokens, the encoding of the GPT-4o and GPT-5 family
+  (`pip install -e ".[o200k]"`; tiktoken checks the encoding file against a fixed hash).
+- Why there are two: on the long-history tier's read contexts the word counter gave 14 to 19%
+  fewer tokens than `o200k_base`. Arms that fill a `words` budget showed the reader 1 to 13%
+  more model tokens than the budget; an arm that fits its text in model tokens showed 2 to 6%
+  less (`results/aggregated/efficiency-long-history-replay-20261208.md`). Under `o200k` every
+  arm is held to the same number of model tokens.
+- A protocol registered from 2026-12-09 on names its counter. New protocols use `o200k`.
+  Results under different counters are not pooled, and `compare-v2` refuses to compare arms
+  counted differently. No published result is re-scored.
+- What stays in words under either counter: generated worlds (byte-identical), history sizes,
+  the tier's ratio rule and window check (a budget of B model tokens holds fewer words than B
+  words, so the rule still holds), the cost estimate, and the session text counted for
+  ingestion caps and prices.
+- A run under `o200k` records `budget_counter` in its rows and manifests, and also the word
+  count of what each checkpoint showed (`retrieved_context_words`, `historical_context_words`).
+  The sweep report prints both: `0.66 (1,179 tok; 1,008 in words)`.
+- The runner checks every checkpoint's shown text against its budget with the run's counter; a
+  read over budget is an invalid trial, not a silent pass.
+- `mindgraph-natural` asks the server for the budget and trims what comes back over it. Start
+  the server with `MINDGRAPH_CONTEXT_BUDGET_TOKENIZER=on`, so it fits its text in `o200k_base`
+  itself instead of being cut by the adapter.
+- Other commands (`run-cognitive-v2`, `run-controls-v2`) take the counter from
+  `COGMEMBENCH_BUDGET_COUNTER`.
 
 The worlds must be efficiency worlds. A budget above their `ratio_budget`, or one that leaves a
 history under `ratio x B` tokens, is refused: past it, the transcript window can reach the

@@ -25,6 +25,7 @@ from .runners.budget_sweep import (
 )
 from .runners.campaign_cost import CampaignRefused
 from .runners.controls import ControlsRefused
+from .telemetry.tokens import COUNTERS, DEFAULT_COUNTER
 from .validation.reader_qualification import add_run_arguments, run_kwargs
 
 
@@ -71,6 +72,7 @@ def cmd_run_budget_sweep(args: argparse.Namespace) -> int:
             prompt_overhead_tokens=args.prompt_overhead_tokens,
             answer_tokens=args.answer_tokens,
             agent_trials=args.agent_trials,
+            budget_counter=args.budget_counter,
             shared_ingestion=args.shared_ingestion,
             server_command=tuple(shlex.split(args.server_command or "")),
             server_env=_server_env(args.server_env),
@@ -217,6 +219,14 @@ def register(sub: argparse._SubParsersAction) -> None:
     )
     sweep.add_argument(
         "--answer-tokens", type=int, default=150, help="answer tokens per call, for the estimate"
+    )
+    sweep.add_argument(
+        "--budget-counter",
+        choices=sorted(COUNTERS),
+        default=DEFAULT_COUNTER,
+        help="how read budgets are counted, every arm alike: words (one token per word or "
+        "punctuation mark, the counter of every result up to 2026-12-08) or o200k (tiktoken's "
+        "o200k_base; needs the o200k extra). World sizes and the ratio rule stay in words",
     )
     sweep.add_argument(
         "--agent-trials",
