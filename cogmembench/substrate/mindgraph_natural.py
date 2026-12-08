@@ -84,6 +84,8 @@ SERVER_MIN_TEXT_TOKENS = 256
 # does. The server admits by rank, so a candidate below the cut is never shown.
 FILL_TOKENS_PER_NODE = 40
 FILL_TOKENS_PER_WINDOW = 240
+# The server refuses a larger node_limit (``NODE_LIMIT_CAP``, mindgraph-rs evidence plan D6).
+SERVER_MAX_NODE_LIMIT = 96
 CLEAR_ATTEMPTS = 5
 LAYERS = ("reality", "epistemic", "intent", "action", "memory")
 
@@ -1147,7 +1149,7 @@ def _filled_limits(settings: NaturalSettings, max_tokens: int) -> dict[str, Any]
     expansion = settings.graph_expansion_limit
     windows = settings.chunk_limit
     if settings.fill_budget:
-        nodes = max(nodes, math.ceil(max_tokens / FILL_TOKENS_PER_NODE))
+        nodes = max(nodes, min(SERVER_MAX_NODE_LIMIT, math.ceil(max_tokens / FILL_TOKENS_PER_NODE)))
         expansion = math.ceil(settings.graph_expansion_limit * nodes / settings.node_limit)
         if windows is not None and windows > 0:
             windows = max(windows, math.ceil(max_tokens / FILL_TOKENS_PER_WINDOW))
