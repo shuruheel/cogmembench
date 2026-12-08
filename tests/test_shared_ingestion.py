@@ -655,6 +655,34 @@ def test_a_rerun_reuses_the_snapshots_and_keeps_earlier_logs(tmp_path: Path, dur
     assert second["complete"]
 
 
+def test_shared_ingestion_asks_each_agent_trial_on_the_same_read(
+    tmp_path: Path, durable_tmp
+) -> None:
+    script = tmp_path / "stub_server.py"
+    script.write_text(STUB_SERVER)
+    suite = _suite(tmp_path / "dl.jsonl", _worlds()[:2])
+    spec = _small_spec(tmp_path, script, scenarios=suite, agent_trials=3)
+    document = run_budget_sweep(spec, launcher=_launcher(tmp_path / "log.jsonl", script))
+    assert document["complete"] and document["agent_trials"] == 3
+    one = run_budget_sweep(
+        _small_spec(
+            tmp_path, script, scenarios=suite, sweep_id="one", results_root=tmp_path / "one"
+        ),
+        launcher=_launcher(tmp_path / "log1.jsonl", script),
+    )
+    assert one["agent_trials"] == 1
+    reads = lambda name: sum(  # noqa: E731
+        json.loads(line)["path"] == "/retrieve/context"
+        for line in (tmp_path / name).read_text().splitlines()
+    )
+    assert reads("log.jsonl") == reads("log1.jsonl")  # extra trials make no extra reads
+    for budget in BUDGETS:
+        rows = _rows(tmp_path / "results", f"r-b{budget}-mg")
+        assert len(rows) == 2
+        assert all(len(v) == 2 for row in rows for v in row["answer_replicates"].values())
+        assert all("answer_replicates" not in row for row in _rows(tmp_path / "one", f"one-b{budget}-mg"))
+
+
 def test_a_rerun_with_other_read_settings_reads_the_saved_graph(
     tmp_path: Path, durable_tmp
 ) -> None:

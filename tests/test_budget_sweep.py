@@ -739,6 +739,114 @@ def test_a_free_deterministic_sweep_runs_end_to_end(tmp_path: Path, capsys) -> N
     assert json.loads(output.read_text())["kind"] == "cogmembench-budget-sweep-report"
 
 
+# ── agent trials per read ────────────────────────────────────────────────────
+
+
+def test_agent_trials_multiply_the_agent_estimate_and_reach_every_runner(tmp_path: Path) -> None:
+    worlds = list(_two_worlds())
+    base = {
+        "scenarios": _suite(tmp_path, worlds),
+        "sweep_id": "s",
+        "model": "strong-model",
+        "budgets": (100, 400),
+        "results_root": tmp_path,
+        "systems": (SweepSystem("sm", "supermemory-natural"),),
+        "allow_reingestion": True,
+        **PLAIN,
+    }
+
+    def estimate(trials: int):
+        spec = SweepSpec(**base, agent_trials=trials)
+        return budget_sweep.estimate_sweep(
+            spec,
+            worlds,
+            plan_sweep(spec),
+            dense_embedding=budget_sweep._dense_embedding(spec.model, ENV),
+            rates=load_rates(),
+            prices=load_prices(),
+        )[0]
+
+    one, three = estimate(1), estimate(3)
+    agent = lambda e: sum(unit.agent_usd for unit in e.units.values())  # noqa: E731
+    extraction = lambda e: sum(unit.extraction_usd for unit in e.units.values())  # noqa: E731
+    assert agent(three) == pytest.approx(3 * agent(one))
+    assert extraction(three) == pytest.approx(extraction(one))  # the history is read once
+    assert three.agent_trials == 3
+
+    calls: list[dict] = []
+    spec = SweepSpec(
+        **{**base, "agent_trials": 3, "acknowledge_estimate": 1e6, "max_sweep_usd": 1e6}
+    )
+    document = run_budget_sweep(spec, runner_factory=_recording_runner(calls, spend=0.0), env=ENV)
+    assert document["agent_trials"] == 3
+    assert len(calls) == 7  # two control runs per budget, the free run, the system per budget
+    assert all(call["agent_trials"] == 3 for call in calls)
+
+    calls.clear()
+    spec = SweepSpec(**{**base, "acknowledge_estimate": 1e6, "max_sweep_usd": 1e6})
+    run_budget_sweep(spec, runner_factory=_recording_runner(calls, spend=0.0), env=ENV)
+    assert calls and all("agent_trials" not in call for call in calls)  # one trial: as before
+
+    for bad in (0, -1, True, 1.5):
+        with pytest.raises(ValueError, match="agent_trials"):
+            SweepSpec(**base, agent_trials=bad)
+
+
+def test_a_sweep_with_agent_trials_writes_replicates_for_every_arm(tmp_path: Path, capsys) -> None:
+    suite = _suite(tmp_path, _group_worlds())
+    results = tmp_path / "results"
+    code = main([
+        "run-budget-sweep", "--scenarios", str(suite), "--sweep-id", "tiny",
+        "--budgets", "25,50", "--results-root", str(results),
+        "--system", "ref=reference", "--allow-reingestion", "--agent-trials", "3",
+    ])  # fmt: skip
+    assert code == 0
+    assert "3 agent trials" in capsys.readouterr().out
+    evaluated = sorted((results / "evaluated").glob("tiny-*.jsonl"))
+    assert len(evaluated) == 7
+    for path in evaluated:
+        for line in path.read_text().splitlines():
+            row = json.loads(line)
+            assert len(row["evaluation_replicates"]) == 2, path.name
+            assert all(len(answers) == 2 for answers in row["answer_replicates"].values())
+    sweep = results / "raw" / "tiny.sweep.json"
+    assert json.loads(sweep.read_text())["agent_trials"] == 3
+    output = tmp_path / "sweep.json"
+    assert main(["compare-v2", "--sweep", str(sweep), "--output-json", str(output)]) == 0
+    assert "3 agent trials per read" in capsys.readouterr().out
+    assert json.loads(output.read_text())["agent_trials"] == 3
+
+
+def test_reports_score_a_world_by_the_mean_over_its_agent_trials(tmp_path: Path) -> None:
+    worlds = list(_group_worlds())
+    sweep = _synthetic_sweep(tmp_path, worlds)
+    plain = build_budget_sweep_report(sweep, worlds, results_root=tmp_path)
+    # The system's 300-token rows gain two replicates scoring 0.0: its world means fall to a third.
+    path = tmp_path / "evaluated" / "s-b300-sys.jsonl"
+    rows = [json.loads(line) for line in path.read_text().splitlines()]
+    for row in rows:
+        row["evaluation_replicates"] = [
+            {"scoring_version": "natural-v1", "metrics": {"answer_accuracy": 0.0}}
+        ] * 2
+    _write(tmp_path, "s-b300-sys", rows)
+    report = build_budget_sweep_report(
+        {**sweep, "agent_trials": 3}, worlds, results_root=tmp_path
+    )
+    before, after = (r["accuracy"]["sys"] for r in (plain, report))
+    assert after["300"]["mean"] == pytest.approx(before["300"]["mean"] / 3)
+    assert after["600"] == before["600"]
+    versus = lambda r: r["system_minus_best_budget_control"]["sys"]["300"]  # noqa: E731
+    best = max(BM25[300], DENSE[300], TRANSCRIPT[300])
+    # The paired difference is taken on the trial means too (two equal groups).
+    assert versus(plain)["mean_difference"] == pytest.approx(sum(LIFT) / 2)
+    assert versus(report)["mean_difference"] == pytest.approx((best + sum(LIFT) / 2) / 3 - best)
+    arms = {arm["arm"]: arm for arm in report["per_budget"]["300"]["arms"]}
+    assert arms["sys"]["agent_trials"] == [3, 3] and "agent_trials" not in arms["bm25-content"]
+    assert report["agent_trials"] == 3 and "agent_trials" not in plain
+    assert "3 agent trials per read" in render_budget_sweep_markdown(report)
+    assert "agent trials" not in render_budget_sweep_markdown(plain)
+
+
 def test_run_budget_sweep_exits_2_when_refused(tmp_path: Path, capsys) -> None:
     suite = _suite(tmp_path, _two_worlds())
     code = main([

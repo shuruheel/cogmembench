@@ -42,6 +42,7 @@ from .comparison import (
     comparison_arm,
     load_bundle,
     load_evaluated,
+    row_metric,
 )
 from .world_paired import sign_flip_test, world_bootstrap_ci
 
@@ -121,9 +122,9 @@ def _tokens_read(rows: list[dict[str, Any]]) -> float | None:
 def _world_means(rows: list[dict[str, Any]], metric: str) -> dict[str, float]:
     values: dict[str, list[float]] = defaultdict(list)
     for row in rows:
-        value = (row.get("evaluation") or {}).get("metrics", {}).get(metric)
+        value = row_metric(row, metric)
         if row.get("valid") and value is not None:
-            values[str(row["scenario_public_hash"])].append(float(value))
+            values[str(row["scenario_public_hash"])].append(value)
     return {world: fmean(scores) for world, scores in values.items()}
 
 
@@ -292,6 +293,12 @@ def build_budget_sweep_report(
         "budgets": budgets,
         "k_policy": sweep.get("k_policy"),
         "k_by_budget": sweep.get("k_by_budget"),
+        # Given only for a sweep with several agent trials, so one-trial reports are unchanged.
+        **(
+            {"agent_trials": trials}
+            if (trials := int(sweep.get("agent_trials") or 1)) > 1
+            else {}
+        ),
         "truncation_rule": sweep.get("truncation_rule") or list(TRUNCATION_RULE),
         "worlds": len(worlds),
         "groups": len({group_of(s, w) for w, s in by_hash.items()}),
@@ -361,7 +368,12 @@ def render_budget_sweep_markdown(report: Mapping[str, Any]) -> str:
         f"{report['groups']} history groups. Read budgets {', '.join(columns)} tokens; "
         f"k policy {report['k_policy']} (k "
         + ", ".join(str(k.get(budget, "?")) for budget in budgets)
-        + ").",
+        + ")."
+        + (
+            f" {trials} agent trials per read: a world's score is the mean over them."
+            if (trials := int(report.get("agent_trials") or 1)) > 1
+            else ""
+        ),
         "",
         "Truncation rule:",
         "",

@@ -36,7 +36,7 @@ from typing import Any
 from ..runners.campaign_cost import read_usage_ledger
 from ..scenarios.schema import Scenario
 from .capture_cost import arm_cost, format_usd
-from .comparison import checkpoint_scores
+from .comparison import checkpoint_scores, row_metric
 from .judged_columns import JUDGED_METRIC, judged_cell
 
 FREE_ARMS = ("stateless", "transcript-full")
@@ -166,7 +166,7 @@ def _accuracy(valid: list[dict[str, Any]], metric: str) -> tuple[Range | None, s
         if per_checkpoint is not None:
             scores.extend(per_checkpoint.values())
             continue
-        value = _number(((row.get("evaluation") or {}).get("metrics") or {}).get(metric))
+        value = _number(row_metric(row, metric))
         if value is not None:
             scores.extend([value] * _checkpoint_count(row))
     if not scores:
