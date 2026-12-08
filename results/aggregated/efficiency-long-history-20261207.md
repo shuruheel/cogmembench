@@ -40,7 +40,9 @@ transcript 0.77.
 - **MindGraph reads stop at about 3,500 tokens.** Its read settings (`node_limit` 40,
   `chunk_limit` 5) cap them there, so the 4,800 and 9,600 budgets are the same read (3,456
   tokens on average) and score the same. At 4,800 tokens MindGraph reaches 0.68 with 1/56 of the
-  transcript's tokens.
+  transcript's tokens. *Follow-up, 2026-12-08:* a [re-read with the counts
+  lifted](efficiency-long-history-fill-20261208.md) scored 0.77 at 9,600 tokens and 0.59 at 4,800
+  (exploratory; the reader moves about 0.07 between runs).
 - **The gap to the whole transcript shrank** from 0.29 at the shorter history (0.66 against
   0.95) to 0.13 here (0.68 against 0.81). Most of that is the transcript getting worse: with four
   times the history in the prompt, its accuracy fell by about 0.15.
