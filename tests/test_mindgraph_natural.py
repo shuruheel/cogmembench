@@ -295,7 +295,8 @@ def test_block_reads_stay_inside_the_benchmark_token_budget() -> None:
         (False, 9600, (40, 9, 5)),  # the published reads: fixed counts at every budget
         (True, 1200, (40, 9, 5)),  # up to 1,200 tokens filling changes nothing
         (True, 2400, (60, 14, 10)),
-        (True, 9600, (240, 54, 40)),
+        (True, 4800, (96, 22, 20)),  # the server refuses more than 96 nodes
+        (True, 9600, (96, 22, 40)),
     ],
 )
 def test_fill_budget_raises_the_read_counts_with_the_budget(fill, budget, expected) -> None:
