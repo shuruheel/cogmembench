@@ -56,6 +56,11 @@ worlds, read budgets of 300 to 2,400 tokens
 - **MindGraph's ingestion costs far more.** About $16 and three hours per history, against at
   least $0.26 and about 20 minutes for Supermemory.
 
+Follow-up, exploratory (one group): with histories four times longer (192,239 tokens), the whole
+transcript fell to 0.77–0.81. MindGraph reached 0.68 with about 3,500 tokens and led
+Supermemory (0.14–0.19) from 600 tokens up. It still loses at 300 tokens, and its ingestion took
+12 hours and $56 ([report](results/aggregated/efficiency-long-history-20261207.md)).
+
 ## Where it stands (2026-11-17)
 
 Nine committed worlds (`scenarios/diagnostic/natural-bank-20261112`, three per family), one live
