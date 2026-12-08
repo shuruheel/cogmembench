@@ -35,6 +35,7 @@ from ..evaluators.outcome_v2 import SCORING_VERSION
 from ..runners.controls import BUNDLE_KIND, CONTROL_ARMS, MATCHED_TRANSCRIPT_ARM
 from ..scenarios.schema import Scenario
 from ..scenarios.transforms import stratum_of
+from ..telemetry.tokens import DEFAULT_COUNTER
 from ..validation.headroom_gate import gate_verdict, headroom_gate, release_headroom_check
 from .capture_cost import arm_capture, arm_cost, format_usd, load_prices
 from .judged_columns import require_complete_judged
@@ -56,7 +57,13 @@ BUDGET_NOTES = (
         "these means differ from the by-family table."
     ),
 )
-CONDITION_FIELDS = ("model", "operating_mode", "observation_turns", "scaffold_version")
+CONDITION_FIELDS = (
+    "model",
+    "operating_mode",
+    "observation_turns",
+    "scaffold_version",
+    "budget_counter",
+)
 CAPTURE_NOTES = (
     (
         "- Ready is the time from the ingest call to the first poll that saw the memory "
@@ -339,6 +346,8 @@ def _condition_value(row: dict[str, Any], field: str) -> Any:
     value = row.get(field)
     if field == "scaffold_version" and value is None and isinstance(row.get("scaffold"), dict):
         value = row["scaffold"].get("version")
+    if field == "budget_counter" and value is None:
+        value = DEFAULT_COUNTER  # rows written before the counter was a setting
     return value
 
 

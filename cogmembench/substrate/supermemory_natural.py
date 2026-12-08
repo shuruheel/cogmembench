@@ -69,7 +69,7 @@ from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
 from ..scenarios.schema import Event
-from ..telemetry.tokens import count_tokens, truncate_tokens
+from ..telemetry.tokens import count_tokens, count_words, joined_tokens, truncate_joined
 from .adapter import (
     CapabilityManifest,
     ClockMode,
@@ -518,7 +518,7 @@ class SupermemoryNaturalAdapter:
             for event in events
         )
         document_id = self._add_document(tag, self._document_id(session_id), content, logical_time)
-        tokens = count_tokens(content)
+        tokens = count_words(content)
         self._documents_submitted += 1
         self._latest_submitted = max(self._latest_submitted, logical_time)
         self._tokens_submitted += tokens
@@ -1051,12 +1051,13 @@ def _fit(
     used = 0
     truncated = len(rows) > max_items
     for text, row in rows[:max_items]:
-        cost = count_tokens(text)
-        if used + cost <= token_budget:
+        texts = [kept_text for kept_text, _ in kept]
+        total = joined_tokens(used, texts, text)
+        if total <= token_budget:
             kept.append((text, row))
-            used += cost
+            used = total
             continue
-        remainder = truncate_tokens(text, token_budget - used)
+        remainder = truncate_joined(used, texts, text, token_budget)
         if remainder:
             kept.append((remainder, row))
         truncated = True

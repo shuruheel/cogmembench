@@ -6,7 +6,7 @@ from dataclasses import asdict, dataclass, replace
 from typing import Any, Protocol
 
 from ..scenarios.schema import Event
-from ..telemetry.tokens import count_tokens
+from ..telemetry.tokens import joined_tokens
 from .adapter import (
     CapabilityManifest,
     ClockMode,
@@ -536,10 +536,11 @@ class MappedJournalSubstrateAdapter:
         selected: list[RetrievedArtifact] = []
         chars = 0
         tokens = 0
+        texts: list[str] = []
         for item in ranked:
             content = item.artifact.content
             next_chars = chars + len(content)
-            next_tokens = tokens + count_tokens(content)
+            next_tokens = joined_tokens(tokens, texts, content)
             if len(selected) >= budget.max_items:
                 break
             if budget.max_context_chars is not None and next_chars > budget.max_context_chars:
@@ -547,6 +548,7 @@ class MappedJournalSubstrateAdapter:
             if budget.max_context_tokens is not None and next_tokens > budget.max_context_tokens:
                 continue
             selected.append(item)
+            texts.append(content)
             chars = next_chars
             tokens = next_tokens
         self._reads += 1

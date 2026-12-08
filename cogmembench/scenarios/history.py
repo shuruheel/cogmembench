@@ -33,7 +33,7 @@ from collections.abc import Iterable
 from dataclasses import replace
 from typing import Any
 
-from ..telemetry.tokens import count_tokens
+from ..telemetry.tokens import count_words
 from .schema import Event, PublicScenario, Scenario
 
 # Families whose checkpoints interleave with later observed events (a correction arrives
@@ -53,7 +53,7 @@ DEFAULT_PRESSURE = {"easy": 1.5, "medium": 3.0, "hard": 6.0}
 def observed_tokens(scenario: Scenario) -> int:
     """Tokens of everything the agent is shown before being asked anything."""
     return sum(
-        count_tokens(event.content) for event in scenario.public.events if not event.evaluate
+        count_words(event.content) for event in scenario.public.events if not event.evaluate
     )
 
 
@@ -224,7 +224,7 @@ def add_background_history(
                     event_id=f"{public.scenario_id}:background:{index:04d}",
                 )
             )
-            total += count_tokens(event.content)
+            total += count_words(event.content)
     if total < target_tokens:
         raise ValueError(
             f"{public.scenario_id}: donors supplied {total} observed tokens, need {target_tokens}"
@@ -261,7 +261,7 @@ def add_background_history(
                             f"{public.scenario_id}: donors ran out before the repair gap"
                         )
                     block.append(row)
-                    tokens += count_tokens(row.content)
+                    tokens += count_words(row.content)
                 repair_gap_events += len(block)
                 extra += len(block)
             elif event.evaluate and event.phase == "reuse":
@@ -289,7 +289,7 @@ def add_background_history(
                         event_id=f"{public.scenario_id}:background:{index:04d}",
                     )
                 )
-                total += count_tokens(row.content)
+                total += count_words(row.content)
             taken.add(time)
             rebuilt.append(
                 replace(

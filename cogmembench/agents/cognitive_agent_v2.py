@@ -4,6 +4,7 @@ import json
 import re
 import time
 from dataclasses import asdict
+from collections.abc import Callable
 from typing import Any
 
 from ..scenarios.schema import Event, Scenario
@@ -20,7 +21,13 @@ from ..substrate import (
 )
 from ..substrate.conditions import CaptureMode, CognitiveCondition, RetrievalPolicy
 from ..telemetry.events import EventLog, TraceEvent
-from ..telemetry.tokens import count_messages, count_tokens
+from ..telemetry.tokens import (
+    DEFAULT_COUNTER,
+    active_counter,
+    count_messages,
+    count_tokens,
+    count_words,
+)
 from .cognitive_tools import (
     COGNITIVE_TOOLS,
     CognitiveOperationContext,
@@ -241,6 +248,11 @@ class CognitiveAgentTrialExecutor:
             self.metrics.update(
                 {"read_agent_forced_answers": 0, "read_agent_budget_exhausted": 0}
             )
+        # Under a budget counter other than the word counter, what the agent was shown is also
+        # counted in words, so a result can be set beside the earlier ones.
+        self._also_words = active_counter() != DEFAULT_COUNTER
+        if self._also_words:
+            self.metrics.update({"historical_context_words": 0, "retrieved_context_words": 0})
         if agent_trials > 1:
             # Replicate answers are counted apart, so the primary trial's efficiency metrics
             # (model calls, tokens, cost, latency) stay comparable with agent_trials=1.
@@ -280,11 +292,15 @@ class CognitiveAgentTrialExecutor:
         return self.retrieval_tokens
 
     @staticmethod
-    def _bounded_prior(prior: list[dict[str, Any]], budget: int) -> list[dict[str, Any]]:
+    def _bounded_prior(
+        prior: list[dict[str, Any]], budget: int, count: Callable[[str], int] = count_tokens
+    ) -> list[dict[str, Any]]:
+        """The transcript window: whole messages, newest first, that fit ``budget``. ``count``
+        is the run's budget counter; the world checks pass the word counter."""
         selected: list[dict[str, Any]] = []
         used = 0
         for message in reversed(prior):
-            tokens = count_tokens(str(message.get("content", "")))
+            tokens = count(str(message.get("content", "")))
             if used + tokens > budget:
                 continue
             selected.append(message)
@@ -399,6 +415,8 @@ class CognitiveAgentTrialExecutor:
                 f"{tokens} > {budget_tokens}"
             )
         self.metrics["retrieved_context_tokens"] += tokens
+        if self._also_words:
+            self.metrics["retrieved_context_words"] += count_words(context)
         self.metrics["selection_duplicate_candidates_removed"] += len(duplicate_ids)
         selection = {
             "policy": self.recursive_selection_policy,
@@ -479,6 +497,10 @@ class CognitiveAgentTrialExecutor:
                 replay_text = "\n".join(str(row.get("content", "")) for row in replay)
                 replay_tokens = sum(count_tokens(str(row.get("content", ""))) for row in replay)
                 self.metrics["historical_context_tokens"] += replay_tokens
+                if self._also_words:
+                    self.metrics["historical_context_words"] += sum(
+                        count_words(str(row.get("content", ""))) for row in replay
+                    )
                 self._last_replay = (replay_text, replay_tokens)
                 messages.extend(replay)
         memory = (
@@ -555,6 +577,8 @@ class CognitiveAgentTrialExecutor:
                 if call.name == "substrate_retrieve":
                     payload = json.dumps(result, sort_keys=True, default=str)
                     self.metrics["retrieved_context_tokens"] += count_tokens(payload)
+                    if self._also_words:
+                        self.metrics["retrieved_context_words"] += count_words(payload)
                     checkpoint = event.checkpoint_id or f"turn-{event.turn_id}"
                     result_rows = result.get("results", []) if isinstance(result, dict) else []
                     context = "\n".join(str(row.get("content", "")) for row in result_rows)
@@ -747,6 +771,8 @@ class CognitiveAgentTrialExecutor:
         # meaning for reads the agent chooses, and the record says so.
         record["selection"] = {"policy": self.recursive_selection_policy, "applied": False}
         self.metrics["retrieved_context_tokens"] += record["context_tokens"]
+        if self._also_words:
+            self.metrics["retrieved_context_words"] += count_words(str(record["context"]))
         self.metrics["read_agent_forced_answers"] += int(forced_answer)
         self.metrics["read_agent_budget_exhausted"] += int(session.exhausted)
         checkpoint = event.checkpoint_id or f"turn-{event.turn_id}"

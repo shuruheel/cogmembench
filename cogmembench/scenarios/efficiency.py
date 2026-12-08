@@ -27,7 +27,7 @@ from collections.abc import Callable, Iterable, Sequence
 from dataclasses import replace
 from typing import Any
 
-from ..telemetry.tokens import count_tokens
+from ..telemetry.tokens import count_words
 from .generators.bitemporal import generate_bitemporal_belief_revision
 from .generators.decision_lineage import generate_decision_lineage
 from .history import (
@@ -228,7 +228,7 @@ def compose_history_group(
                 )
             )
             filler_index += 1
-            size = count_tokens(event.content)
+            size = count_words(event.content)
             added += size
             tokens += size
 
@@ -247,7 +247,7 @@ def compose_history_group(
                     session_id=MEMBER_SESSION.format(index=index, session=event.session_id),
                 )
             )
-            tokens += count_tokens(event.content)
+            tokens += count_words(event.content)
         cursor = base + times[index][1]
         add_filler(gap)
     add_filler(ratio_budget)
@@ -258,7 +258,7 @@ def compose_history_group(
     # checkpoint (earlier questions and answers in the prior; see checkpoint_leaks).
     questions = [
         [
-            count_tokens(event.content)
+            count_words(event.content)
             for event in sorted(member.public.events, key=lambda e: int(e.report_time or 0))
             if event.evaluate
         ]
@@ -324,7 +324,7 @@ def compose_history_group(
                         "ratio_budget": ratio_budget,
                         "checkpoints_per_history": checkpoints_per_history,
                         "distance_tokens": sum(
-                            count_tokens(event.content) for event in history[own_last + 1 :]
+                            count_words(event.content) for event in history[own_last + 1 :]
                         ),
                         "block_starts": block_starts,
                         "clock_shift": bases[index],
@@ -397,7 +397,10 @@ def checkpoint_leaks(
 
 
 def window_leaks(
-    history: list[Event], member_ids: set[str], max_budget: int
+    history: list[Event],
+    member_ids: set[str],
+    max_budget: int,
+    count: Callable[[str], int] = count_words,
 ) -> list[tuple[int, str]]:
     """(leftover, event id) for each leftover 1..``max_budget`` whose window holds a member event.
 
@@ -406,10 +409,11 @@ def window_leaks(
     budget B. At a later one the earlier questions and answers come first and take part of B,
     so the history gets any leftover from 0 to B, depending on the answers. This scans the
     history once per leftover, with the same rule, and stops a scan once the leftover is smaller
-    than every member event still ahead.
+    than every member event still ahead. ``count`` sizes the messages: the word counter for the
+    worlds' own check, the run's budget counter for a sweep under another one.
     """
     prefixes = tuple(f"{scenario_id}:" for scenario_id in member_ids)
-    sizes = [count_tokens(event.content) for event in history]
+    sizes = [count(event.content) for event in history]
     member = [str(event.event_id).startswith(prefixes) for event in history]
     smallest_ahead: list[float] = []
     smallest = math.inf

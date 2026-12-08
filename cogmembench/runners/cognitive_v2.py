@@ -65,6 +65,7 @@ from ..substrate.conditions import COGNITIVE_V2_CONDITIONS, CaptureMode, Retriev
 from ..substrate.dense_content import build_dense_content_adapter
 from ..substrate.natural_vendors import NATURAL_VENDOR_ADAPTERS, build_natural_vendor_adapter
 from ..telemetry import EventLog
+from ..telemetry.tokens import DEFAULT_COUNTER, active_counter
 from ..validation import audit_adapter_portability
 from ..validation.reader_qualification import (
     DEFAULT_POLICY,
@@ -498,8 +499,11 @@ class CognitiveV2Runner:
         )
 
     def _repetition_fields(self) -> dict[str, Any]:
-        """Row and manifest keys for repeated extractions and agent trials, only when set."""
+        """Row and manifest keys for repeated extractions, agent trials and the budget counter,
+        only when set (the word counter is the default and is not written)."""
+        counter = active_counter()
         return {
+            **({"budget_counter": counter} if counter != DEFAULT_COUNTER else {}),
             **(
                 {"extraction_index": self.extraction_index}
                 if self.extraction_index is not None

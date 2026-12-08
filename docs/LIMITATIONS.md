@@ -34,6 +34,12 @@
   one extraction per world; `results/aggregated/natural-bank-20261112.md`). It supports only
   `automatic-passive`, and cannot take part in the instrumented track. Its isolation is a
   whole-graph clear, so it needs a dedicated server.
+- Read budgets were counted in words and punctuation marks in every result up to 2026-12-08.
+  That count runs 14 to 19% under the reader's own tokens on the long-history read contexts,
+  so arms did not get the same budget in model tokens: Supermemory's reads were about 15%
+  larger than MindGraph's at each budget up to 2,400. Runs from a protocol that names
+  `--budget-counter o200k` hold every arm to the same count (docs/RUNNING.md, "Budget counter").
+  How much accuracy the difference was worth has not been measured.
 - `run-budget-sweep --shared-ingestion` extracts a history group's shared history once and
   copies the database to every member and budget. Each read sees the same sessions an unshared
   run would, but the extraction is one sample: the members and budgets of a group share its
