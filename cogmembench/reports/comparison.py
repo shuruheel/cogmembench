@@ -262,6 +262,23 @@ def _checkpoints(row: dict[str, Any]) -> list[str]:
     return []
 
 
+def trial_evaluations(row: dict[str, Any]) -> list[dict[str, Any]]:
+    """The evaluation of each agent trial on the row's read: the primary one, then the
+    replicates (``evaluation_replicates``, written when a run asked for ``agent_trials`` > 1)."""
+    replicates = row.get("evaluation_replicates") or []
+    return [row.get("evaluation") or {}, *(item for item in replicates if isinstance(item, dict))]
+
+
+def row_metric(row: dict[str, Any], metric: str = "answer_accuracy") -> float | None:
+    """The row's score: the mean of ``metric`` over its agent trials, ``None`` when none has it."""
+    values = [
+        float(value)
+        for evaluation in trial_evaluations(row)
+        if (value := (evaluation.get("metrics") or {}).get(metric)) is not None
+    ]
+    return fmean(values) if values else None
+
+
 def checkpoint_scores(
     row: dict[str, Any], metric: str = "answer_accuracy"
 ) -> dict[str, float] | None:
@@ -271,9 +288,25 @@ def checkpoint_scores(
     (bitemporal ``stated_checks``, recursive ``checks.stated``): the mean of each checkpoint's
     field booleans. A row with one checkpoint (decision lineage's ``audit``) takes the metric
     itself. Any other metric on a row with several checkpoints is not broken down: per-checkpoint
-    judged scores, for one, are not recorded.
+    judged scores, for one, are not recorded. With several agent trials on the row, a
+    checkpoint's score is its mean over the trials.
     """
-    evaluation = row.get("evaluation") or {}
+    per_trial = [
+        _evaluation_checkpoint_scores(row, evaluation, metric)
+        for evaluation in trial_evaluations(row)
+    ]
+    if any(scores is None for scores in per_trial):
+        return None
+    first = per_trial[0]
+    return {
+        checkpoint: fmean(scores[checkpoint] for scores in per_trial if checkpoint in scores)
+        for checkpoint in first
+    }
+
+
+def _evaluation_checkpoint_scores(
+    row: dict[str, Any], evaluation: dict[str, Any], metric: str
+) -> dict[str, float] | None:
     if metric == "answer_accuracy":
         stated = evaluation.get("stated_checks")
         if not isinstance(stated, dict):
@@ -558,6 +591,14 @@ def build_comparison_report(
                 "label": _label(arm, embedding_model) + ("" if scientific else NOT_EVIDENCE),
                 "scientific": scientific,
                 "notes": notes,
+                # Agent trials per read, [fewest, most] over the arm's valid rows; given only
+                # when a row has more than one, so one-trial reports are unchanged.
+                **(
+                    {"agent_trials": [min(counts), max(counts)]}
+                    if (counts := [len(trial_evaluations(row)) for row in valid])
+                    and max(counts) > 1
+                    else {}
+                ),
                 "world_set_sha256": (
                     trial_io.world_set_sha256(hashes) if (hashes := _public_hashes(rows)) else None
                 ),
@@ -657,9 +698,9 @@ def build_comparison_report(
 def _scored(valid: list[dict[str, Any]], metric: str) -> dict[str, list[float]]:
     per_world: dict[str, list[float]] = defaultdict(list)
     for row in valid:
-        value = row.get("evaluation", {}).get("metrics", {}).get(metric)
+        value = row_metric(row, metric)
         if value is not None:
-            per_world[_world(row)].append(float(value))
+            per_world[_world(row)].append(value)
     return per_world
 
 

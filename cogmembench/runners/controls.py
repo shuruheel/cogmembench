@@ -79,6 +79,8 @@ class ControlsSpec:
     dense_conditions: tuple[str, ...] | None = None
     # Prompt tokens around the read context, for each run's guard headroom.
     prompt_overhead_tokens: int = PROMPT_OVERHEAD_TOKENS
+    # Agent answers per read (``CognitiveV2Runner.agent_trials``).
+    agent_trials: int = 1
 
 
 class ControlsRefused(RuntimeError):
@@ -148,7 +150,12 @@ def estimate_controls(
     """
     agent = [
         estimate_agent_calls(
-            worlds, conditions, spec.model, rates, observation_turns=spec.observation_turns
+            worlds,
+            conditions,
+            spec.model,
+            rates,
+            agent_trials=spec.agent_trials,
+            observation_turns=spec.observation_turns,
         )
         for _, conditions in plan
     ]
@@ -316,6 +323,7 @@ def run_standard_controls(
         "scoring_version": spec.scoring_version,
         "reader_qualification": spec.reader_qualification,
         "reader_qualification_record": spec.reader_qualification_record,
+        **({"agent_trials": spec.agent_trials} if spec.agent_trials > 1 else {}),
     }
     keyword_conditions = ["stateless", "transcript-full", "automatic-passive"]
     if spec.include_matched_transcript:

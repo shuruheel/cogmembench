@@ -254,6 +254,43 @@ def test_checkpoint_scores_read_the_stated_checks() -> None:
     assert checkpoint_scores({**single, **judged}, "answer_accuracy_judged") == {"audit": 0.7}
 
 
+def test_scores_average_over_agent_trials() -> None:
+    from cogmembench.reports.comparison import row_metric, trial_evaluations
+
+    recursive = {
+        "evaluation": {
+            "metrics": {"answer_accuracy": 0.5},
+            "checks": {"stated": {"derive": {"a": True}, "reuse": {"a": False}}},
+        },
+        "evaluation_replicates": [
+            {
+                "metrics": {"answer_accuracy": 1.0},
+                "checks": {"stated": {"derive": {"a": True}, "reuse": {"a": True}}},
+            },
+            {
+                "metrics": {"answer_accuracy": 0.0},
+                "checks": {"stated": {"derive": {"a": False}, "reuse": {"a": False}}},
+            },
+        ],
+    }
+    assert len(trial_evaluations(recursive)) == 3
+    assert row_metric(recursive) == pytest.approx(0.5)
+    assert checkpoint_scores(recursive) == {
+        "derive": pytest.approx(2 / 3),
+        "reuse": pytest.approx(1 / 3),
+    }
+    single = {
+        "retrievals": {"audit": {}},
+        "evaluation": {"metrics": {"answer_accuracy": 0.4}},
+        "evaluation_replicates": [{"metrics": {"answer_accuracy": 1.0}}],
+    }
+    assert checkpoint_scores(single) == {"audit": pytest.approx(0.7)}
+    assert row_metric(single) == pytest.approx(0.7)
+    # One trial: exactly the primary evaluation, and no metric means no score.
+    assert row_metric({"evaluation": {"metrics": {"answer_accuracy": 0.4}}}) == 0.4
+    assert row_metric({"evaluation": {"metrics": {}}}) is None
+
+
 def test_checkpoint_budget_reads_the_row_else_the_default() -> None:
     row = {"retrievals": {"derive": {"budget_tokens": 1200}, "reuse": {}}}
     assert checkpoint_budget(row, "derive") == 1200

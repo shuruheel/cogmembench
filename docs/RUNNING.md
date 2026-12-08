@@ -808,7 +808,7 @@ cogmembench run-budget-sweep --scenarios W.jsonl --model deterministic-v1 --swee
   --budgets 300,600,1200,2400 [--k-policy fill|fixed] \
   [--system NAME=ADAPTER[:SETTINGS_JSON] --allow-reingestion [--usage-log SERVER_LOG]] \
   [--max-sweep-usd CAP --acknowledge-estimate EST --context-window-tokens N] \
-  [--allow-plain-worlds]
+  [--allow-plain-worlds] [--agent-trials N]
 cogmembench compare-v2 --sweep results/raw/S.sweep.json [--plot curve.svg] \
   [--output-markdown sweep.md --output-json sweep.json]
 ```
@@ -834,6 +834,19 @@ Truncation rule, also printed in the report header:
   best control. A paid sweep needs the model's context window: `context_window_tokens` in
   `configs/models.yaml`, or `--context-window-tokens`. No priced model there states one today,
   so give the flag. The sweep is refused when the window is below the history plus the prompt.
+
+Agent trials (`--agent-trials N`, default 1):
+
+- Every arm asks the agent N times on the same read. The extra answers are never stored or fed
+  forward; a row keeps them as `answer_replicates` and their scores as
+  `evaluation_replicates`. Reads and ingestion happen once, so only agent calls multiply (the
+  estimate counts them).
+- `compare-v2` scores a world by the mean over its trials, in every table and paired test. A
+  row's cost and token columns stay those of its first trial.
+- Use at least 3 for a result. With one trial, the mean of a 12-world group moved by 0.05 to
+  0.14 on identical reads (`results/aggregated/efficiency-long-history-replay-20261208.md`), so
+  a one-trial difference under about 0.1 on one group cannot be read.
+- A protocol registered with one trial per world keeps one trial.
 
 The worlds must be efficiency worlds. A budget above their `ratio_budget`, or one that leaves a
 history under `ratio x B` tokens, is refused: past it, the transcript window can reach the

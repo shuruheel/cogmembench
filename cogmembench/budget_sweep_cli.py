@@ -70,6 +70,7 @@ def cmd_run_budget_sweep(args: argparse.Namespace) -> int:
             provider_base_url=args.provider_base_url,
             prompt_overhead_tokens=args.prompt_overhead_tokens,
             answer_tokens=args.answer_tokens,
+            agent_trials=args.agent_trials,
             shared_ingestion=args.shared_ingestion,
             server_command=tuple(shlex.split(args.server_command or "")),
             server_env=_server_env(args.server_env),
@@ -216,6 +217,14 @@ def register(sub: argparse._SubParsersAction) -> None:
     )
     sweep.add_argument(
         "--answer-tokens", type=int, default=150, help="answer tokens per call, for the estimate"
+    )
+    sweep.add_argument(
+        "--agent-trials",
+        type=int,
+        default=1,
+        help="agent answers per read, every arm alike; the extra answers reuse the read and "
+        "are never stored. Reports score a world by the mean over its trials. One trial "
+        "cannot resolve a group difference under about 0.1 (results of 2026-12-08)",
     )
     add_run_arguments(sweep)
     sweep.set_defaults(func=cmd_run_budget_sweep)

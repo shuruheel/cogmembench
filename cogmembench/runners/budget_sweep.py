@@ -202,6 +202,10 @@ class SweepSpec:
     scoring_version: str = SCORING_VERSION
     reader_qualification: str = DEFAULT_POLICY
     reader_qualification_record: Path | None = None
+    # Agent answers per read, every arm alike. The extra answers are asked on the same read
+    # and never stored or fed forward (``evaluation_replicates``): they measure the agent's
+    # spread given the context, and reports score a row by the mean over its trials.
+    agent_trials: int = 1
     # Shared group ingestion (``shared_ingestion``): the sweep starts its own servers.
     shared_ingestion: bool = False
     server_command: tuple[str, ...] = ()
@@ -217,6 +221,12 @@ class SweepSpec:
             raise ValueError(f"k policy must be one of {K_POLICIES}")
         if self.retrieval_k <= 0:
             raise ValueError("retrieval_k must be positive")
+        if (
+            isinstance(self.agent_trials, bool)
+            or not isinstance(self.agent_trials, int)
+            or self.agent_trials < 1
+        ):
+            raise ValueError("agent_trials must be a positive integer")
         names = [system.name for system in self.systems]
         if len(set(names)) != len(names):
             raise ValueError("system names must be distinct")
@@ -449,9 +459,15 @@ def _calls(world: Scenario, condition: str, spec: SweepSpec) -> int:
         [condition],
         spec.model,
         {"agent": {spec.model: {"usd_per_call": {"default": 1.0}}}},
+        agent_trials=spec.agent_trials,
         observation_turns=spec.observation_turns,
     )
     return int(counted["calls"])
+
+
+def _trials(spec: SweepSpec) -> dict[str, int]:
+    """The runner argument for repeated agent trials; empty for one, as every runner defaults."""
+    return {"agent_trials": spec.agent_trials} if spec.agent_trials > 1 else {}
 
 
 def _context_tokens(cell: Cell, history: int) -> int:
@@ -570,7 +586,11 @@ def estimate_sweep(
             **({"group": plan.group_id, "sessions": sessions} if plan is not None else {}),
         }
     estimate = CampaignEstimate(
-        units=units, worlds=len(worlds), extractions=1, agent_trials=1, by_family=by_family
+        units=units,
+        worlds=len(worlds),
+        extractions=1,
+        agent_trials=spec.agent_trials,
+        by_family=by_family,
     )
     return estimate, detail
 
@@ -1022,6 +1042,7 @@ def _run_shared_system(
                 scoring_version=spec.scoring_version,
                 reader_qualification=spec.reader_qualification,
                 reader_qualification_record=spec.reader_qualification_record,
+                **_trials(spec),
             )
             states[budget] = runners[budget].open_run(
                 Path(spec.scenarios), portability_audit=dict(PENDING_AUDIT)
@@ -1291,6 +1312,7 @@ def run_budget_sweep(
         "reader_qualification": spec.reader_qualification,
         "reader_qualification_record": spec.reader_qualification_record,
         "prompt_overhead_tokens": spec.prompt_overhead_tokens,
+        "agent_trials": spec.agent_trials,
     }
     spent = 0.0
     extraction_spent: dict[str, float] = {}
@@ -1384,6 +1406,7 @@ def run_budget_sweep(
                 scoring_version=spec.scoring_version,
                 reader_qualification=spec.reader_qualification,
                 reader_qualification_record=spec.reader_qualification_record,
+                **_trials(spec),
             )
             capped = SweepSystem(system.name, system.adapter, settings)
             with _patched_env(capped.env()):
@@ -1487,6 +1510,7 @@ def run_budget_sweep(
         "invalid_trials": invalid,
         "dense_embedding": dense_embedding,
         "scoring_version": spec.scoring_version,
+        "agent_trials": spec.agent_trials,
     }
     path = sweep_path(results_root, spec.sweep_id)
     path.parent.mkdir(parents=True, exist_ok=True)
