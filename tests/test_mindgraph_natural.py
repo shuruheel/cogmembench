@@ -290,6 +290,45 @@ def test_block_reads_stay_inside_the_benchmark_token_budget() -> None:
 
 
 @pytest.mark.parametrize(
+    ("fill", "budget", "expected"),
+    [
+        (False, 9600, (40, 9, 5)),  # the published reads: fixed counts at every budget
+        (True, 1200, (40, 9, 5)),  # up to 1,200 tokens filling changes nothing
+        (True, 2400, (60, 14, 10)),
+        (True, 9600, (240, 54, 40)),
+    ],
+)
+def test_fill_budget_raises_the_read_counts_with_the_budget(fill, budget, expected) -> None:
+    server = FakeMindGraph()
+    adapter = MindGraphNaturalAdapter(
+        dedicated=True,
+        settings=NaturalSettings(fill_budget=fill, poll_seconds=0),
+        transport=server,
+        sleep=lambda _seconds: None,
+    )
+    adapter.reset("world")
+    adapter.observe(_event("s1", 1, "root cause is expired certificate edge-9921"), 1)
+    adapter.close_session("s1", 2)
+
+    adapter.retrieve("root cause", RetrievalBudget(8, budget), 5)
+    adapter.retrieve("root cause", RetrievalBudget(8, 100), 6)
+
+    block, *items = [body for _, path, body in server.calls if path == "/retrieve/context"]
+    assert (block["node_limit"], block["graph_expansion_limit"], block["chunk_limit"]) == expected
+    # Reads under the server's text minimum keep their own counts.
+    assert items and all(body["chunk_limit"] == 0 for body in items)
+    assert all(body["node_limit"] <= 40 for body in items)
+
+
+def test_fill_budget_leaves_an_omitted_or_zero_chunk_limit_alone() -> None:
+    from cogmembench.substrate.mindgraph_natural import _filled_limits
+
+    for chunk_limit in (None, 0):
+        settings = NaturalSettings(fill_budget=True, chunk_limit=chunk_limit)
+        assert _filled_limits(settings, 9600)["chunk_limit"] == chunk_limit
+
+
+@pytest.mark.parametrize(
     ("raw", "expected"),
     [('{"chunk_limit": null}', "omitted"), ('{"chunk_limit": 0}', 0), ("{}", 5)],
 )

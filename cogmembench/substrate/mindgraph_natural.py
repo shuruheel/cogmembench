@@ -26,6 +26,7 @@ session ``context`` so "logical time 5" in an event can be resolved to a date.
 from __future__ import annotations
 
 import json
+import math
 import os
 import re
 import time
@@ -77,12 +78,36 @@ TERMINAL_JOB_STATES = frozenset({"completed", "completed_with_errors", "failed",
 FAILED_JOB_STATES = frozenset({"failed", "cancelled"})
 # The server refuses a text budget below this; smaller read budgets are filled item by item.
 SERVER_MIN_TEXT_TOKENS = 256
+# With ``fill_budget``, at least one graph item per this many budget tokens and one transcript
+# window per ``FILL_TOKENS_PER_WINDOW``. Rendered items average about 30 tokens and windows
+# about 200 (long-history tier, 2026-12-08), so the budget ends the read before either count
+# does. The server admits by rank, so a candidate below the cut is never shown.
+FILL_TOKENS_PER_NODE = 40
+FILL_TOKENS_PER_WINDOW = 240
 CLEAR_ATTEMPTS = 5
 LAYERS = ("reality", "epistemic", "intent", "action", "memory")
 
 # A rendered graph item: "[<dates and markers>] <NodeType> — <label>: <summary>".
 _ITEM_LINE = re.compile(r"^\[[^\]]*\] [A-Za-z]+ — ")
 _TRANSCRIPT_BLOCK = re.compile(r"^\[transcript ")
+
+
+# Settings that shape only reads. A saved graph does not depend on them, so a sweep may read
+# a graph it saved under other values of these.
+READ_SETTINGS = frozenset(
+    {
+        "node_limit",
+        "graph_expansion_limit",
+        "article_limit",
+        "chunk_limit",
+        "evidence_max_tokens",
+        "strict_final_budget",
+        "recall_extra",
+        "working_set",
+        "navigate",
+        "fill_budget",
+    }
+)
 
 
 @dataclass(frozen=True)
@@ -124,6 +149,11 @@ class NaturalSettings:
     # ``search`` move's plain handle-based rendering (recursive-navigation spec §5 fairness
     # condition). Passive reads (/retrieve/context) are unaffected.
     navigate: bool = False
+    # Raise ``node_limit``, ``graph_expansion_limit`` and ``chunk_limit`` with the read budget
+    # (``_filled_limits``), so a large budget is not cut short by fixed counts. With the
+    # defaults the counts end a block read at about 3,500 tokens whatever the budget. Off
+    # keeps the published runs' reads; budgets up to 1,200 tokens read the same either way.
+    fill_budget: bool = False
 
     def __post_init__(self) -> None:
         for name in ("node_limit", "evidence_max_tokens", "session_window"):
@@ -522,10 +552,11 @@ class MindGraphNaturalAdapter:
         **overrides: int,
     ) -> dict[str, Any]:
         settings = self.settings
+        limits = _filled_limits(settings, max_tokens)
         body: dict[str, Any] = {
             "query": query,
-            "node_limit": settings.node_limit,
-            "graph_expansion_limit": settings.graph_expansion_limit,
+            "node_limit": limits["node_limit"],
+            "graph_expansion_limit": limits["graph_expansion_limit"],
             "article_limit": settings.article_limit,
             "include_graph": True,
             "format": "text",
@@ -535,8 +566,8 @@ class MindGraphNaturalAdapter:
             **settings.recall_extra,
             **overrides,
         }
-        if settings.chunk_limit is not None and "chunk_limit" not in body:
-            body["chunk_limit"] = settings.chunk_limit
+        if limits["chunk_limit"] is not None and "chunk_limit" not in body:
+            body["chunk_limit"] = limits["chunk_limit"]
         if valid_at is not None:
             body["valid_at"] = self._date(valid_at)
         if self._also_search:
@@ -1104,6 +1135,23 @@ _WS_STOPWORDS = frozenset(
     }
 )
 _WS_ID_RE = re.compile(r"(?i)\b(?:[a-z]+[-_]?[0-9][a-z0-9_-]*|[0-9]+[a-z][a-z0-9_-]*)\b")
+
+
+def _filled_limits(settings: NaturalSettings, max_tokens: int) -> dict[str, Any]:
+    """The read's counts: the settings', or with ``fill_budget`` enough to fill ``max_tokens``.
+
+    Graph expansion keeps its share of ``node_limit``. An omitted ``chunk_limit`` stays
+    omitted, so the server's own default still decides.
+    """
+    nodes = settings.node_limit
+    expansion = settings.graph_expansion_limit
+    windows = settings.chunk_limit
+    if settings.fill_budget:
+        nodes = max(nodes, math.ceil(max_tokens / FILL_TOKENS_PER_NODE))
+        expansion = math.ceil(settings.graph_expansion_limit * nodes / settings.node_limit)
+        if windows is not None and windows > 0:
+            windows = max(windows, math.ceil(max_tokens / FILL_TOKENS_PER_WINDOW))
+    return {"node_limit": nodes, "graph_expansion_limit": expansion, "chunk_limit": windows}
 
 
 def _navigate_budget(max_tokens: int) -> int:
