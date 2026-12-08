@@ -22,7 +22,7 @@ from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
 from ..scenarios.schema import Event
-from ..telemetry.tokens import count_tokens, count_words, truncate_tokens
+from ..telemetry.tokens import count_words, joined_tokens, truncate_joined
 from .adapter import (
     ClockOrderError,
     IsolationError,
@@ -122,18 +122,19 @@ def fit_texts(texts: list[str], max_items: int, token_budget: int) -> tuple[list
 
     Texts are taken in the order given. The first that does not fit is cut to the tokens
     that remain and nothing after it is used, so a lower-ranked text never takes the place
-    of a higher-ranked one.
+    of a higher-ranked one. Tokens are counted as the executor counts the context it builds:
+    the texts joined by newlines.
     """
     kept: list[str] = []
     used = 0
     truncated = len(texts) > max_items
     for text in texts[:max_items]:
-        cost = count_tokens(text)
-        if used + cost <= token_budget:
+        total = joined_tokens(used, kept, text)
+        if total <= token_budget:
             kept.append(text)
-            used += cost
+            used = total
             continue
-        remainder = truncate_tokens(text, token_budget - used)
+        remainder = truncate_joined(used, kept, text, token_budget)
         if remainder:
             kept.append(remainder)
         truncated = True

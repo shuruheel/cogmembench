@@ -57,7 +57,13 @@ from ..reports.capture_cost import load_prices
 from ..scenarios.history import observed_tokens
 from ..scenarios.schema import Scenario, load_jsonl
 from ..substrate.dense_content import DENSE_CONTENT_MODEL, DENSE_CONTENT_PRICE_PER_MILLION
-from ..telemetry.tokens import COUNTERS, DEFAULT_COUNTER, count_words, using_counter
+from ..telemetry.tokens import (
+    COUNTERS,
+    DEFAULT_COUNTER,
+    count_tokens,
+    count_words,
+    using_counter,
+)
 from ..validation.efficiency import K_POLICIES, k_for_budget
 from ..validation.reader_qualification import DEFAULT_POLICY, DETERMINISTIC_MODEL
 from .campaign import (
@@ -811,6 +817,10 @@ def check_worlds(spec: SweepSpec, worlds: list[Scenario]) -> None:
     Each budget must be at most every world's ``ratio_budget`` and leave its history at least
     ``ratio x budget`` tokens; past that, the transcript window can reach the subject's own
     events. ``allow_plain_worlds`` skips the check (worlds without ``efficiency_history``).
+
+    Those rules, and the window check the worlds passed when they were built, are in words.
+    Under another budget counter the window the sweep will replay is checked here with that
+    counter, at every budget: a window that reaches the member's own events is refused.
     """
     if spec.allow_plain_worlds:
         return
@@ -834,6 +844,18 @@ def check_worlds(spec: SweepSpec, worlds: list[Scenario]) -> None:
                 f"Nothing was run. {world.public.scenario_id} holds {observed_tokens(world)} "
                 f"history tokens, under {ratio} x {largest}."
             )
+    if spec.budget_counter != DEFAULT_COUNTER:
+        from ..validation.efficiency import window_reach
+
+        for world in worlds:
+            for budget in spec.budgets:
+                _, own, _, later = window_reach(world, budget, count_tokens)
+                if own or later:
+                    raise SweepRefused(
+                        f"Nothing was run. Counted in {spec.budget_counter}, the transcript "
+                        f"window of {budget} tokens reaches {world.public.scenario_id}'s own "
+                        "events; these worlds were built for the word counter."
+                    )
 
 
 def check_sweep(

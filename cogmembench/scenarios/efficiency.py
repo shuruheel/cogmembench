@@ -397,7 +397,10 @@ def checkpoint_leaks(
 
 
 def window_leaks(
-    history: list[Event], member_ids: set[str], max_budget: int
+    history: list[Event],
+    member_ids: set[str],
+    max_budget: int,
+    count: Callable[[str], int] = count_words,
 ) -> list[tuple[int, str]]:
     """(leftover, event id) for each leftover 1..``max_budget`` whose window holds a member event.
 
@@ -406,10 +409,11 @@ def window_leaks(
     budget B. At a later one the earlier questions and answers come first and take part of B,
     so the history gets any leftover from 0 to B, depending on the answers. This scans the
     history once per leftover, with the same rule, and stops a scan once the leftover is smaller
-    than every member event still ahead.
+    than every member event still ahead. ``count`` sizes the messages: the word counter for the
+    worlds' own check, the run's budget counter for a sweep under another one.
     """
     prefixes = tuple(f"{scenario_id}:" for scenario_id in member_ids)
-    sizes = [count_words(event.content) for event in history]
+    sizes = [count(event.content) for event in history]
     member = [str(event.event_id).startswith(prefixes) for event in history]
     smallest_ahead: list[float] = []
     smallest = math.inf

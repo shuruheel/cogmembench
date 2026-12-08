@@ -29,6 +29,7 @@ from __future__ import annotations
 
 import math
 from collections import defaultdict
+from collections.abc import Callable
 from typing import Any
 
 from ..agents.cognitive_agent_v2 import CognitiveAgentTrialExecutor
@@ -100,22 +101,36 @@ def _history(world: Scenario) -> list[Any]:
     ]
 
 
-def window_report(world: Scenario, budget: int) -> dict[str, Any]:
-    """What a transcript window of ``budget`` tokens replays before the first checkpoint, and
-    whether any leftover up to ``budget`` (a later checkpoint) reaches the member's events."""
+def window_reach(
+    world: Scenario, budget: int, count: Callable[[str], int] = count_words
+) -> tuple[list[dict[str, Any]], list[str], dict[int, str], list[dict[str, Any]]]:
+    """The transcript window of ``budget`` tokens before the first checkpoint, the member's own
+    events in it, the leftovers that reach one, and the later checkpoints that do.
+
+    ``count`` sizes messages. The worlds are built and checked with the word counter; a sweep
+    under another budget counter checks the window it will replay with that counter.
+    """
     prior = [
         {"role": event.role, "content": event.content, "event_id": event.event_id}
         for event in _history(world)
     ]
-    window = CognitiveAgentTrialExecutor._bounded_prior(prior, budget)
+    window = CognitiveAgentTrialExecutor._bounded_prior(prior, budget, count)
     own = [str(message["event_id"]) for message in window if _own(world, message["event_id"])]
-    leaks = dict(window_leaks(_history(world), {world.public.scenario_id}, budget))
+    leaks = dict(window_leaks(_history(world), {world.public.scenario_id}, budget, count))
     questions = [
-        count_words(event.content)
+        count(event.content)
         for event in sorted(world.public.events, key=lambda e: int(e.report_time or 0))
         if event.evaluate
     ]
     later = checkpoint_leaks(leaks, [questions], [budget])
+    return window, own, leaks, later
+
+
+def window_report(world: Scenario, budget: int) -> dict[str, Any]:
+    """What a transcript window of ``budget`` tokens replays before the first checkpoint, and
+    whether any leftover up to ``budget`` (a later checkpoint) reaches the member's events.
+    Counted in words, as the worlds are built, whatever the run's budget counter."""
+    window, own, leaks, later = window_reach(world, budget)
     units = [str(message["content"]) for message in window]
     family = world.public.family
     alternatives = _alternatives(world)

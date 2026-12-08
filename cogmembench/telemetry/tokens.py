@@ -26,7 +26,7 @@ from __future__ import annotations
 
 import os
 import re
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
 from functools import cache
@@ -106,7 +106,7 @@ def _named(name: str) -> Counter:
         ) from None
 
 
-_active: Counter = _named(os.environ.get(BUDGET_COUNTER_ENV, "").strip() or DEFAULT_COUNTER)
+_active: Counter = COUNTERS[DEFAULT_COUNTER]
 
 
 def active_counter() -> str:
@@ -143,6 +143,26 @@ def count_tokens(text: str) -> int:
     return _active.count(text)
 
 
+def joined_tokens(used: int, kept: Sequence[str], text: str) -> int:
+    """Tokens of ``kept`` and ``text`` joined by newlines, where ``used`` is that count for
+    ``kept`` alone. A read is counted as the agent is shown it: its items joined by newlines.
+    A newline is no token to the word counter, so there the items simply add up; to another
+    counter it can be one, so the joined text is counted."""
+    if _active.name == DEFAULT_COUNTER:
+        return used + count_words(text)
+    return _active.count("\n".join((*kept, text)))
+
+
+def truncate_joined(used: int, kept: Sequence[str], text: str, budget: int) -> str:
+    """The longest prefix of ``text`` that, joined after ``kept``, stays within ``budget``."""
+    limit = budget - used
+    cut = truncate_tokens(text, limit)
+    while cut and joined_tokens(used, kept, cut) > budget:
+        limit -= 1
+        cut = truncate_tokens(text, limit)
+    return cut
+
+
 def truncate_tokens(text: str, limit: int) -> str:
     """The longest prefix of at most ``limit`` tokens by the run's budget counter."""
     return _active.truncate(text, limit)
@@ -153,3 +173,12 @@ def count_messages(messages: list[dict[str, object]]) -> int:
     for message in messages:
         total += 4 + count_tokens(str(message.get("content", "")))
     return total + 2
+
+
+# A counter named in the environment is set here, at import: its encoding loads now, so a
+# missing package fails before a run has ingested anything.
+if _requested := os.environ.get(BUDGET_COUNTER_ENV, "").strip():
+    try:
+        use_counter(_requested)
+    except ValueError as exc:
+        raise ValueError(f"{BUDGET_COUNTER_ENV}: {exc}") from None

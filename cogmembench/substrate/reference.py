@@ -7,7 +7,7 @@ from dataclasses import asdict, dataclass, field, replace
 from typing import Any
 
 from ..scenarios.schema import Event
-from ..telemetry.tokens import count_tokens
+from ..telemetry.tokens import joined_tokens
 from .adapter import (
     CapabilityManifest,
     ClockMode,
@@ -238,17 +238,19 @@ class ReferenceSubstrateAdapter:
         selected: list[RetrievedArtifact] = []
         used_chars = 0
         used_tokens = 0
+        texts: list[str] = []
         for item in candidates:
             if len(selected) >= budget.max_items:
                 break
             retrieval_text = self._retrieval_text(item.artifact)
             next_chars = used_chars + len(retrieval_text)
-            next_tokens = used_tokens + count_tokens(retrieval_text)
+            next_tokens = joined_tokens(used_tokens, texts, retrieval_text)
             if budget.max_context_chars is not None and next_chars > budget.max_context_chars:
                 continue
             if budget.max_context_tokens is not None and next_tokens > budget.max_context_tokens:
                 continue
             selected.append(item)
+            texts.append(retrieval_text)
             used_chars = next_chars
             used_tokens = next_tokens
         ids = tuple(item.artifact.artifact_id for item in selected)

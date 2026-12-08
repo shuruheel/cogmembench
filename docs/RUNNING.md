@@ -866,19 +866,25 @@ Budget counter (`--budget-counter`, default `words`):
   Results under different counters are not pooled, and `compare-v2` refuses to compare arms
   counted differently. No published result is re-scored.
 - What stays in words under either counter: generated worlds (byte-identical), history sizes,
-  the tier's ratio rule and window check (a budget of B model tokens holds fewer words than B
-  words, so the rule still holds), the cost estimate, and the session text counted for
-  ingestion caps and prices.
+  the tier's ratio rule, `check-efficiency`, the sweep's cost estimate, and the session text
+  counted for ingestion caps and prices.
+- The worlds' window check is in words too, and a smaller budget in model tokens does not
+  imply it: punctuation runs count for less in `o200k_base`, and the window skips a message
+  that does not fit and goes on to older ones. So before a sweep under another counter runs,
+  it checks the transcript window it will replay with that counter, for every world and
+  budget, and refuses when a window reaches the member's own events.
 - A run under `o200k` records `budget_counter` in its rows and manifests, and also the word
   count of what each checkpoint showed (`retrieved_context_words`, `historical_context_words`).
   The sweep report prints both: `0.66 (1,179 tok; 1,008 in words)`.
-- The runner checks every checkpoint's shown text against its budget with the run's counter; a
-  read over budget is an invalid trial, not a silent pass.
+- A read is counted as the agent is shown it: its items joined by newlines. The runner checks
+  every checkpoint's shown text against its budget with the run's counter; a read over budget
+  is an invalid trial, not a silent pass.
 - `mindgraph-natural` asks the server for the budget and trims what comes back over it. Start
   the server with `MINDGRAPH_CONTEXT_BUDGET_TOKENIZER=on`, so it fits its text in `o200k_base`
   itself instead of being cut by the adapter.
 - Other commands (`run-cognitive-v2`, `run-controls-v2`) take the counter from
-  `COGMEMBENCH_BUDGET_COUNTER`.
+  `COGMEMBENCH_BUDGET_COUNTER`. It is read when the command starts, so a missing `tiktoken`
+  fails before anything is ingested.
 
 The worlds must be efficiency worlds. A budget above their `ratio_budget`, or one that leaves a
 history under `ratio x B` tokens, is refused: past it, the transcript window can reach the

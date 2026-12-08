@@ -4,6 +4,7 @@ import json
 import re
 import time
 from dataclasses import asdict
+from collections.abc import Callable
 from typing import Any
 
 from ..scenarios.schema import Event, Scenario
@@ -291,11 +292,15 @@ class CognitiveAgentTrialExecutor:
         return self.retrieval_tokens
 
     @staticmethod
-    def _bounded_prior(prior: list[dict[str, Any]], budget: int) -> list[dict[str, Any]]:
+    def _bounded_prior(
+        prior: list[dict[str, Any]], budget: int, count: Callable[[str], int] = count_tokens
+    ) -> list[dict[str, Any]]:
+        """The transcript window: whole messages, newest first, that fit ``budget``. ``count``
+        is the run's budget counter; the world checks pass the word counter."""
         selected: list[dict[str, Any]] = []
         used = 0
         for message in reversed(prior):
-            tokens = count_tokens(str(message.get("content", "")))
+            tokens = count(str(message.get("content", "")))
             if used + tokens > budget:
                 continue
             selected.append(message)
@@ -572,6 +577,8 @@ class CognitiveAgentTrialExecutor:
                 if call.name == "substrate_retrieve":
                     payload = json.dumps(result, sort_keys=True, default=str)
                     self.metrics["retrieved_context_tokens"] += count_tokens(payload)
+                    if self._also_words:
+                        self.metrics["retrieved_context_words"] += count_words(payload)
                     checkpoint = event.checkpoint_id or f"turn-{event.turn_id}"
                     result_rows = result.get("results", []) if isinstance(result, dict) else []
                     context = "\n".join(str(row.get("content", "")) for row in result_rows)
@@ -764,6 +771,8 @@ class CognitiveAgentTrialExecutor:
         # meaning for reads the agent chooses, and the record says so.
         record["selection"] = {"policy": self.recursive_selection_policy, "applied": False}
         self.metrics["retrieved_context_tokens"] += record["context_tokens"]
+        if self._also_words:
+            self.metrics["retrieved_context_words"] += count_words(str(record["context"]))
         self.metrics["read_agent_forced_answers"] += int(forced_answer)
         self.metrics["read_agent_budget_exhausted"] += int(session.exhausted)
         checkpoint = event.checkpoint_id or f"turn-{event.turn_id}"

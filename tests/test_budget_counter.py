@@ -167,3 +167,113 @@ def test_arms_counted_differently_are_not_compared() -> None:
     # Rows from before the setting existed are word-counter rows, and compare with each other.
     assert condition_differences({"sys": [row(None)], "c": [row(None)]}, {"w"}) == []
     assert condition_differences({"sys": [row("words")], "c": [row(None)]}, {"w"}) == []
+
+
+# ── a read is counted as the agent is shown it: items joined by newlines ──────
+
+
+def test_item_fitting_counts_the_joined_text(o200k) -> None:
+    from cogmembench.substrate.natural_common import fit_texts
+    from cogmembench.substrate.supermemory_natural import _fit
+
+    texts = [f"metric {i}: gateway-d7b0cb rotated on 2030-01-{i + 10} by ops" for i in range(8)]
+    # Each newline between these costs an o200k token (after a full stop it would not).
+    assert o200k.count("\n".join(texts)) == sum(map(o200k.count, texts)) + 7
+    # In words a newline is no token: the items add up, exactly as before.
+    kept, _ = fit_texts(texts, 8, 60)
+    assert tokens.count_words("\n".join(kept)) == sum(map(tokens.count_words, kept)) <= 60
+    assert tokens.joined_tokens(7, ["a b"], "c d") == 9
+    with tokens.using_counter("o200k"):
+        for budget in (20, 45, 60, 61, 62, 90):
+            kept, truncated = fit_texts(texts, 8, budget)
+            rows, _ = _fit([(text, {}) for text in texts], 8, budget)
+            assert [text for text, _ in rows] == kept
+            joined = o200k.count("\n".join(kept))
+            # Summed item by item these would pass the budget by a token per newline.
+            assert joined <= budget and (not truncated or joined >= budget - 3)
+            assert all(texts[i].startswith(text) for i, text in enumerate(kept))
+        assert tokens.truncate_joined(0, [], "one two three", 2) == "one two"
+
+
+def test_search_adapters_stay_within_an_o200k_budget_when_joined(o200k) -> None:
+    from cogmembench.scenarios.schema import Event
+    from cogmembench.substrate import RetrievalBudget
+    from cogmembench.substrate.flat import ContentSearchAdapter
+
+    def joined(result) -> int:
+        return o200k.count("\n".join(item.artifact.content for item in result.items))
+
+    with tokens.using_counter("o200k"):
+        adapter = ContentSearchAdapter()
+        adapter.reset("w")
+        for time in range(1, 13):
+            text = f"metric {time}: gateway-d7b0cb rotated on 2030-01-{time + 10} by ops"
+            event = Event(f"s{time}", 1, "user", text, time, time, event_id=f"e{time}")
+            adapter.observe(event, time)
+        newline_tokens = 0
+        for step, budget in enumerate(range(40, 200, 7), start=1):
+            result = adapter.retrieve(
+                "metric gateway rotated", RetrievalBudget(64, budget), 20 + step
+            )
+            assert result.items and joined(result) <= budget
+            summed = sum(o200k.count(item.artifact.content) for item in result.items)
+            newline_tokens += joined(result) - summed
+        # The newlines between items cost tokens here, so summing item by item would undercount.
+        assert newline_tokens > 0
+
+
+# ── the window check ──────────────────────────────────────────────────────────
+
+
+def test_world_checks_stay_in_words_and_a_sweep_checks_its_own_window(
+    tmp_path: Path, monkeypatch, o200k
+) -> None:
+    from cogmembench.runners.budget_sweep import SweepRefused, check_worlds
+    from cogmembench.validation import efficiency
+
+    worlds = _worlds()
+    plain = [efficiency.window_report(world, 400) for world in worlds]
+    with tokens.using_counter("o200k"):
+        assert [efficiency.window_report(world, 400) for world in worlds] == plain
+        # Sized with the run's counter the same window holds fewer messages.
+        window, own, _, later = efficiency.window_reach(worlds[0], 400, tokens.count_tokens)
+        assert len(window) < plain[0]["window_messages"] and not own and not later
+
+    spec = SweepSpec(
+        scenarios=tmp_path / "w.jsonl", sweep_id="s", budgets=(100, 400), budget_counter="o200k"
+    )
+    seen: list[tuple[int, object]] = []
+
+    def reach(world, budget, count=tokens.count_words):
+        seen.append((budget, count))
+        return [], ["its-own-event"] if budget == 400 else [], {}, []
+
+    with tokens.using_counter("o200k"):
+        check_worlds(spec, worlds)  # the real worlds pass under o200k
+        monkeypatch.setattr(efficiency, "window_reach", reach)
+        with pytest.raises(SweepRefused, match="Counted in o200k, the transcript window of 400"):
+            check_worlds(spec, worlds)
+    assert seen == [(100, tokens.count_tokens), (400, tokens.count_tokens)]
+    seen.clear()
+    check_worlds(SweepSpec(scenarios=tmp_path / "w.jsonl", sweep_id="s", budgets=(100, 400)), worlds)
+    assert seen == []  # the word counter: the worlds' own check already covers it
+
+
+# ── the environment variable ──────────────────────────────────────────────────
+
+
+def test_the_environment_sets_the_counter_at_import(o200k) -> None:
+    import os
+    import subprocess
+    import sys
+
+    def run(value: str) -> subprocess.CompletedProcess:
+        code = "from cogmembench.telemetry import tokens; print(tokens.active_counter())"
+        env = {**os.environ, tokens.BUDGET_COUNTER_ENV: value}
+        return subprocess.run([sys.executable, "-c", code], env=env, capture_output=True, text=True)
+
+    assert run("o200k").stdout.strip() == "o200k"
+    assert run("").stdout.strip() == "words"
+    bad = run("cl100k")
+    assert bad.returncode != 0
+    assert "COGMEMBENCH_BUDGET_COUNTER: unknown budget counter 'cl100k'" in bad.stderr
