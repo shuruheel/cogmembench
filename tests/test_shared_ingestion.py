@@ -655,6 +655,36 @@ def test_a_rerun_reuses_the_snapshots_and_keeps_earlier_logs(tmp_path: Path, dur
     assert second["complete"]
 
 
+def test_a_rerun_with_other_read_settings_reads_the_saved_graph(
+    tmp_path: Path, durable_tmp
+) -> None:
+    script = tmp_path / "stub_server.py"
+    script.write_text(STUB_SERVER)
+    suite = _suite(tmp_path / "dl.jsonl", _worlds()[:2])
+    first = run_budget_sweep(
+        _small_spec(tmp_path, script, scenarios=suite),
+        launcher=_launcher(tmp_path / "log1.jsonl", script),
+    )
+    reread = SweepSystem("mg", "mindgraph-natural", {"fill_budget": True, "node_limit": 50})
+    spec = _small_spec(
+        tmp_path, script, scenarios=suite, systems=(reread,), results_root=tmp_path / "results2"
+    )
+    second = run_budget_sweep(spec, launcher=_launcher(tmp_path / "log2.jsonl", script))
+    before = first["systems"]["mg"]["shared_ingestion"]["groups"][0]
+    after = second["systems"]["mg"]["shared_ingestion"]["groups"][0]
+    assert after["snapshot"]["reused"] and after["extraction_usd"] == 0
+    assert after["snapshot"]["db_sha256"] == before["snapshot"]["db_sha256"]
+    log = [json.loads(line) for line in (tmp_path / "log2.jsonl").read_text().splitlines()]
+    assert {entry["path"] for entry in log} == {"/retrieve/context"}
+    # A setting that shapes the graph still needs a new sweep id.
+    layers = SweepSystem("mg", "mindgraph-natural", {"layers": ["reality"]})
+    spec = _small_spec(
+        tmp_path, script, scenarios=suite, systems=(layers,), results_root=tmp_path / "results3"
+    )
+    refused = run_budget_sweep(spec, launcher=_launcher(tmp_path / "log3.jsonl", script))
+    assert not refused["complete"] and refused["stopped_before"] == "r-shared-mg-g00"
+
+
 def test_a_group_that_could_pass_the_cap_is_not_started(tmp_path: Path, durable_tmp) -> None:
     script = tmp_path / "stub_server.py"
     script.write_text(STUB_SERVER)

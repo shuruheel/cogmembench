@@ -503,6 +503,17 @@ def _settings_without_caps(settings: Mapping[str, Any]) -> dict[str, Any]:
     }
 
 
+def _graph_write_settings(settings: Mapping[str, Any]) -> dict[str, Any]:
+    """The MindGraph settings a saved graph depends on: no spending caps, no read settings."""
+    from ..substrate.mindgraph_natural import READ_SETTINGS
+
+    return {
+        key: value
+        for key, value in _settings_without_caps(settings).items()
+        if key not in READ_SETTINGS
+    }
+
+
 def _jobs_check(http: Any, *, wait_seconds: float, poll: float, sleep, monotonic) -> str:
     deadline = monotonic() + wait_seconds
     while True:
@@ -610,8 +621,8 @@ def build_snapshot(context: SharedRunContext, plan: GroupPlan) -> Snapshot:
     if final.exists():
         saved = load_saved_graph(final)
         world = saved.manifest.get("world") or {}
-        recorded = _settings_without_caps((saved.manifest.get("adapter") or {}).get("settings") or {})
-        wanted = _settings_without_caps(settings.to_manifest())
+        recorded = _graph_write_settings((saved.manifest.get("adapter") or {}).get("settings") or {})
+        wanted = _graph_write_settings(settings.to_manifest())
         if world.get("prefix_sha256") != plan.prefix_sha256 or recorded != wanted:
             raise SharedIngestionError(
                 f"{final} exists for another prefix or other settings; use a new --sweep-id"
