@@ -1,0 +1,1162 @@
+{
+  "arm_means_primary_worlds": {
+    "ho1": {
+      "bm25": {
+        "invalid": 0,
+        "mean": 0.20833333333333331,
+        "valid": 8
+      },
+      "dense": {
+        "invalid": 0,
+        "mean": 0.10119047619047619,
+        "valid": 8
+      },
+      "mindgraph": {
+        "invalid": 0,
+        "mean": 0.5089285714285714,
+        "valid": 8
+      },
+      "no_memory": {
+        "invalid": 0,
+        "mean": 0.0,
+        "valid": 8
+      },
+      "supermemory": {
+        "invalid": 0,
+        "mean": 0.22023809523809523,
+        "valid": 8
+      },
+      "supermemory_sl64": {
+        "invalid": 0,
+        "mean": 0.2738095238095238,
+        "valid": 8
+      },
+      "transcript_cut": {
+        "invalid": 0,
+        "mean": 0.15476190476190477,
+        "valid": 8
+      },
+      "transcript_full": {
+        "invalid": 0,
+        "mean": 0.9107142857142857,
+        "valid": 8
+      }
+    },
+    "ho2": {
+      "bm25": {
+        "invalid": 0,
+        "mean": 0.20833333333333331,
+        "valid": 8
+      },
+      "dense": {
+        "invalid": 0,
+        "mean": 0.07738095238095238,
+        "valid": 8
+      },
+      "mindgraph": {
+        "invalid": 0,
+        "mean": 0.46726190476190477,
+        "valid": 8
+      },
+      "no_memory": {
+        "invalid": 0,
+        "mean": 0.0,
+        "valid": 8
+      },
+      "supermemory": {
+        "invalid": 0,
+        "mean": 0.25297619047619047,
+        "valid": 8
+      },
+      "supermemory_sl64": {
+        "invalid": 0,
+        "mean": 0.28869047619047616,
+        "valid": 8
+      },
+      "transcript_cut": {
+        "invalid": 0,
+        "mean": 0.15476190476190477,
+        "valid": 8
+      },
+      "transcript_full": {
+        "invalid": 0,
+        "mean": 1.0,
+        "valid": 8
+      }
+    },
+    "ho3": {
+      "bm25": {
+        "invalid": 0,
+        "mean": 0.15476190476190477,
+        "valid": 8
+      },
+      "dense": {
+        "invalid": 0,
+        "mean": 0.07738095238095238,
+        "valid": 8
+      },
+      "mindgraph": {
+        "invalid": 0,
+        "mean": 0.6517857142857143,
+        "valid": 8
+      },
+      "no_memory": {
+        "invalid": 0,
+        "mean": 0.0,
+        "valid": 8
+      },
+      "supermemory": {
+        "invalid": 0,
+        "mean": 0.15178571428571427,
+        "valid": 8
+      },
+      "supermemory_sl64": {
+        "invalid": 0,
+        "mean": 0.15178571428571427,
+        "valid": 8
+      },
+      "transcript_cut": {
+        "invalid": 0,
+        "mean": 0.15476190476190477,
+        "valid": 8
+      },
+      "transcript_full": {
+        "invalid": 0,
+        "mean": 1.0,
+        "valid": 8
+      }
+    },
+    "ho4": {
+      "bm25": {
+        "invalid": 0,
+        "mean": 0.2261904761904762,
+        "valid": 8
+      },
+      "dense": {
+        "invalid": 0,
+        "mean": 0.08035714285714285,
+        "valid": 8
+      },
+      "mindgraph": {
+        "invalid": 0,
+        "mean": 0.5059523809523809,
+        "valid": 8
+      },
+      "no_memory": {
+        "invalid": 0,
+        "mean": 0.0,
+        "valid": 8
+      },
+      "supermemory": {
+        "invalid": 0,
+        "mean": 0.25595238095238093,
+        "valid": 8
+      },
+      "supermemory_sl64": {
+        "invalid": 0,
+        "mean": 0.33035714285714285,
+        "valid": 8
+      },
+      "transcript_cut": {
+        "invalid": 0,
+        "mean": 0.13392857142857142,
+        "valid": 8
+      },
+      "transcript_full": {
+        "invalid": 0,
+        "mean": 1.0,
+        "valid": 8
+      }
+    }
+  },
+  "metric": "answer_accuracy",
+  "primary": {
+    "label": "MindGraph - Supermemory, 1,200 tokens, medium+hard",
+    "per_group": {
+      "ho1": {
+        "a_mean": 0.5089285714285714,
+        "b_mean": 0.22023809523809523,
+        "counted": true,
+        "left_out": 0,
+        "sensitivity_value": 0.2886904761904762,
+        "value": 0.2886904761904762,
+        "win_loss_tie": [
+          5,
+          0,
+          3
+        ],
+        "worlds": 8
+      },
+      "ho2": {
+        "a_mean": 0.46726190476190477,
+        "b_mean": 0.25297619047619047,
+        "counted": true,
+        "left_out": 0,
+        "sensitivity_value": 0.21428571428571427,
+        "value": 0.21428571428571427,
+        "win_loss_tie": [
+          5,
+          2,
+          1
+        ],
+        "worlds": 8
+      },
+      "ho3": {
+        "a_mean": 0.6517857142857143,
+        "b_mean": 0.15178571428571427,
+        "counted": true,
+        "left_out": 0,
+        "sensitivity_value": 0.5,
+        "value": 0.5,
+        "win_loss_tie": [
+          8,
+          0,
+          0
+        ],
+        "worlds": 8
+      },
+      "ho4": {
+        "a_mean": 0.5059523809523809,
+        "b_mean": 0.25595238095238093,
+        "counted": true,
+        "left_out": 0,
+        "sensitivity_value": 0.25,
+        "value": 0.25,
+        "win_loss_tie": [
+          6,
+          0,
+          2
+        ],
+        "worlds": 8
+      }
+    },
+    "sensitivity_test": {
+      "ci95": [
+        0.10931647222969673,
+        0.5171716230083985
+      ],
+      "df": 3,
+      "groups": 4,
+      "mean": 0.3132440476190476,
+      "p_two_sided": 0.016372860316791117,
+      "rejects": true,
+      "sd": 0.1281577477368757,
+      "se": 0.06407887386843784,
+      "status": "measured",
+      "t": 4.88841374244775,
+      "t_crit": 3.18244630528371
+    },
+    "test": {
+      "ci95": [
+        0.10931647222969673,
+        0.5171716230083985
+      ],
+      "df": 3,
+      "groups": 4,
+      "mean": 0.3132440476190476,
+      "p_two_sided": 0.016372860316791117,
+      "rejects": true,
+      "sd": 0.1281577477368757,
+      "se": 0.06407887386843784,
+      "status": "measured",
+      "t": 4.88841374244775,
+      "t_crit": 3.18244630528371
+    },
+    "world_win_loss_tie": [
+      24,
+      2,
+      6
+    ]
+  },
+  "protocol": "efficiency-held-out-confirmatory-20261207",
+  "secondary": {
+    "b1200_all_tiers": {
+      "label": "MindGraph - Supermemory, 1,200 tokens, all tiers (replication of 0.42)",
+      "per_group": {
+        "ho1": {
+          "a_mean": 0.4892857142857143,
+          "b_mean": 0.24682539682539684,
+          "counted": true,
+          "left_out": 0,
+          "sensitivity_value": 0.24246031746031746,
+          "value": 0.24246031746031746,
+          "win_loss_tie": [
+            8,
+            1,
+            3
+          ],
+          "worlds": 12
+        },
+        "ho2": {
+          "a_mean": 0.4781746031746032,
+          "b_mean": 0.26865079365079364,
+          "counted": true,
+          "left_out": 0,
+          "sensitivity_value": 0.20952380952380953,
+          "value": 0.20952380952380953,
+          "win_loss_tie": [
+            9,
+            2,
+            1
+          ],
+          "worlds": 12
+        },
+        "ho3": {
+          "a_mean": 0.6011904761904762,
+          "b_mean": 0.15119047619047618,
+          "counted": true,
+          "left_out": 0,
+          "sensitivity_value": 0.45,
+          "value": 0.45,
+          "win_loss_tie": [
+            12,
+            0,
+            0
+          ],
+          "worlds": 12
+        },
+        "ho4": {
+          "a_mean": 0.5206349206349207,
+          "b_mean": 0.30396825396825394,
+          "counted": true,
+          "left_out": 0,
+          "sensitivity_value": 0.21666666666666667,
+          "value": 0.21666666666666667,
+          "win_loss_tie": [
+            9,
+            0,
+            3
+          ],
+          "worlds": 12
+        }
+      },
+      "sensitivity_test": {
+        "ci95": [
+          0.09756952529296045,
+          0.46175587153243636
+        ],
+        "df": 3,
+        "groups": 4,
+        "mean": 0.2796626984126984,
+        "p_two_sided": 0.016379654761239607,
+        "rejects": true,
+        "sd": 0.11443597512857623,
+        "se": 0.057217987564288114,
+        "status": "measured",
+        "t": 4.88767099853834,
+        "t_crit": 3.18244630528371
+      },
+      "test": {
+        "ci95": [
+          0.09756952529296045,
+          0.46175587153243636
+        ],
+        "df": 3,
+        "groups": 4,
+        "mean": 0.2796626984126984,
+        "p_two_sided": 0.016379654761239607,
+        "rejects": true,
+        "sd": 0.11443597512857623,
+        "se": 0.057217987564288114,
+        "status": "measured",
+        "t": 4.88767099853834,
+        "t_crit": 3.18244630528371
+      },
+      "world_win_loss_tie": [
+        38,
+        3,
+        7
+      ]
+    },
+    "b1200_easy": {
+      "label": "MindGraph - Supermemory, 1,200 tokens, easy (diagnostic)",
+      "per_group": {
+        "ho1": {
+          "a_mean": 0.44999999999999996,
+          "b_mean": 0.30000000000000004,
+          "counted": true,
+          "left_out": 0,
+          "sensitivity_value": 0.14999999999999997,
+          "value": 0.14999999999999997,
+          "win_loss_tie": [
+            3,
+            1,
+            0
+          ],
+          "worlds": 4
+        },
+        "ho2": {
+          "a_mean": 0.5,
+          "b_mean": 0.30000000000000004,
+          "counted": true,
+          "left_out": 0,
+          "sensitivity_value": 0.19999999999999998,
+          "value": 0.19999999999999998,
+          "win_loss_tie": [
+            4,
+            0,
+            0
+          ],
+          "worlds": 4
+        },
+        "ho3": {
+          "a_mean": 0.5,
+          "b_mean": 0.15000000000000002,
+          "counted": true,
+          "left_out": 0,
+          "sensitivity_value": 0.35000000000000003,
+          "value": 0.35000000000000003,
+          "win_loss_tie": [
+            4,
+            0,
+            0
+          ],
+          "worlds": 4
+        },
+        "ho4": {
+          "a_mean": 0.55,
+          "b_mean": 0.4,
+          "counted": true,
+          "left_out": 0,
+          "sensitivity_value": 0.15000000000000002,
+          "value": 0.15000000000000002,
+          "win_loss_tie": [
+            3,
+            0,
+            1
+          ],
+          "worlds": 4
+        }
+      },
+      "sensitivity_test": {
+        "ci95": [
+          0.061893159307192414,
+          0.3631068406928076
+        ],
+        "df": 3,
+        "groups": 4,
+        "mean": 0.2125,
+        "p_two_sided": 0.020609582469198102,
+        "rejects": true,
+        "sd": 0.09464847243000458,
+        "se": 0.04732423621500229,
+        "status": "measured",
+        "t": 4.490299622260681,
+        "t_crit": 3.18244630528371
+      },
+      "test": {
+        "ci95": [
+          0.061893159307192414,
+          0.3631068406928076
+        ],
+        "df": 3,
+        "groups": 4,
+        "mean": 0.2125,
+        "p_two_sided": 0.020609582469198102,
+        "rejects": true,
+        "sd": 0.09464847243000458,
+        "se": 0.04732423621500229,
+        "status": "measured",
+        "t": 4.490299622260681,
+        "t_crit": 3.18244630528371
+      },
+      "world_win_loss_tie": [
+        14,
+        1,
+        1
+      ]
+    },
+    "b2400_medium_hard": {
+      "label": "MindGraph - Supermemory, 2400 tokens, medium+hard",
+      "per_group": {
+        "ho1": {
+          "a_mean": 0.5327380952380952,
+          "b_mean": 0.29464285714285715,
+          "counted": true,
+          "left_out": 0,
+          "sensitivity_value": 0.23809523809523808,
+          "value": 0.23809523809523808,
+          "win_loss_tie": [
+            6,
+            1,
+            1
+          ],
+          "worlds": 8
+        },
+        "ho2": {
+          "a_mean": 0.4464285714285714,
+          "b_mean": 0.21428571428571427,
+          "counted": true,
+          "left_out": 0,
+          "sensitivity_value": 0.23214285714285715,
+          "value": 0.23214285714285715,
+          "win_loss_tie": [
+            6,
+            2,
+            0
+          ],
+          "worlds": 8
+        },
+        "ho3": {
+          "a_mean": 0.6071428571428571,
+          "b_mean": 0.15178571428571427,
+          "counted": true,
+          "left_out": 0,
+          "sensitivity_value": 0.45535714285714285,
+          "value": 0.45535714285714285,
+          "win_loss_tie": [
+            8,
+            0,
+            0
+          ],
+          "worlds": 8
+        },
+        "ho4": {
+          "a_mean": 0.5297619047619048,
+          "b_mean": 0.15178571428571427,
+          "counted": true,
+          "left_out": 0,
+          "sensitivity_value": 0.37797619047619047,
+          "value": 0.37797619047619047,
+          "win_loss_tie": [
+            7,
+            1,
+            0
+          ],
+          "worlds": 8
+        }
+      },
+      "sensitivity_test": {
+        "ci95": [
+          0.15165293063315086,
+          0.5001327836525634
+        ],
+        "df": 3,
+        "groups": 4,
+        "mean": 0.32589285714285715,
+        "p_two_sided": 0.009483068527624112,
+        "rejects": true,
+        "sd": 0.10950062297699825,
+        "se": 0.054750311488499126,
+        "status": "measured",
+        "t": 5.952347087766146,
+        "t_crit": 3.18244630528371
+      },
+      "test": {
+        "ci95": [
+          0.15165293063315086,
+          0.5001327836525634
+        ],
+        "df": 3,
+        "groups": 4,
+        "mean": 0.32589285714285715,
+        "p_two_sided": 0.009483068527624112,
+        "rejects": true,
+        "sd": 0.10950062297699825,
+        "se": 0.054750311488499126,
+        "status": "measured",
+        "t": 5.952347087766146,
+        "t_crit": 3.18244630528371
+      },
+      "world_win_loss_tie": [
+        27,
+        4,
+        1
+      ]
+    },
+    "b300_medium_hard": {
+      "label": "MindGraph - Supermemory, 300 tokens, medium+hard",
+      "per_group": {
+        "ho1": {
+          "a_mean": 0.05654761904761904,
+          "b_mean": 0.15773809523809523,
+          "counted": true,
+          "left_out": 0,
+          "sensitivity_value": -0.10119047619047619,
+          "value": -0.10119047619047619,
+          "win_loss_tie": [
+            1,
+            5,
+            2
+          ],
+          "worlds": 8
+        },
+        "ho2": {
+          "a_mean": 0.13392857142857142,
+          "b_mean": 0.17559523809523808,
+          "counted": true,
+          "left_out": 0,
+          "sensitivity_value": -0.041666666666666664,
+          "value": -0.041666666666666664,
+          "win_loss_tie": [
+            2,
+            3,
+            3
+          ],
+          "worlds": 8
+        },
+        "ho3": {
+          "a_mean": 0.15476190476190477,
+          "b_mean": 0.11607142857142856,
+          "counted": true,
+          "left_out": 0,
+          "sensitivity_value": 0.03869047619047619,
+          "value": 0.03869047619047619,
+          "win_loss_tie": [
+            4,
+            3,
+            1
+          ],
+          "worlds": 8
+        },
+        "ho4": {
+          "a_mean": 0.07738095238095238,
+          "b_mean": 0.17559523809523808,
+          "counted": true,
+          "left_out": 0,
+          "sensitivity_value": -0.09821428571428571,
+          "value": -0.09821428571428571,
+          "win_loss_tie": [
+            0,
+            4,
+            4
+          ],
+          "worlds": 8
+        }
+      },
+      "sensitivity_test": {
+        "ci95": [
+          -0.15485419792675886,
+          0.05366372173628267
+        ],
+        "df": 3,
+        "groups": 4,
+        "mean": -0.050595238095238096,
+        "p_two_sided": 0.2201945560412659,
+        "rejects": false,
+        "sd": 0.06552126875380306,
+        "se": 0.03276063437690153,
+        "status": "measured",
+        "t": -1.5443912811075227,
+        "t_crit": 3.18244630528371
+      },
+      "test": {
+        "ci95": [
+          -0.15485419792675886,
+          0.05366372173628267
+        ],
+        "df": 3,
+        "groups": 4,
+        "mean": -0.050595238095238096,
+        "p_two_sided": 0.2201945560412659,
+        "rejects": false,
+        "sd": 0.06552126875380306,
+        "se": 0.03276063437690153,
+        "status": "measured",
+        "t": -1.5443912811075227,
+        "t_crit": 3.18244630528371
+      },
+      "world_win_loss_tie": [
+        7,
+        15,
+        10
+      ]
+    },
+    "b600_medium_hard": {
+      "label": "MindGraph - Supermemory, 600 tokens, medium+hard",
+      "per_group": {
+        "ho1": {
+          "a_mean": 0.3869047619047619,
+          "b_mean": 0.20238095238095238,
+          "counted": true,
+          "left_out": 0,
+          "sensitivity_value": 0.1845238095238095,
+          "value": 0.1845238095238095,
+          "win_loss_tie": [
+            6,
+            1,
+            1
+          ],
+          "worlds": 8
+        },
+        "ho2": {
+          "a_mean": 0.2708333333333333,
+          "b_mean": 0.19345238095238093,
+          "counted": true,
+          "left_out": 0,
+          "sensitivity_value": 0.07738095238095238,
+          "value": 0.07738095238095238,
+          "win_loss_tie": [
+            4,
+            2,
+            2
+          ],
+          "worlds": 8
+        },
+        "ho3": {
+          "a_mean": 0.4107142857142857,
+          "b_mean": 0.1369047619047619,
+          "counted": true,
+          "left_out": 0,
+          "sensitivity_value": 0.27380952380952384,
+          "value": 0.27380952380952384,
+          "win_loss_tie": [
+            7,
+            1,
+            0
+          ],
+          "worlds": 8
+        },
+        "ho4": {
+          "a_mean": 0.369047619047619,
+          "b_mean": 0.28869047619047616,
+          "counted": true,
+          "left_out": 0,
+          "sensitivity_value": 0.08035714285714286,
+          "value": 0.08035714285714286,
+          "win_loss_tie": [
+            6,
+            1,
+            1
+          ],
+          "worlds": 8
+        }
+      },
+      "sensitivity_test": {
+        "ci95": [
+          0.00424052455911289,
+          0.3037951897266014
+        ],
+        "df": 3,
+        "groups": 4,
+        "mean": 0.15401785714285715,
+        "p_two_sided": 0.0466872179400624,
+        "rejects": true,
+        "sd": 0.09412717024326471,
+        "se": 0.047063585121632355,
+        "status": "measured",
+        "t": 3.272548335295949,
+        "t_crit": 3.18244630528371
+      },
+      "test": {
+        "ci95": [
+          0.00424052455911289,
+          0.3037951897266014
+        ],
+        "df": 3,
+        "groups": 4,
+        "mean": 0.15401785714285715,
+        "p_two_sided": 0.0466872179400624,
+        "rejects": true,
+        "sd": 0.09412717024326471,
+        "se": 0.047063585121632355,
+        "status": "measured",
+        "t": 3.272548335295949,
+        "t_crit": 3.18244630528371
+      },
+      "world_win_loss_tie": [
+        23,
+        5,
+        4
+      ]
+    },
+    "mg_minus_better_search": {
+      "better_search_by_group": {
+        "ho1": "bm25",
+        "ho2": "bm25",
+        "ho3": "bm25",
+        "ho4": "bm25"
+      },
+      "label": "MindGraph - better of keyword and dense (per group), 1,200 tokens, medium+hard",
+      "per_group": {
+        "ho1": {
+          "a_mean": 0.5089285714285714,
+          "b_mean": 0.20833333333333331,
+          "counted": true,
+          "left_out": 0,
+          "sensitivity_value": 0.30059523809523814,
+          "value": 0.30059523809523814,
+          "win_loss_tie": [
+            6,
+            1,
+            1
+          ],
+          "worlds": 8
+        },
+        "ho2": {
+          "a_mean": 0.46726190476190477,
+          "b_mean": 0.20833333333333331,
+          "counted": true,
+          "left_out": 0,
+          "sensitivity_value": 0.25892857142857145,
+          "value": 0.25892857142857145,
+          "win_loss_tie": [
+            5,
+            1,
+            2
+          ],
+          "worlds": 8
+        },
+        "ho3": {
+          "a_mean": 0.6517857142857143,
+          "b_mean": 0.15476190476190477,
+          "counted": true,
+          "left_out": 0,
+          "sensitivity_value": 0.49702380952380953,
+          "value": 0.49702380952380953,
+          "win_loss_tie": [
+            8,
+            0,
+            0
+          ],
+          "worlds": 8
+        },
+        "ho4": {
+          "a_mean": 0.5059523809523809,
+          "b_mean": 0.2261904761904762,
+          "counted": true,
+          "left_out": 0,
+          "sensitivity_value": 0.27976190476190477,
+          "value": 0.27976190476190477,
+          "win_loss_tie": [
+            7,
+            1,
+            0
+          ],
+          "worlds": 8
+        }
+      },
+      "sensitivity_test": {
+        "ci95": [
+          0.15911491935670793,
+          0.509039842548054
+        ],
+        "df": 3,
+        "groups": 4,
+        "mean": 0.334077380952381,
+        "p_two_sided": 0.008947076512042804,
+        "rejects": true,
+        "sd": 0.10995469824907253,
+        "se": 0.054977349124536265,
+        "status": "measured",
+        "t": 6.076636765363483,
+        "t_crit": 3.18244630528371
+      },
+      "test": {
+        "ci95": [
+          0.15911491935670793,
+          0.509039842548054
+        ],
+        "df": 3,
+        "groups": 4,
+        "mean": 0.334077380952381,
+        "p_two_sided": 0.008947076512042804,
+        "rejects": true,
+        "sd": 0.10995469824907253,
+        "se": 0.054977349124536265,
+        "status": "measured",
+        "t": 6.076636765363483,
+        "t_crit": 3.18244630528371
+      },
+      "world_win_loss_tie": [
+        26,
+        3,
+        3
+      ]
+    },
+    "mg_minus_sm_sl64": {
+      "label": "MindGraph - Supermemory search_limit 64, 1,200 tokens, medium+hard",
+      "per_group": {
+        "ho1": {
+          "a_mean": 0.5089285714285714,
+          "b_mean": 0.2738095238095238,
+          "counted": true,
+          "left_out": 0,
+          "sensitivity_value": 0.23511904761904762,
+          "value": 0.23511904761904762,
+          "win_loss_tie": [
+            5,
+            1,
+            2
+          ],
+          "worlds": 8
+        },
+        "ho2": {
+          "a_mean": 0.46726190476190477,
+          "b_mean": 0.28869047619047616,
+          "counted": true,
+          "left_out": 0,
+          "sensitivity_value": 0.17857142857142858,
+          "value": 0.17857142857142858,
+          "win_loss_tie": [
+            6,
+            2,
+            0
+          ],
+          "worlds": 8
+        },
+        "ho3": {
+          "a_mean": 0.6517857142857143,
+          "b_mean": 0.15178571428571427,
+          "counted": true,
+          "left_out": 0,
+          "sensitivity_value": 0.5,
+          "value": 0.5,
+          "win_loss_tie": [
+            8,
+            0,
+            0
+          ],
+          "worlds": 8
+        },
+        "ho4": {
+          "a_mean": 0.5059523809523809,
+          "b_mean": 0.33035714285714285,
+          "counted": true,
+          "left_out": 0,
+          "sensitivity_value": 0.17559523809523808,
+          "value": 0.17559523809523808,
+          "win_loss_tie": [
+            5,
+            1,
+            2
+          ],
+          "worlds": 8
+        }
+      },
+      "sensitivity_test": {
+        "ci95": [
+          0.0268969560198217,
+          0.5177459011230354
+        ],
+        "df": 3,
+        "groups": 4,
+        "mean": 0.27232142857142855,
+        "p_two_sided": 0.03860541593321578,
+        "rejects": true,
+        "sd": 0.15423636348185152,
+        "se": 0.07711818174092576,
+        "status": "measured",
+        "t": 3.5312221116192446,
+        "t_crit": 3.18244630528371
+      },
+      "test": {
+        "ci95": [
+          0.0268969560198217,
+          0.5177459011230354
+        ],
+        "df": 3,
+        "groups": 4,
+        "mean": 0.27232142857142855,
+        "p_two_sided": 0.03860541593321578,
+        "rejects": true,
+        "sd": 0.15423636348185152,
+        "se": 0.07711818174092576,
+        "status": "measured",
+        "t": 3.5312221116192446,
+        "t_crit": 3.18244630528371
+      },
+      "world_win_loss_tie": [
+        24,
+        4,
+        4
+      ]
+    },
+    "mg_minus_transcript_full": {
+      "label": "MindGraph @1,200 - whole transcript, medium+hard",
+      "per_group": {
+        "ho1": {
+          "a_mean": 0.5089285714285714,
+          "b_mean": 0.9107142857142857,
+          "counted": true,
+          "left_out": 0,
+          "sensitivity_value": -0.4017857142857143,
+          "value": -0.4017857142857143,
+          "win_loss_tie": [
+            0,
+            8,
+            0
+          ],
+          "worlds": 8
+        },
+        "ho2": {
+          "a_mean": 0.46726190476190477,
+          "b_mean": 1.0,
+          "counted": true,
+          "left_out": 0,
+          "sensitivity_value": -0.5327380952380952,
+          "value": -0.5327380952380952,
+          "win_loss_tie": [
+            0,
+            8,
+            0
+          ],
+          "worlds": 8
+        },
+        "ho3": {
+          "a_mean": 0.6517857142857143,
+          "b_mean": 1.0,
+          "counted": true,
+          "left_out": 0,
+          "sensitivity_value": -0.3482142857142857,
+          "value": -0.3482142857142857,
+          "win_loss_tie": [
+            0,
+            8,
+            0
+          ],
+          "worlds": 8
+        },
+        "ho4": {
+          "a_mean": 0.5059523809523809,
+          "b_mean": 1.0,
+          "counted": true,
+          "left_out": 0,
+          "sensitivity_value": -0.49404761904761907,
+          "value": -0.49404761904761907,
+          "win_loss_tie": [
+            0,
+            8,
+            0
+          ],
+          "worlds": 8
+        }
+      },
+      "sensitivity_test": {
+        "ci95": [
+          -0.5783885591654552,
+          -0.31000429797740203
+        ],
+        "df": 3,
+        "groups": 4,
+        "mean": -0.4441964285714286,
+        "p_two_sided": 0.0018269694770001385,
+        "rejects": true,
+        "sd": 0.08433269109441488,
+        "se": 0.04216634554720744,
+        "status": "measured",
+        "t": -10.534382878263125,
+        "t_crit": 3.18244630528371
+      },
+      "test": {
+        "ci95": [
+          -0.5783885591654552,
+          -0.31000429797740203
+        ],
+        "df": 3,
+        "groups": 4,
+        "mean": -0.4441964285714286,
+        "p_two_sided": 0.0018269694770001385,
+        "rejects": true,
+        "sd": 0.08433269109441488,
+        "se": 0.04216634554720744,
+        "status": "measured",
+        "t": -10.534382878263125,
+        "t_crit": 3.18244630528371
+      },
+      "world_win_loss_tie": [
+        0,
+        32,
+        0
+      ]
+    },
+    "sm_sl64_minus_sm_default": {
+      "label": "Supermemory search_limit 64 - default 10, 1,200 tokens, medium+hard",
+      "per_group": {
+        "ho1": {
+          "a_mean": 0.2738095238095238,
+          "b_mean": 0.22023809523809523,
+          "counted": true,
+          "left_out": 0,
+          "sensitivity_value": 0.05357142857142856,
+          "value": 0.05357142857142856,
+          "win_loss_tie": [
+            4,
+            2,
+            2
+          ],
+          "worlds": 8
+        },
+        "ho2": {
+          "a_mean": 0.28869047619047616,
+          "b_mean": 0.25297619047619047,
+          "counted": true,
+          "left_out": 0,
+          "sensitivity_value": 0.03571428571428571,
+          "value": 0.03571428571428571,
+          "win_loss_tie": [
+            2,
+            1,
+            5
+          ],
+          "worlds": 8
+        },
+        "ho3": {
+          "a_mean": 0.15178571428571427,
+          "b_mean": 0.15178571428571427,
+          "counted": true,
+          "left_out": 0,
+          "sensitivity_value": 0.0,
+          "value": 0.0,
+          "win_loss_tie": [
+            0,
+            0,
+            8
+          ],
+          "worlds": 8
+        },
+        "ho4": {
+          "a_mean": 0.33035714285714285,
+          "b_mean": 0.25595238095238093,
+          "counted": true,
+          "left_out": 0,
+          "sensitivity_value": 0.0744047619047619,
+          "value": 0.0744047619047619,
+          "win_loss_tie": [
+            4,
+            1,
+            3
+          ],
+          "worlds": 8
+        }
+      },
+      "sensitivity_test": {
+        "ci95": [
+          -0.009252104314685872,
+          0.09109734240992395
+        ],
+        "df": 3,
+        "groups": 4,
+        "mean": 0.04092261904761904,
+        "p_two_sided": 0.08068140346837281,
+        "rejects": false,
+        "sd": 0.03153217276847781,
+        "se": 0.015766086384238907,
+        "status": "measured",
+        "t": 2.5956104800065476,
+        "t_crit": 3.18244630528371
+      },
+      "test": {
+        "ci95": [
+          -0.009252104314685872,
+          0.09109734240992395
+        ],
+        "df": 3,
+        "groups": 4,
+        "mean": 0.04092261904761904,
+        "p_two_sided": 0.08068140346837281,
+        "rejects": false,
+        "sd": 0.03153217276847781,
+        "se": 0.015766086384238907,
+        "status": "measured",
+        "t": 2.5956104800065476,
+        "t_crit": 3.18244630528371
+      },
+      "world_win_loss_tie": [
+        10,
+        4,
+        18
+      ]
+    }
+  }
+}

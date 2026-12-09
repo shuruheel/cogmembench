@@ -39,7 +39,22 @@ answers are known.
   bound of the control's mean is at most 0.40 (owner rulings 2026-11-18;
   `cogmembench/validation/headroom_gate.py`, [headroom](docs/HEADROOM.md)).
 
-## Latest comparison (2026-12-07)
+## Confirmatory result on held-out worlds (2026-12-09)
+
+The 2026-12-07 comparison below was exploratory: its three history groups were seen during
+development. A registered test on four history groups nobody had seen, drawn from secret seeds
+and committed before the run, **confirmed it**
+([report](results/aggregated/efficiency-held-out-confirmatory-20261207.md),
+[protocol](results/aggregated/efficiency-held-out-confirmatory-20261207-protocol.md)):
+
+- **At 1,200 tokens on medium and hard decision-lineage audits, MindGraph leads Supermemory by
+  +0.31** (0.53 against 0.22; 95% interval +0.11 to +0.52; group-level t-test, df 3,
+  p = 0.016). It leads in all four groups and wins 24 of 32 worlds, losing 2.
+- **The same limits hold.** At 300 tokens MindGraph trails (0.11 against 0.16), the whole
+  transcript beats both (0.98), and MindGraph's ingestion cost about $16.6 and three hours per
+  history.
+
+## Exploratory comparison (2026-12-07)
 
 MindGraph against Supermemory on the decision-lineage efficiency tier: three history groups, 36
 worlds, read budgets of 300 to 2,400 tokens
