@@ -1,0 +1,111 @@
+{
+  "commitment_path": "/home/dev/Code/mindgraph/cogmembench/scenarios/held-out/efficiency-dl-20261207.commitment.json",
+  "commitment_sha256": "6fa845673f7a08c391fdf61e64ea0775ea8b5f04cc7786945466466b2ade5e31",
+  "created_at": "2026-12-07T05:33:59.149886+00:00",
+  "generator": {
+    "dirty": false,
+    "paths": [
+      "cogmembench",
+      "configs"
+    ],
+    "sha": "cbc27a104cfe0409947f2a84a001f120e8f1a5af"
+  },
+  "generator_command": "generate-efficiency",
+  "held_out_files": [
+    "decision-lineage-147003438882669079-00.jsonl",
+    "decision-lineage-147003438882669079-01.jsonl",
+    "decision-lineage-147003438882669079-02.jsonl",
+    "decision-lineage-147003438882669079-03.jsonl",
+    "decision-lineage-147003438882669079-04.jsonl",
+    "decision-lineage-147003438882669079-05.jsonl",
+    "decision-lineage-147003438882669079-06.jsonl",
+    "decision-lineage-147003438882669079-07.jsonl",
+    "decision-lineage-147003438882669079-08.jsonl",
+    "decision-lineage-147003438882669079-09.jsonl",
+    "decision-lineage-147003438882669079-10.jsonl",
+    "decision-lineage-147003438882669079-11.jsonl",
+    "decision-lineage-219959244748696365-00.jsonl",
+    "decision-lineage-219959244748696365-01.jsonl",
+    "decision-lineage-219959244748696365-02.jsonl",
+    "decision-lineage-219959244748696365-03.jsonl",
+    "decision-lineage-219959244748696365-04.jsonl",
+    "decision-lineage-219959244748696365-05.jsonl",
+    "decision-lineage-219959244748696365-06.jsonl",
+    "decision-lineage-219959244748696365-07.jsonl",
+    "decision-lineage-219959244748696365-08.jsonl",
+    "decision-lineage-219959244748696365-09.jsonl",
+    "decision-lineage-219959244748696365-10.jsonl",
+    "decision-lineage-219959244748696365-11.jsonl"
+  ],
+  "held_out_fraction": 0.5,
+  "name": "efficiency-dl-20261207",
+  "nonce": "e34abf9e42fce809c21c3765ecc3b339",
+  "open_files": [
+    "/mnt/HC_Volume_107580393/benchmark-artifacts/cogmembench/open/efficiency-dl-20261207/decision-lineage-20261112-00.jsonl",
+    "/mnt/HC_Volume_107580393/benchmark-artifacts/cogmembench/open/efficiency-dl-20261207/decision-lineage-20261112-01.jsonl",
+    "/mnt/HC_Volume_107580393/benchmark-artifacts/cogmembench/open/efficiency-dl-20261207/decision-lineage-20261112-02.jsonl",
+    "/mnt/HC_Volume_107580393/benchmark-artifacts/cogmembench/open/efficiency-dl-20261207/decision-lineage-20261112-03.jsonl",
+    "/mnt/HC_Volume_107580393/benchmark-artifacts/cogmembench/open/efficiency-dl-20261207/decision-lineage-20261112-04.jsonl",
+    "/mnt/HC_Volume_107580393/benchmark-artifacts/cogmembench/open/efficiency-dl-20261207/decision-lineage-20261112-05.jsonl",
+    "/mnt/HC_Volume_107580393/benchmark-artifacts/cogmembench/open/efficiency-dl-20261207/decision-lineage-20261112-06.jsonl",
+    "/mnt/HC_Volume_107580393/benchmark-artifacts/cogmembench/open/efficiency-dl-20261207/decision-lineage-20261112-07.jsonl",
+    "/mnt/HC_Volume_107580393/benchmark-artifacts/cogmembench/open/efficiency-dl-20261207/decision-lineage-20261112-08.jsonl",
+    "/mnt/HC_Volume_107580393/benchmark-artifacts/cogmembench/open/efficiency-dl-20261207/decision-lineage-20261112-09.jsonl",
+    "/mnt/HC_Volume_107580393/benchmark-artifacts/cogmembench/open/efficiency-dl-20261207/decision-lineage-20261112-10.jsonl",
+    "/mnt/HC_Volume_107580393/benchmark-artifacts/cogmembench/open/efficiency-dl-20261207/decision-lineage-20261112-11.jsonl",
+    "/mnt/HC_Volume_107580393/benchmark-artifacts/cogmembench/open/efficiency-dl-20261207/decision-lineage-2142827207836650801-00.jsonl",
+    "/mnt/HC_Volume_107580393/benchmark-artifacts/cogmembench/open/efficiency-dl-20261207/decision-lineage-2142827207836650801-01.jsonl",
+    "/mnt/HC_Volume_107580393/benchmark-artifacts/cogmembench/open/efficiency-dl-20261207/decision-lineage-2142827207836650801-02.jsonl",
+    "/mnt/HC_Volume_107580393/benchmark-artifacts/cogmembench/open/efficiency-dl-20261207/decision-lineage-2142827207836650801-03.jsonl",
+    "/mnt/HC_Volume_107580393/benchmark-artifacts/cogmembench/open/efficiency-dl-20261207/decision-lineage-2142827207836650801-04.jsonl",
+    "/mnt/HC_Volume_107580393/benchmark-artifacts/cogmembench/open/efficiency-dl-20261207/decision-lineage-2142827207836650801-05.jsonl",
+    "/mnt/HC_Volume_107580393/benchmark-artifacts/cogmembench/open/efficiency-dl-20261207/decision-lineage-2142827207836650801-06.jsonl",
+    "/mnt/HC_Volume_107580393/benchmark-artifacts/cogmembench/open/efficiency-dl-20261207/decision-lineage-2142827207836650801-07.jsonl",
+    "/mnt/HC_Volume_107580393/benchmark-artifacts/cogmembench/open/efficiency-dl-20261207/decision-lineage-2142827207836650801-08.jsonl",
+    "/mnt/HC_Volume_107580393/benchmark-artifacts/cogmembench/open/efficiency-dl-20261207/decision-lineage-2142827207836650801-09.jsonl",
+    "/mnt/HC_Volume_107580393/benchmark-artifacts/cogmembench/open/efficiency-dl-20261207/decision-lineage-2142827207836650801-10.jsonl",
+    "/mnt/HC_Volume_107580393/benchmark-artifacts/cogmembench/open/efficiency-dl-20261207/decision-lineage-2142827207836650801-11.jsonl",
+    "/mnt/HC_Volume_107580393/benchmark-artifacts/cogmembench/open/efficiency-dl-20261207/decision-lineage-3253563510575178571-00.jsonl",
+    "/mnt/HC_Volume_107580393/benchmark-artifacts/cogmembench/open/efficiency-dl-20261207/decision-lineage-3253563510575178571-01.jsonl",
+    "/mnt/HC_Volume_107580393/benchmark-artifacts/cogmembench/open/efficiency-dl-20261207/decision-lineage-3253563510575178571-02.jsonl",
+    "/mnt/HC_Volume_107580393/benchmark-artifacts/cogmembench/open/efficiency-dl-20261207/decision-lineage-3253563510575178571-03.jsonl",
+    "/mnt/HC_Volume_107580393/benchmark-artifacts/cogmembench/open/efficiency-dl-20261207/decision-lineage-3253563510575178571-04.jsonl",
+    "/mnt/HC_Volume_107580393/benchmark-artifacts/cogmembench/open/efficiency-dl-20261207/decision-lineage-3253563510575178571-05.jsonl",
+    "/mnt/HC_Volume_107580393/benchmark-artifacts/cogmembench/open/efficiency-dl-20261207/decision-lineage-3253563510575178571-06.jsonl",
+    "/mnt/HC_Volume_107580393/benchmark-artifacts/cogmembench/open/efficiency-dl-20261207/decision-lineage-3253563510575178571-07.jsonl",
+    "/mnt/HC_Volume_107580393/benchmark-artifacts/cogmembench/open/efficiency-dl-20261207/decision-lineage-3253563510575178571-08.jsonl",
+    "/mnt/HC_Volume_107580393/benchmark-artifacts/cogmembench/open/efficiency-dl-20261207/decision-lineage-3253563510575178571-09.jsonl",
+    "/mnt/HC_Volume_107580393/benchmark-artifacts/cogmembench/open/efficiency-dl-20261207/decision-lineage-3253563510575178571-10.jsonl",
+    "/mnt/HC_Volume_107580393/benchmark-artifacts/cogmembench/open/efficiency-dl-20261207/decision-lineage-3253563510575178571-11.jsonl"
+  ],
+  "recipe_argv": [
+    "--family",
+    "decision_lineage",
+    "--groups",
+    "1"
+  ],
+  "schema": "cogmembench-held-out-private-v1",
+  "seeds": [
+    {
+      "seed": 20261112,
+      "side": "open"
+    },
+    {
+      "seed": 147003438882669079,
+      "side": "held-out"
+    },
+    {
+      "seed": 219959244748696365,
+      "side": "held-out"
+    },
+    {
+      "seed": 2142827207836650801,
+      "side": "open"
+    },
+    {
+      "seed": 3253563510575178571,
+      "side": "open"
+    }
+  ],
+  "tiers": null
+}

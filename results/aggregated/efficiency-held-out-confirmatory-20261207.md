@@ -165,6 +165,8 @@ out Supermemory's service and the judge.
 - **After this report merges,** both private split manifests are published, `verify-held-out
   --regenerate` is run on each, and every trial row, log, sweep report and the judge ledger go
   into a release, as for the 2026-12-07 report, laid out as the run directory was (`ho1/mg/…`).
+  *Both manifests were published on 2026-12-09 and every held-out world regenerated from them;
+  see "Sets drawn" in [`docs/HELD_OUT.md`](../../docs/HELD_OUT.md).*
 - **Analysis, committed now:** [`efficiency-held-out-confirmatory-20261207/`](efficiency-held-out-confirmatory-20261207/)
   holds the scripts that computed every number above (`primary_test.py`, `judged_test.py`,
   `tdist.py`) and their outputs by group (`results.json`, `judged.json`). Once the release

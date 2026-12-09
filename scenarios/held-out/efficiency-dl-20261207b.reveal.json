@@ -1,0 +1,79 @@
+{
+  "commitment_path": "/home/dev/Code/mindgraph/cogmembench/scenarios/held-out/efficiency-dl-20261207b.commitment.json",
+  "commitment_sha256": "9724b3c7ea06a91c7ae967e2b72c103e3f06cfd56d936fcd78754aab13f059f1",
+  "created_at": "2026-12-07T22:11:13.271977+00:00",
+  "generator": {
+    "dirty": false,
+    "paths": [
+      "cogmembench",
+      "configs"
+    ],
+    "sha": "9212a8055c0152a6d8af723b0b334e6e52126ecd"
+  },
+  "generator_command": "generate-efficiency",
+  "held_out_files": [
+    "decision-lineage-2269355592097080453-00.jsonl",
+    "decision-lineage-2269355592097080453-01.jsonl",
+    "decision-lineage-2269355592097080453-02.jsonl",
+    "decision-lineage-2269355592097080453-03.jsonl",
+    "decision-lineage-2269355592097080453-04.jsonl",
+    "decision-lineage-2269355592097080453-05.jsonl",
+    "decision-lineage-2269355592097080453-06.jsonl",
+    "decision-lineage-2269355592097080453-07.jsonl",
+    "decision-lineage-2269355592097080453-08.jsonl",
+    "decision-lineage-2269355592097080453-09.jsonl",
+    "decision-lineage-2269355592097080453-10.jsonl",
+    "decision-lineage-2269355592097080453-11.jsonl",
+    "decision-lineage-3359587790470039300-00.jsonl",
+    "decision-lineage-3359587790470039300-01.jsonl",
+    "decision-lineage-3359587790470039300-02.jsonl",
+    "decision-lineage-3359587790470039300-03.jsonl",
+    "decision-lineage-3359587790470039300-04.jsonl",
+    "decision-lineage-3359587790470039300-05.jsonl",
+    "decision-lineage-3359587790470039300-06.jsonl",
+    "decision-lineage-3359587790470039300-07.jsonl",
+    "decision-lineage-3359587790470039300-08.jsonl",
+    "decision-lineage-3359587790470039300-09.jsonl",
+    "decision-lineage-3359587790470039300-10.jsonl",
+    "decision-lineage-3359587790470039300-11.jsonl"
+  ],
+  "held_out_fraction": 0.6,
+  "name": "efficiency-dl-20261207b",
+  "nonce": "390c2cf5af7dcace68b7266e32681039",
+  "open_files": [
+    "/mnt/HC_Volume_107580393/benchmark-artifacts/cogmembench/open/efficiency-dl-20261207b/decision-lineage-1811415156858720615-00.jsonl",
+    "/mnt/HC_Volume_107580393/benchmark-artifacts/cogmembench/open/efficiency-dl-20261207b/decision-lineage-1811415156858720615-01.jsonl",
+    "/mnt/HC_Volume_107580393/benchmark-artifacts/cogmembench/open/efficiency-dl-20261207b/decision-lineage-1811415156858720615-02.jsonl",
+    "/mnt/HC_Volume_107580393/benchmark-artifacts/cogmembench/open/efficiency-dl-20261207b/decision-lineage-1811415156858720615-03.jsonl",
+    "/mnt/HC_Volume_107580393/benchmark-artifacts/cogmembench/open/efficiency-dl-20261207b/decision-lineage-1811415156858720615-04.jsonl",
+    "/mnt/HC_Volume_107580393/benchmark-artifacts/cogmembench/open/efficiency-dl-20261207b/decision-lineage-1811415156858720615-05.jsonl",
+    "/mnt/HC_Volume_107580393/benchmark-artifacts/cogmembench/open/efficiency-dl-20261207b/decision-lineage-1811415156858720615-06.jsonl",
+    "/mnt/HC_Volume_107580393/benchmark-artifacts/cogmembench/open/efficiency-dl-20261207b/decision-lineage-1811415156858720615-07.jsonl",
+    "/mnt/HC_Volume_107580393/benchmark-artifacts/cogmembench/open/efficiency-dl-20261207b/decision-lineage-1811415156858720615-08.jsonl",
+    "/mnt/HC_Volume_107580393/benchmark-artifacts/cogmembench/open/efficiency-dl-20261207b/decision-lineage-1811415156858720615-09.jsonl",
+    "/mnt/HC_Volume_107580393/benchmark-artifacts/cogmembench/open/efficiency-dl-20261207b/decision-lineage-1811415156858720615-10.jsonl",
+    "/mnt/HC_Volume_107580393/benchmark-artifacts/cogmembench/open/efficiency-dl-20261207b/decision-lineage-1811415156858720615-11.jsonl"
+  ],
+  "recipe_argv": [
+    "--family",
+    "decision_lineage",
+    "--groups",
+    "1"
+  ],
+  "schema": "cogmembench-held-out-private-v1",
+  "seeds": [
+    {
+      "seed": 1811415156858720615,
+      "side": "open"
+    },
+    {
+      "seed": 2269355592097080453,
+      "side": "held-out"
+    },
+    {
+      "seed": 3359587790470039300,
+      "side": "held-out"
+    }
+  ],
+  "tiers": null
+}

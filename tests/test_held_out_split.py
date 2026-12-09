@@ -21,7 +21,9 @@ from cogmembench.scenarios.split import (
     held_out_secret_tokens,
     line_sha256,
     load_commitments,
+    reveal_matches,
     seed_commitment,
+    unrevealed_commitments,
     verify_commitment,
     world_set_sha256,
     world_sha256,
@@ -168,8 +170,49 @@ def test_guard_scans_reports_records_and_secret_tokens(worlds, tmp_path):
 
 
 def test_repository_holds_no_committed_held_out_world():
-    commitments = list(load_commitments([PROJECT / "scenarios" / "held-out"]).values())
+    commitments = unrevealed_commitments(PROJECT / "scenarios" / "held-out")
     assert find_committed_held_out(PROJECT, commitments) == []
+
+
+def test_every_commitment_in_the_repository_loads():
+    assert load_commitments([PROJECT / "scenarios" / "held-out"])
+
+
+def _private(seeds, nonce="ab" * 16):
+    return {"schema": "cogmembench-held-out-private-v1", "nonce": nonce,
+            "seeds": [{"seed": s, "side": "held-out"} for s in seeds] + [{"seed": 1, "side": "open"}]}
+
+
+def test_a_matching_reveal_releases_its_set_and_is_not_scanned(worlds, tmp_path):
+    commitment = _commitment(worlds[11], [11])
+    folder = tmp_path / "scenarios" / "held-out"
+    folder.mkdir(parents=True)
+    (folder / "t.commitment.json").write_text(json.dumps(commitment))
+    assert unrevealed_commitments(folder) == [commitment]
+    private = _private([11])
+    assert reveal_matches(commitment, private)
+    (folder / "t.reveal.json").write_text(json.dumps(private))
+    assert unrevealed_commitments(folder) == []
+    # The reveal file names the seeds, but the scan never reads it.
+    tokens = ["11", worlds[11][0].public.scenario_id]
+    assert find_committed_held_out(tmp_path, [commitment], secret_tokens=tokens) == []
+
+
+def test_a_wrong_or_orphaned_reveal_raises(worlds, tmp_path):
+    commitment = _commitment(worlds[11], [11])
+    folder = tmp_path / "held-out"
+    folder.mkdir()
+    (folder / "t.commitment.json").write_text(json.dumps(commitment))
+    assert not reveal_matches(commitment, _private([12]))
+    assert not reveal_matches(commitment, _private([11], nonce="cd" * 16))
+    assert not reveal_matches(commitment, {"schema": "other"})
+    (folder / "t.reveal.json").write_text(json.dumps(_private([12])))
+    with pytest.raises(ValueError, match="does not match"):
+        unrevealed_commitments(folder)
+    (folder / "t.reveal.json").unlink()
+    (folder / "u.reveal.json").write_text(json.dumps(_private([11])))
+    with pytest.raises(ValueError, match="no commitment"):
+        unrevealed_commitments(folder)
 
 
 def test_parse_recipe_refuses_seed_and_output():
@@ -356,3 +399,31 @@ def test_a_commitment_without_a_generator_command_regenerates_with_generate(dura
         private=json.loads((private_dir / "split.private.json").read_text()), regenerate=True,
     )
     assert report["regenerated"]["passed"] and report["history_groups_ok"] is None
+
+
+def test_verify_held_out_reports_a_revealed_set_instead_of_scanning(durable, capsys):
+    from cogmembench.cli import main
+
+    _split(durable, commitment_path=durable / "repo" / "scenarios" / "held-out" / "t1.commitment.json")
+    folder = durable / "repo" / "scenarios" / "held-out"
+    private_dir = durable / "private" / "held-out" / "t1"
+    private = json.loads((private_dir / "split.private.json").read_text())
+    # A report naming a held-out seed fails the scan while the set is held out ...
+    seed = next(row["seed"] for row in private["seeds"] if row["side"] == "held-out")
+    (durable / "repo" / "results").mkdir()
+    (durable / "repo" / "results" / "report.md").write_text(f"seed {seed}\n")
+    argv = ["verify-held-out", "--commitment", str(folder / "t1.commitment.json"),
+            "--worlds", str(private_dir), "--private", str(private_dir / "split.private.json"),
+            "--scan-repo", str(durable / "repo")]
+    assert main(argv) == 1
+    assert json.loads(capsys.readouterr().out)["leaks"]
+    # ... and passes once the private manifest is committed beside the commitment.
+    (folder / "t1.reveal.json").write_text((private_dir / "split.private.json").read_text())
+    assert main(argv) == 0
+    report = json.loads(capsys.readouterr().out)
+    assert report["revealed"] == str(folder / "t1.reveal.json") and report["leaks"] == []
+    assert unrevealed_commitments(folder) == []
+    # A reveal that does not match fails.
+    (folder / "t1.reveal.json").write_text(json.dumps({**private, "nonce": "00" * 16}))
+    assert main(argv) == 1
+    assert json.loads(capsys.readouterr().out)["revealed"] is None

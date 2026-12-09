@@ -241,6 +241,7 @@ def verify_commitment(
     }
 
 
+REVEAL_SUFFIX = ".reveal.json"
 TEXT_SUFFIXES = (".jsonl", ".json", ".md", ".txt", ".csv", ".tsv", ".yaml", ".yml", ".log")
 
 
@@ -265,7 +266,7 @@ def find_committed_held_out(
     is committed (raw rows carry the seed, so they must stay private until reveal). Any other
     text file (``.json``, ``.md`` and so on) matches when it contains a committed world or
     public hash, because reports and records name worlds next to their scenario ids.
-    Commitment files themselves are skipped. With ``secret_tokens`` (from the private manifest:
+    Commitment and reveal files themselves are skipped. With ``secret_tokens`` (from the private manifest:
     held-out seeds and scenario ids, which embed the seed), any file containing one matches.
     """
     world_hashes = {row["world_sha256"] for c in commitments for row in c["held_out_worlds"]}
@@ -281,7 +282,7 @@ def find_committed_held_out(
         for path in sorted(base.rglob("*")):
             if not path.is_file() or path.suffix not in TEXT_SUFFIXES:
                 continue
-            if path.name.endswith(".commitment.json"):
+            if path.name.endswith((".commitment.json", REVEAL_SUFFIX)):
                 continue
             if _file_leaks(path, world_hashes, public_hashes, tokens):
                 found.append(path)
@@ -334,3 +335,50 @@ def load_commitments(paths: Iterable[Path]) -> dict[str, dict[str, Any]]:
                 raise ValueError(f"{item}: not a held-out commitment")
             found[commitment_sha256(commitment)] = commitment
     return found
+
+
+def reveal_matches(commitment: dict[str, Any], private: dict[str, Any]) -> bool:
+    """True when ``private`` is the manifest behind ``commitment``: its held-out seeds and nonce
+    make the committed seed hash."""
+    if private.get("schema") != PRIVATE_SCHEMA:
+        return False
+    try:
+        seeds = [int(row["seed"]) for row in private["seeds"] if row["side"] == "held-out"]
+        nonce = str(private["nonce"])
+    except (KeyError, TypeError, ValueError):
+        return False
+    return (
+        seed_commitment(seeds, nonce) == commitment["seed_commitment_sha256"]
+        and len(seeds) == commitment["held_out_seed_count"]
+    )
+
+
+def reveal_path(commitment_file: Path) -> Path:
+    """Where a commitment's revealed manifest lives: ``<name>.reveal.json`` beside it."""
+    name = Path(commitment_file).name.removesuffix(".commitment.json")
+    return Path(commitment_file).with_name(name + REVEAL_SUFFIX)
+
+
+def unrevealed_commitments(directory: Path) -> list[dict[str, Any]]:
+    """The commitments in ``directory`` whose worlds are still held out.
+
+    A set is revealed by committing its private manifest, unchanged, as ``<name>.reveal.json``
+    beside its commitment. Its worlds, seeds and rows may then appear anywhere. A reveal file
+    that does not match its commitment raises, so a wrong file cannot switch the guard off.
+    """
+    held: list[dict[str, Any]] = []
+    for item in sorted(Path(directory).glob("*.commitment.json")):
+        commitment = json.loads(item.read_text(encoding="utf-8"))
+        if commitment.get("schema") != COMMITMENT_SCHEMA:
+            raise ValueError(f"{item}: not a held-out commitment")
+        reveal = reveal_path(item)
+        if not reveal.exists():
+            held.append(commitment)
+            continue
+        if not reveal_matches(commitment, json.loads(reveal.read_text(encoding="utf-8"))):
+            raise ValueError(f"{reveal}: does not match {item.name} (seed commitment differs)")
+    for reveal in sorted(Path(directory).glob("*" + REVEAL_SUFFIX)):
+        name = reveal.name.removesuffix(REVEAL_SUFFIX)
+        if not (reveal.parent / f"{name}.commitment.json").exists():
+            raise ValueError(f"{reveal}: no commitment {name}.commitment.json beside it")
+    return held
