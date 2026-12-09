@@ -9,3 +9,6 @@ The held-out worlds and their seeds are not in this repository. `split-worlds` w
 `<artifacts root>/held-out/<name>/`, outside the git tree. A test fails if any JSONL file under
 `scenarios/` or `results/` holds a committed held-out world or a raw row for one. See
 `docs/HELD_OUT.md`.
+
+A `<name>.reveal.json` beside a commitment is its private manifest, published at reveal: the
+held-out seeds and the nonce. A revealed set is open. See "Reveal" in `docs/HELD_OUT.md`.

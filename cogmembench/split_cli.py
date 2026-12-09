@@ -35,6 +35,8 @@ from .scenarios.split import (
     draw_seeds,
     find_committed_held_out,
     held_out_secret_tokens,
+    reveal_matches,
+    reveal_path,
     verify_commitment,
     world_sha256,
 )
@@ -369,12 +371,20 @@ def cmd_verify_held_out(args: argparse.Namespace) -> int:
         print(str(error), file=sys.stderr)
         return 2
     if args.scan_repo:
-        leaks = find_committed_held_out(
-            Path(args.scan_repo), [commitment],
-            secret_tokens=held_out_secret_tokens(private, worlds),
-        )
-        report["leaks"] = [str(path) for path in leaks]
-        report["passed"] = report["passed"] and not leaks
+        reveal = reveal_path(Path(args.commitment))
+        if reveal.exists():
+            # A revealed set may be named anywhere; the reveal must still match the commitment.
+            ok = reveal_matches(commitment, json.loads(reveal.read_text(encoding="utf-8")))
+            report["revealed"] = str(reveal) if ok else None
+            report["leaks"] = []
+            report["passed"] = report["passed"] and ok
+        else:
+            leaks = find_committed_held_out(
+                Path(args.scan_repo), [commitment],
+                secret_tokens=held_out_secret_tokens(private, worlds),
+            )
+            report["leaks"] = [str(path) for path in leaks]
+            report["passed"] = report["passed"] and not leaks
     print(json.dumps(report, indent=2))
     return 0 if report["passed"] else 1
 
