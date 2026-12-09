@@ -160,14 +160,21 @@ out Supermemory's service and the judge.
 
 ## Data
 
-- **Until the reveal,** per-world rows, sweep reports and logs carry the held-out seeds and
-  world hashes, so they stay off this repository.
-- **After this report merges,** both private split manifests are published, `verify-held-out
-  --regenerate` is run on each, and every trial row, log, sweep report and the judge ledger go
-  into a release, as for the 2026-12-07 report, laid out as the run directory was (`ho1/mg/…`).
-  *Both manifests were published on 2026-12-09 and every held-out world regenerated from them;
-  see "Sets drawn" in [`docs/HELD_OUT.md`](../../docs/HELD_OUT.md).*
-- **Analysis, committed now:** [`efficiency-held-out-confirmatory-20261207/`](efficiency-held-out-confirmatory-20261207/)
+- **Every trial row, evaluation, trace, sweep report and run log**, both gate attempts, the
+  `search_limit` 64 replays, the judge ledger and verdicts, MindGraph's usage ledgers and server
+  logs, and the run scripts: release
+  [`results-efficiency-held-out-confirmatory-20261207`](https://github.com/shuruheel/cogmembench/releases/tag/results-efficiency-held-out-confirmatory-20261207),
+  file `cogmembench-efficiency-held-out-confirmatory-20261207-trials.tar.zst` (59 MB; sha256
+  `56bde80b66cc36be9727e513e31da5454fd9c4344308d20f4abccf70de0ece53`).
+- **Held-out seeds:** published on 2026-12-09 (PR #19) as `scenarios/held-out/*.reveal.json`.
+  Every held-out world regenerates from them with `verify-held-out --regenerate`, so the
+  archive holds no world files. See "Sets drawn" in [`docs/HELD_OUT.md`](../../docs/HELD_OUT.md).
+- **Analysis:** [`efficiency-held-out-confirmatory-20261207/`](efficiency-held-out-confirmatory-20261207/)
   holds the scripts that computed every number above (`primary_test.py`, `judged_test.py`,
-  `tdist.py`) and their outputs by group (`results.json`, `judged.json`). Once the release
-  exists, `python primary_test.py DIR results.json` on the extracted run reproduces them.
+  `tdist.py`) and their outputs (`results.json`, `judged.json`). To reproduce them, extract the
+  archive into `DIR` and run, from that folder,
+  `python primary_test.py DIR/held-out-confirmatory-20261207 results.json` and
+  `python judged_test.py DIR/held-out-confirmatory-20261207 DIR/held-out-confirmatory-20261207/judge/ledger.json judged.json`.
+  Both reproduce the committed files byte for byte.
+- **Not published:** the saved MindGraph databases (about 270 MB per group) and the Supermemory
+  namespaces, which live in a hosted account. Ask in an issue if you need a graph.
